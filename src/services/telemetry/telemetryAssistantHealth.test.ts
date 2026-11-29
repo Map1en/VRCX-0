@@ -65,6 +65,35 @@ describe('assistant health telemetry', () => {
         });
     });
 
+    it.each([
+        ['2026-11-28T00:00:00+08:00', '<datetime>'],
+        ['2026-11-28 00:00', '<datetime>'],
+        ['2026-11-01/2026-11-29', '<range>'],
+        ['from 2026-11-01 to 2026-11-29', '<range>'],
+        ['最近一周', '<non_ascii>'],
+        ['最近 7 天', '<non_ascii>'],
+        ['all of the worlds I visited last month please', '<long>'],
+        ['recently!', '<text>']
+    ])(
+        'reports the shape of unparseable time window %s',
+        async (timeWindow, shape) => {
+            const { queueTelemetryEvent } = mockTelemetryQueue();
+            const mod = await import('./telemetryAssistantHealth');
+
+            mod.recordAssistantToolError({
+                source: 'search_worlds_visited',
+                args: JSON.stringify({ timeWindow }),
+                summary: `unrecognized timeWindow string '${timeWindow}'`
+            });
+
+            expect(queueTelemetryEvent).toHaveBeenCalledWith({
+                type: 'assistantToolError',
+                source: 'search_worlds_visited',
+                summary: `timeWindow=${shape}; result=invalid_args`
+            });
+        }
+    );
+
     it('classifies assistant tool result summaries without sending result text', async () => {
         const { queueTelemetryEvent } = mockTelemetryQueue();
         const mod = await import('./telemetryAssistantHealth');
