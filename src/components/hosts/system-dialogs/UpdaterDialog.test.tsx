@@ -337,6 +337,59 @@ describe('UpdaterDialog', () => {
         expect(mocks.confirmInstall).toHaveBeenCalledExactlyOnceWith('2.7.0');
     });
 
+    it('keeps offering the update the background check found when the recheck fails', async () => {
+        const release = {
+            displayName: 'VRCX-0 2.7.0',
+            tagName: 'v2.7.0',
+            htmlUrl: 'https://example.test/releases/v2.7.0',
+            publishedAt: '2026-07-18T00:00:00Z',
+            body: '',
+            canonicalVersion: '2.7.0',
+            displayVersion: '2.7.0',
+            channel: 'stable' as const,
+            manifestUrl: 'https://example.test/latest.json',
+            target: 'windows-x86_64-stable',
+            updaterType: 'tauri' as const
+        };
+        mocks.toNormalizedReleaseFromSnapshot.mockImplementation(
+            (value: unknown) => value
+        );
+        mocks.appAppUpdateCheckRun.mockResolvedValue({
+            hasAvailableUpdate: false,
+            checkedAt: '',
+            detail: '',
+            error: 'network timeout',
+            release: null,
+            shouldNotify: false
+        });
+        useRuntimeStore.getState().setUpdateLoopState({
+            hasAvailableUpdate: true,
+            latestUpdaterRelease: {
+                ...release,
+                currentVersion: '2.6.0',
+                latestVersion: '2.7.0',
+                title: 'VRCX-0 2.7.0'
+            }
+        });
+
+        render(<UpdaterDialog open onOpenChange={vi.fn()} />);
+
+        const installButton = screen.getByRole<HTMLButtonElement>('button', {
+            name: 'dialog.system.action.install_and_restart'
+        });
+        expect(installButton.disabled).toBe(false);
+        expect(
+            screen.queryByText('message.vrcx_updater.checking_update_state')
+        ).toBeNull();
+        await waitFor(() =>
+            expect(mocks.appAppUpdateCheckRun).toHaveBeenCalledOnce()
+        );
+        expect(installButton.disabled).toBe(false);
+        expect(screen.queryByText('network timeout')).toBeNull();
+        await act(async () => installButton.click());
+        expect(mocks.confirmInstall).toHaveBeenCalledExactlyOnceWith('2.7.0');
+    });
+
     it('shows the disabled build state without running an update check', async () => {
         mocks.updateCheckDisabled = true;
 
