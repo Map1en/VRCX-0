@@ -73,5 +73,10 @@ struct SetChatboxAfkParams {
 #[derive(Clone, Debug, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct UpdateChatboxParams {
+    #[schemars(schema_with = "object_schema")]
     config: Value,
+}
+
+fn object_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+    schemars::json_schema!({ "type": "object" })
 }
