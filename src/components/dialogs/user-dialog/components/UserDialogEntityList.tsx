@@ -208,7 +208,7 @@ export function EntityList({
                                 ) : null}
                             </span>
                             {subtitle ? (
-                                <span className="text-content-secondary block truncate text-xs leading-4">
+                                <span className="text-content-tertiary block truncate text-xs leading-4">
                                     {subtitle}
                                 </span>
                             ) : null}
@@ -218,7 +218,7 @@ export function EntityList({
                                         'dialog.user.worlds.current_occupants'
                                     )}
                                 >
-                                    <span className="text-content-secondary flex w-fit items-center gap-1 text-xs leading-4 tabular-nums">
+                                    <span className="text-content-tertiary flex w-fit items-center gap-1 text-xs leading-4 tabular-nums">
                                         <UsersIcon
                                             aria-hidden="true"
                                             className="size-3"
@@ -263,8 +263,8 @@ export function UserGroupSection({
     return (
         <section className="flex flex-col gap-2">
             <div className="flex items-baseline gap-1.5">
-                <span className="text-base font-bold">{title}</span>
-                <span className="text-muted-foreground text-xs">
+                <span className="text-sm font-semibold">{title}</span>
+                <span className="text-content-tertiary text-xs">
                     {countText || rows.length}
                 </span>
             </div>

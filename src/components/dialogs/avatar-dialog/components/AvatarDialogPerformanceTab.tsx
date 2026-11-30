@@ -63,7 +63,7 @@ function PerformanceFact({
     const suffix = unit && measured !== EMPTY_VALUE ? ` ${unit}` : '';
     return (
         <div className="min-w-0 px-3 py-2">
-            <span className="text-muted-foreground block text-xs">{label}</span>
+            <span className="text-content-tertiary block text-xs">{label}</span>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <Tooltip disabled={!rankLabel}>
                     <TooltipTrigger

@@ -199,7 +199,7 @@ function GroupAnnouncementPanel({
                 ) : null}
                 {children}
             </div>
-            <div className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            <div className="text-content-tertiary mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                 {roleNames.length ? (
                     <IntentTooltip content={roleNames.join(', ')}>
                         <Badge variant="outline" className="max-w-full">
@@ -247,7 +247,7 @@ function GroupAnnouncementPanel({
                 {announcement.createdAt ? (
                     <span className="inline-flex items-center gap-1">
                         <span>{t('dialog.group.posts.created_at')}</span>
-                        <span className="text-foreground font-medium">
+                        <span className="text-content-secondary">
                             {announcementTimestamp(announcement.createdAt)}
                         </span>
                     </span>
@@ -255,7 +255,7 @@ function GroupAnnouncementPanel({
                 {announcement.updatedAt ? (
                     <span className="inline-flex items-center gap-1">
                         <span>{t('dialog.group.posts.edited_at')}</span>
-                        <span className="text-foreground font-medium">
+                        <span className="text-content-secondary">
                             {announcementTimestamp(announcement.updatedAt)}
                         </span>
                     </span>

@@ -158,11 +158,11 @@ export function WorldInfoSections({
                         wide
                     >
                         <span className="flex min-w-0 items-center gap-2">
-                            <span className="shrink-0 text-sm leading-snug font-medium">
+                            <span className="text-content-secondary shrink-0 text-sm leading-snug tabular-nums">
                                 {friendVisits.friendCount.toLocaleString()}
                             </span>
                             <MutualFriendAvatars friends={visitorAvatars} />
-                            <span className="text-muted-foreground min-w-0 truncate text-xs">
+                            <span className="text-content-tertiary min-w-0 truncate text-xs">
                                 {friendVisitSummary(friendVisits)}
                             </span>
                         </span>
@@ -331,7 +331,7 @@ export function WorldInfoSections({
                             label={t('dialog.world.info.youtube_preview')}
                             onClick={() => openExternalLink(previewUrl)}
                         >
-                            <span className="flex items-center gap-1.5 text-sm leading-snug font-medium">
+                            <span className="text-content-secondary flex items-center gap-1.5 text-sm leading-snug">
                                 YouTube
                                 <ExternalLinkIcon className="text-muted-foreground size-3.5" />
                             </span>

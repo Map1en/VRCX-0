@@ -64,7 +64,7 @@ export function AvatarDialogListings({
                                 <span className="block truncate text-sm font-medium">
                                     {listing.displayName || listingId}
                                 </span>
-                                <span className="text-muted-foreground block text-xs">
+                                <span className="text-content-tertiary block text-xs">
                                     {listingTerm(listing, t)}
                                 </span>
                                 {listing.description ? (
@@ -74,11 +74,11 @@ export function AvatarDialogListings({
                                 ) : null}
                             </span>
                             <span className="flex shrink-0 flex-col items-end gap-1">
-                                <span className="text-sm font-medium tabular-nums">
+                                <span className="text-content-secondary text-sm tabular-nums">
                                     {price.label}
                                 </span>
                                 {price.vrcPlusLabel ? (
-                                    <span className="text-muted-foreground text-xs tabular-nums">
+                                    <span className="text-content-tertiary text-xs tabular-nums">
                                         {price.vrcPlusLabel}
                                     </span>
                                 ) : null}
