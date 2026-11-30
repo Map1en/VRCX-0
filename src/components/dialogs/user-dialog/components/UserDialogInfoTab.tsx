@@ -974,7 +974,7 @@ export function UserDialogActivitySummaryPanel({
             }
         >
             <InfoStatGrid className="sm:grid-cols-1">
-                {!isCurrentUser && lastSeenText !== DASH ? (
+                {!isCurrentUser ? (
                     <InfoStat
                         label={t('dialog.user.info.last_seen')}
                         value={lastSeenText}
@@ -997,19 +997,19 @@ export function UserDialogActivitySummaryPanel({
                     ) : null
                 ) : (
                     <>
-                        {userJoinCount ? (
-                            <InfoStat
-                                label={t('dialog.user.info.join_count')}
-                                value={String(userJoinCount)}
-                                onClick={onOpenInstanceHistory}
-                            />
-                        ) : null}
-                        {timeSpentText !== DASH ? (
-                            <InfoStat
-                                label={t('dialog.user.info.time_together')}
-                                value={timeSpentText}
-                            />
-                        ) : null}
+                        <InfoStat
+                            label={t('dialog.user.info.join_count')}
+                            value={userJoinCount ? String(userJoinCount) : DASH}
+                            onClick={
+                                userJoinCount
+                                    ? onOpenInstanceHistory
+                                    : undefined
+                            }
+                        />
+                        <InfoStat
+                            label={t('dialog.user.info.time_together')}
+                            value={timeSpentText}
+                        />
                         <UserRelationshipStat
                             friendedAt={friendedAt}
                             history={relationshipHistory}

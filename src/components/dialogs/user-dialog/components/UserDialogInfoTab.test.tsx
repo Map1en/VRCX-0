@@ -171,13 +171,14 @@ describe('UserDialogActivitySummaryPanel', () => {
         expect(onOpenInstanceHistory).toHaveBeenCalledOnce();
     });
 
-    it('hides activity rows that have no value', () => {
+    it('keeps encounter rows with placeholders when another user has no history', () => {
         render(
             <UserDialogActivitySummaryPanel
                 friendedAt={undefined}
                 isCurrentUser={false}
-                isFriend
+                isFriend={false}
                 lastSeen={undefined}
+                onOpenInstanceHistory={vi.fn()}
                 presenceActivityAt={undefined}
                 profile={{ id: 'usr_test' }}
                 userTimeSpent={0}
@@ -189,7 +190,18 @@ describe('UserDialogActivitySummaryPanel', () => {
             screen
                 .getAllByText(/^dialog\.user\.info\./)
                 .map((element) => element.textContent)
-        ).toEqual(['dialog.user.info.activity_summary']);
+        ).toEqual([
+            'dialog.user.info.activity_summary',
+            'dialog.user.info.last_seen',
+            'dialog.user.info.join_count',
+            'dialog.user.info.time_together'
+        ]);
+        expect(screen.getAllByText('—')).toHaveLength(3);
+        expect(
+            screen.queryByRole('button', {
+                name: /dialog\.user\.info\.join_count/
+            })
+        ).toBeNull();
     });
 
     it('hides the friended date for the current user', () => {
