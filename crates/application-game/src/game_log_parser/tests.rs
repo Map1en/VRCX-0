@@ -536,3 +536,45 @@ fn parses_now_playing_lines_with_a_producer_suffix() {
         ])]
     );
 }
+
+#[test]
+fn sdk2_video_line_without_a_display_name_is_ignored() {
+    let mut sink = RecordingParseSink::default();
+    let mut ctx = LogContext::new();
+
+    feed(
+        &mut sink,
+        &mut ctx,
+        "2026.06.21 23:03:00 Log        -  User added URL https://example.test/sdk2",
+    );
+
+    assert!(sink.rows.is_empty());
+}
+
+#[test]
+fn input_device_line_ending_in_a_multibyte_character_is_parsed() {
+    let mut sink = RecordingParseSink::default();
+    let mut ctx = LogContext::new();
+    let config_line =
+        "2026.06.21 23:04:00 Log        -  [Always] uSpeak: OnAudioConfigurationChanged";
+
+    feed(
+        &mut sink,
+        &mut ctx,
+        "2026.06.21 23:03:50 Log        -  [Always] uSpeak: SetInputDevice 0 (UnityEngine.Microphone) 'Index Mic'",
+    );
+    feed(&mut sink, &mut ctx, config_line);
+    feed(
+        &mut sink,
+        &mut ctx,
+        "2026.06.21 23:04:10 Log        -  [Always] uSpeak: SetInputDevice 0 (UnityEngine.Microphone) '耳机麦克风",
+    );
+
+    assert_eq!(
+        sink.payloads(),
+        vec![payload(&[
+            "event",
+            "Audio device changed, mic set to '耳机麦克'"
+        ])]
+    );
+}

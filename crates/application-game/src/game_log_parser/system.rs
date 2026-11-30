@@ -275,13 +275,14 @@ pub(super) fn parse_audio_config(line: &str, content: &str) -> Recognized {
 
     if content.contains("[Always] uSpeak: SetInputDevice 0") {
         if let Some(pos) = line.rfind(") '") {
-            let start = pos + 3;
-            let end = line.len().saturating_sub(1);
-            if start >= end {
+            let mut device = line[pos + 3..].chars();
+            device.next_back();
+            let device = device.as_str();
+            if device.is_empty() {
                 return Recognized::Consumed;
             }
             return Recognized::Fact(LogFact::InputDeviceSet {
-                device: line[start..end].to_string(),
+                device: device.to_string(),
             });
         }
         return Recognized::Consumed;

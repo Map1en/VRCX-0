@@ -145,12 +145,10 @@ pub(super) fn parse_sdk2_video_play(
     line: &str,
     content: &str,
 ) -> bool {
-    if !content.starts_with("User ") {
+    let Some(rest) = content.strip_prefix("User ") else {
         return false;
-    }
-    if let Some(pos) = content.rfind(" added URL ") {
-        let display_name = &content[5..pos];
-        let url = &content[pos + 11..];
+    };
+    if let Some((display_name, url)) = rest.rsplit_once(" added URL ") {
         out.push_event(
             fname,
             line,
