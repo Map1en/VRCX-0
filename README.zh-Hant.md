@@ -46,7 +46,7 @@ VRCX-0 是 [VRCX](https://github.com/vrcx-team/VRCX) 的完全重寫版本，由
 - **鎖定** — 密碼鎖定介面，保護你的隱私
 - **分享** — 世界收藏集、世界、角色、房間皆可產生分享連結
 - **補錄遊戲紀錄** — 從 VRChat 本身的紀錄檔補回 VRCX-0 未執行期間的遊戲紀錄
-- **Chatbox** — 內建類似 [VRCOSC](https://github.com/VolcanicArts/VRCOSC) 的 Chatbox 功能，不必另開軟體：輪播狀態與正在播放的歌曲，送出的訊息可自動翻譯
+- **Chatbox** — 內建類似 [VRCOSC](https://github.com/VolcanicArts/VRCOSC) 的 Chatbox 功能，不必另開軟體：輪播狀態與正在播放的歌曲；透過電腦藍牙直連手環或心率帶顯示心率；送出的訊息可自動翻譯
 
 ### 進階
 

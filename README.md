@@ -61,8 +61,9 @@ VRCX-0 is a ground-up rewrite of [VRCX](https://github.com/vrcx-team/VRCX) by on
 - **Game Log import** — fill in the Game Log from VRChat's own logs for times
   VRCX-0 wasn't running
 - **Chatbox** — built-in chatbox features like those in [VRCOSC](https://github.com/VolcanicArts/VRCOSC), with no extra
-  app to run: rotate your status and the song that's playing, and translate the
-  messages you send automatically
+  app to run: rotate your status and the song that's playing, show your heart
+  rate straight from a band or chest strap over your PC's Bluetooth, and
+  translate the messages you send automatically
 
 ### For advanced users
 
