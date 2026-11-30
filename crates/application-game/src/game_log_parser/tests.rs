@@ -1,9 +1,9 @@
-use vrcx_0_core::game_log_parser::{parse_log_line_header, GameLogEvent};
+use vrcx_0_core::game_log_parser::GameLogEvent;
 
 use super::context::LogContext;
-use super::reader::{parse_log, LogReader};
+use super::presence;
+use super::reader::{parse_line, parse_log, LogReader};
 use super::sink::GameLogParseSink;
-use super::{media, presence, system};
 
 #[derive(Default)]
 struct RecordingParseSink {
@@ -29,8 +29,8 @@ impl RecordingParseSink {
 
 const FILE: &str = "output_log.txt";
 
-fn content(line: &str) -> &str {
-    parse_log_line_header(line).unwrap().1
+fn feed(sink: &mut RecordingParseSink, ctx: &mut LogContext, line: &str) {
+    parse_line(sink, FILE, line, ctx, chrono::NaiveDateTime::MIN);
 }
 
 fn payload(fields: &[&str]) -> Vec<String> {
@@ -145,22 +145,10 @@ fn parses_location_with_recent_world_name_and_clears_session_state() {
     ctx.video_errors.insert("previous video error".into());
 
     let room_line = "2026.06.21 22:10:00 Log        -  [Behaviour] Entering Room: Midnight Rooftop";
-    assert!(presence::parse_location(
-        &mut sink,
-        FILE,
-        room_line,
-        content(room_line),
-        &mut ctx,
-    ));
+    feed(&mut sink, &mut ctx, room_line);
     let join_line =
         "2026.06.21 22:10:05 Log        -  [Behaviour] Joining wrld_abc:123~group(grp_1)";
-    assert!(presence::parse_location(
-        &mut sink,
-        FILE,
-        join_line,
-        content(join_line),
-        &mut ctx,
-    ));
+    feed(&mut sink, &mut ctx, join_line);
 
     assert_eq!(
         sink.payloads(),
@@ -178,6 +166,7 @@ fn parses_location_with_recent_world_name_and_clears_session_state() {
 #[test]
 fn parses_player_join_leave_resource_vote_and_sticker_lines() {
     let mut sink = RecordingParseSink::default();
+    let mut ctx = LogContext::new();
     let cases = [
         "2026.06.21 22:11:00 Log        -  [Behaviour] OnPlayerJoined Maple (usr_join)",
         "2026.06.21 22:12:00 Log        -  [Behaviour] OnPlayerLeft Guest (usr_left)",
@@ -185,47 +174,17 @@ fn parses_player_join_leave_resource_vote_and_sticker_lines() {
         "2026.06.21 22:14:00 Log        -  [StickersManager] User usr_sticker (Sticker Fan) spawned sticker inv_1234-abc~x:meta(extra)!",
     ];
 
-    assert!(presence::parse_player_joined_or_left(
-        &mut sink,
-        FILE,
-        cases[0],
-        content(cases[0]),
-    ));
-    assert!(presence::parse_player_joined_or_left(
-        &mut sink,
-        FILE,
-        cases[1],
-        content(cases[1]),
-    ));
-    assert!(system::parse_vote_kick(
-        &mut sink,
-        FILE,
-        cases[2],
-        content(cases[2]),
-    ));
-    assert!(system::parse_sticker_spawn(
-        &mut sink,
-        FILE,
-        cases[3],
-        content(cases[3]),
-    ));
+    feed(&mut sink, &mut ctx, cases[0]);
+    feed(&mut sink, &mut ctx, cases[1]);
+    feed(&mut sink, &mut ctx, cases[2]);
+    feed(&mut sink, &mut ctx, cases[3]);
 
     let local_line =
         "2026.06.21 22:15:00 Log        -  [Behaviour] Attempting to load String from URL 'http://127.0.0.1:22500/internal'";
-    assert!(system::parse_string_download(
-        &mut sink,
-        FILE,
-        local_line,
-        content(local_line),
-    ));
+    feed(&mut sink, &mut ctx, local_line);
     let remote_line =
         "2026.06.21 22:16:00 Log        -  [Behaviour] Attempting to load String from URL 'https://example.test/data.json'";
-    assert!(system::parse_string_download(
-        &mut sink,
-        FILE,
-        remote_line,
-        content(remote_line),
-    ));
+    feed(&mut sink, &mut ctx, remote_line);
 
     assert_eq!(
         sink.payloads(),
@@ -255,27 +214,10 @@ fn parses_location_destination_portal_and_notification_lines() {
     let notification_line =
         "2026.06.21 22:17:30 Log        -  [API] Received Notification: <{\"type\":\"invite\"}> received at 2026-06-21T22:17:30Z";
 
-    assert!(presence::parse_location_destination(
-        &mut sink,
-        FILE,
-        destination_line,
-        content(destination_line),
-        &mut ctx,
-    ));
-    assert!(presence::parse_location_destination(
-        &mut sink,
-        FILE,
-        left_room_line,
-        content(left_room_line),
-        &mut ctx,
-    ));
-    assert!(presence::parse_portal_spawn(&mut sink, FILE, portal_line,));
-    assert!(presence::parse_notification(
-        &mut sink,
-        FILE,
-        notification_line,
-        content(notification_line),
-    ));
+    feed(&mut sink, &mut ctx, destination_line);
+    feed(&mut sink, &mut ctx, left_room_line);
+    feed(&mut sink, &mut ctx, portal_line);
+    feed(&mut sink, &mut ctx, notification_line);
 
     assert_eq!(
         sink.payloads(),
@@ -302,56 +244,14 @@ fn parses_runtime_mode_quit_shader_and_moderation_events() {
     let vote_success_line =
         "2026.06.21 22:19:00 Log        -  [ModerationManager] Vote to kick Maple succeeded.";
 
-    assert!(system::parse_shader_keywords_limit(
-        &mut sink,
-        FILE,
-        shader_line,
-        content(shader_line),
-        &mut ctx,
-    ));
-    assert!(system::parse_shader_keywords_limit(
-        &mut sink,
-        FILE,
-        shader_line,
-        content(shader_line),
-        &mut ctx,
-    ));
-    assert!(system::parse_application_quit(
-        &mut sink,
-        FILE,
-        quit_line,
-        content(quit_line),
-    ));
-    assert!(system::parse_openvr_init(
-        &mut sink,
-        FILE,
-        openvr_line,
-        content(openvr_line),
-    ));
-    assert!(system::parse_desktop_mode(
-        &mut sink,
-        FILE,
-        desktop_line,
-        content(desktop_line),
-    ));
-    assert!(system::parse_instance_reset(
-        &mut sink,
-        FILE,
-        reset_line,
-        content(reset_line),
-    ));
-    assert!(system::parse_vote_kick_init(
-        &mut sink,
-        FILE,
-        vote_init_line,
-        content(vote_init_line),
-    ));
-    assert!(system::parse_vote_kick_success(
-        &mut sink,
-        FILE,
-        vote_success_line,
-        content(vote_success_line),
-    ));
+    feed(&mut sink, &mut ctx, shader_line);
+    feed(&mut sink, &mut ctx, shader_line);
+    feed(&mut sink, &mut ctx, quit_line);
+    feed(&mut sink, &mut ctx, openvr_line);
+    feed(&mut sink, &mut ctx, desktop_line);
+    feed(&mut sink, &mut ctx, reset_line);
+    feed(&mut sink, &mut ctx, vote_init_line);
+    feed(&mut sink, &mut ctx, vote_success_line);
 
     assert_eq!(
         sink.payloads(),
@@ -383,44 +283,12 @@ fn parses_download_failure_and_deduplicated_video_errors() {
     let untrusted_line =
         "2026.06.21 22:20:30 Warning    -  Attempted to play an untrusted URL https://bad.example/video";
 
-    assert!(system::parse_image_download(
-        &mut sink,
-        FILE,
-        image_line,
-        content(image_line),
-    ));
-    assert!(system::parse_image_download(
-        &mut sink,
-        FILE,
-        local_image_line,
-        content(local_image_line),
-    ));
-    assert!(system::parse_failed_to_join(
-        &mut sink,
-        FILE,
-        failed_join_line,
-        content(failed_join_line),
-    ));
-    assert!(system::parse_osc_failed(
-        &mut sink,
-        FILE,
-        osc_line,
-        content(osc_line),
-    ));
-    assert!(system::parse_untrusted_url(
-        &mut sink,
-        FILE,
-        untrusted_line,
-        content(untrusted_line),
-        &mut ctx,
-    ));
-    assert!(system::parse_untrusted_url(
-        &mut sink,
-        FILE,
-        untrusted_line,
-        content(untrusted_line),
-        &mut ctx,
-    ));
+    feed(&mut sink, &mut ctx, image_line);
+    feed(&mut sink, &mut ctx, local_image_line);
+    feed(&mut sink, &mut ctx, failed_join_line);
+    feed(&mut sink, &mut ctx, osc_line);
+    feed(&mut sink, &mut ctx, untrusted_line);
+    feed(&mut sink, &mut ctx, untrusted_line);
 
     assert_eq!(
         sink.payloads(),
@@ -453,42 +321,12 @@ fn parses_audio_device_change_only_after_configuration_change() {
     let changed_line =
         "2026.06.21 22:21:30 Log        -  [Always] uSpeak: SetInputDevice 0 (UnityEngine.Microphone) 'Quest Mic'";
 
-    assert!(system::parse_audio_config(
-        &mut sink,
-        FILE,
-        initial_line,
-        content(initial_line),
-        &mut ctx,
-    ));
-    assert!(system::parse_audio_config(
-        &mut sink,
-        FILE,
-        config_line,
-        content(config_line),
-        &mut ctx,
-    ));
-    assert!(system::parse_audio_config(
-        &mut sink,
-        FILE,
-        unchanged_line,
-        content(unchanged_line),
-        &mut ctx,
-    ));
+    feed(&mut sink, &mut ctx, initial_line);
+    feed(&mut sink, &mut ctx, config_line);
+    feed(&mut sink, &mut ctx, unchanged_line);
     sink.rows.clear();
-    assert!(system::parse_audio_config(
-        &mut sink,
-        FILE,
-        config_line,
-        content(config_line),
-        &mut ctx,
-    ));
-    assert!(system::parse_audio_config(
-        &mut sink,
-        FILE,
-        changed_line,
-        content(changed_line),
-        &mut ctx,
-    ));
+    feed(&mut sink, &mut ctx, config_line);
+    feed(&mut sink, &mut ctx, changed_line);
 
     assert_eq!(
         sink.payloads(),
@@ -504,11 +342,12 @@ fn parses_audio_device_change_only_after_configuration_change() {
 #[test]
 fn parses_udon_exception_lines_without_log_header_requirements() {
     let mut sink = RecordingParseSink::default();
+    let mut ctx = LogContext::new();
     let pypy_line = "[PyPyDance] Udon exception while loading media queue";
     let vm_line = "2026.06.21 22:22:00 Error      -  Exception details ---> VRC.Udon.VM.UdonVMException: program counter out of range";
 
-    assert!(system::parse_udon_exception(&mut sink, FILE, pypy_line,));
-    assert!(system::parse_udon_exception(&mut sink, FILE, vm_line,));
+    feed(&mut sink, &mut ctx, pypy_line);
+    feed(&mut sink, &mut ctx, vm_line);
 
     assert_eq!(
         sink.payloads(),
@@ -528,6 +367,7 @@ fn parses_udon_exception_lines_without_log_header_requirements() {
 #[test]
 fn parses_avatar_api_join_blocked_pedestal_vrcx_and_screenshot_events() {
     let mut sink = RecordingParseSink::default();
+    let mut ctx = LogContext::new();
     let api_line =
         "2026.06.21 23:00:00 Log        -  [API] [123] Sending Get request to https://api.vrchat.cloud/api/1/users/usr_test";
     let avatar_line =
@@ -540,42 +380,12 @@ fn parses_avatar_api_join_blocked_pedestal_vrcx_and_screenshot_events() {
     let screenshot_line =
         "2026.06.21 23:00:50 Log        -  [VRC Camera] Took screenshot to: C:\\Users\\about\\Pictures\\VRChat\\shot.png";
 
-    assert!(media::parse_api_request(
-        &mut sink,
-        FILE,
-        api_line,
-        content(api_line),
-    ));
-    assert!(media::parse_avatar_change(
-        &mut sink,
-        FILE,
-        avatar_line,
-        content(avatar_line),
-    ));
-    assert!(media::parse_join_blocked(
-        &mut sink,
-        FILE,
-        blocked_line,
-        content(blocked_line),
-    ));
-    assert!(media::parse_avatar_pedestal_change(
-        &mut sink,
-        FILE,
-        pedestal_line,
-        content(pedestal_line),
-    ));
-    assert!(media::parse_world_vrcx(
-        &mut sink,
-        FILE,
-        vrcx_line,
-        content(vrcx_line),
-    ));
-    assert!(media::parse_screenshot(
-        &mut sink,
-        FILE,
-        screenshot_line,
-        content(screenshot_line),
-    ));
+    feed(&mut sink, &mut ctx, api_line);
+    feed(&mut sink, &mut ctx, avatar_line);
+    feed(&mut sink, &mut ctx, blocked_line);
+    feed(&mut sink, &mut ctx, pedestal_line);
+    feed(&mut sink, &mut ctx, vrcx_line);
+    feed(&mut sink, &mut ctx, screenshot_line);
 
     assert_eq!(
         sink.payloads(),
@@ -599,6 +409,7 @@ fn parses_avatar_api_join_blocked_pedestal_vrcx_and_screenshot_events() {
 #[test]
 fn parses_video_play_sources_and_sync_events() {
     let mut sink = RecordingParseSink::default();
+    let mut ctx = LogContext::new();
     let video_line =
         "2026.06.21 23:01:00 Log        -  [Video Playback] Attempting to resolve URL 'https://example.test/video.mp4'";
     let avpro_line =
@@ -609,36 +420,11 @@ fn parses_video_play_sources_and_sync_events() {
         "2026.06.21 23:01:30 Log        -  [USharpVideo] Started video load for URL: https://example.test/usharp, requested by Udon User";
     let sync_line = "2026.06.21 23:01:40 Log        -  [USharpVideo] Syncing video to 12.34";
 
-    assert!(media::parse_video_change(
-        &mut sink,
-        FILE,
-        video_line,
-        content(video_line),
-    ));
-    assert!(media::parse_avpro_video_change(
-        &mut sink,
-        FILE,
-        avpro_line,
-        content(avpro_line),
-    ));
-    assert!(media::parse_sdk2_video_play(
-        &mut sink,
-        FILE,
-        sdk2_line,
-        content(sdk2_line),
-    ));
-    assert!(media::parse_usharp_video_play(
-        &mut sink,
-        FILE,
-        usharp_line,
-        content(usharp_line),
-    ));
-    assert!(media::parse_usharp_video_sync(
-        &mut sink,
-        FILE,
-        sync_line,
-        content(sync_line),
-    ));
+    feed(&mut sink, &mut ctx, video_line);
+    feed(&mut sink, &mut ctx, avpro_line);
+    feed(&mut sink, &mut ctx, sdk2_line);
+    feed(&mut sink, &mut ctx, usharp_line);
+    feed(&mut sink, &mut ctx, sync_line);
 
     assert_eq!(
         sink.payloads(),
@@ -660,27 +446,9 @@ fn deduplicates_video_errors_and_keeps_the_original_message() {
         "2026.06.21 23:02:00 Error      -  [Video Playback] ERROR: Sign in to confirm you are not a bot";
     let avpro_line = "2026.06.21 23:02:10 Error      -  [AVProVideo] Error: HTTP 403 Forbidden";
 
-    assert!(media::parse_video_error(
-        &mut sink,
-        FILE,
-        playback_line,
-        content(playback_line),
-        &mut ctx,
-    ));
-    assert!(media::parse_video_error(
-        &mut sink,
-        FILE,
-        playback_line,
-        content(playback_line),
-        &mut ctx,
-    ));
-    assert!(media::parse_video_error(
-        &mut sink,
-        FILE,
-        avpro_line,
-        content(avpro_line),
-        &mut ctx,
-    ));
+    feed(&mut sink, &mut ctx, playback_line);
+    feed(&mut sink, &mut ctx, playback_line);
+    feed(&mut sink, &mut ctx, avpro_line);
 
     assert_eq!(
         sink.payloads(),
@@ -740,9 +508,10 @@ fn partial_last_line_is_not_consumed_before_it_is_complete() {
 #[test]
 fn incomplete_player_markers_do_not_panic_or_create_players() {
     let mut sink = RecordingParseSink::default();
+    let mut ctx = LogContext::new();
     for marker in ["OnPlayerJoined", "OnPlayerLeft"] {
         let line = format!("2020.01.01 00:00:00 Log        -  [Behaviour] {marker}");
-        presence::parse_player_joined_or_left(&mut sink, FILE, &line, content(&line));
+        feed(&mut sink, &mut ctx, &line);
     }
     assert!(sink.rows.is_empty());
     let user = presence::parse_user_info("Name) (usr_partial");
@@ -753,21 +522,12 @@ fn incomplete_player_markers_do_not_panic_or_create_players() {
 #[test]
 fn parses_now_playing_lines_with_a_producer_suffix() {
     let mut sink = RecordingParseSink::default();
+    let mut ctx = LogContext::new();
     let line = "2026.10.30 21:00:00 Debug      -  nowplaying {\"id\":\"ProTV-1\",\"type\":\"mediaStop\"} (ProTV)";
     let plain = "2026.10.30 21:00:01 Debug      -  nowplaying is not json";
 
-    assert!(media::parse_now_playing_log(
-        &mut sink,
-        FILE,
-        line,
-        content(line),
-    ));
-    assert!(!media::parse_now_playing_log(
-        &mut sink,
-        FILE,
-        plain,
-        content(plain),
-    ));
+    feed(&mut sink, &mut ctx, line);
+    feed(&mut sink, &mut ctx, plain);
     assert_eq!(
         sink.payloads(),
         vec![payload(&[

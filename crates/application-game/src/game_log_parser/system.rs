@@ -1,6 +1,6 @@
-use vrcx_0_core::game_log_parser::{GameLogEventKind, VIDEO_ERROR_EVENT_PREFIX};
+use vrcx_0_core::game_log_parser::GameLogEventKind;
 
-use super::context::LogContext;
+use super::fact::{LogFact, Recognized};
 use super::sink::GameLogParseSink;
 
 pub(crate) const APPLICATION_QUIT_MARKERS: [&str; 2] = [
@@ -8,54 +8,21 @@ pub(crate) const APPLICATION_QUIT_MARKERS: [&str; 2] = [
     "VRCApplication: HandleApplicationQuit at ",
 ];
 
-const VRCHAT_LOCAL_RESOURCE_URL_PREFIXES: [&str; 2] =
-    ["http://127.0.0.1:22500", "http://localhost:22500"];
-
-fn is_vrchat_local_resource_url(url: &str) -> bool {
-    VRCHAT_LOCAL_RESOURCE_URL_PREFIXES
-        .iter()
-        .any(|prefix| url.starts_with(prefix))
-}
-
-pub(super) fn parse_shader_keywords_limit(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-    ctx: &mut LogContext,
-) -> bool {
+pub(super) fn parse_shader_keywords_limit(content: &str) -> Recognized {
     if !content.contains("Maximum number (384) of shader global keywords exceeded") {
-        return false;
+        return Recognized::NotMatched;
     }
-    if ctx.shader_keywords_limit_reached {
-        return true;
-    }
-    out.push_event(
-        fname,
-        line,
-        GameLogEventKind::Event {
-            data: "Shader Keyword Limit has been reached".into(),
-        },
-    );
-    ctx.shader_keywords_limit_reached = true;
-    true
+    Recognized::Fact(LogFact::ShaderKeywordLimitExceeded)
 }
 
-pub(super) fn parse_application_quit(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_application_quit(content: &str) -> Recognized {
     if !APPLICATION_QUIT_MARKERS
         .iter()
         .any(|marker| content.starts_with(marker))
     {
-        return false;
+        return Recognized::NotMatched;
     }
-    out.push_event(fname, line, GameLogEventKind::VrcQuit);
-    out.set_vrc_closed_gracefully(true);
-    true
+    Recognized::Fact(LogFact::ApplicationQuit)
 }
 
 pub(super) fn parse_openvr_init(
@@ -84,64 +51,43 @@ pub(super) fn parse_desktop_mode(
     true
 }
 
-pub(super) fn parse_string_download(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
-    let tag = "] Attempting to load String from URL '";
-    if !content.contains(tag) {
-        return false;
-    }
-    if let Some(pos) = line.rfind(tag) {
-        let rest = &line[pos + tag.len()..];
-        if let Some(end) = rest.rfind('\'') {
-            let url = &rest[..end];
-            if is_vrchat_local_resource_url(url) {
-                return true;
-            }
-            out.push_event(
-                fname,
-                line,
-                GameLogEventKind::ResourceLoad {
-                    resource_type: "StringLoad".into(),
-                    resource_url: url.into(),
-                },
-            );
-        }
-    }
-    true
+pub(super) fn parse_string_download(line: &str, content: &str) -> Recognized {
+    parse_resource_download(
+        line,
+        content,
+        "] Attempting to load String from URL '",
+        "StringLoad",
+    )
 }
 
-pub(super) fn parse_image_download(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
+pub(super) fn parse_image_download(line: &str, content: &str) -> Recognized {
+    parse_resource_download(
+        line,
+        content,
+        "] Attempting to load image from URL '",
+        "ImageLoad",
+    )
+}
+
+fn parse_resource_download(
     line: &str,
     content: &str,
-) -> bool {
-    let tag = "] Attempting to load image from URL '";
+    tag: &str,
+    resource_type: &'static str,
+) -> Recognized {
     if !content.contains(tag) {
-        return false;
+        return Recognized::NotMatched;
     }
     if let Some(pos) = line.rfind(tag) {
         let rest = &line[pos + tag.len()..];
         if let Some(end) = rest.rfind('\'') {
-            let url = &rest[..end];
-            if is_vrchat_local_resource_url(url) {
-                return true;
-            }
-            out.push_event(
-                fname,
-                line,
-                GameLogEventKind::ResourceLoad {
-                    resource_type: "ImageLoad".into(),
-                    resource_url: url.into(),
-                },
-            );
+            return Recognized::Fact(LogFact::ResourceLoad {
+                resource_type,
+                url: rest[..end].into(),
+            });
         }
     }
-    true
+    Recognized::Consumed
 }
 
 pub(super) fn parse_vote_kick(
@@ -184,46 +130,22 @@ pub(super) fn parse_failed_to_join(
     true
 }
 
-pub(super) fn parse_osc_failed(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_osc_failed(content: &str) -> Recognized {
     if !content.starts_with("Could not Start OSC: ") {
-        return false;
+        return Recognized::NotMatched;
     }
-    out.push_event(
-        fname,
-        line,
-        GameLogEventKind::Event {
-            data: format!("VRChat couldn't start OSC server, \"{content}\""),
-        },
-    );
-    true
+    Recognized::Fact(LogFact::OscStartFailed {
+        message: content.into(),
+    })
 }
 
-pub(super) fn parse_untrusted_url(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-    ctx: &mut LogContext,
-) -> bool {
+pub(super) fn parse_untrusted_url(content: &str) -> Recognized {
     if !content.contains("Attempted to play an untrusted URL") {
-        return false;
+        return Recognized::NotMatched;
     }
-    if !ctx.video_errors.insert(content.to_string()) {
-        return true;
-    }
-    out.push_event(
-        fname,
-        line,
-        GameLogEventKind::Event {
-            data: format!("{VIDEO_ERROR_EVENT_PREFIX} {content}"),
-        },
-    );
-    true
+    Recognized::Fact(LogFact::VideoError {
+        message: content.into(),
+    })
 }
 
 pub(super) fn parse_instance_reset(
@@ -346,16 +268,9 @@ pub(super) fn parse_sticker_spawn(
     true
 }
 
-pub(super) fn parse_audio_config(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-    ctx: &mut LogContext,
-) -> bool {
+pub(super) fn parse_audio_config(line: &str, content: &str) -> Recognized {
     if content.contains("[Always] uSpeak: OnAudioConfigurationChanged") {
-        ctx.audio_device_changed = true;
-        return true;
+        return Recognized::Fact(LogFact::AudioConfigurationChanged);
     }
 
     if content.contains("[Always] uSpeak: SetInputDevice 0") {
@@ -363,31 +278,16 @@ pub(super) fn parse_audio_config(
             let start = pos + 3;
             let end = line.len().saturating_sub(1);
             if start >= end {
-                return true;
+                return Recognized::Consumed;
             }
-            let audio_device = &line[start..end];
-            if ctx.last_audio_device.is_empty() {
-                ctx.audio_device_changed = false;
-                ctx.last_audio_device = audio_device.to_string();
-                return true;
-            }
-            if !ctx.audio_device_changed || ctx.last_audio_device == audio_device {
-                return true;
-            }
-            out.push_event(
-                fname,
-                line,
-                GameLogEventKind::Event {
-                    data: format!("Audio device changed, mic set to '{audio_device}'"),
-                },
-            );
-            ctx.last_audio_device = audio_device.to_string();
-            ctx.audio_device_changed = false;
+            return Recognized::Fact(LogFact::InputDeviceSet {
+                device: line[start..end].to_string(),
+            });
         }
-        return true;
+        return Recognized::Consumed;
     }
 
-    false
+    Recognized::NotMatched
 }
 
 pub(super) fn parse_udon_exception(
@@ -395,14 +295,6 @@ pub(super) fn parse_udon_exception(
     fname: &str,
     line: &str,
 ) -> bool {
-    if line.contains("[PyPyDance]") {
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::UdonException { data: line.into() },
-        );
-        return true;
-    }
     if let Some(pos) = line.find(" ---> VRC.Udon.VM.UdonVMException: ") {
         out.push_event(
             fname,

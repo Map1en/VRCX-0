@@ -1,6 +1,6 @@
-use vrcx_0_core::game_log_parser::{GameLogEventKind, VIDEO_ERROR_EVENT_PREFIX};
+use vrcx_0_core::game_log_parser::GameLogEventKind;
 
-use super::context::LogContext;
+use super::fact::{LogFact, Recognized};
 use super::sink::GameLogParseSink;
 
 pub(super) fn parse_api_request(
@@ -50,110 +50,43 @@ pub(super) fn parse_avatar_change(
     true
 }
 
-pub(super) fn parse_join_blocked(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_join_blocked(content: &str) -> Recognized {
     if !content.contains("] Master is not sending any events! Moving to a new instance.") {
-        return false;
+        return Recognized::NotMatched;
     }
-    out.push_event(
-        fname,
-        line,
-        GameLogEventKind::Event {
-            data: "Joining instance blocked by master".into(),
-        },
-    );
-    true
+    Recognized::Fact(LogFact::JoinBlockedByMaster)
 }
 
-pub(super) fn parse_avatar_pedestal_change(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_avatar_pedestal_change(content: &str) -> Recognized {
     let tag = "[Network Processing] RPC invoked SwitchAvatar on AvatarPedestal for ";
     if !content.starts_with(tag) {
-        return false;
+        return Recognized::NotMatched;
     }
-    let data = &content[tag.len()..];
-    out.push_event(
-        fname,
-        line,
-        GameLogEventKind::Event {
-            data: format!("{data} changed avatar pedestal"),
-        },
-    );
-    true
+    Recognized::Fact(LogFact::AvatarPedestalSwitch {
+        user: content[tag.len()..].into(),
+    })
 }
 
-pub(super) fn parse_video_error(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-    ctx: &mut LogContext,
-) -> bool {
+pub(super) fn parse_video_error(content: &str) -> Recognized {
     if content.contains("[Video Playback] ERROR: ") {
         if let Some(pos) = content.find("[Video Playback] ERROR: ") {
-            let data = content[pos + 24..].to_string();
-            if !ctx.video_errors.insert(data.clone()) {
-                return true;
-            }
-            out.push_event(
-                fname,
-                line,
-                GameLogEventKind::Event {
-                    data: format!("{VIDEO_ERROR_EVENT_PREFIX} {data}"),
-                },
-            );
+            return Recognized::Fact(LogFact::VideoError {
+                message: content[pos + 24..].to_string(),
+            });
         }
-        return true;
+        return Recognized::Consumed;
     }
 
     if content.contains("[AVProVideo] Error: ") {
         if let Some(pos) = content.find("[AVProVideo] Error: ") {
-            let data = content[pos + 20..].to_string();
-            if !ctx.video_errors.insert(data.clone()) {
-                return true;
-            }
-            out.push_event(
-                fname,
-                line,
-                GameLogEventKind::Event {
-                    data: format!("{VIDEO_ERROR_EVENT_PREFIX} {data}"),
-                },
-            );
+            return Recognized::Fact(LogFact::VideoError {
+                message: content[pos + 20..].to_string(),
+            });
         }
-        return true;
+        return Recognized::Consumed;
     }
 
-    false
-}
-
-pub(super) fn parse_now_playing_log(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
-    let Some(data) = content.strip_prefix("nowplaying ") else {
-        return false;
-    };
-    let Some(end) = data.rfind('}').filter(|_| data.starts_with('{')) else {
-        return false;
-    };
-    out.push_event(
-        fname,
-        line,
-        GameLogEventKind::NowPlaying {
-            data: data[..=end].into(),
-        },
-    );
-    true
+    Recognized::NotMatched
 }
 
 pub(super) fn parse_video_change(
@@ -274,20 +207,6 @@ pub(super) fn parse_usharp_video_sync(
             timestamp: data.into(),
         },
     );
-    true
-}
-
-pub(super) fn parse_world_vrcx(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
-    if !content.starts_with("[VRCX] ") {
-        return false;
-    }
-    let data = &content[7..];
-    out.push_event(fname, line, GameLogEventKind::Vrcx { data: data.into() });
     true
 }
 

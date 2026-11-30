@@ -3,6 +3,7 @@ use vrcx_0_core::game_log_parser::{
 };
 
 use super::context::LogContext;
+use super::fact::{LogFact, Recognized};
 use super::sink::GameLogParseSink;
 
 pub(super) struct ParsedUserInfo {
@@ -33,34 +34,17 @@ pub(super) fn parse_user_info(s: &str) -> ParsedUserInfo {
     }
 }
 
-pub(super) fn parse_location(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-    ctx: &mut LogContext,
-) -> bool {
+pub(super) fn parse_location(line: &str, content: &str, ctx: &mut LogContext) -> Recognized {
     match parse_room_log_event(line, content) {
         Some(RoomLogEvent::Entering { world_name }) => {
             ctx.recent_world_name = world_name.to_string();
-            true
+            Recognized::Consumed
         }
-        Some(RoomLogEvent::Joining { location }) => {
-            let location = clean_location(location);
-            out.push_event(
-                fname,
-                line,
-                GameLogEventKind::Location {
-                    location,
-                    world_name: ctx.recent_world_name.clone(),
-                },
-            );
-            ctx.last_audio_device.clear();
-            ctx.video_errors.clear();
-            out.set_vrc_closed_gracefully(false);
-            true
-        }
-        Some(RoomLogEvent::Left) | None => false,
+        Some(RoomLogEvent::Joining { location }) => Recognized::Fact(LogFact::RoomJoined {
+            location: clean_location(location),
+            world_name: ctx.recent_world_name.clone(),
+        }),
+        Some(RoomLogEvent::Left) | None => Recognized::NotMatched,
     }
 }
 

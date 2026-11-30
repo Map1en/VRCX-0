@@ -1,9 +1,13 @@
 mod context;
+mod fact;
 mod media;
 mod presence;
 mod reader;
+mod rules;
 mod sink;
 mod system;
+mod text;
+mod world;
 
 pub use context::GameLogAuthenticatedUser;
 pub(crate) use context::LogContext;
