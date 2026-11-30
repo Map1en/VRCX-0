@@ -496,8 +496,18 @@ impl MainDatabase {
             return self.execute_on_writer(sql, args);
         }
 
-        let index = self.next_reader.fetch_add(1, Ordering::Relaxed) % self.readers.len();
-        let conn = self.readers[index]
+        let start = self.next_reader.fetch_add(1, Ordering::Relaxed) % self.readers.len();
+        for offset in 0..self.readers.len() {
+            let index = (start + offset) % self.readers.len();
+            match self.readers[index].try_lock() {
+                Ok(conn) => return execute_on_connection(&conn, sql, args),
+                Err(TryLockError::WouldBlock) => {}
+                Err(TryLockError::Poisoned(error)) => {
+                    return Err(Error::Database(error.to_string()));
+                }
+            }
+        }
+        let conn = self.readers[start]
             .lock()
             .map_err(|e| Error::Database(e.to_string()))?;
         execute_on_connection(&conn, sql, args)

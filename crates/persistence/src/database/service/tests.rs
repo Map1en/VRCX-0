@@ -141,6 +141,47 @@ fn interruptible_read_can_cancel_while_all_readers_are_busy() -> Result<(), Erro
 }
 
 #[test]
+fn read_uses_an_idle_reader_while_another_reader_is_busy() -> Result<(), Error> {
+    let dir = TestDir::new("sqlite-idle-reader");
+    let db = Arc::new(DatabaseService::new(&dir.path.join("VRCX-0.sqlite3"))?);
+    let (ready_tx, ready_rx) = std::sync::mpsc::channel();
+    let (release_tx, release_rx) = std::sync::mpsc::channel();
+    let held_db = Arc::clone(&db);
+    let holder = std::thread::spawn(move || {
+        let inner = held_db.inner.read().unwrap();
+        let DatabaseMode::Main(main) = &*inner else {
+            panic!("expected main database");
+        };
+        let _first = main.readers[0].lock().unwrap();
+        ready_tx.send(()).unwrap();
+        release_rx.recv().unwrap();
+    });
+    ready_rx.recv().unwrap();
+
+    let (done_tx, done_rx) = std::sync::mpsc::channel();
+    let reader_db = Arc::clone(&db);
+    let reader = std::thread::spawn(move || {
+        let empty = HashMap::new();
+        for value in 0..4 {
+            let rows = reader_db.execute(&format!("SELECT {value}"), &empty);
+            done_tx.send(rows).unwrap();
+        }
+    });
+
+    for value in 0..4 {
+        let rows = done_rx.recv_timeout(Duration::from_secs(1));
+        assert_eq!(
+            rows.ok().and_then(Result::ok),
+            Some(vec![vec![serde_json::json!(value)]])
+        );
+    }
+    release_tx.send(()).unwrap();
+    holder.join().unwrap();
+    reader.join().unwrap();
+    Ok(())
+}
+
+#[test]
 fn configured_writer_trades_secure_delete_and_full_sync_for_write_throughput() -> Result<(), Error>
 {
     let conn = Connection::open_in_memory().map_err(|e| Error::Database(e.to_string()))?;
