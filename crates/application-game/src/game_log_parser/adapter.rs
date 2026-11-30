@@ -1,7 +1,7 @@
-use vrcx_0_core::game_log_parser::GameLogEventKind;
+use vrchat_output_log::{InstanceTransition, LogEvent, ResourceKind};
+use vrcx_0_core::game_log_parser::{clean_location, GameLogEventKind};
 
 use super::context::LogContext;
-use super::fact::{LogFact, Recognized};
 use super::rules;
 use super::sink::GameLogParseSink;
 use super::text;
@@ -11,132 +11,153 @@ pub(super) fn emit(
     fname: &str,
     line: &str,
     ctx: &mut LogContext,
-    recognized: Recognized,
-) -> bool {
-    match recognized {
-        Recognized::NotMatched => false,
-        Recognized::Consumed => true,
-        Recognized::Fact(fact) => {
-            if let Some(kind) = translate(out, ctx, fact) {
-                out.push_event(fname, line, kind);
-            }
-            true
+    event: LogEvent,
+) {
+    let kind = match ctx.with_instance_state(|instance| instance.observe(&event)) {
+        Some(transition) => translate_transition(out, ctx, transition),
+        None => translate(out, ctx, event),
+    };
+    if let Some(kind) = kind {
+        out.push_event(fname, line, kind);
+    }
+}
+
+fn translate_transition(
+    out: &mut dyn GameLogParseSink,
+    ctx: &mut LogContext,
+    transition: InstanceTransition,
+) -> Option<GameLogEventKind> {
+    match transition {
+        InstanceTransition::Joined {
+            location,
+            world_name,
+            ..
+        } => {
+            rules::reset_on_room_joined(ctx);
+            out.set_vrc_closed_gracefully(false);
+            Some(GameLogEventKind::Location {
+                location: clean_location(&location),
+                world_name: world_name.unwrap_or_default(),
+            })
         }
+        InstanceTransition::Left {
+            traveling_to_location,
+            ..
+        } => Some(GameLogEventKind::LocationDestination {
+            location: clean_location(&traveling_to_location.unwrap_or_default()),
+        }),
+        _ => None,
     }
 }
 
 fn translate(
     out: &mut dyn GameLogParseSink,
     ctx: &mut LogContext,
-    fact: LogFact,
+    event: LogEvent,
 ) -> Option<GameLogEventKind> {
-    let kind = match fact {
-        LogFact::RoomJoined {
-            location,
-            world_name,
-        } => {
-            rules::reset_on_room_joined(ctx);
-            out.set_vrc_closed_gracefully(false);
-            GameLogEventKind::Location {
-                location,
-                world_name,
-            }
-        }
-        LogFact::RoomLeft { destination } => GameLogEventKind::LocationDestination {
-            location: destination,
-        },
-        LogFact::PlayerJoined {
+    let kind = match event {
+        LogEvent::PlayerJoined {
             display_name,
             user_id,
+            ..
         } => GameLogEventKind::PlayerJoined {
             display_name,
-            user_id,
+            user_id: user_id.unwrap_or_default(),
         },
-        LogFact::PlayerLeft {
+        LogEvent::PlayerLeft {
             display_name,
             user_id,
+            ..
         } => GameLogEventKind::PlayerLeft {
             display_name,
-            user_id,
+            user_id: user_id.unwrap_or_default(),
         },
-        LogFact::PortalSpawned => GameLogEventKind::PortalSpawn,
-        LogFact::NotificationReceived { data } => GameLogEventKind::Notification { data },
-        LogFact::ApiGetRequest { url } => GameLogEventKind::ApiRequest { url },
-        LogFact::AvatarSwitching {
+        LogEvent::PortalSpawned => GameLogEventKind::PortalSpawn,
+        LogEvent::NotificationReceived { payload, .. } => {
+            GameLogEventKind::Notification { data: payload }
+        }
+        LogEvent::ApiGetRequest { url, .. } => GameLogEventKind::ApiRequest { url },
+        LogEvent::AvatarSwitching {
             display_name,
             avatar_name,
+            ..
         } => GameLogEventKind::AvatarChange {
             display_name,
             avatar_name,
         },
-        LogFact::AvatarPedestalSwitch { user } => message(text::avatar_pedestal_changed(&user)),
-        LogFact::JoinBlockedByMaster => message(text::JOIN_BLOCKED_BY_MASTER.into()),
-        LogFact::VideoUrlResolving { url } => GameLogEventKind::VideoPlay {
+        LogEvent::AvatarPedestalSwitch { display_name, .. } => {
+            message(text::avatar_pedestal_changed(&display_name))
+        }
+        LogEvent::InstanceJoinBlocked => message(text::JOIN_BLOCKED_BY_MASTER.into()),
+        LogEvent::VideoUrlResolving { url, .. } => GameLogEventKind::VideoPlay {
             video_url: url,
             display_name: String::new(),
         },
-        LogFact::VideoUrlAdded { display_name, url } => GameLogEventKind::VideoPlay {
-            video_url: url,
-            display_name,
-        },
-        LogFact::USharpVideoLoad { url, requested_by } => GameLogEventKind::VideoPlay {
-            video_url: url,
-            display_name: requested_by,
-        },
-        LogFact::USharpVideoSync { timestamp } => GameLogEventKind::VideoSync { timestamp },
-        LogFact::VideoError { message: error } => {
+        LogEvent::VideoError { message: error, .. } => {
             if !rules::first_video_error(ctx, &error) {
                 return None;
             }
             message(text::video_error(&error))
         }
-        LogFact::Screenshot { path } => GameLogEventKind::Screenshot { path },
-        LogFact::ResourceLoad { resource_type, url } => {
+        LogEvent::Screenshot { path, .. } => GameLogEventKind::Screenshot { path },
+        LogEvent::ResourceLoad { kind, url, .. } => {
             if rules::is_vrchat_local_resource_url(&url) {
                 return None;
             }
             GameLogEventKind::ResourceLoad {
-                resource_type: resource_type.into(),
+                resource_type: resource_type(kind)?.into(),
                 resource_url: url,
             }
         }
-        LogFact::ExecutiveMessage { message: data }
-        | LogFact::FailedToJoin { message: data }
-        | LogFact::InstanceResetScheduled { message: data }
-        | LogFact::VoteKickInitiated { message: data }
-        | LogFact::VoteKickSucceeded { message: data } => GameLogEventKind::Event { data },
-        LogFact::StickerSpawned {
+        LogEvent::ExecutiveMessage { message: data, .. }
+        | LogEvent::InstanceResetScheduled { message: data, .. }
+        | LogEvent::VoteKickInitiated { message: data, .. }
+        | LogEvent::VoteKickSucceeded { message: data, .. } => GameLogEventKind::Event { data },
+        LogEvent::InstanceJoinFailed { detail, .. } => message(text::failed_to_join(&detail)),
+        LogEvent::StickerSpawned {
             user_id,
             display_name,
-            inventory_id,
+            inventory_item_id,
+            ..
         } => GameLogEventKind::StickerSpawn {
-            user_id,
-            display_name,
-            inventory_id,
+            user_id: user_id.unwrap_or_default(),
+            display_name: display_name.unwrap_or_default(),
+            inventory_id: inventory_item_id.unwrap_or_default(),
         },
-        LogFact::ApplicationQuit => {
+        LogEvent::ApplicationQuit => {
             out.set_vrc_closed_gracefully(true);
             GameLogEventKind::VrcQuit
         }
-        LogFact::VrInitialized => GameLogEventKind::OpenVrInit,
-        LogFact::DesktopMode => GameLogEventKind::DesktopMode,
-        LogFact::OscStartFailed { message: error } => message(text::osc_start_failed(&error)),
-        LogFact::ShaderKeywordLimitExceeded => {
+        LogEvent::VrInitialized { .. } => GameLogEventKind::OpenVrInit,
+        LogEvent::DesktopMode => GameLogEventKind::DesktopMode,
+        LogEvent::OscStartFailed { reason, .. } => message(text::osc_start_failed(&reason)),
+        LogEvent::ShaderKeywordLimitExceeded => {
             if !rules::first_shader_keyword_limit(ctx) {
                 return None;
             }
             message(text::SHADER_KEYWORD_LIMIT_REACHED.into())
         }
-        LogFact::AudioConfigurationChanged => {
+        LogEvent::AudioConfigurationChanged => {
             rules::mark_audio_configuration_changed(ctx);
             return None;
         }
-        LogFact::InputDeviceSet { device } => message(text::audio_device_changed(
+        LogEvent::InputDeviceSet { device, .. } => message(text::audio_device_changed(
             &rules::input_device_change(ctx, device)?,
         )),
-        LogFact::UdonException { data } => GameLogEventKind::UdonException { data },
+        LogEvent::UdonException { message, .. } => GameLogEventKind::UdonException {
+            data: text::udon_exception(&message),
+        },
+        _ => return None,
     };
     Some(kind)
+}
+
+fn resource_type(kind: ResourceKind) -> Option<&'static str> {
+    match kind {
+        ResourceKind::String => Some("StringLoad"),
+        ResourceKind::Image => Some("ImageLoad"),
+        _ => None,
+    }
 }
 
 fn message(data: String) -> GameLogEventKind {

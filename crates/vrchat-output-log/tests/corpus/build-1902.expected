@@ -1,0 +1,22 @@
+2: VrInitialized { headset_model: None }
+4: VrInitialized { headset_model: Some("Oculus Quest2") }
+5: InputDeviceSet { device: "Microphone 2" }
+6: Authenticated { display_name: "Player 2", user_id: "usr_00000000-0000-4000-8000-000000000004" }
+7: Traveling { location: "wrld_00000000-0000-4000-8000-000000000005:53393~private(usr_00000000-0000-4000-8000-000000000004)~region(jp)" }
+9: InstanceEntering { world_name: "World 2" }
+10: InstanceJoining { location: "wrld_00000000-0000-4000-8000-000000000005:53393~private(usr_00000000-0000-4000-8000-000000000004)~region(jp)" }
+10: -> Joined { location: "wrld_00000000-0000-4000-8000-000000000005:53393~private(usr_00000000-0000-4000-8000-000000000004)~region(jp)", world_name: Some("World 2") }
+12: AvatarSwitching { display_name: "Player 2", avatar_name: "Avatar 2" }
+13: VideoUrlResolving { url: "https://example.test/1" }
+15: ResourceLoad { kind: String, url: "https://example.test/2" }
+16: ResourceLoad { kind: Image, url: "https://example.test/3" }
+17: PlayerJoined { display_name: "Player 2", user_id: Some("usr_00000000-0000-4000-8000-000000000004") }
+18: Traveling { location: "wrld_00000000-0000-4000-8000-000000000006:16996~hidden(usr_00000000-0000-4000-8000-000000000007)~region(jp)" }
+19: InstanceLeft
+19: -> Left { traveling_to_location: Some("wrld_00000000-0000-4000-8000-000000000006:16996~hidden(usr_00000000-0000-4000-8000-000000000007)~region(jp)") }
+20: PlayerLeft { display_name: "Player 2", user_id: Some("usr_00000000-0000-4000-8000-000000000004") }
+21: InstanceJoining { location: "wrld_00000000-0000-4000-8000-000000000006:16996~hidden(usr_00000000-0000-4000-8000-000000000007)~region(jp)" }
+21: -> Joined { location: "wrld_00000000-0000-4000-8000-000000000006:16996~hidden(usr_00000000-0000-4000-8000-000000000007)~region(jp)", world_name: None }
+23: UdonException { message: "An exception occurred during EXTERN to 'VRCSDKBaseVRCPlayerApi.__get_playerId__SystemInt32'. ---> System.NullReferenceException: Object reference not set to an instance of an object." }
+26: UdonException { message: "An exception occurred during EXTERN to 'UnityEngineMaterial.__SetColor__SystemString_UnityEngineColor__SystemVoid'. ---> System.NullReferenceException: Object reference not set to an instance of an object." }
+27: ApplicationQuit

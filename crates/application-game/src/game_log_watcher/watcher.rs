@@ -8,10 +8,11 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use chrono::{Local, NaiveDateTime, Utc};
+use vrchat_output_log::{recognize, LogEvent, LogLine};
 use vrcx_0_core::game_log_parser::LogLocationSnapshot;
 use vrcx_0_core::vrchat_log_reader::parse_output_log_file_timestamp;
 
-use crate::game_log_parser::{self, GameLogEvent, LogContext, LogReader, APPLICATION_QUIT_MARKERS};
+use crate::game_log_parser::{self, GameLogEvent, LogContext, LogReader};
 
 use super::queue;
 use super::sink::GameLogEventSink;
@@ -506,10 +507,11 @@ fn log_has_application_quit(path: &Path) -> bool {
         Ok(tail)
     };
     read_tail().is_ok_and(|tail| {
-        let tail = String::from_utf8_lossy(&tail);
-        APPLICATION_QUIT_MARKERS
-            .iter()
-            .any(|marker| tail.contains(marker))
+        String::from_utf8_lossy(&tail).lines().any(|raw| {
+            LogLine::parse(raw)
+                .and_then(|line| recognize(&line))
+                .is_some_and(|event| event == LogEvent::ApplicationQuit)
+        })
     })
 }
 

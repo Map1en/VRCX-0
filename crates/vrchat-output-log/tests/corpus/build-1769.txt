@@ -1,0 +1,13 @@
+VRChat Build: 2025.4.2p1-1769-54ede42845-Release
+2026.01.02 00:00:01 Debug      -  Initializing VRSDK.
+    Allow untrusted URLs: True
+2026.01.02 00:00:02 Debug      -  uSpeak: SetInputDevice 0 (3 total) 'Microphone 1'
+2026.01.02 00:00:03 Debug      -  User Authenticated: Player 1 (usr_00000000-0000-4000-8000-000000000001)
+2026.01.02 00:00:05 Debug      -  [Behaviour] Destination fetching: wrld_00000000-0000-4000-8000-000000000002:72382~private(usr_00000000-0000-4000-8000-000000000001)~region(jp)
+2026.01.02 00:00:06 Debug      -  [Behaviour] Switching to network region jp (current state: ConnectedToNameServer)
+2026.01.02 00:00:08 Debug      -  [Behaviour] Entering Room: World 1
+2026.01.02 00:00:09 Debug      -  [Behaviour] Joining or Creating Room: World 1
+2026.01.02 00:00:11 Debug      -  [Behaviour] Switching Player 1 to avatar Avatar 1
+2026.01.02 00:00:12 Debug      -  [Behaviour] OnPlayerJoinComplete Player 1
+2026.01.02 00:00:13 Debug      -  [Behaviour] OnPlayerJoined Player 1 (usr_00000000-0000-4000-8000-000000000001)
+2026.01.02 00:00:14 Debug      -  VRCApplication: HandleApplicationQuit at 495.875

@@ -281,3 +281,23 @@ fn import_never_writes_the_live_log() {
     assert!(!live.imported);
     assert!(store.locations(&owner).is_empty());
 }
+
+#[test]
+fn inspect_verifies_logs_written_by_a_legacy_account() {
+    let dir = TestDir::new("legacy-account");
+    let log = dir.write(
+        "legacy.txt",
+        &session_with(&[
+            "2026.06.21 22:00:00 Debug      -  User Authenticated: Early (8JoV9XEdpo)",
+        ]),
+    );
+
+    assert_eq!(
+        inspect_game_log_import_file(&log, "8JoV9XEdpo", false).status,
+        GameLogImportFileStatus::Ready
+    );
+    assert_eq!(
+        status_of(&log, false),
+        GameLogImportFileStatus::AccountMismatch
+    );
+}

@@ -1,0 +1,19 @@
+[package]
+name = "vrchat-output-log"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+authors = ["Map1en"]
+license = "MIT OR Apache-2.0"
+description = "Recognizes events in VRChat output_log files: instances, players, avatars, video players, moderation and more"
+repository = "https://github.com/Map1en/VRCX-0"
+readme = "README.md"
+keywords = ["vrchat", "log", "parser", "output-log"]
+categories = ["parser-implementations", "games"]
+exclude = ["tests/corpus", "tests/corpus.rs"]
+
+[dependencies]
+chrono = { version = "0.4.20", default-features = false }
+
+[dev-dependencies]
+proptest = { workspace = true }

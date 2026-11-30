@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 
+use vrchat_output_log::InstanceState;
+
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct GameLogAuthenticatedUser {
     pub user_id: String,
@@ -40,4 +42,18 @@ impl LogContext {
             audio_device_changed: false,
         }
     }
+
+    pub(super) fn with_instance_state<T>(&mut self, f: impl FnOnce(&mut InstanceState) -> T) -> T {
+        let mut instance = InstanceState::default();
+        instance.world_name = take_non_empty(&mut self.recent_world_name);
+        instance.traveling_to_location = take_non_empty(&mut self.location_destination);
+        let result = f(&mut instance);
+        self.recent_world_name = instance.world_name.unwrap_or_default();
+        self.location_destination = instance.traveling_to_location.unwrap_or_default();
+        result
+    }
+}
+
+fn take_non_empty(value: &mut String) -> Option<String> {
+    Some(std::mem::take(value)).filter(|value| !value.is_empty())
 }

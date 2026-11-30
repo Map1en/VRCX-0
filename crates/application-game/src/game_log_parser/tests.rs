@@ -1,7 +1,6 @@
 use vrcx_0_core::game_log_parser::GameLogEvent;
 
 use super::context::LogContext;
-use super::presence;
 use super::reader::{parse_line, parse_log, LogReader};
 use super::sink::GameLogParseSink;
 
@@ -121,17 +120,6 @@ fn remembers_the_authenticated_game_account_even_before_the_cutoff() {
     assert_eq!(sink.rows.len(), 1);
     drop(reader);
     std::fs::remove_file(path).unwrap();
-}
-
-#[test]
-fn parse_user_info_keeps_display_name_and_filters_user_id() {
-    let parsed = presence::parse_user_info("Maple (usr_1234-5678~90:abc!?)");
-    assert_eq!(parsed.display_name, "Maple");
-    assert_eq!(parsed.user_id, "usr_1234-5678~90:abc");
-
-    let parsed = presence::parse_user_info("Display Name Only");
-    assert_eq!(parsed.display_name, "Display Name Only");
-    assert_eq!(parsed.user_id, String::new());
 }
 
 #[test]
@@ -378,7 +366,7 @@ fn parses_avatar_api_join_blocked_pedestal_vrcx_and_screenshot_events() {
     let vrcx_line =
         "2026.06.21 23:00:40 Log        -  [VRCX] VideoPlay(PyPyDance) \"https://example.test\",0,10,\"Song\"";
     let screenshot_line =
-        "2026.06.21 23:00:50 Log        -  [VRC Camera] Took screenshot to: C:\\Users\\about\\Pictures\\VRChat\\shot.png";
+        "2026.06.21 23:00:50 Log        -  [VRC Camera] Took screenshot to: C:\\Users\\Example\\Pictures\\VRChat\\shot.png";
 
     feed(&mut sink, &mut ctx, api_line);
     feed(&mut sink, &mut ctx, avatar_line);
@@ -401,7 +389,10 @@ fn parses_avatar_api_join_blocked_pedestal_vrcx_and_screenshot_events() {
                 "vrcx",
                 "VideoPlay(PyPyDance) \"https://example.test\",0,10,\"Song\"",
             ]),
-            payload(&["screenshot", "C:\\Users\\about\\Pictures\\VRChat\\shot.png",]),
+            payload(&[
+                "screenshot",
+                "C:\\Users\\Example\\Pictures\\VRChat\\shot.png",
+            ]),
         ]
     );
 }
@@ -514,9 +505,6 @@ fn incomplete_player_markers_do_not_panic_or_create_players() {
         feed(&mut sink, &mut ctx, &line);
     }
     assert!(sink.rows.is_empty());
-    let user = presence::parse_user_info("Name) (usr_partial");
-    assert_eq!(user.display_name, "Name)");
-    assert_eq!(user.user_id, "usr_partial");
 }
 
 #[test]
@@ -574,7 +562,7 @@ fn input_device_line_ending_in_a_multibyte_character_is_parsed() {
         sink.payloads(),
         vec![payload(&[
             "event",
-            "Audio device changed, mic set to '耳机麦克'"
+            "Audio device changed, mic set to '耳机麦克风'"
         ])]
     );
 }

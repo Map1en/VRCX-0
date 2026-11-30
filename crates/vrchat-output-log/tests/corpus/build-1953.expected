@@ -1,0 +1,31 @@
+2: VrInitialized { headset_model: None }
+4: VrInitialized { headset_model: Some("Meta Quest 3") }
+5: InputDeviceSet { device: "Microphone 3" }
+6: Authenticated { display_name: "Player 4", user_id: "usr_00000000-0000-4000-8000-000000000010" }
+7: Traveling { location: "wrld_00000000-0000-4000-8000-000000000011:23930~hidden(usr_00000000-0000-4000-8000-000000000010)~region(jp)" }
+9: InstanceEntering { world_name: "World 5" }
+10: InstanceJoining { location: "wrld_00000000-0000-4000-8000-000000000011:23930~hidden(usr_00000000-0000-4000-8000-000000000010)~region(jp)" }
+10: -> Joined { location: "wrld_00000000-0000-4000-8000-000000000011:23930~hidden(usr_00000000-0000-4000-8000-000000000010)~region(jp)", world_name: Some("World 5") }
+12: AvatarSwitching { display_name: "Player 4", avatar_name: "Avatar 4" }
+14: VideoUrlResolving { url: "https://example.test/8" }
+15: PlayerJoined { display_name: "Player 4", user_id: Some("usr_00000000-0000-4000-8000-000000000010") }
+16: InstanceLeft
+16: -> Left { traveling_to_location: Some("wrld_00000000-0000-4000-8000-000000000011:23930~hidden(usr_00000000-0000-4000-8000-000000000010)~region(jp)") }
+17: PlayerLeft { display_name: "Player 4", user_id: Some("usr_00000000-0000-4000-8000-000000000010") }
+18: ResourceLoad { kind: String, url: "https://example.test/9" }
+20: UdonException { message: "An exception occurred during EXTERN to 'VRCSDKBaseVRCPlayerApi.__GetAvatarEyeHeightAsMeters__SystemSingle'. ---> System.NullReferenceException: Object reference not set to an instance of an object." }
+22: ResourceLoad { kind: Image, url: "https://example.test/12" }
+23: UdonException { message: "An exception occurred during EXTERN to 'VRCSDKBaseVRCPlayerApi.__get_displayName__SystemString'. ---> System.NullReferenceException: Object reference not set to an instance of an object." }
+24: StickerSpawned { user_id: Some("usr_00000000-0000-4000-8000-000000000016"), display_name: Some("Player 8"), inventory_item_id: Some("inv_00000000-0000-4000-8000-000000000017") }
+25: NotificationReceived { payload: "Notification from username:Player 10, sender user id:usr_00000000-0000-4000-8000-000000000020 to usr_00000000-0000-4000-8000-000000000010 of type: invite, id: not_00000000-0000-4000-8000-000000000021, created at: 01/02/2026 00:00:00 UTC, details: {{worldId=wrld_00000000-0000-4000-8000-000000000022:54242~region(us), worldName=World 7}}, type:invite, m seen:False, message: \"Example message\"" }
+26: AudioConfigurationChanged
+27: ApplicationQuit
+28: NotificationReceived { payload: "Notification from username:, sender user id: to usr_00000000-0000-4000-8000-000000000010 of type: group, id: not_00000000-0000-4000-8000-000000000025, created at: 01/02/2026 00:00:00 UTC, details: {{}}, type:group, m seen:False, message: \"Example message" }
+31: Screenshot { path: "C:\\Users\\Example\\Pictures\\VRChat\\2026-01\\VRChat_Example_1.png" }
+32: UdonException { message: "An exception occurred during EXTERN to 'VRCSDK3VideoComponentsBaseBaseVRCVideoPlayer.__GetTime__SystemSingle'. ---> System.NullReferenceException: Object reference not set to an instance of an object." }
+33: DesktopMode
+34: Traveling { location: "wrld_00000000-0000-4000-8000-000000000029:59361~group(grp_00000000-0000-4000-8000-000000000030)~groupAccessType(public)~region(use)" }
+36: InstanceJoining { location: "wrld_00000000-0000-4000-8000-000000000029:59361~group(grp_00000000-0000-4000-8000-000000000030)~groupAccessType(public)~region(use)" }
+36: -> Joined { location: "wrld_00000000-0000-4000-8000-000000000029:59361~group(grp_00000000-0000-4000-8000-000000000030)~groupAccessType(public)~region(use)", world_name: None }
+37: UdonException { message: "An exception occurred during EXTERN to 'VRCSDKBaseVRCPlayerApi.__GetPlayerTag__SystemString__SystemString'. ---> System.NullReferenceException: Object reference not set to an instance of an object." }
+38: UdonException { message: "An exception occurred during EXTERN to 'UnityEngineAnimationCurve.__Evaluate__SystemSingle__SystemSingle'. ---> System.NullReferenceException: Object reference not set to an instance of an object." }

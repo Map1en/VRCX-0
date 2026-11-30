@@ -9622,6 +9622,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "vrchat-output-log"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "proptest",
+]
+
+[[package]]
 name = "vrcx-0"
 version = "2.36.0"
 dependencies = [
@@ -9754,6 +9762,7 @@ dependencies = [
  "tokio",
  "tracing",
  "url",
+ "vrchat-output-log",
  "vrcx-0-application-activity",
  "vrcx-0-application-core",
  "vrcx-0-application-realtime",
@@ -9896,6 +9905,7 @@ dependencies = [
  "tracing",
  "trash",
  "url",
+ "vrchat-output-log",
  "vrcx-0-core",
  "vrcx-0-platform",
  "walkdir",

@@ -1,0 +1,23 @@
+VRChat Build: 2026.3.2p2-1903-5de5614b49-Release
+2026.01.02 00:00:48 Debug      -  VR Disabled
+    Allow untrusted URLs: True
+2026.01.02 00:00:49 Debug      -  uSpeak: SetInputDevice 0 (4 total) 'Microphone 2'
+2026.01.02 00:00:50 Debug      -  User Authenticated: Player 2 (usr_00000000-0000-4000-8000-000000000004)
+2026.01.02 00:00:52 Debug      -  [Behaviour] Destination fetching: wrld_00000000-0000-4000-8000-000000000005:98821~private(usr_00000000-0000-4000-8000-000000000004)~region(jp)
+2026.01.02 00:00:53 Debug      -  [Behaviour] Switching to network region jp (current state: ConnectedToNameServer)
+2026.01.02 00:00:54 Debug      -  [Behaviour] Entering Room: World 2
+2026.01.02 00:00:55 Debug      -  [Behaviour] Joining wrld_00000000-0000-4000-8000-000000000005:98821~private(usr_00000000-0000-4000-8000-000000000004)~region(jp)
+2026.01.02 00:00:56 Debug      -  [Behaviour] Joining or Creating Room: World 2
+2026.01.02 00:00:58 Debug      -  [Behaviour] Switching Player 2 to avatar Avatar 3
+2026.01.02 00:00:59 Debug      -  [Behaviour] OnPlayerJoinComplete Player 2
+2026.01.02 00:01:00 Debug      -  [String Download] Attempting to load String from URL 'https://example.test/2'
+2026.01.02 00:01:01 Debug      -  [Image Download] Attempting to load image from URL 'https://example.test/5'
+2026.01.02 00:01:02 Debug      -  [Behaviour] OnPlayerJoined Player 2 (usr_00000000-0000-4000-8000-000000000004)
+2026.01.02 00:01:03 Debug      -  [Video Playback] Attempting to resolve URL 'https://example.test/6'
+2026.01.02 00:01:05 Debug      -  [Behaviour] Destination fetching: wrld_00000000-0000-4000-8000-000000000009:66552~private(usr_00000000-0000-4000-8000-000000000004)~canRequestInvite~region(jp)
+2026.01.02 00:01:06 Debug      -  [Behaviour] OnLeftRoom
+2026.01.02 00:01:07 Debug      -  [Behaviour] OnPlayerLeft Player 2 (usr_00000000-0000-4000-8000-000000000004)
+2026.01.02 00:01:09 Debug      -  [Behaviour] Joining wrld_00000000-0000-4000-8000-000000000009:66552~private(usr_00000000-0000-4000-8000-000000000004)~canRequestInvite~region(jp)
+VRC.Udon.VM.UdonVMException: An exception occurred in an UdonVM, execution will be halted. ---> VRC.Udon.VM.UdonVMException: An exception occurred during EXTERN to 'UnityEngineUIText.__set_text__SystemString__SystemVoid'. ---> System.NullReferenceException: Object reference not set to an instance of an object.
+2026.01.02 00:01:14 Debug      -  VRCApplication: HandleApplicationQuit at 728.8105
+VRC.Udon.VM.UdonVMException: An exception occurred in an UdonVM, execution will be halted. ---> VRC.Udon.VM.UdonVMException: An exception occurred during EXTERN to 'VRCUdonCommonInterfacesIUdonEventReceiver.__SendCustomEventDelayedFrames__SystemString_SystemInt32_VRCUdonCommonEnumsEventTiming__SystemVoid'. ---> System.NullReferenceException: Object reference not set to an instance of an object.

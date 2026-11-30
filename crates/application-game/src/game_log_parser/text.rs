@@ -11,10 +11,18 @@ pub(super) fn avatar_pedestal_changed(user: &str) -> String {
     format!("{user} changed avatar pedestal")
 }
 
-pub(super) fn osc_start_failed(message: &str) -> String {
-    format!("VRChat couldn't start OSC server, \"{message}\"")
+pub(super) fn osc_start_failed(reason: &str) -> String {
+    format!("VRChat couldn't start OSC server, \"Could not Start OSC: {reason}\"")
 }
 
 pub(super) fn audio_device_changed(device: &str) -> String {
     format!("Audio device changed, mic set to '{device}'")
+}
+
+pub(super) fn failed_to_join(detail: &str) -> String {
+    format!("Failed to join instance {detail}")
+}
+
+pub(super) fn udon_exception(message: &str) -> String {
+    format!(" ---> VRC.Udon.VM.UdonVMException: {message}")
 }

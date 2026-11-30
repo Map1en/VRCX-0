@@ -3,15 +3,16 @@ use std::io::{BufRead, BufReader, Cursor, Read, Seek, SeekFrom};
 use std::path::Path;
 
 use chrono::NaiveDateTime;
-use vrcx_0_core::game_log_parser::{parse_authenticated_user, parse_log_line_header};
+use vrchat_output_log::{recognize, recognize_continuation, LogEvent, LogLine};
 
 use super::adapter::emit;
 use super::context::{GameLogAuthenticatedUser, LogContext};
-use super::recognize::recognize;
 use super::rules::accepts_line_time;
 use super::sink::GameLogParseSink;
-use super::system::parse_udon_exception;
-use super::world::{parse_now_playing_log, parse_pypy_dance, parse_world_vrcx};
+use super::world::{
+    parse_now_playing_log, parse_pypy_dance, parse_usharp_video_play, parse_usharp_video_sync,
+    parse_video_url_added, parse_world_vrcx,
+};
 
 enum LogReaderSource {
     Empty(Cursor<[u8; 0]>),
@@ -167,34 +168,51 @@ pub(super) fn parse_line(
     ctx: &mut LogContext,
     till_date: NaiveDateTime,
 ) {
-    if parse_pypy_dance(out, file_name, line)
-        || emit(out, file_name, line, ctx, parse_udon_exception(line))
-    {
+    if parse_pypy_dance(out, file_name, line) {
         return;
     }
-
-    let Some((line_date, content)) = parse_log_line_header(line) else {
+    let Some(log_line) = LogLine::parse(line) else {
+        if let Some(event) = recognize_continuation(line) {
+            emit(out, file_name, line, ctx, event);
+        }
         return;
     };
+    let event = recognize(&log_line);
 
-    if let Some((display_name, user_id)) = parse_authenticated_user(content) {
-        ctx.authenticated_user = Some(GameLogAuthenticatedUser {
-            user_id: user_id.to_string(),
-            display_name: display_name.to_string(),
-        });
+    match event {
+        Some(event @ LogEvent::UdonException { .. }) => {
+            emit(out, file_name, line, ctx, event);
+            return;
+        }
+        Some(LogEvent::Authenticated {
+            ref display_name,
+            ref user_id,
+            ..
+        }) => {
+            ctx.authenticated_user = Some(GameLogAuthenticatedUser {
+                user_id: user_id.clone(),
+                display_name: display_name.clone(),
+            });
+            return;
+        }
+        _ => {}
+    }
+
+    if !accepts_line_time(log_line.time, till_date) {
         return;
     }
 
-    if !accepts_line_time(line_date, till_date) {
-        return;
-    }
-
+    let content = log_line.content;
     if parse_world_vrcx(out, file_name, line, content)
         || parse_now_playing_log(out, file_name, line, content)
+        || parse_usharp_video_play(out, file_name, line, content)
+        || parse_usharp_video_sync(out, file_name, line, content)
+        || parse_video_url_added(out, file_name, line, content)
     {
         return;
     }
 
-    let recognized = recognize(line, content, ctx);
-    emit(out, file_name, line, ctx, recognized);
+    if let Some(event) = event {
+        emit(out, file_name, line, ctx, event);
+    }
 }

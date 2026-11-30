@@ -3,8 +3,8 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use vrchat_output_log::{recognize, LogEvent, LogLine};
 use vrcx_0_contracts::game_log::GameLogVideoPlayName;
-use vrcx_0_core::game_log_parser::{parse_authenticated_user, parse_log_line_header};
 use vrcx_0_core::vrchat_log_reader::parse_output_log_file_timestamp;
 use vrcx_0_core::OwnerId;
 
@@ -164,10 +164,10 @@ fn account_status(path: &Path, current_user_id: &str) -> GameLogImportFileStatus
             Err(_) => return GameLogImportFileStatus::Unreadable,
         }
         let line = String::from_utf8_lossy(&line);
-        let Some((_, content)) = parse_log_line_header(line.trim_end()) else {
+        let Some(log_line) = LogLine::parse(line.trim_end()) else {
             continue;
         };
-        let Some((_, user_id)) = parse_authenticated_user(content) else {
+        let Some(LogEvent::Authenticated { user_id, .. }) = recognize(&log_line) else {
             continue;
         };
         if user_id != current_user_id {

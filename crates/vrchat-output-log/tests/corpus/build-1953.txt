@@ -1,0 +1,38 @@
+VRChat Build: 2026.4.2-1953-d52354d5be-Release
+2026.01.02 00:01:15 Debug      -  Initializing VRSDK.
+    Allow untrusted URLs: True
+2026.01.02 00:01:16 Debug      -  STEAMVR HMD Model: Meta Quest 3
+2026.01.02 00:01:17 Debug      -  uSpeak: SetInputDevice 0 (2 total) 'Microphone 3'
+2026.01.02 00:01:18 Debug      -  [Authentication - ÎÍÎÏÏÌÍÌÏÏÍÏÎÌÌÏÌÏÌÍÏÌÍ] Preforming post login checks for Player 4 (usr_00000000-0000-4000-8000-000000000010)
+2026.01.02 00:01:19 Debug      -  [Behaviour] Destination fetching: wrld_00000000-0000-4000-8000-000000000011:23930~hidden(usr_00000000-0000-4000-8000-000000000010)~region(jp)
+2026.01.02 00:01:20 Debug      -  [Behaviour] Switching to network region jp (current state: ConnectedToNameServer)
+2026.01.02 00:01:21 Debug      -  [Behaviour] Entering Room: World 5
+2026.01.02 00:01:22 Debug      -  [Behaviour] Joining wrld_00000000-0000-4000-8000-000000000011:23930~hidden(usr_00000000-0000-4000-8000-000000000010)~region(jp)
+2026.01.02 00:01:23 Debug      -  [Behaviour] Joining or Creating Room: World 5
+2026.01.02 00:01:25 Debug      -  [Behaviour] Switching Player 4 to avatar Avatar 4
+2026.01.02 00:01:26 Debug      -  [Behaviour] OnPlayerJoinComplete Player 4
+2026.01.02 00:01:27 Debug      -  [Video Playback] Attempting to resolve URL 'https://example.test/8'
+2026.01.02 00:01:28 Debug      -  [Behaviour] OnPlayerJoined Player 4 (usr_00000000-0000-4000-8000-000000000010)
+2026.01.02 00:01:31 Debug      -  [Behaviour] OnLeftRoom
+2026.01.02 00:01:32 Debug      -  [Behaviour] OnPlayerLeft Player 4 (usr_00000000-0000-4000-8000-000000000010)
+2026.01.02 00:01:37 Debug      -  [String Download] Attempting to load String from URL 'https://example.test/9'
+2026.01.02 00:01:39 Debug      -  [Behaviour] OnPlayerLeftRoom
+VRC.Udon.VM.UdonVMException: An exception occurred in an UdonVM, execution will be halted. ---> VRC.Udon.VM.UdonVMException: An exception occurred during EXTERN to 'VRCSDKBaseVRCPlayerApi.__GetAvatarEyeHeightAsMeters__SystemSingle'. ---> System.NullReferenceException: Object reference not set to an instance of an object.
+  at ÎÍÌÎÌÍÎÎÍÍÍÎÎÍÎÍÏÏÌÏÌÎÏ.OnLeftRoom () [0x00000] in <00000000000000000000000000000000>:0 
+2026.01.02 00:01:44 Debug      -  [Image Download] Attempting to load image from URL 'https://example.test/12'
+VRC.Udon.VM.UdonVMException: An exception occurred in an UdonVM, execution will be halted. ---> VRC.Udon.VM.UdonVMException: An exception occurred during EXTERN to 'VRCSDKBaseVRCPlayerApi.__get_displayName__SystemString'. ---> System.NullReferenceException: Object reference not set to an instance of an object.
+2026.01.02 00:01:47 Debug      -  [StickersManager] User usr_00000000-0000-4000-8000-000000000016 (Player 8) spawned sticker inv_00000000-0000-4000-8000-000000000017
+2026.01.02 00:01:49 Debug      -  Received Notification: <Notification from username:Player 10, sender user id:usr_00000000-0000-4000-8000-000000000020 to usr_00000000-0000-4000-8000-000000000010 of type: invite, id: not_00000000-0000-4000-8000-000000000021, created at: 01/02/2026 00:00:00 UTC, details: {{worldId=wrld_00000000-0000-4000-8000-000000000022:54242~region(us), worldName=World 7}}, type:invite, m seen:False, message: "Example message">
+2026.01.02 00:01:50 Debug      -  uSpeak: OnAudioConfigurationChanged - devicesChanged = True, resetting mic...
+2026.01.02 00:01:53 Debug      -  VRCApplication: HandleApplicationQuit at 57677.76
+2026.01.02 00:01:58 Debug      -  Received Notification: <Notification from username:, sender user id: to usr_00000000-0000-4000-8000-000000000010 of type: group, id: not_00000000-0000-4000-8000-000000000025, created at: 01/02/2026 00:00:00 UTC, details: {{}}, type:group, m seen:False, message: "Example message
+Example message line
+Example message line">
+2026.01.02 00:02:20 Debug      -  [VRC Camera] Took screenshot to: C:\Users\Example\Pictures\VRChat\2026-01\VRChat_Example_1.png
+VRC.Udon.VM.UdonVMException: An exception occurred in an UdonVM, execution will be halted. ---> VRC.Udon.VM.UdonVMException: An exception occurred during EXTERN to 'VRCSDK3VideoComponentsBaseBaseVRCVideoPlayer.__GetTime__SystemSingle'. ---> System.NullReferenceException: Object reference not set to an instance of an object.
+2026.01.02 00:02:23 Debug      -  VR Disabled
+2026.01.02 00:02:38 Debug      -  [Behaviour] Destination fetching: wrld_00000000-0000-4000-8000-000000000029:59361~group(grp_00000000-0000-4000-8000-000000000030)~groupAccessType(public)~region(use)
+2026.01.02 00:02:41 Debug      -  [Behaviour] Switching to network region us (current state: ConnectedToMasterServer)
+2026.01.02 00:02:43 Debug      -  [Behaviour] Joining wrld_00000000-0000-4000-8000-000000000029:59361~group(grp_00000000-0000-4000-8000-000000000030)~groupAccessType(public)~region(use)
+VRC.Udon.VM.UdonVMException: An exception occurred in an UdonVM, execution will be halted. ---> VRC.Udon.VM.UdonVMException: An exception occurred during EXTERN to 'VRCSDKBaseVRCPlayerApi.__GetPlayerTag__SystemString__SystemString'. ---> System.NullReferenceException: Object reference not set to an instance of an object.
+VRC.Udon.VM.UdonVMException: An exception occurred in an UdonVM, execution will be halted. ---> VRC.Udon.VM.UdonVMException: An exception occurred during EXTERN to 'UnityEngineAnimationCurve.__Evaluate__SystemSingle__SystemSingle'. ---> System.NullReferenceException: Object reference not set to an instance of an object.

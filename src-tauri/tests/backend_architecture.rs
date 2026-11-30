@@ -576,6 +576,16 @@ fn mcp_and_assistant_do_not_construct_from_complete_host_state() {
 }
 
 #[test]
+fn vrchat_output_log_stays_a_leaf_crate() {
+    let dependencies = normal_dependency_names("vrchat-output-log");
+    let allowed = BTreeSet::from(["chrono".to_string()]);
+    assert!(
+        dependencies.is_subset(&allowed),
+        "vrchat-output-log gained dependencies outside {allowed:?}: {dependencies:?}"
+    );
+}
+
+#[test]
 fn runtime_event_contract_stays_narrow_for_integration_api() {
     let dependencies = normal_dependency_names("vrcx-0-runtime-event");
     let allowed = BTreeSet::from([

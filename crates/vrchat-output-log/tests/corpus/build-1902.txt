@@ -1,0 +1,27 @@
+VRChat Build: 2026.3.2p1-1902-20253ca7ae-Release
+2026.01.02 00:00:15 Debug      -  Initializing VRSDK.
+    Allow untrusted URLs: True
+2026.01.02 00:00:16 Debug      -  STEAMVR HMD Model: Oculus Quest2
+2026.01.02 00:00:17 Debug      -  uSpeak: SetInputDevice 0 (4 total) 'Microphone 2'
+2026.01.02 00:00:18 Debug      -  User Authenticated: Player 2 (usr_00000000-0000-4000-8000-000000000004)
+2026.01.02 00:00:20 Debug      -  [Behaviour] Destination fetching: wrld_00000000-0000-4000-8000-000000000005:53393~private(usr_00000000-0000-4000-8000-000000000004)~region(jp)
+2026.01.02 00:00:21 Debug      -  [Behaviour] Switching to network region jp (current state: ConnectedToNameServer)
+2026.01.02 00:00:22 Debug      -  [Behaviour] Entering Room: World 2
+2026.01.02 00:00:23 Debug      -  [Behaviour] Joining wrld_00000000-0000-4000-8000-000000000005:53393~private(usr_00000000-0000-4000-8000-000000000004)~region(jp)
+2026.01.02 00:00:24 Debug      -  [Behaviour] Joining or Creating Room: World 2
+2026.01.02 00:00:26 Debug      -  [Behaviour] Switching Player 2 to avatar Avatar 2
+2026.01.02 00:00:27 Debug      -  [Video Playback] Attempting to resolve URL 'https://example.test/1'
+2026.01.02 00:00:28 Debug      -  [Behaviour] OnPlayerJoinComplete Player 2
+2026.01.02 00:00:29 Debug      -  [String Download] Attempting to load String from URL 'https://example.test/2'
+2026.01.02 00:00:30 Debug      -  [Image Download] Attempting to load image from URL 'https://example.test/3'
+2026.01.02 00:00:31 Debug      -  [Behaviour] OnPlayerJoined Player 2 (usr_00000000-0000-4000-8000-000000000004)
+2026.01.02 00:00:33 Debug      -  [Behaviour] Destination fetching: wrld_00000000-0000-4000-8000-000000000006:16996~hidden(usr_00000000-0000-4000-8000-000000000007)~region(jp)
+2026.01.02 00:00:34 Debug      -  [Behaviour] OnLeftRoom
+2026.01.02 00:00:35 Debug      -  [Behaviour] OnPlayerLeft Player 2 (usr_00000000-0000-4000-8000-000000000004)
+2026.01.02 00:00:37 Debug      -  [Behaviour] Joining wrld_00000000-0000-4000-8000-000000000006:16996~hidden(usr_00000000-0000-4000-8000-000000000007)~region(jp)
+2026.01.02 00:00:44 Debug      -  [Behaviour] OnPlayerLeftRoom
+VRC.Udon.VM.UdonVMException: An exception occurred in an UdonVM, execution will be halted. ---> VRC.Udon.VM.UdonVMException: An exception occurred during EXTERN to 'VRCSDKBaseVRCPlayerApi.__get_playerId__SystemInt32'. ---> System.NullReferenceException: Object reference not set to an instance of an object.
+  at ÌÎÎÌÎÌÍÍÎÍÏÏÎÏÌÏÎÎÍÎÌÌÍ.OnLeftRoom () [0x00000] in <00000000000000000000000000000000>:0 
+2026.01.02 00:00:46 Debug      -  [Behaviour] Switching to network region usw (current state: ConnectedToMasterServer)
+VRC.Udon.VM.UdonVMException: An exception occurred in an UdonVM, execution will be halted. ---> VRC.Udon.VM.UdonVMException: An exception occurred during EXTERN to 'UnityEngineMaterial.__SetColor__SystemString_UnityEngineColor__SystemVoid'. ---> System.NullReferenceException: Object reference not set to an instance of an object.
+2026.01.02 00:00:47 Debug      -  VRCApplication: HandleApplicationQuit at 3321.688

@@ -1,0 +1,8 @@
+2: VrInitialized { headset_model: None }
+4: InputDeviceSet { device: "Microphone 1" }
+5: Authenticated { display_name: "Player 1", user_id: "usr_00000000-0000-4000-8000-000000000001" }
+6: Traveling { location: "wrld_00000000-0000-4000-8000-000000000002:72382~private(usr_00000000-0000-4000-8000-000000000001)~region(jp)" }
+8: InstanceEntering { world_name: "World 1" }
+10: AvatarSwitching { display_name: "Player 1", avatar_name: "Avatar 1" }
+12: PlayerJoined { display_name: "Player 1", user_id: Some("usr_00000000-0000-4000-8000-000000000001") }
+13: ApplicationQuit

@@ -1,0 +1,21 @@
+2: DesktopMode
+4: InputDeviceSet { device: "Microphone 2" }
+5: Authenticated { display_name: "Player 2", user_id: "usr_00000000-0000-4000-8000-000000000004" }
+6: Traveling { location: "wrld_00000000-0000-4000-8000-000000000005:98821~private(usr_00000000-0000-4000-8000-000000000004)~region(jp)" }
+8: InstanceEntering { world_name: "World 2" }
+9: InstanceJoining { location: "wrld_00000000-0000-4000-8000-000000000005:98821~private(usr_00000000-0000-4000-8000-000000000004)~region(jp)" }
+9: -> Joined { location: "wrld_00000000-0000-4000-8000-000000000005:98821~private(usr_00000000-0000-4000-8000-000000000004)~region(jp)", world_name: Some("World 2") }
+11: AvatarSwitching { display_name: "Player 2", avatar_name: "Avatar 3" }
+13: ResourceLoad { kind: String, url: "https://example.test/2" }
+14: ResourceLoad { kind: Image, url: "https://example.test/5" }
+15: PlayerJoined { display_name: "Player 2", user_id: Some("usr_00000000-0000-4000-8000-000000000004") }
+16: VideoUrlResolving { url: "https://example.test/6" }
+17: Traveling { location: "wrld_00000000-0000-4000-8000-000000000009:66552~private(usr_00000000-0000-4000-8000-000000000004)~canRequestInvite~region(jp)" }
+18: InstanceLeft
+18: -> Left { traveling_to_location: Some("wrld_00000000-0000-4000-8000-000000000009:66552~private(usr_00000000-0000-4000-8000-000000000004)~canRequestInvite~region(jp)") }
+19: PlayerLeft { display_name: "Player 2", user_id: Some("usr_00000000-0000-4000-8000-000000000004") }
+20: InstanceJoining { location: "wrld_00000000-0000-4000-8000-000000000009:66552~private(usr_00000000-0000-4000-8000-000000000004)~canRequestInvite~region(jp)" }
+20: -> Joined { location: "wrld_00000000-0000-4000-8000-000000000009:66552~private(usr_00000000-0000-4000-8000-000000000004)~canRequestInvite~region(jp)", world_name: None }
+21: UdonException { message: "An exception occurred during EXTERN to 'UnityEngineUIText.__set_text__SystemString__SystemVoid'. ---> System.NullReferenceException: Object reference not set to an instance of an object." }
+22: ApplicationQuit
+23: UdonException { message: "An exception occurred during EXTERN to 'VRCUdonCommonInterfacesIUdonEventReceiver.__SendCustomEventDelayedFrames__SystemString_SystemInt32_VRCUdonCommonEnumsEventTiming__SystemVoid'. ---> System.NullReferenceException: Object reference not set to an instance of an object." }

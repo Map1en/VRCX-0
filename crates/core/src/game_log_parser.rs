@@ -16,97 +16,8 @@ pub struct LogLocationSnapshot {
     pub file_name: String,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RoomLogEvent<'a> {
-    Entering { world_name: &'a str },
-    Joining { location: &'a str },
-    Left,
-}
-
 const LOG_TIMESTAMP_LEN: usize = 19;
-const LOG_SEPARATOR_INDEX: usize = 31;
-const LOG_CONTENT_OFFSET: usize = 34;
-const LOG_MIN_LINE_LEN: usize = 36;
 const LOG_TIME_FORMAT: &str = "%Y.%m.%d %H:%M:%S";
-
-pub fn parse_log_line_header(line: &str) -> Option<(chrono::NaiveDateTime, &str)> {
-    let bytes = line.as_bytes();
-    if bytes.len() <= LOG_MIN_LINE_LEN || bytes.get(LOG_SEPARATOR_INDEX) != Some(&b'-') {
-        return None;
-    }
-    if !has_log_timestamp_prefix(bytes) {
-        return None;
-    }
-
-    let date_str = line.get(..LOG_TIMESTAMP_LEN)?;
-    let line_date = chrono::NaiveDateTime::parse_from_str(date_str, LOG_TIME_FORMAT).ok()?;
-    let content = line.get(LOG_CONTENT_OFFSET..)?;
-    Some((line_date, content))
-}
-
-pub fn parse_authenticated_user(content: &str) -> Option<(&str, &str)> {
-    let subject = content.strip_prefix("User Authenticated: ").or_else(|| {
-        content
-            .strip_prefix("[Authentication")?
-            .split_once("] Preforming post login checks for ")
-            .map(|(_, subject)| subject)
-    })?;
-    let (display_name, user_id) = subject.strip_suffix(')')?.rsplit_once(" (")?;
-    user_id
-        .starts_with("usr_")
-        .then_some((display_name, user_id))
-}
-
-pub fn parse_room_log_event<'a>(line: &'a str, content: &str) -> Option<RoomLogEvent<'a>> {
-    if content.contains("[Behaviour] Entering Room: ") {
-        let position = line.rfind("] Entering Room: ")?;
-        return Some(RoomLogEvent::Entering {
-            world_name: &line[position + 17..],
-        });
-    }
-
-    if content.contains("[Behaviour] OnLeftRoom") {
-        return Some(RoomLogEvent::Left);
-    }
-
-    if content.contains("[Behaviour] Joining ")
-        && !content.contains("] Joining or Creating Room: ")
-        && !content.contains("] Joining friend: ")
-    {
-        let position = line.rfind("] Joining ")?;
-        return Some(RoomLogEvent::Joining {
-            location: &line[position + 10..],
-        });
-    }
-
-    None
-}
-
-fn has_log_timestamp_prefix(bytes: &[u8]) -> bool {
-    if bytes.len() < LOG_TIMESTAMP_LEN {
-        return false;
-    }
-
-    bytes[0].is_ascii_digit()
-        && bytes[1].is_ascii_digit()
-        && bytes[2].is_ascii_digit()
-        && bytes[3].is_ascii_digit()
-        && bytes[4] == b'.'
-        && bytes[5].is_ascii_digit()
-        && bytes[6].is_ascii_digit()
-        && bytes[7] == b'.'
-        && bytes[8].is_ascii_digit()
-        && bytes[9].is_ascii_digit()
-        && bytes[10] == b' '
-        && bytes[11].is_ascii_digit()
-        && bytes[12].is_ascii_digit()
-        && bytes[13] == b':'
-        && bytes[14].is_ascii_digit()
-        && bytes[15].is_ascii_digit()
-        && bytes[16] == b':'
-        && bytes[17].is_ascii_digit()
-        && bytes[18].is_ascii_digit()
-}
 
 pub fn convert_log_time_to_iso8601(line: &str) -> String {
     let date_str = match line.get(..LOG_TIMESTAMP_LEN) {
@@ -371,84 +282,10 @@ impl GameLogEventKind {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        parse_authenticated_user, parse_log_line_header, parse_room_log_event, GameLogEvent,
-        GameLogEventKind, RoomLogEvent,
-    };
+    use super::{GameLogEvent, GameLogEventKind};
 
     fn row(fields: &[&str]) -> Vec<String> {
         fields.iter().map(|field| (*field).to_string()).collect()
-    }
-
-    #[test]
-    fn parses_authenticated_user_lines() {
-        let line = "2026.10.01 00:24:52 Debug      -  User Authenticated: Name (with) parens (usr_63f57413-1470-4703-b655-50b7c0845414)";
-        let (_, content) = parse_log_line_header(line).unwrap();
-        assert_eq!(
-            parse_authenticated_user(content),
-            Some((
-                "Name (with) parens",
-                "usr_63f57413-1470-4703-b655-50b7c0845414"
-            ))
-        );
-
-        let line = "2026.11.27 01:12:16 Debug      -  [Authentication - ÎÍÎÏÏÌÍÌÏÏÍÏÎÌÌÏÌÏÌÍÏÌÍ] Preforming post login checks for Name (with) parens (usr_63f57413-1470-4703-b655-50b7c0845414)";
-        let (_, content) = parse_log_line_header(line).unwrap();
-        assert_eq!(
-            parse_authenticated_user(content),
-            Some((
-                "Name (with) parens",
-                "usr_63f57413-1470-4703-b655-50b7c0845414"
-            ))
-        );
-
-        for content in [
-            "User Authenticated: Name",
-            "User Authenticated: Name (grp_1)",
-            "[Behaviour] User Authenticated: Name (usr_1)",
-            "[Authentication - x] Preforming post login checks for Name",
-            "[Authentication - x] Preforming post login checks for Name (grp_1)",
-            "[Behaviour] Preforming post login checks for Name (usr_1)",
-        ] {
-            assert_eq!(parse_authenticated_user(content), None);
-        }
-    }
-
-    #[test]
-    fn parses_room_lifecycle_events() {
-        let entering =
-            "2026.06.21 22:10:00 Log        -  [Behaviour] Entering Room: Midnight Rooftop";
-        assert_eq!(
-            parse_room_log_event(entering, &entering[34..]),
-            Some(RoomLogEvent::Entering {
-                world_name: "Midnight Rooftop",
-            })
-        );
-
-        let joining =
-            "2026.06.21 22:10:05 Log        -  [Behaviour] Joining wrld_abc:123~group(grp_1)";
-        assert_eq!(
-            parse_room_log_event(joining, &joining[34..]),
-            Some(RoomLogEvent::Joining {
-                location: "wrld_abc:123~group(grp_1)",
-            })
-        );
-
-        let left = "2026.06.21 22:17:10 Log        -  [Behaviour] OnLeftRoom";
-        assert_eq!(
-            parse_room_log_event(left, &left[34..]),
-            Some(RoomLogEvent::Left)
-        );
-    }
-
-    #[test]
-    fn excludes_non_location_join_events() {
-        for line in [
-            "2026.06.21 22:10:05 Log        -  [Behaviour] Joining friend: Example User",
-            "2026.06.21 22:10:05 Log        -  [Behaviour] Joining or Creating Room: wrld_abc:123",
-        ] {
-            assert_eq!(parse_room_log_event(line, &line[34..]), None);
-        }
     }
 
     #[test]
