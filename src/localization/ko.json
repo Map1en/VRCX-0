@@ -3629,7 +3629,7 @@
                     "header": "디스코드 연동 (Rich Presence)",
                     "enable": "사용",
                     "enable_tooltip": "충돌을 막기 위해 VRChat 설정 파일(config.json)에서 Rich Presence를 비활성화하는 편이 좋습니다",
-                    "instance_type_player_count": "인스턴스 유형/인원수 표시",
+                    "instance_type_player_count": "인스턴스 유형 표시",
                     "join_button": "참가 버튼",
                     "join_button_description": "퍼블릭 인스턴스에서만 표시됩니다.",
                     "show_details_in_private": "프라이빗 인스턴스에 세부 정보 표시",
@@ -3637,7 +3637,13 @@
                     "show_current_platform": "현재 플랫폼 표시",
                     "world_integration": "재생 중인 미디어 표시",
                     "world_integration_tooltip": "Discord 상태에 재생 중인 영상과 진행 상황을 표시합니다. Popcorn Palace, PyPyDance, VRDancing, LS Media와 ProTV 재생 정보를 지원하는 플레이어가 있는 월드에서 작동합니다",
-                    "display_world_name_as_discord_status": "월드 이름을 활동으로 사용"
+                    "display_world_name_as_discord_status": "월드 이름을 활동으로 사용",
+                    "show_player_count": "인원수 표시",
+                    "listening_mode": "듣기 모드",
+                    "listening_mode_description": "상태를 \"VRChat 듣는 중\"으로 표시하고 인스턴스 정보 아래에 사용자 지정 문구를 한 줄 추가합니다. 지원되는 월드에서 미디어를 재생 중이면 재생 중인 내용이 우선합니다.",
+                    "listening_text": "사용자 지정 문구",
+                    "listening_text_description": "듣기 모드에서 한 줄로 표시됩니다. 이벤트의 장르나 분위기 등을 적어 보세요. 최대 128자.",
+                    "listening_text_placeholder": "House, Techno, 오픈 바"
                 },
                 "rpc": {
                     "vr": "VR",

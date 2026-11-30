@@ -3692,7 +3692,7 @@
                     "header": "Discord 遊戲動態",
                     "enable": "啟用",
                     "enable_tooltip": "建議在 VRChat config.json 中停用原生 Discord 遊戲動態來防止衝突",
-                    "instance_type_player_count": "房間種類 / 用戶人數",
+                    "instance_type_player_count": "房間種類",
                     "join_button": "加入按鈕",
                     "join_button_description": "僅在公開房間中顯示。",
                     "show_details_in_private": "顯示在私人房間時的世界資訊",
@@ -3700,7 +3700,13 @@
                     "show_current_platform": "顯示目前平台",
                     "world_integration": "顯示正在播放",
                     "world_integration_tooltip": "在 Discord 狀態中顯示正在播放的影片與進度。支援 Popcorn Palace、PyPyDance、VRDancing、LS Media，以及播放器支援 ProTV 播放資訊的世界",
-                    "display_world_name_as_discord_status": "將世界名稱顯示為 Discord 狀態"
+                    "display_world_name_as_discord_status": "將世界名稱顯示為 Discord 狀態",
+                    "show_player_count": "顯示人數",
+                    "listening_mode": "聆聽模式",
+                    "listening_mode_description": "將狀態顯示為「正在聽 VRChat」，並在房間資訊下方多顯示一行自訂文字。在支援的世界播放媒體時，仍優先顯示正在播放的內容。",
+                    "listening_text": "自訂文字",
+                    "listening_text_description": "聆聽模式下單獨顯示一行，例如活動的曲風或氛圍。最多 128 個字元。",
+                    "listening_text_placeholder": "House、Techno、暢飲"
                 },
                 "rpc": {
                     "vr": "VR 模式",

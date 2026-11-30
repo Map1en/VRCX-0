@@ -5,6 +5,7 @@ type IntegrationsSectionInput = SettingsSectionInput<
     | 'integrationPrefs'
     | 'avatarProviderConfig'
     | 'saveDiscordBoolPreference'
+    | 'saveDiscordListeningText'
     | 'setPrefs'
     | 'commit'
     | 'setTranslationApiEnabledPreference'
@@ -24,6 +25,7 @@ export function buildIntegrationsSection({
     integrationPrefs,
     avatarProviderConfig,
     saveDiscordBoolPreference,
+    saveDiscordListeningText,
     setPrefs,
     commit,
     setTranslationApiEnabledPreference,
@@ -60,6 +62,15 @@ export function buildIntegrationsSection({
         },
         onDiscordInstanceChange: (checked: boolean) => {
             saveDiscordBoolPreference('discordInstance', checked);
+        },
+        onDiscordShowPlayerCountChange: (checked: boolean) => {
+            saveDiscordBoolPreference('discordHidePlayerCount', !checked);
+        },
+        onDiscordListeningModeChange: (checked: boolean) => {
+            saveDiscordBoolPreference('discordListeningMode', checked);
+        },
+        onDiscordListeningTextCommit: (value: string) => {
+            saveDiscordListeningText(value);
         },
         onDiscordShowPlatformChange: (checked: boolean) => {
             saveDiscordBoolPreference('discordShowPlatform', checked);

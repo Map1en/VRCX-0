@@ -16,6 +16,8 @@ export const DEFAULT_TABLE_LIMITS = DEFAULT_PREFERENCES.tableLimits;
 export const DISCORD_BOOL_PREFERENCE_KEYS = new Set<DiscordPreferenceKey>([
     'discordActive',
     'discordInstance',
+    'discordHidePlayerCount',
+    'discordListeningMode',
     'discordHideInvite',
     'discordJoinButton',
     'discordHideImage',

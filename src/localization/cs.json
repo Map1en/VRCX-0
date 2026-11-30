@@ -3726,7 +3726,7 @@
                     "header": "Discord Presence",
                     "enable": "Povolit",
                     "enable_tooltip": "Recommended to disable Rich Presence in VRChat config.json to stop it from conflicting",
-                    "instance_type_player_count": "Instance type/player count",
+                    "instance_type_player_count": "Typ instance",
                     "join_button": "Tlačítko Join",
                     "join_button_description": "Zobrazuje se pouze ve veřejných instancích.",
                     "show_details_in_private": "Show world details in private",
@@ -3734,7 +3734,13 @@
                     "show_current_platform": "Zobrazit aktuální platformu",
                     "world_integration": "Zobrazit, co se přehrává",
                     "world_integration_tooltip": "Zobrazí ve stavu na Discordu přehrávané video a jeho průběh. Funguje v Popcorn Palace, PyPyDance, VRDancing a LS Media a ve světech, jejichž přehrávač podporuje informace o přehrávání z ProTV",
-                    "display_world_name_as_discord_status": "Použít název světa jako aktivitu"
+                    "display_world_name_as_discord_status": "Použít název světa jako aktivitu",
+                    "show_player_count": "Zobrazit počet hráčů",
+                    "listening_mode": "Režim poslechu",
+                    "listening_mode_description": "Zobrazí váš stav jako „Poslouchá VRChat“ a pod údaje o instanci přidá vlastní řádek textu. Média přehrávaná v podporovaných světech mají dál přednost.",
+                    "listening_text": "Vlastní text",
+                    "listening_text_description": "V režimu poslechu se zobrazí na samostatném řádku, například žánr nebo atmosféra vaší akce. Až 128 znaků.",
+                    "listening_text_placeholder": "House, Techno, Open Bar"
                 },
                 "rpc": {
                     "vr": "VR",

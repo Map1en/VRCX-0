@@ -37,6 +37,9 @@ function createInput(
         discordPrefs: {
             discordActive: false,
             discordInstance: true,
+            discordHidePlayerCount: false,
+            discordListeningMode: false,
+            discordListeningText: '',
             discordHideInvite: true,
             discordJoinButton: false,
             discordHideImage: false,
@@ -108,6 +111,7 @@ function createInput(
             async () => prefs.desktopWidgetActivityFilters
         ),
         saveDiscordBoolPreference: callback,
+        saveDiscordListeningText: callback,
         saveFontFamilyPreference: callback,
         saveHmdNotificationActivityFilters: vi.fn(
             async () => prefs.hmdNotificationActivityFilters

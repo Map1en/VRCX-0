@@ -18,6 +18,7 @@ import configRepository from '@/repositories/configRepository';
 import { loadLlmEndpoints } from '@/services/llmEndpointsService';
 import {
     setDiscordBoolPreference,
+    setDiscordListeningTextPreference,
     setTranslationApiConfigPreference,
     setYoutubeApiKeyPreference
 } from '@/services/preferencesService';
@@ -62,6 +63,9 @@ type SettingsIntegrationValueKey =
 export type SettingsDiscordPrefs = {
     discordActive: boolean;
     discordInstance: boolean;
+    discordHidePlayerCount: boolean;
+    discordListeningMode: boolean;
+    discordListeningText: string;
     discordHideInvite: boolean;
     discordJoinButton: boolean;
     discordHideImage: boolean;
@@ -116,6 +120,9 @@ export function useSettingsIntegrations({ commit }: SettingsIntegrationsDeps) {
         useShallow((state) => ({
             discordActive: state.discordActive,
             discordInstance: state.discordInstance,
+            discordHidePlayerCount: state.discordHidePlayerCount,
+            discordListeningMode: state.discordListeningMode,
+            discordListeningText: state.discordListeningText,
             discordHideInvite: state.discordHideInvite,
             discordJoinButton: state.discordJoinButton,
             discordHideImage: state.discordHideImage,
@@ -282,6 +289,13 @@ export function useSettingsIntegrations({ commit }: SettingsIntegrationsDeps) {
                 return () => setDiscordValue(key, previous);
             }
         );
+    }
+
+    async function saveDiscordListeningText(value: string) {
+        if (value.trim() === discordPrefs.discordListeningText) {
+            return;
+        }
+        await commit(() => setDiscordListeningTextPreference(value));
     }
 
     async function validateYoutubeApiKey(apiKey: string) {
@@ -488,6 +502,7 @@ export function useSettingsIntegrations({ commit }: SettingsIntegrationsDeps) {
         openTranslationApiDialog,
         openYoutubeApiDialog,
         saveDiscordBoolPreference,
+        saveDiscordListeningText,
         saveTranslationApiConfig,
         saveYoutubeApiKey,
         setIntegrationValue,

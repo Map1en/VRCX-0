@@ -287,6 +287,98 @@ fn discord_platform_uses_vrchat_launch_mode_instead_of_steamvr_process() {
     );
 }
 
+fn club_activity(config: &DiscordConfig, status: &str, now_playing: NowPlayingSnapshot) -> Value {
+    let facts = BackgroundPresenceFacts {
+        is_game_running: true,
+        current_user: json!({ "status": status }).into(),
+        player_count: 71,
+        now_playing: std::sync::Arc::new(now_playing),
+        ..Default::default()
+    };
+    let parsed = parse_location("wrld_club:riddim");
+    let details = DiscordLocationDetails {
+        world_name: "Club World".into(),
+        world_capacity: 80,
+        parsed: Some(parsed.clone()),
+        ..Default::default()
+    };
+    let payload = build_discord_activity(
+        config,
+        &facts,
+        &DiscordPresenceLabels::default(),
+        &details,
+        &parsed,
+    );
+    Value::Object(payload.activity.as_object().unwrap().clone())
+}
+
+#[test]
+fn discord_hidden_player_count_keeps_instance_details() {
+    let shown = DiscordConfig {
+        discord_instance: true,
+        ..Default::default()
+    };
+    let activity = club_activity(&shown, "active", NowPlayingSnapshot::default());
+    assert_eq!(activity.pointer("/party/size"), Some(&json!([71, 80])));
+
+    let hidden = DiscordConfig {
+        discord_hide_player_count: true,
+        ..shown
+    };
+    let activity = club_activity(&hidden, "active", NowPlayingSnapshot::default());
+    assert_eq!(activity.get("state"), Some(&json!("Public #riddim")));
+    assert!(activity.get("party").is_none());
+}
+
+#[test]
+fn discord_listening_mode_adds_custom_text_unless_media_or_privacy_takes_over() {
+    let config = DiscordConfig {
+        discord_instance: true,
+        discord_world_integration: true,
+        discord_listening_mode: true,
+        discord_listening_text: "  Club, Dance, Drinking  ".into(),
+        ..Default::default()
+    };
+    let activity = club_activity(&config, "active", NowPlayingSnapshot::default());
+    assert_eq!(activity["type"], json!(2));
+    assert_eq!(
+        activity.pointer("/assets/large_text"),
+        Some(&json!("Club, Dance, Drinking"))
+    );
+
+    let media = NowPlayingSnapshot {
+        url: "https://youtu.be/abcdefghijk".into(),
+        name: "Song".into(),
+        titled: true,
+        ..Default::default()
+    };
+    let activity = club_activity(&config, "active", media);
+    assert_eq!(activity["type"], json!(3));
+    assert_eq!(activity.pointer("/assets/large_text"), None);
+
+    let activity = club_activity(&config, "busy", NowPlayingSnapshot::default());
+    assert_eq!(activity["type"], json!(0));
+    assert_eq!(activity.pointer("/assets/large_text"), None);
+
+    let long_text = DiscordConfig {
+        discord_listening_text: "a".repeat(200),
+        ..config.clone()
+    };
+    let activity = club_activity(&long_text, "active", NowPlayingSnapshot::default());
+    assert_eq!(
+        activity.pointer("/assets/large_text"),
+        Some(&json!("a".repeat(128)))
+    );
+
+    let blank = DiscordConfig {
+        discord_listening_text: "   ".into(),
+        ..config
+    };
+    let activity = club_activity(&blank, "active", NowPlayingSnapshot::default());
+    assert_eq!(activity["type"], json!(2));
+    assert_eq!(activity.pointer("/assets/large_text"), None);
+}
+
 #[test]
 fn discord_group_members_access_uses_localized_label() {
     let parsed = parse_location("wrld_test:12345~group(grp_test)~groupAccessType(members)");

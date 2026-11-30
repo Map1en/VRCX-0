@@ -99,11 +99,24 @@ export async function setDiscordBoolPreference(
     await configRepository.setBool(key, enabled);
     patchPreferences({ [key]: enabled });
     publishPreferenceChanged(key, enabled);
+    requestDiscordReconcile();
+    return enabled;
+}
+
+export async function setDiscordListeningTextPreference(value: string) {
+    const text = value.trim();
+    await configRepository.setString('discordListeningText', text);
+    patchPreferences({ discordListeningText: text });
+    publishPreferenceChanged('discordListeningText', text);
+    requestDiscordReconcile();
+    return text;
+}
+
+function requestDiscordReconcile() {
     commands.appRuntimeDiscordReconcileRequest().catch((error) => {
         console.warn(
             'Failed to reconcile Discord Rich Presence after setting change:',
             error
         );
     });
-    return enabled;
 }

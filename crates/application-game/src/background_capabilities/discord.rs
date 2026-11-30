@@ -128,6 +128,9 @@ pub enum BackgroundDiscordPresenceCommand {
 struct DiscordConfig {
     discord_active: bool,
     discord_instance: bool,
+    discord_hide_player_count: bool,
+    discord_listening_mode: bool,
+    discord_listening_text: String,
     discord_hide_invite: bool,
     discord_join_button: bool,
     discord_hide_image: bool,
@@ -283,6 +286,9 @@ fn load_discord_config(config: &dyn ConfigStore) -> Result<DiscordConfig> {
     Ok(DiscordConfig {
         discord_active: config.get_bool("discordActive", false)?,
         discord_instance: config.get_bool("discordInstance", true)?,
+        discord_hide_player_count: config.get_bool("discordHidePlayerCount", false)?,
+        discord_listening_mode: config.get_bool("discordListeningMode", false)?,
+        discord_listening_text: config.get_string("discordListeningText", "")?,
         discord_hide_invite: config.get_bool("discordHideInvite", true)?,
         discord_join_button: config.get_bool("discordJoinButton", false)?,
         discord_hide_image: config.get_bool("discordHideImage", false)?,

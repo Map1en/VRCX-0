@@ -48,6 +48,8 @@ export type TrustColorKey = keyof typeof TRUST_COLOR_DEFAULTS;
 export type DiscordPreferenceKey =
     | 'discordActive'
     | 'discordInstance'
+    | 'discordHidePlayerCount'
+    | 'discordListeningMode'
     | 'discordHideInvite'
     | 'discordJoinButton'
     | 'discordHideImage'
@@ -451,6 +453,9 @@ export const DEFAULT_PREFERENCES = Object.freeze({
     customFontOverride: '',
     discordActive: false,
     discordInstance: true,
+    discordHidePlayerCount: false,
+    discordListeningMode: false,
+    discordListeningText: '',
     discordHideInvite: true,
     discordJoinButton: false,
     discordHideImage: false,
@@ -770,6 +775,9 @@ export function normalizePreferenceSnapshot(snapshot: unknown = {}) {
         customFontOverride: String(next.customFontOverride || ''),
         discordActive: normalizeBool(next.discordActive),
         discordInstance: normalizeBool(next.discordInstance),
+        discordHidePlayerCount: normalizeBool(next.discordHidePlayerCount),
+        discordListeningMode: normalizeBool(next.discordListeningMode),
+        discordListeningText: String(next.discordListeningText || ''),
         discordHideInvite: normalizeBool(next.discordHideInvite),
         discordJoinButton: normalizeBool(next.discordJoinButton),
         discordHideImage: normalizeBool(next.discordHideImage),

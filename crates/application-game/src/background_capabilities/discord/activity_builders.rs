@@ -9,6 +9,7 @@ use super::{
 };
 
 pub(super) const DEFAULT_APP_ID: &str = "1510639562177642557";
+const LARGE_TEXT_MAX_CHARS: usize = 128;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct RpcWorldConfig {
@@ -48,7 +49,7 @@ pub(super) fn build_running_fallback_activity(
         "state": platform.trim(),
         "status_display_type": 0,
         "timestamps": create_activity_timestamps(facts.last_game_started_at.as_deref(), None),
-        "assets": create_activity_assets("vrchat", status_info.status_image, status_info.status_name),
+        "assets": create_activity_assets("vrchat", "", status_info.status_image, status_info.status_name),
     }));
     BackgroundDiscordActivityPayload {
         app_id: DEFAULT_APP_ID.into(),
@@ -132,6 +133,10 @@ pub(super) fn build_discord_activity(
         party_max_size = 0;
         state_text.clear();
     }
+    if config.discord_hide_player_count {
+        party_size = 0;
+        party_max_size = 0;
+    }
     let mut button_text = "Join".to_string();
     let mut button_url = if parsed.access_type == "public" {
         launch_url(parsed)
@@ -173,7 +178,14 @@ pub(super) fn build_discord_activity(
         }
     }
 
+    let mut large_text = String::new();
+    if config.discord_listening_mode && activity_type == 0 {
+        activity_type = 2;
+        large_text = listening_text(&config.discord_listening_text);
+    }
+
     if hide_private {
+        large_text.clear();
         party_id.clear();
         party_size = 0;
         party_max_size = 0;
@@ -202,7 +214,7 @@ pub(super) fn build_discord_activity(
         "state": state_text,
         "status_display_type": status_display_type,
         "timestamps": create_activity_timestamps(Some(start_time.as_str()), Some(end_time.as_str())),
-        "assets": create_activity_assets(big_icon, status_info.status_image, status_info.status_name),
+        "assets": create_activity_assets(big_icon, &large_text, status_info.status_image, status_info.status_name),
         "party": create_activity_party(party_id, party_size, party_max_size),
         "buttons": create_activity_buttons(button_text, button_url),
     }));
@@ -380,8 +392,20 @@ pub(super) fn timestamp_seconds(value: &str) -> Option<i64> {
         .map(|date| date.timestamp())
 }
 
+fn listening_text(text: &str) -> String {
+    let mut text: String = text.trim().chars().take(LARGE_TEXT_MAX_CHARS).collect();
+    if text.is_empty() {
+        return text;
+    }
+    while text.chars().count() < 2 {
+        text.push('\u{FFA0}');
+    }
+    text
+}
+
 fn create_activity_assets(
     big_icon: impl Into<String>,
+    large_text: &str,
     status_image: &str,
     status_name: &str,
 ) -> Option<Value> {
@@ -389,6 +413,9 @@ fn create_activity_assets(
     let big_icon = big_icon.into();
     if !big_icon.is_empty() {
         assets.insert("large_image".into(), Value::String(big_icon));
+    }
+    if !large_text.is_empty() {
+        assets.insert("large_text".into(), Value::String(large_text.into()));
     }
     if !status_image.is_empty() {
         assets.insert("small_image".into(), Value::String(status_image.into()));

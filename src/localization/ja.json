@@ -3688,7 +3688,7 @@
                     "header": "Discord でのゲームステータス表示",
                     "enable": "有効化する",
                     "enable_tooltip": "競合を防ぐため、VRChat 側の Discord Rich Presence を無効化します。",
-                    "instance_type_player_count": "インスタンスタイプとプレイヤー数",
+                    "instance_type_player_count": "インスタンスタイプ",
                     "join_button": "Join ボタン",
                     "join_button_description": "パブリックインスタンスでのみ表示されます。",
                     "show_details_in_private": "プライベートでもワールド詳細を表示",
@@ -3696,7 +3696,13 @@
                     "show_current_platform": "現在のプラットフォームを表示",
                     "world_integration": "再生中のメディアを表示",
                     "world_integration_tooltip": "Discord のステータスに再生中の動画と進行状況を表示します。Popcorn Palace、PyPyDance、VRDancing、LS Media と、ProTV の再生情報に対応したプレイヤーがあるワールドで使えます",
-                    "display_world_name_as_discord_status": "ワールド名を Discord のアクティビティに表示"
+                    "display_world_name_as_discord_status": "ワールド名を Discord のアクティビティに表示",
+                    "show_player_count": "プレイヤー数を表示",
+                    "listening_mode": "リスニングモード",
+                    "listening_mode_description": "ステータスを「VRChat を聴いています」として表示し、インスタンス情報の下に好きなテキストを 1 行追加します。対応ワールドでメディアを再生中は、再生中の内容が優先されます。",
+                    "listening_text": "カスタムテキスト",
+                    "listening_text_description": "リスニングモードで 1 行として表示されます。イベントのジャンルや雰囲気などにどうぞ。128 文字まで。",
+                    "listening_text_placeholder": "House、Techno、フリードリンク"
                 },
                 "rpc": {
                     "vr": "VR",

@@ -3725,7 +3725,7 @@
                     "header": "Отображение в Discord",
                     "enable": "Включить",
                     "enable_tooltip": "Рекомендуется отключить Rich Presence Discord в VRChat config.json, чтобы не конфликтовало",
-                    "instance_type_player_count": "Тип инстанса / количество игроков",
+                    "instance_type_player_count": "Тип инстанса",
                     "join_button": "Кнопка «Присоединиться»",
                     "join_button_description": "Отображается только в публичных инстансах.",
                     "show_details_in_private": "Показывать детали мира в приватном режиме",
@@ -3733,7 +3733,13 @@
                     "show_current_platform": "Показать текущую платформу",
                     "world_integration": "Показывать, что сейчас играет",
                     "world_integration_tooltip": "Показывает в статусе Discord текущее видео и его прогресс. Работает в Popcorn Palace, PyPyDance, VRDancing и LS Media, а также в мирах, где плеер поддерживает данные воспроизведения ProTV",
-                    "display_world_name_as_discord_status": "Отображать название мира как статус Discord"
+                    "display_world_name_as_discord_status": "Отображать название мира как статус Discord",
+                    "show_player_count": "Показывать количество игроков",
+                    "listening_mode": "Режим «Слушает»",
+                    "listening_mode_description": "Показывает статус «Слушает VRChat» и добавляет под данными инстанса строку своего текста. Медиа, которое играет в поддерживаемых мирах, по-прежнему в приоритете.",
+                    "listening_text": "Свой текст",
+                    "listening_text_description": "В режиме «Слушает» выводится отдельной строкой — например, жанр или атмосфера вашего ивента. До 128 символов.",
+                    "listening_text_placeholder": "House, Techno, Open Bar"
                 },
                 "rpc": {
                     "vr": "VR",

@@ -3703,7 +3703,7 @@
                     "header": "Discord Presence",
                     "enable": "Enable",
                     "enable_tooltip": "Disable VRChat's Rich Presence to avoid conflicts.",
-                    "instance_type_player_count": "Instance Type & Player Count",
+                    "instance_type_player_count": "Instance Type",
                     "join_button": "Join Button",
                     "join_button_description": "Only shown in public instances.",
                     "show_details_in_private": "Show Details in Private Instances",
@@ -3711,7 +3711,13 @@
                     "show_current_platform": "Show Current Platform",
                     "world_integration": "Show Now Playing",
                     "world_integration_tooltip": "Show the playing video and its progress in your Discord status. Works in Popcorn Palace, PyPyDance, VRDancing and LS Media, and in worlds whose player supports ProTV now playing info",
-                    "display_world_name_as_discord_status": "Use World Name as Activity"
+                    "display_world_name_as_discord_status": "Use World Name as Activity",
+                    "show_player_count": "Show Player Count",
+                    "listening_mode": "Listening Mode",
+                    "listening_mode_description": "Show your status as \"Listening to VRChat\" and add a custom line of text below the instance details. Now Playing media in supported worlds still takes priority.",
+                    "listening_text": "Custom Text",
+                    "listening_text_description": "Shown on its own line in Listening mode, for example your event's genre or vibe. Up to 128 characters.",
+                    "listening_text_placeholder": "House, Techno, Open Bar"
                 },
                 "rpc": {
                     "vr": "VR",

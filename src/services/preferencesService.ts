@@ -45,6 +45,7 @@ export {
 } from './preferences/preferenceGenericSetters';
 export {
     setDiscordBoolPreference,
+    setDiscordListeningTextPreference,
     setTranslationApiConfigPreference,
     setTranslationApiEnabledPreference,
     setYoutubeApiEnabledPreference,

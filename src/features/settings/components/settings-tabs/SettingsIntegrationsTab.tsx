@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { SettingsCard } from '@/components/layout/SettingsCard';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { Button } from '@/ui/shadcn/button';
+import { Input } from '@/ui/shadcn/input';
 import { Switch } from '@/ui/shadcn/switch';
 
 import { SETTINGS_DEFAULT_VALUES } from '../../settingsFieldState';
@@ -20,6 +21,9 @@ export function SettingsIntegrationsTab() {
         onDiscordActiveChange,
         onDiscordWorldIntegrationChange,
         onDiscordInstanceChange,
+        onDiscordShowPlayerCountChange,
+        onDiscordListeningModeChange,
+        onDiscordListeningTextCommit,
         onDiscordShowPlatformChange,
         onDiscordShowPrivateDetailsChange,
         onDiscordJoinButtonChange,
@@ -116,6 +120,23 @@ export function SettingsIntegrationsTab() {
                 </Field>
 
                 <Field
+                    settingId="integrations.discord.show-player-count"
+                    onReset={() =>
+                        onDiscordShowPlayerCountChange(
+                            !SETTINGS_DEFAULT_VALUES.discordHidePlayerCount
+                        )
+                    }
+                    label={t(
+                        'view.settings.discord_presence.discord_presence.show_player_count'
+                    )}
+                >
+                    <Switch
+                        checked={!discordPrefs.discordHidePlayerCount}
+                        onCheckedChange={onDiscordShowPlayerCountChange}
+                    />
+                </Field>
+
+                <Field
                     settingId="integrations.discord.show-platform"
                     onReset={() =>
                         onDiscordShowPlatformChange(
@@ -200,6 +221,60 @@ export function SettingsIntegrationsTab() {
                     <Switch
                         checked={discordPrefs.discordWorldNameAsDiscordStatus}
                         onCheckedChange={onDiscordWorldNameAsStatusChange}
+                    />
+                </Field>
+
+                <Field
+                    settingId="integrations.discord.listening-mode"
+                    onReset={() =>
+                        onDiscordListeningModeChange(
+                            SETTINGS_DEFAULT_VALUES.discordListeningMode
+                        )
+                    }
+                    label={t(
+                        'view.settings.discord_presence.discord_presence.listening_mode'
+                    )}
+                    description={t(
+                        'view.settings.discord_presence.discord_presence.listening_mode_description'
+                    )}
+                >
+                    <Switch
+                        checked={discordPrefs.discordListeningMode}
+                        onCheckedChange={onDiscordListeningModeChange}
+                    />
+                </Field>
+
+                <Field
+                    settingId="integrations.discord.listening-text"
+                    onReset={() =>
+                        onDiscordListeningTextCommit(
+                            SETTINGS_DEFAULT_VALUES.discordListeningText
+                        )
+                    }
+                    label={t(
+                        'view.settings.discord_presence.discord_presence.listening_text'
+                    )}
+                    description={t(
+                        'view.settings.discord_presence.discord_presence.listening_text_description'
+                    )}
+                >
+                    <Input
+                        key={discordPrefs.discordListeningText}
+                        defaultValue={discordPrefs.discordListeningText}
+                        maxLength={128}
+                        placeholder={t(
+                            'view.settings.discord_presence.discord_presence.listening_text_placeholder'
+                        )}
+                        onBlur={(event) =>
+                            onDiscordListeningTextCommit(
+                                event.currentTarget.value
+                            )
+                        }
+                        onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                                event.currentTarget.blur();
+                            }
+                        }}
                     />
                 </Field>
             </SettingsCard>
