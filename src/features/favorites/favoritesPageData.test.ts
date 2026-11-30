@@ -439,6 +439,37 @@ describe('favorites page data helpers', () => {
         ]);
     });
 
+    it('labels local user favorites that are not friends instead of showing them offline', () => {
+        const items = buildFavoriteLocalItemsByGroup({
+            kind: 'friend',
+            localGroups: [{ key: '7', label: 'Event Cast' }],
+            localFriendFavorites: { '7': ['usr_friend', 'usr_stranger'] },
+            friendsById: {
+                usr_friend: {
+                    id: 'usr_friend',
+                    displayName: 'Friend',
+                    statusDescription: 'busy tonight'
+                }
+            },
+            knownUsersById: {
+                usr_stranger: { id: 'usr_stranger', displayName: 'Stranger' }
+            },
+            t: (key: string) => key
+        })['7'];
+
+        const friend = items.find((item) => item.id === 'usr_friend');
+        const stranger = items.find((item) => item.id === 'usr_stranger');
+        expect(friend).toMatchObject({
+            isNonFriend: false,
+            subtitle: 'busy tonight'
+        });
+        expect(stranger).toMatchObject({
+            isNonFriend: true,
+            title: 'Stranger',
+            subtitle: 'view.favorites.description.not_friend'
+        });
+    });
+
     it('orders local items by the custom order and keeps date order for the rest', () => {
         const ids = (sortValue: 'date' | 'custom') =>
             buildFavoriteLocalItemsByGroup({

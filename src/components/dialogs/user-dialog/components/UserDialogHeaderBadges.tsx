@@ -15,6 +15,7 @@ import type { UserBadgeRecord } from '@/domain/entities/user';
 import { cn } from '@/lib/utils';
 import { convertFileUrlToImageUrl } from '@/services/entityMediaService';
 import { isRecord } from '@/shared/utils/record';
+import { useFavoriteStore } from '@/state/favoriteStore';
 import { Badge } from '@/ui/shadcn/badge';
 import { Button } from '@/ui/shadcn/button';
 import {
@@ -96,8 +97,14 @@ export function UserDialogHeaderFlags({
         typeof profile.$customTagColour === 'string'
             ? profile.$customTagColour
             : '';
+    const isFriend = relationshipBadges.includes('friend');
+    const localFavorited = useFavoriteStore((state) =>
+        profile.id ? state.isInAnyLocalFriendGroup(profile.id) : false
+    );
+    const showFavorite = Boolean(profile.id) && (isFriend || localFavorited);
     const hasFlags = Boolean(
         relationshipBadges.length ||
+        showFavorite ||
         profile.$isTroll ||
         profile.$isProbableTroll ||
         profile.$isModerator ||
@@ -111,11 +118,12 @@ export function UserDialogHeaderFlags({
     return (
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
             <UserRelationshipBadges badges={relationshipBadges} />
-            {relationshipBadges.includes('friend') && profile.id ? (
+            {showFavorite && profile.id ? (
                 <FavoriteBadgeMenu
                     kind="friend"
                     entityId={profile.id}
                     entity={profile}
+                    localOnly={!isFriend}
                 />
             ) : null}
             {profile.$isTroll ? (

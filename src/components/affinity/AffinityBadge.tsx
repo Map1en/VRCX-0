@@ -1,6 +1,7 @@
 import { HeartIcon, StarIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { useFavoriteFriendGroupNames } from '@/components/favorites/useFavoriteFriendGroupNames';
 import { cn } from '@/lib/utils';
 
 type AffinityBadgeProps = {
@@ -8,15 +9,20 @@ type AffinityBadgeProps = {
     isFavorite?: boolean;
     iconOnly?: boolean;
     className?: string;
+    userId?: string;
 };
 
 export function AffinityBadge({
     isFriend,
     isFavorite,
     iconOnly = false,
-    className
+    className,
+    userId
 }: AffinityBadgeProps) {
     const { t } = useTranslation();
+    const groupNames = useFavoriteFriendGroupNames(
+        isFavorite ? userId : undefined
+    );
 
     if (!isFriend && !isFavorite) {
         return iconOnly ? (
@@ -37,6 +43,9 @@ export function AffinityBadge({
         <span
             aria-label={iconOnly ? label : undefined}
             role={iconOnly ? 'img' : undefined}
+            title={
+                favorite && groupNames ? `${label}: ${groupNames}` : undefined
+            }
             className={cn(
                 'inline-flex h-[18px] shrink-0 items-center gap-1 rounded-md px-1.5 text-[0.7rem] font-medium',
                 iconOnly &&

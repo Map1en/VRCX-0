@@ -177,6 +177,7 @@ export function useGameLogColumns({
                             <AffinityBadge
                                 isFriend={Boolean(row.original?.isFriend)}
                                 isFavorite={Boolean(row.original?.isFavorite)}
+                                userId={row.original?.userId ?? undefined}
                                 iconOnly
                             />
                             <div className="min-w-0">

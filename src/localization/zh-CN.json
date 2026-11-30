@@ -4240,7 +4240,8 @@
                 "no_group_selected": "未选择分组"
             },
             "description": {
-                "this_user": "该用户"
+                "this_user": "该用户",
+                "not_friend": "非好友"
             },
             "error": {
                 "world_details_unavailable": "世界详情不可用。",

@@ -426,6 +426,7 @@ function PreviousInstancePlayerNameButton({
             <AffinityBadge
                 isFriend={isFriend}
                 isFavorite={isFavorite}
+                userId={userId}
                 iconOnly
             />
             <Button

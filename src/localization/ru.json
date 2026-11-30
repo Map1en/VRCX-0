@@ -4273,7 +4273,8 @@
                 "no_group_selected": "Нет выбранной группы"
             },
             "description": {
-                "this_user": "этот пользователь"
+                "this_user": "этот пользователь",
+                "not_friend": "Не в друзьях"
             },
             "error": {
                 "world_details_unavailable": "Сведения о мире недоступны.",

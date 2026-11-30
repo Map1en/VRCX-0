@@ -246,6 +246,7 @@ function buildFriendFavoriteItem({
               username: friend.username || knownUser?.username
           }
         : knownUser || null;
+    const isNonFriend = !friend && profile?.isFriend !== true;
     const presence = profile?.$presence ?? null;
     const status = presence ? presenceSection(presence) : 'offline';
     const location = resolveFriendPresenceLocation(profile, {
@@ -263,7 +264,9 @@ function buildFriendFavoriteItem({
             textValue(profile?.displayName || profile?.username) ||
             translate('view.favorites.empty.user_fallback'),
         titleColor: textValue(profile?.$userColour),
-        subtitle: resolveFavoriteSubtitle(profile, location),
+        subtitle: isNonFriend
+            ? translate('view.favorites.description.not_friend')
+            : resolveFavoriteSubtitle(profile, location),
         detailText: '',
         location,
         travelingToLocation: presence ? presenceTravelingTag(presence) : '',
@@ -274,7 +277,8 @@ function buildFriendFavoriteItem({
                 ? 'default'
                 : 'secondary',
         seedData: favoriteSeedData(profile),
-        orderIndex: favoritesSortIndex?.[normalizedId] ?? index
+        orderIndex: favoritesSortIndex?.[normalizedId] ?? index,
+        isNonFriend
     };
 }
 

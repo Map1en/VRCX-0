@@ -480,4 +480,40 @@ describe('FavoriteActionMenu VRChat favorite groups', () => {
             })
         );
     });
+
+    it('offers only local groups to a non-friend and adds them there', async () => {
+        mocks.addLocalFavorite.mockReset().mockResolvedValue({});
+        mocks.favoriteState = {
+            favoriteFriendGroups: groups,
+            localFriendFavoriteGroups: [
+                { id: 7, kind: 'friend', name: 'Event Cast', shared: false }
+            ],
+            remoteFavoritesByObjectId: {}
+        };
+        render(
+            <FavoriteActionSub
+                kind="friend"
+                entityId="usr_stranger"
+                localOnly
+            />
+        );
+
+        expect(
+            screen.queryByText('view.favorite.label.vrchat_favorites')
+        ).toBeNull();
+        expect(
+            screen.queryByRole('menuitemcheckbox', { name: /^Karaoke / })
+        ).toBeNull();
+
+        fireEvent.click(groupItem('Event Cast'));
+
+        await waitFor(() =>
+            expect(mocks.addLocalFavorite).toHaveBeenCalledWith({
+                kind: 'friend',
+                entityId: 'usr_stranger',
+                groupId: 7
+            })
+        );
+        expect(mocks.addFavorite).not.toHaveBeenCalled();
+    });
 });

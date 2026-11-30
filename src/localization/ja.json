@@ -4236,7 +4236,8 @@
                 "no_group_selected": "グループが選択されていません"
             },
             "description": {
-                "this_user": "このユーザー"
+                "this_user": "このユーザー",
+                "not_friend": "フレンド外"
             },
             "error": {
                 "world_details_unavailable": "ワールド詳細を利用できません。",

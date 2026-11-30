@@ -27,6 +27,7 @@ import {
     DATA_TABLE_NUMERIC_HEADER_CLASS_NAME,
     DATA_TABLE_PRIMARY_CELL_CLASS_NAME
 } from '@/components/data-table/DataTableView';
+import { useFavoriteFriendGroupNames } from '@/components/favorites/useFavoriteFriendGroupNames';
 import { LanguageCodeBadge } from '@/components/language/LanguageCodeBadge';
 import { BioLinkFavicon } from '@/components/media/BioLinkFavicon';
 import { FadeInImage } from '@/components/media/FadeInImage';
@@ -227,6 +228,10 @@ function PlayerFlag({
 
 function PlayerIconCell({ row }: { row: AppRow<PlayerListRow> }) {
     const { t } = useTranslation();
+    const favoriteGroupNames = useFavoriteFriendGroupNames(
+        row.original.isFavorite ? row.original.userId : undefined
+    );
+    const favoriteLabel = t('view.player_list.label.favorite');
 
     return (
         <div className="flex items-center gap-1.5">
@@ -290,7 +295,11 @@ function PlayerIconCell({ row }: { row: AppRow<PlayerListRow> }) {
             {row.original.isFavorite ? (
                 <PlayerFlag
                     Icon={StarIcon}
-                    label={t('view.player_list.label.favorite')}
+                    label={
+                        favoriteGroupNames
+                            ? `${favoriteLabel}: ${favoriteGroupNames}`
+                            : favoriteLabel
+                    }
                     className="text-amber-400"
                     filled
                 />

@@ -51,4 +51,5 @@ export type FavoriteItem = {
     tags?: string[];
     titleColor?: string;
     travelingToLocation?: string;
+    isNonFriend?: boolean;
 };

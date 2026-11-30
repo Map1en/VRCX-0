@@ -159,13 +159,14 @@ const FavoriteCard = memo(function FavoriteCard({
     const showPlayerCountBadge = Boolean(
         item.kind === 'world' && (item.playerCount || 0) > 0
     );
-    const friendStatusSource: SidebarFriendRecord | null = isFriendCard
-        ? {
-              ...item.seedData,
-              id: item.seedData?.id || item.id,
-              displayName: item.seedData?.displayName || item.title
-          }
-        : null;
+    const friendStatusSource: SidebarFriendRecord | null =
+        isFriendCard && !item.isNonFriend
+            ? {
+                  ...item.seedData,
+                  id: item.seedData?.id || item.id,
+                  displayName: item.seedData?.displayName || item.title
+              }
+            : null;
     const statusDotClassName = friendStatusSource
         ? resolveSidebarStatusDotClassName(friendStatusSource)
         : '';

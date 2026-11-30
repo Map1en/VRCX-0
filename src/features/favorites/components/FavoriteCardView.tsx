@@ -394,7 +394,7 @@ export function FavoriteCardView({
                             <Icon className="text-muted-foreground size-4" />
                         )}
                     </span>
-                    {isFriend ? (
+                    {isFriend && !item.isNonFriend ? (
                         <UserStatusDot
                             statusDotClassName={statusDotClassName}
                             className="absolute -right-0.5 -bottom-0.5 z-10 size-3.75"

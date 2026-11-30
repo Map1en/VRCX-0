@@ -217,6 +217,7 @@ function PlayerActivityRow({
             <AffinityBadge
                 isFriend={item?.isFriend}
                 isFavorite={item?.isFavorite}
+                userId={item?.userId}
                 iconOnly
             />
             <PlayerCell item={item} />
@@ -263,6 +264,7 @@ function SinglePlayerActivityRow({
             <AffinityBadge
                 isFriend={item?.isFriend}
                 isFavorite={item?.isFavorite}
+                userId={item?.userId}
                 iconOnly
             />
             <PlayerCell item={item} />

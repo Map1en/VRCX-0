@@ -4274,7 +4274,8 @@
                 "no_group_selected": "Není vybrána žádná skupina"
             },
             "description": {
-                "this_user": "tohoto uživatele"
+                "this_user": "tohoto uživatele",
+                "not_friend": "Není přítel"
             },
             "error": {
                 "world_details_unavailable": "Podrobnosti o světě nejsou dostupné.",

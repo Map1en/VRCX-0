@@ -4247,7 +4247,8 @@
                 "no_group_selected": "Keine Gruppe ausgewählt"
             },
             "description": {
-                "this_user": "diesen Nutzer"
+                "this_user": "diesen Nutzer",
+                "not_friend": "Kein Freund"
             },
             "error": {
                 "world_details_unavailable": "Welt-Details sind nicht verfügbar.",

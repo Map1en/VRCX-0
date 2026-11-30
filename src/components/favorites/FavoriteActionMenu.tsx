@@ -50,6 +50,7 @@ type FavoriteActionMenuProps = {
     entity?: unknown;
     label?: string;
     iconOnly?: boolean;
+    localOnly?: boolean;
 };
 
 function normalizeEntityId(value: unknown) {
@@ -175,7 +176,8 @@ function useFavoriteMenu({
     kind,
     entityId,
     entity = null,
-    label = ''
+    label = '',
+    localOnly = false
 }: Omit<FavoriteActionMenuProps, 'iconOnly'>) {
     const { t } = useTranslation();
 
@@ -478,56 +480,65 @@ function useFavoriteMenu({
             .map((group) => group.name)
     ];
 
+    const showRemoteGroups = !localOnly || Boolean(remoteFavorite);
     const items = (
         <>
-            <DropdownMenuGroup>
-                <DropdownMenuLabel>
-                    {t('view.favorite.label.vrchat_favorites')}
-                </DropdownMenuLabel>
-                {remoteFavorite && !remoteFavoriteGroup ? (
-                    <DropdownMenuCheckboxItem
-                        checked
-                        onClick={(event) => event.preventDefault()}
-                        onCheckedChange={() =>
-                            void setRemoteFavoriteGroup(null)
-                        }
-                    >
-                        {remoteFavoriteGroupKey(remoteFavorite) ||
-                            remoteFavoriteTag(remoteFavorite) ||
-                            'Current group'}
-                    </DropdownMenuCheckboxItem>
-                ) : null}
-                {groups.length ? (
-                    groups.map((group) => {
-                        const isCurrent = group === remoteFavoriteGroup;
-                        const isFull =
-                            Number(group.capacity) > 0 &&
-                            (Number(group.count) || 0) >=
-                                Number(group.capacity);
-
-                        return (
+            {showRemoteGroups ? (
+                <>
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>
+                            {t('view.favorite.label.vrchat_favorites')}
+                        </DropdownMenuLabel>
+                        {remoteFavorite && !remoteFavoriteGroup ? (
                             <DropdownMenuCheckboxItem
-                                key={String(group.key ?? '')}
-                                checked={isCurrent}
-                                disabled={isFull && !isCurrent}
+                                checked
                                 onClick={(event) => event.preventDefault()}
                                 onCheckedChange={() =>
-                                    void setRemoteFavoriteGroup(
-                                        isCurrent ? null : group
-                                    )
+                                    void setRemoteFavoriteGroup(null)
                                 }
                             >
-                                {formatGroupLabel(group)}
+                                {remoteFavoriteGroupKey(remoteFavorite) ||
+                                    remoteFavoriteTag(remoteFavorite) ||
+                                    'Current group'}
                             </DropdownMenuCheckboxItem>
-                        );
-                    })
-                ) : remoteFavorite ? null : (
-                    <DropdownMenuItem disabled>
-                        {t('view.favorite.empty.no_favorite_groups_loaded')}
-                    </DropdownMenuItem>
-                )}
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
+                        ) : null}
+                        {groups.length ? (
+                            groups.map((group) => {
+                                const isCurrent = group === remoteFavoriteGroup;
+                                const isFull =
+                                    Number(group.capacity) > 0 &&
+                                    (Number(group.count) || 0) >=
+                                        Number(group.capacity);
+
+                                return (
+                                    <DropdownMenuCheckboxItem
+                                        key={String(group.key ?? '')}
+                                        checked={isCurrent}
+                                        disabled={isFull && !isCurrent}
+                                        onClick={(event) =>
+                                            event.preventDefault()
+                                        }
+                                        onCheckedChange={() =>
+                                            void setRemoteFavoriteGroup(
+                                                isCurrent ? null : group
+                                            )
+                                        }
+                                    >
+                                        {formatGroupLabel(group)}
+                                    </DropdownMenuCheckboxItem>
+                                );
+                            })
+                        ) : remoteFavorite ? null : (
+                            <DropdownMenuItem disabled>
+                                {t(
+                                    'view.favorite.empty.no_favorite_groups_loaded'
+                                )}
+                            </DropdownMenuItem>
+                        )}
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                </>
+            ) : null}
             <DropdownMenuGroup>
                 <DropdownMenuLabel>{localFavoritesLabel}</DropdownMenuLabel>
                 {localGroups.length ? (

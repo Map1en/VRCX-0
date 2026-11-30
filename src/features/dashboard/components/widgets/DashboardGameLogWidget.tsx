@@ -134,6 +134,7 @@ function GameLogWidgetAffinity({ row }: { row: DashboardGameLogRow }) {
             <AffinityBadge
                 isFriend={Boolean(row.isFriend)}
                 isFavorite={Boolean(row.isFavorite)}
+                userId={row.userId}
                 iconOnly
             />
         </span>

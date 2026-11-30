@@ -4177,7 +4177,8 @@
                 "no_group_selected": "선택된 그룹이 없습니다"
             },
             "description": {
-                "this_user": "이 사용자"
+                "this_user": "이 사용자",
+                "not_friend": "친구 아님"
             },
             "error": {
                 "world_details_unavailable": "월드 정보를 불러올 수 없습니다.",
