@@ -114,6 +114,7 @@ const INVITE_TYPES = new Set<string>([
     'requestInviteResponse'
 ]);
 const PERSON_TYPES = new Set<string>(['boop', 'message']);
+const SYSTEM_SENDER_NAME = 'VRChat';
 const KNOWN_TYPES = new Set<string>(NOTIFICATION_TYPES);
 const INTERNAL_LINK_SCHEMES = new Set<string>([
     'user',
@@ -442,11 +443,16 @@ export function toNotificationViewModel(
         };
     }
 
-    const actor: NotificationActor = isGroupSender(notification)
-        ? groupActor(notification)
-        : text(notification.senderUserId)
-          ? userActor(notification)
-          : { kind: 'system', name: firstText(notification.title) };
+    const group = isGroupSender(notification) ? groupActor(notification) : null;
+    const actor: NotificationActor =
+        group && (group.id || group.name)
+            ? group
+            : !group && text(notification.senderUserId)
+              ? userActor(notification)
+              : {
+                    kind: 'system',
+                    name: firstText(notification.title, SYSTEM_SENDER_NAME)
+                };
     return {
         ...base,
         template: 'compact',

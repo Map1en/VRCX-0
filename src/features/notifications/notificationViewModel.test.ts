@@ -237,6 +237,19 @@ describe('notification view model', () => {
         });
     });
 
+    it('attributes senderless VRChat moderation notices to VRChat', () => {
+        const view = viewModel(
+            row({
+                type: 'moderation.contentrestriction',
+                senderUserId: '',
+                message:
+                    'You have had content disabled due to a DMCA claim. You will receive an email with more information.'
+            })
+        );
+
+        expect(view.actor).toEqual({ kind: 'system', name: 'VRChat' });
+    });
+
     it('keeps the boop actor avatar separate from the default emoji preview', () => {
         const view = viewModel(
             row({
