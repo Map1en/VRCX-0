@@ -106,7 +106,10 @@ describe('useFavoritesCollectionsState', () => {
         }
     );
 
-    it('fetches profiles once for favorite users that are not friends', async () => {
+    it('fetches favorite non-friends once and shows the fetched profiles', async () => {
+        mocks.getUserProfile.mockImplementation(({ userId }) =>
+            Promise.resolve({ id: userId, displayName: `Name ${userId}` })
+        );
         useFavoriteStore.setState({
             groupedFavoriteFriendIdsByGroupKey: {
                 'remote:group_0': ['usr_friend', 'usr_stranger']
@@ -114,7 +117,7 @@ describe('useFavoritesCollectionsState', () => {
             localFriendFavorites: { 'local:watch': ['usr_local'] }
         });
 
-        const { rerender } = renderCollections('friend');
+        const { result, rerender } = renderCollections('friend');
         await act(async () => {});
         rerender();
         await act(async () => {});
@@ -122,5 +125,10 @@ describe('useFavoritesCollectionsState', () => {
         expect(
             mocks.getUserProfile.mock.calls.map(([input]) => input.userId)
         ).toEqual(['usr_stranger', 'usr_local']);
+        const { knownUsersById } = result.current.viewDataInputs;
+        expect(knownUsersById.usr_stranger?.displayName).toBe(
+            'Name usr_stranger'
+        );
+        expect(knownUsersById.usr_local?.displayName).toBe('Name usr_local');
     });
 });

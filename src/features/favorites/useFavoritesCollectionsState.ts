@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { useLocalWorldFavorites } from '@/components/favorites/useLocalWorldFavorites';
+import type { UserProfileRecord } from '@/domain/entities/user';
 import type { FavoriteKind } from '@/domain/favorites/types';
 import type { FriendRosterById } from '@/domain/friends/types';
+import type { UserFact } from '@/domain/users/userFacts';
 import { useKnownUserFacts } from '@/lib/useKnownUser';
 import type { AvatarCacheOutput } from '@/platform/tauri/bindings';
 import avatarLocalRepository from '@/repositories/avatarLocalRepository';
@@ -105,12 +107,16 @@ export function useFavoritesCollectionsState({
     const knownFavoriteUsersById = useKnownUserFacts(favoriteFriendFactIds, {
         endpoint: currentEndpoint
     });
+    const [fetchedFavoriteUsersById, setFetchedFavoriteUsersById] = useState<
+        Record<string, UserProfileRecord>
+    >({});
     const unknownFavoriteUserIdsKey = favoriteFriendFactIds
         .filter(
             (userId) =>
                 userId !== currentUserId &&
-                !friendsById[userId] &&
-                !knownFavoriteUsersById[userId]
+                !friendsById[userId]?.displayName &&
+                !knownFavoriteUsersById[userId]?.displayName &&
+                !fetchedFavoriteUsersById[userId]
         )
         .join(',');
     const [requestedFavoriteUserIds] = useState(() => new Set<string>());
@@ -120,9 +126,32 @@ export function useFavoritesCollectionsState({
                 continue;
             }
             requestedFavoriteUserIds.add(userId);
-            userProfileRepository.getUserProfile({ userId }).catch(() => {});
+            userProfileRepository
+                .getUserProfile({ userId })
+                .then((profile) => {
+                    if (profile.displayName) {
+                        setFetchedFavoriteUsersById((previous) => ({
+                            ...previous,
+                            [userId]: profile
+                        }));
+                    }
+                })
+                .catch(() => {});
         }
     }, [requestedFavoriteUserIds, unknownFavoriteUserIdsKey]);
+    const favoriteUsersById = useMemo(() => {
+        const usersById: Record<string, UserProfileRecord | UserFact> = {
+            ...knownFavoriteUsersById
+        };
+        for (const [userId, profile] of Object.entries(
+            fetchedFavoriteUsersById
+        )) {
+            if (!usersById[userId]?.displayName) {
+                usersById[userId] = profile;
+            }
+        }
+        return usersById;
+    }, [fetchedFavoriteUsersById, knownFavoriteUsersById]);
     const avatarTags = useMemo(
         () =>
             buildFavoriteAvatarTags({
@@ -276,7 +305,7 @@ export function useFavoritesCollectionsState({
             friendsById,
             groupedFavoriteFriendIdsByGroupKey:
                 favoriteState.groupedFavoriteFriendIdsByGroupKey,
-            knownUsersById: knownFavoriteUsersById,
+            knownUsersById: favoriteUsersById,
             localAvatarFavoriteGroups: favoriteState.localAvatarFavoriteGroups,
             localAvatarFavorites: favoriteState.localAvatarFavorites,
             localFriendFavoriteGroups: favoriteState.localFriendFavoriteGroups,
