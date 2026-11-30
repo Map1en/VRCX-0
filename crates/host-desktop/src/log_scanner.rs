@@ -70,14 +70,14 @@ fn scan_log_file_location_snapshot(path: &Path, file_name: &str) -> Option<LogLo
     let reader = BufReader::with_capacity(65536, file);
     let mut instance = InstanceState::default();
     let mut current_location: Option<LogLocationSnapshot> = None;
+    let future_cutoff = Local::now().naive_local() + chrono::Duration::minutes(61);
 
     for line in reader.lines().map_while(Result::ok) {
         let trimmed = line.trim_end();
         let Some(log_line) = LogLine::parse(trimmed) else {
             continue;
         };
-        let now_local = Local::now().naive_local();
-        if log_line.time > now_local + chrono::Duration::minutes(61) {
+        if log_line.time > future_cutoff {
             continue;
         }
         let Some(event) = recognize(&log_line) else {
