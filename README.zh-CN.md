@@ -29,7 +29,7 @@ VRCX-0 是 [VRCX](https://github.com/vrcx-team/VRCX) 的完全重写版本，由
 
 ## 主要特点
 
-- **多年记录依然流畅** — VRCX 明显变卡的数据量，VRCX-0 依然流畅；低配电脑、NAS 级小主机也能运行
+- **多年记录依然流畅** — 数据多到 VRCX 明显变卡时，VRCX-0 依然流畅；低配电脑、NAS 级小主机也能运行
 - **内存占用比 VRCX 低约 50%–70%**
 - **后台模式仅需几十 MB 内存**，核心功能照常运行
 - **比一个模型包还小** — 下载 10 多 MB，安装后 30 多 MB，不到 VRCX 的十分之一
@@ -39,9 +39,9 @@ VRCX-0 是 [VRCX](https://github.com/vrcx-team/VRCX) 的完全重写版本，由
 
 - **AI 助手** — 洞察你的 VRChat 社交：常和谁一起玩、和谁渐行渐远、何时最容易遇到好友；接入你常用的 AI 服务即可使用
 - **活动** — 按时间线回看每次去过的世界、同房的人和当时的截图；还能看到常遇见的路人
-- **侧栏模式** — 以窄侧栏随时关注好友动态；Windows、macOS 支持贴边自动隐藏
+- **侧边栏模式** — 以窄侧边栏随时关注好友动态；Windows、macOS 支持贴边自动隐藏
 - **桌面叠加界面** — 为桌面模式玩家准备的通知小窗，替代系统通知；仅限 Windows
-- **固定世界到侧边栏** — 随时查看该世界的公开房间和好友所在房间，直接加入
+- **把世界固定到侧边栏** — 随时查看它的公开房间和好友所在房间，直接加入
 - **快捷键** — 常用操作无需鼠标；Windows 支持全局热键
 - **锁定** — 密码锁定界面，保护你的隐私
 - **分享** — 世界合集、世界、模型、房间均可生成分享链接
@@ -97,14 +97,14 @@ macOS 首次启动如被系统拦截，请前往 **系统设置 → 隐私与安
 
 - 交流与提问：[Discord](https://discord.gg/fehKP3SVPN)
 - 问题反馈与功能建议：[GitHub Issues](https://github.com/Map1en/VRCX-0/issues)
-- 开发 blog：[blog.vrcx-0.dev](https://blog.vrcx-0.dev/zh/)
+- 开发博客：[blog.vrcx-0.dev](https://blog.vrcx-0.dev/zh/)
 
 ## 技术架构
 
 - 业务逻辑、VRChat 协议、存储和后台任务全部由约 30 个 crate 组成的 Rust 工作区负责，React 19 界面只负责渲染
 - 桌面版、无头模式、MCP 服务器和 AI 助手共用同一套运行时
-- Rust 与界面之间的 IPC 全部带类型，TypeScript 绑定由 Rust 自动生成
-- 分层边界由 CI 中的架构测试强制保证
+- Rust 与界面之间的 IPC 全程有类型约束，TypeScript 绑定由 Rust 自动生成
+- CI 里的架构测试守住分层边界
 - VR 悬浮层原生渲染，同时支持 OpenVR 和 OpenXR
 - VRChat 日志解析器也单独发布为 [vrchat-output-log](https://crates.io/crates/vrchat-output-log)，供其他 Rust 项目使用
 
@@ -114,7 +114,7 @@ macOS 首次启动如被系统拦截，请前往 **系统设置 → 隐私与安
 
 以下步骤适用于参与开发或在本地自行构建 VRCX-0。参与贡献前，请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-依赖：Node.js ≥ 24.10、npm ≥ 11.5，以及通过 rustup 安装的稳定版 Rust 工具链。
+环境要求：Node.js ≥ 24.10、npm ≥ 11.5，以及通过 rustup 安装的稳定版 Rust 工具链。
 Windows 用户还需安装 **Visual Studio Build Tools**，并勾选 **"使用 C++ 的桌面开发"**。
 Linux 用户还需安装 Tauri [环境准备](https://v2.tauri.app/start/prerequisites/#linux) 中列出的系统依赖。
 

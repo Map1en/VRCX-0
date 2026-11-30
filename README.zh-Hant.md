@@ -29,19 +29,19 @@ VRCX-0 是 [VRCX](https://github.com/vrcx-team/VRCX) 的完全重寫版本，由
 
 ## 主要特點
 
-- **多年紀錄依然流暢** — VRCX 明顯變卡的資料量，VRCX-0 依然流暢；老電腦、NAS 級小主機也能執行
+- **多年紀錄依然流暢** — 資料多到 VRCX 明顯變卡時，VRCX-0 依然流暢；老電腦、NAS 級小主機也能執行
 - **記憶體用量比 VRCX 低約 50%–70%**
 - **背景模式僅需數十 MB 記憶體**，核心功能照常運作
-- **比一個模型還小** — 下載 10 多 MB，安裝後 30 多 MB，不到 VRCX 的十分之一
+- **比一個角色模型還小** — 下載 10 多 MB，安裝後 30 多 MB，不到 VRCX 的十分之一
 - **無縫遷移** — 自動匯入 VRCX 資料庫與設定，不更動 VRCX 原有資料庫，隨時可以切換回去
 
 ### VRCX-0 獨有
 
-- **AI 助手** — 洞察你的 VRChat 社交：常和誰一起玩、和誰漸行漸遠、何時最容易遇到好友；接入你常用的 AI 服務即可使用
+- **社交 AI** — 洞察你的 VRChat 社交：常和誰一起玩、和誰漸行漸遠、何時最容易遇到好友；接入你常用的 AI 服務即可使用
 - **活動** — 依時間軸回顧每次去過的世界、同房的人與當時的截圖；還能看到常遇見的路人
-- **側欄模式** — 以窄側欄隨時留意好友動態；Windows、macOS 支援貼邊自動隱藏
+- **側邊欄模式** — 以窄側邊欄隨時留意好友動態；Windows、macOS 支援貼邊自動隱藏
 - **桌面疊加介面** — 為桌面模式玩家準備的通知小視窗，取代系統通知；僅限 Windows
-- **固定世界到側欄** — 隨時查看該世界的公開房間與好友所在房間，直接加入
+- **把世界固定到側邊欄** — 隨時查看它的公開房間與好友所在房間，直接加入
 - **快捷鍵** — 常用操作不必碰滑鼠；Windows 支援全域快捷鍵
 - **鎖定** — 密碼鎖定介面，保護你的隱私
 - **分享** — 世界收藏集、世界、角色、房間皆可產生分享連結
@@ -97,14 +97,14 @@ macOS 首次啟動若被系統阻擋，請前往 **系統設定 → 隱私權與
 
 - 交流與提問：[Discord](https://discord.gg/fehKP3SVPN)
 - 問題回報與功能建議：[GitHub Issues](https://github.com/Map1en/VRCX-0/issues)
-- 開發 blog：[blog.vrcx-0.dev](https://blog.vrcx-0.dev/zh/)
+- 開發部落格：[blog.vrcx-0.dev](https://blog.vrcx-0.dev/zh/)
 
 ## 技術架構
 
 - 商業邏輯、VRChat 協定、儲存與背景工作全部由約 30 個 crate 組成的 Rust 工作區負責，React 19 介面只負責算繪
-- 桌面版、無介面模式、MCP 伺服器與 AI 助理共用同一套執行環境
-- Rust 與介面之間的 IPC 全部具備型別，TypeScript 綁定由 Rust 自動產生
-- 分層邊界由 CI 中的架構測試強制把關
+- 桌面版、無介面模式、MCP 伺服器與 社交 AI共用同一套執行環境
+- Rust 與介面之間的 IPC 皆有型別定義，TypeScript 綁定由 Rust 自動產生
+- CI 裡的架構測試守住分層邊界
 - VR 懸浮層原生算繪，同時支援 OpenVR 與 OpenXR
 - VRChat 日誌解析器也單獨發布為 [vrchat-output-log](https://crates.io/crates/vrchat-output-log)，供其他 Rust 專案使用
 
@@ -114,8 +114,8 @@ macOS 首次啟動若被系統阻擋，請前往 **系統設定 → 隱私權與
 
 以下步驟適用於參與開發，或在本機自行建置 VRCX-0。參與貢獻前，請先閱讀 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-依賴：Node.js ≥ 24.10、npm ≥ 11.5，以及透過 rustup 安裝的穩定版 Rust 工具鏈。
-Windows 使用者還需安裝 **Visual Studio Build Tools**，並勾選 **“使用 C++ 的桌面開發”**。
+環境需求：Node.js ≥ 24.10、npm ≥ 11.5，以及透過 rustup 安裝的穩定版 Rust 工具鏈。
+Windows 使用者還需安裝 **Visual Studio Build Tools**，並勾選 **「使用 C++ 的桌面開發」**。
 Linux 使用者還需安裝 Tauri [前置需求](https://v2.tauri.app/start/prerequisites/#linux) 中列出的系統套件。
 
 ```bash
@@ -131,7 +131,7 @@ npm install
 npm run tauri:dev
 ```
 
-建置發佈版（略過簽署和安裝程式）：
+建置發布版（略過簽署和安裝程式）：
 
 ```bash
 npm run tauri:build -- --no-sign --no-bundle
