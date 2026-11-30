@@ -1,8 +1,10 @@
+mod adapter;
 mod context;
 mod fact;
 mod media;
 mod presence;
 mod reader;
+mod recognize;
 mod rules;
 mod sink;
 mod system;

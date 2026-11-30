@@ -5,24 +5,12 @@ use std::path::Path;
 use chrono::NaiveDateTime;
 use vrcx_0_core::game_log_parser::{parse_authenticated_user, parse_log_line_header};
 
+use super::adapter::emit;
 use super::context::{GameLogAuthenticatedUser, LogContext};
-use super::media::{
-    parse_api_request, parse_avatar_change, parse_avatar_pedestal_change, parse_avpro_video_change,
-    parse_join_blocked, parse_screenshot, parse_sdk2_video_play, parse_usharp_video_play,
-    parse_usharp_video_sync, parse_video_change, parse_video_error,
-};
-use super::presence::{
-    parse_location, parse_location_destination, parse_notification, parse_player_joined_or_left,
-    parse_portal_spawn,
-};
-use super::rules::{accepts_line_time, emit};
+use super::recognize::recognize;
+use super::rules::accepts_line_time;
 use super::sink::GameLogParseSink;
-use super::system::{
-    parse_application_quit, parse_audio_config, parse_desktop_mode, parse_failed_to_join,
-    parse_image_download, parse_instance_reset, parse_openvr_init, parse_osc_failed,
-    parse_shader_keywords_limit, parse_sticker_spawn, parse_string_download, parse_udon_exception,
-    parse_untrusted_url, parse_vote_kick, parse_vote_kick_init, parse_vote_kick_success,
-};
+use super::system::parse_udon_exception;
 use super::world::{parse_now_playing_log, parse_pypy_dance, parse_world_vrcx};
 
 enum LogReaderSource {
@@ -179,7 +167,9 @@ pub(super) fn parse_line(
     ctx: &mut LogContext,
     till_date: NaiveDateTime,
 ) {
-    if parse_pypy_dance(out, file_name, line) || parse_udon_exception(out, file_name, line) {
+    if parse_pypy_dance(out, file_name, line)
+        || emit(out, file_name, line, ctx, parse_udon_exception(line))
+    {
         return;
     }
 
@@ -199,67 +189,12 @@ pub(super) fn parse_line(
         return;
     }
 
-    if content.starts_with('[') {
-        let _ = parse_player_joined_or_left(out, file_name, line, content)
-            || {
-                let location = parse_location(line, content, ctx);
-                emit(out, file_name, line, ctx, location)
-            }
-            || parse_location_destination(out, file_name, line, content, ctx)
-            || parse_portal_spawn(out, file_name, line)
-            || parse_notification(out, file_name, line, content)
-            || parse_api_request(out, file_name, line, content)
-            || parse_avatar_change(out, file_name, line, content)
-            || emit(out, file_name, line, ctx, parse_join_blocked(content))
-            || emit(
-                out,
-                file_name,
-                line,
-                ctx,
-                parse_avatar_pedestal_change(content),
-            )
-            || emit(out, file_name, line, ctx, parse_video_error(content))
-            || parse_video_change(out, file_name, line, content)
-            || parse_avpro_video_change(out, file_name, line, content)
-            || parse_usharp_video_play(out, file_name, line, content)
-            || parse_usharp_video_sync(out, file_name, line, content)
-            || parse_world_vrcx(out, file_name, line, content)
-            || emit(out, file_name, line, ctx, parse_audio_config(line, content))
-            || parse_screenshot(out, file_name, line, content)
-            || emit(
-                out,
-                file_name,
-                line,
-                ctx,
-                parse_string_download(line, content),
-            )
-            || emit(
-                out,
-                file_name,
-                line,
-                ctx,
-                parse_image_download(line, content),
-            )
-            || parse_vote_kick(out, file_name, line, content)
-            || parse_failed_to_join(out, file_name, line, content)
-            || parse_instance_reset(out, file_name, line, content)
-            || parse_vote_kick_init(out, file_name, line, content)
-            || parse_vote_kick_success(out, file_name, line, content)
-            || parse_sticker_spawn(out, file_name, line, content);
-    } else {
-        let _ = parse_now_playing_log(out, file_name, line, content)
-            || emit(
-                out,
-                file_name,
-                line,
-                ctx,
-                parse_shader_keywords_limit(content),
-            )
-            || parse_sdk2_video_play(out, file_name, line, content)
-            || emit(out, file_name, line, ctx, parse_application_quit(content))
-            || parse_openvr_init(out, file_name, line, content)
-            || parse_desktop_mode(out, file_name, line, content)
-            || emit(out, file_name, line, ctx, parse_osc_failed(content))
-            || emit(out, file_name, line, ctx, parse_untrusted_url(content));
+    if parse_world_vrcx(out, file_name, line, content)
+        || parse_now_playing_log(out, file_name, line, content)
+    {
+        return;
     }
+
+    let recognized = recognize(line, content, ctx);
+    emit(out, file_name, line, ctx, recognized);
 }

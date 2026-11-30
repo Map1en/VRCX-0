@@ -1,53 +1,30 @@
-use vrcx_0_core::game_log_parser::GameLogEventKind;
-
 use super::fact::{LogFact, Recognized};
-use super::sink::GameLogParseSink;
 
-pub(super) fn parse_api_request(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_api_request(line: &str, content: &str) -> Recognized {
     if !content.starts_with("[API] [") {
-        return false;
+        return Recognized::NotMatched;
     }
     if let Some(pos) = line.rfind("] Sending Get request to ") {
-        let data = &line[pos + 25..];
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::ApiRequest { url: data.into() },
-        );
-        return true;
+        return Recognized::Fact(LogFact::ApiGetRequest {
+            url: line[pos + 25..].into(),
+        });
     }
-    false
+    Recognized::NotMatched
 }
 
-pub(super) fn parse_avatar_change(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_avatar_change(line: &str, content: &str) -> Recognized {
     if !content.starts_with("[Behaviour] Switching ") {
-        return false;
+        return Recognized::NotMatched;
     }
     if let Some(pos) = line.rfind(" to avatar ") {
         if let Some(start) = line.rfind("[Behaviour] Switching ") {
-            let display_name = &line[start + 22..pos];
-            let avatar_name = &line[pos + 11..];
-            out.push_event(
-                fname,
-                line,
-                GameLogEventKind::AvatarChange {
-                    display_name: display_name.into(),
-                    avatar_name: avatar_name.into(),
-                },
-            );
+            return Recognized::Fact(LogFact::AvatarSwitching {
+                display_name: line[start + 22..pos].into(),
+                avatar_name: line[pos + 11..].into(),
+            });
         }
     }
-    true
+    Recognized::Consumed
 }
 
 pub(super) fn parse_join_blocked(content: &str) -> Recognized {
@@ -89,141 +66,70 @@ pub(super) fn parse_video_error(content: &str) -> Recognized {
     Recognized::NotMatched
 }
 
-pub(super) fn parse_video_change(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
-    let tag = "[Video Playback] Attempting to resolve URL '";
-    if !content.starts_with(tag) {
-        return false;
-    }
-    let rest = &content[tag.len()..];
-    if let Some(end) = rest.rfind('\'') {
-        let url = &rest[..end];
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::VideoPlay {
-                video_url: url.into(),
-                display_name: String::new(),
-            },
-        );
-    }
-    true
+pub(super) fn parse_video_change(content: &str) -> Recognized {
+    parse_resolving_url(content, "[Video Playback] Attempting to resolve URL '")
 }
 
-pub(super) fn parse_avpro_video_change(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
-    let tag = "[Video Playback] Resolving URL '";
-    if !content.starts_with(tag) {
-        return false;
-    }
-    let rest = &content[tag.len()..];
-    if let Some(end) = rest.rfind('\'') {
-        let url = &rest[..end];
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::VideoPlay {
-                video_url: url.into(),
-                display_name: String::new(),
-            },
-        );
-    }
-    true
+pub(super) fn parse_avpro_video_change(content: &str) -> Recognized {
+    parse_resolving_url(content, "[Video Playback] Resolving URL '")
 }
 
-pub(super) fn parse_sdk2_video_play(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+fn parse_resolving_url(content: &str, tag: &str) -> Recognized {
+    let Some(rest) = content.strip_prefix(tag) else {
+        return Recognized::NotMatched;
+    };
+    if let Some(end) = rest.rfind('\'') {
+        return Recognized::Fact(LogFact::VideoUrlResolving {
+            url: rest[..end].into(),
+        });
+    }
+    Recognized::Consumed
+}
+
+pub(super) fn parse_sdk2_video_play(content: &str) -> Recognized {
     let Some(rest) = content.strip_prefix("User ") else {
-        return false;
+        return Recognized::NotMatched;
     };
     if let Some((display_name, url)) = rest.rsplit_once(" added URL ") {
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::VideoPlay {
-                video_url: url.into(),
-                display_name: display_name.into(),
-            },
-        );
-        return true;
+        return Recognized::Fact(LogFact::VideoUrlAdded {
+            display_name: display_name.into(),
+            url: url.into(),
+        });
     }
-    false
+    Recognized::NotMatched
 }
 
-pub(super) fn parse_usharp_video_play(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_usharp_video_play(content: &str) -> Recognized {
     let tag = "[USharpVideo] Started video load for URL: ";
     if !content.starts_with(tag) {
-        return false;
+        return Recognized::NotMatched;
     }
     if let Some(pos) = content.rfind(", requested by ") {
-        let url = &content[tag.len()..pos];
-        let display_name = &content[pos + 15..];
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::VideoPlay {
-                video_url: url.into(),
-                display_name: display_name.into(),
-            },
-        );
+        return Recognized::Fact(LogFact::USharpVideoLoad {
+            url: content[tag.len()..pos].into(),
+            requested_by: content[pos + 15..].into(),
+        });
     }
-    true
+    Recognized::Consumed
 }
 
-pub(super) fn parse_usharp_video_sync(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
-    let tag = "[USharpVideo] Syncing video to ";
-    if !content.starts_with(tag) {
-        return false;
-    }
-    let data = &content[tag.len()..];
-    out.push_event(
-        fname,
-        line,
-        GameLogEventKind::VideoSync {
-            timestamp: data.into(),
-        },
-    );
-    true
+pub(super) fn parse_usharp_video_sync(content: &str) -> Recognized {
+    let Some(timestamp) = content.strip_prefix("[USharpVideo] Syncing video to ") else {
+        return Recognized::NotMatched;
+    };
+    Recognized::Fact(LogFact::USharpVideoSync {
+        timestamp: timestamp.into(),
+    })
 }
 
-pub(super) fn parse_screenshot(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_screenshot(line: &str, content: &str) -> Recognized {
     if !content.contains("[VRC Camera] Took screenshot to: ") {
-        return false;
+        return Recognized::NotMatched;
     }
     if let Some(pos) = line.rfind("] Took screenshot to: ") {
-        let path = &line[pos + 22..];
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::Screenshot { path: path.into() },
-        );
+        return Recognized::Fact(LogFact::Screenshot {
+            path: line[pos + 22..].into(),
+        });
     }
-    true
+    Recognized::Consumed
 }

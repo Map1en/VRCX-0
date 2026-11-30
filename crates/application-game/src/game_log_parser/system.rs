@@ -1,12 +1,11 @@
-use vrcx_0_core::game_log_parser::GameLogEventKind;
-
 use super::fact::{LogFact, Recognized};
-use super::sink::GameLogParseSink;
 
 pub(crate) const APPLICATION_QUIT_MARKERS: [&str; 2] = [
     "VRCApplication: OnApplicationQuit at ",
     "VRCApplication: HandleApplicationQuit at ",
 ];
+
+const MODERATION_MANAGER_TAG: &str = "[ModerationManager] ";
 
 pub(super) fn parse_shader_keywords_limit(content: &str) -> Recognized {
     if !content.contains("Maximum number (384) of shader global keywords exceeded") {
@@ -25,30 +24,18 @@ pub(super) fn parse_application_quit(content: &str) -> Recognized {
     Recognized::Fact(LogFact::ApplicationQuit)
 }
 
-pub(super) fn parse_openvr_init(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_openvr_init(content: &str) -> Recognized {
     if !content.starts_with("Initializing VRSDK.") && !content.starts_with("STEAMVR HMD Model: ") {
-        return false;
+        return Recognized::NotMatched;
     }
-    out.push_event(fname, line, GameLogEventKind::OpenVrInit);
-    true
+    Recognized::Fact(LogFact::VrInitialized)
 }
 
-pub(super) fn parse_desktop_mode(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_desktop_mode(content: &str) -> Recognized {
     if !content.starts_with("VR Disabled") {
-        return false;
+        return Recognized::NotMatched;
     }
-    out.push_event(fname, line, GameLogEventKind::DesktopMode);
-    true
+    Recognized::Fact(LogFact::DesktopMode)
 }
 
 pub(super) fn parse_string_download(line: &str, content: &str) -> Recognized {
@@ -90,44 +77,22 @@ fn parse_resource_download(
     Recognized::Consumed
 }
 
-pub(super) fn parse_vote_kick(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
-    let tag = "[Behaviour] Received executive message: ";
-    if !content.starts_with(tag) {
-        return false;
-    }
-    out.push_event(
-        fname,
-        line,
-        GameLogEventKind::Event {
-            data: content[tag.len()..].into(),
-        },
-    );
-    true
+pub(super) fn parse_vote_kick(content: &str) -> Recognized {
+    let Some(message) = content.strip_prefix("[Behaviour] Received executive message: ") else {
+        return Recognized::NotMatched;
+    };
+    Recognized::Fact(LogFact::ExecutiveMessage {
+        message: message.into(),
+    })
 }
 
-pub(super) fn parse_failed_to_join(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
-    let tag = "[Behaviour] Failed to join instance ";
-    if !content.starts_with(tag) {
-        return false;
+pub(super) fn parse_failed_to_join(content: &str) -> Recognized {
+    if !content.starts_with("[Behaviour] Failed to join instance ") {
+        return Recognized::NotMatched;
     }
-    out.push_event(
-        fname,
-        line,
-        GameLogEventKind::Event {
-            data: content[12..].into(),
-        },
-    );
-    true
+    Recognized::Fact(LogFact::FailedToJoin {
+        message: content[12..].into(),
+    })
 }
 
 pub(super) fn parse_osc_failed(content: &str) -> Recognized {
@@ -148,124 +113,87 @@ pub(super) fn parse_untrusted_url(content: &str) -> Recognized {
     })
 }
 
-pub(super) fn parse_instance_reset(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_instance_reset(content: &str) -> Recognized {
     if !content.contains("[ModerationManager] This instance will be reset in ") {
-        return false;
+        return Recognized::NotMatched;
     }
-    if let Some(pos) = content.find("[ModerationManager] ") {
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::Event {
-                data: content[pos + 20..].into(),
-            },
-        );
+    match moderation_message(content) {
+        Some(message) => Recognized::Fact(LogFact::InstanceResetScheduled { message }),
+        None => Recognized::Consumed,
     }
-    true
 }
 
-pub(super) fn parse_vote_kick_init(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_vote_kick_init(content: &str) -> Recognized {
     if !content.contains("[ModerationManager] A vote kick has been initiated against ") {
-        return false;
+        return Recognized::NotMatched;
     }
-    if let Some(pos) = content.find("[ModerationManager] ") {
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::Event {
-                data: content[pos + 20..].into(),
-            },
-        );
+    match moderation_message(content) {
+        Some(message) => Recognized::Fact(LogFact::VoteKickInitiated { message }),
+        None => Recognized::Consumed,
     }
-    true
 }
 
-pub(super) fn parse_vote_kick_success(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_vote_kick_success(content: &str) -> Recognized {
     if !content.contains("[ModerationManager] Vote to kick ") {
-        return false;
+        return Recognized::NotMatched;
     }
-    if let Some(pos) = content.find("[ModerationManager] ") {
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::Event {
-                data: content[pos + 20..].into(),
-            },
-        );
+    match moderation_message(content) {
+        Some(message) => Recognized::Fact(LogFact::VoteKickSucceeded { message }),
+        None => Recognized::Consumed,
     }
-    true
 }
 
-pub(super) fn parse_sticker_spawn(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+fn moderation_message(content: &str) -> Option<String> {
+    let pos = content.find(MODERATION_MANAGER_TAG)?;
+    Some(content[pos + MODERATION_MANAGER_TAG.len()..].into())
+}
+
+pub(super) fn parse_sticker_spawn(content: &str) -> Recognized {
     if !content.contains("[StickersManager] User ")
         || !content.contains("inv_")
         || !content.contains("spawned sticker")
     {
-        return false;
+        return Recognized::NotMatched;
     }
 
-    if let Some(pos) = content.find("[StickersManager] User ") {
-        let info = &content[pos + 23..];
-        let user_info = info
-            .split_once(" spawned sticker")
-            .map(|(user_info, _)| user_info)
-            .unwrap_or(info);
-        let (raw_user_id, display_name) = user_info
-            .split_once(" (")
-            .map(|(user_id, display_name)| {
-                (
-                    user_id,
-                    display_name.strip_suffix(')').unwrap_or(display_name),
-                )
-            })
-            .unwrap_or((user_info, ""));
-        let user_id = raw_user_id
+    let Some(pos) = content.find("[StickersManager] User ") else {
+        return Recognized::Consumed;
+    };
+    let info = &content[pos + 23..];
+    let user_info = info
+        .split_once(" spawned sticker")
+        .map(|(user_info, _)| user_info)
+        .unwrap_or(info);
+    let (raw_user_id, display_name) = user_info
+        .split_once(" (")
+        .map(|(user_id, display_name)| {
+            (
+                user_id,
+                display_name.strip_suffix(')').unwrap_or(display_name),
+            )
+        })
+        .unwrap_or((user_info, ""));
+    let user_id = raw_user_id
+        .chars()
+        .filter(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '~' | ':' | '(' | ')'))
+        .collect::<String>();
+    let display_name = display_name.to_string();
+    if display_name.is_empty() && user_id.is_empty() {
+        return Recognized::Consumed;
+    }
+    let inventory_id = if let Some(inv_pos) = info.find("inv_") {
+        info[inv_pos..]
             .chars()
             .filter(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '~' | ':' | '(' | ')'))
-            .collect::<String>();
-        let display_name = display_name.to_string();
-        if display_name.is_empty() && user_id.is_empty() {
-            return true;
-        }
-        let inv_id = if let Some(inv_pos) = info.find("inv_") {
-            info[inv_pos..]
-                .chars()
-                .filter(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '~' | ':' | '(' | ')'))
-                .collect::<String>()
-        } else {
-            String::new()
-        };
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::StickerSpawn {
-                user_id,
-                display_name,
-                inventory_id: inv_id,
-            },
-        );
-    }
-    true
+            .collect::<String>()
+    } else {
+        String::new()
+    };
+    Recognized::Fact(LogFact::StickerSpawned {
+        user_id,
+        display_name,
+        inventory_id,
+    })
 }
 
 pub(super) fn parse_audio_config(line: &str, content: &str) -> Recognized {
@@ -291,20 +219,11 @@ pub(super) fn parse_audio_config(line: &str, content: &str) -> Recognized {
     Recognized::NotMatched
 }
 
-pub(super) fn parse_udon_exception(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-) -> bool {
-    if let Some(pos) = line.find(" ---> VRC.Udon.VM.UdonVMException: ") {
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::UdonException {
-                data: line[pos..].into(),
-            },
-        );
-        return true;
+pub(super) fn parse_udon_exception(line: &str) -> Recognized {
+    match line.find(" ---> VRC.Udon.VM.UdonVMException: ") {
+        Some(pos) => Recognized::Fact(LogFact::UdonException {
+            data: line[pos..].into(),
+        }),
+        None => Recognized::NotMatched,
     }
-    false
 }

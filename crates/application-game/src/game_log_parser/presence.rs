@@ -1,10 +1,7 @@
-use vrcx_0_core::game_log_parser::{
-    clean_location, parse_room_log_event, GameLogEventKind, RoomLogEvent,
-};
+use vrcx_0_core::game_log_parser::{clean_location, parse_room_log_event, RoomLogEvent};
 
 use super::context::LogContext;
 use super::fact::{LogFact, Recognized};
-use super::sink::GameLogParseSink;
 
 pub(super) struct ParsedUserInfo {
     pub(super) display_name: String,
@@ -49,116 +46,84 @@ pub(super) fn parse_location(line: &str, content: &str, ctx: &mut LogContext) ->
 }
 
 pub(super) fn parse_location_destination(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
     line: &str,
     content: &str,
     ctx: &mut LogContext,
-) -> bool {
+) -> Recognized {
     if parse_room_log_event(line, content) == Some(RoomLogEvent::Left) {
-        out.push_event(
-            fname,
-            line,
-            GameLogEventKind::LocationDestination {
-                location: ctx.location_destination.clone(),
-            },
-        );
-        ctx.location_destination.clear();
-        return true;
+        return Recognized::Fact(LogFact::RoomLeft {
+            destination: std::mem::take(&mut ctx.location_destination),
+        });
     }
 
     if content.contains("[Behaviour] Destination fetching: ") {
         if let Some(pos) = line.rfind("] Destination fetching: ") {
             ctx.location_destination = clean_location(&line[pos + 24..]);
         }
-        return true;
+        return Recognized::Consumed;
     }
 
-    false
+    Recognized::NotMatched
 }
 
-pub(super) fn parse_player_joined_or_left(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_player_joined_or_left(line: &str, content: &str) -> Recognized {
     if content.contains("[Behaviour] OnPlayerJoined") && !content.contains("] OnPlayerJoined:") {
-        if let Some(pos) = line.rfind("] OnPlayerJoined") {
-            let user_info = line.get(pos + 17..).unwrap_or_default();
-            let ParsedUserInfo {
+        return match parse_player_marker(line, "] OnPlayerJoined", 17) {
+            Some(ParsedUserInfo {
                 display_name,
                 user_id,
-            } = parse_user_info(user_info);
-            if !display_name.is_empty() || !user_id.is_empty() {
-                out.push_event(
-                    fname,
-                    line,
-                    GameLogEventKind::PlayerJoined {
-                        display_name,
-                        user_id,
-                    },
-                );
-            }
-        }
-        return true;
+            }) => Recognized::Fact(LogFact::PlayerJoined {
+                display_name,
+                user_id,
+            }),
+            None => Recognized::Consumed,
+        };
     }
 
     if content.contains("[Behaviour] OnPlayerLeft")
         && !content.contains("] OnPlayerLeftRoom")
         && !content.contains("] OnPlayerLeft:")
     {
-        if let Some(pos) = line.rfind("] OnPlayerLeft") {
-            let user_info = line.get(pos + 15..).unwrap_or_default();
-            let ParsedUserInfo {
+        return match parse_player_marker(line, "] OnPlayerLeft", 15) {
+            Some(ParsedUserInfo {
                 display_name,
                 user_id,
-            } = parse_user_info(user_info);
-            if !display_name.is_empty() || !user_id.is_empty() {
-                out.push_event(
-                    fname,
-                    line,
-                    GameLogEventKind::PlayerLeft {
-                        display_name,
-                        user_id,
-                    },
-                );
-            }
-        }
-        return true;
+            }) => Recognized::Fact(LogFact::PlayerLeft {
+                display_name,
+                user_id,
+            }),
+            None => Recognized::Consumed,
+        };
     }
 
-    false
+    Recognized::NotMatched
 }
 
-pub(super) fn parse_portal_spawn(out: &mut dyn GameLogParseSink, fname: &str, line: &str) -> bool {
+fn parse_player_marker(line: &str, marker: &str, offset: usize) -> Option<ParsedUserInfo> {
+    let pos = line.rfind(marker)?;
+    let user_info = parse_user_info(line.get(pos + offset..).unwrap_or_default());
+    (!user_info.display_name.is_empty() || !user_info.user_id.is_empty()).then_some(user_info)
+}
+
+pub(super) fn parse_portal_spawn(line: &str) -> Recognized {
     if line.contains("[Behaviour] Instantiated a (Clone [")
         && line.contains("] Portals/PortalInternalDynamic)")
     {
-        out.push_event(fname, line, GameLogEventKind::PortalSpawn);
-        return true;
+        return Recognized::Fact(LogFact::PortalSpawned);
     }
-    false
+    Recognized::NotMatched
 }
 
-pub(super) fn parse_notification(
-    out: &mut dyn GameLogParseSink,
-    fname: &str,
-    line: &str,
-    content: &str,
-) -> bool {
+pub(super) fn parse_notification(line: &str, content: &str) -> Recognized {
     if !content.starts_with("[API] Received Notification: <") {
-        return false;
+        return Recognized::NotMatched;
     }
     if let Some(pos) = line.rfind("> received at ") {
         if let Some(start) = line.find("[API] Received Notification: <") {
-            let data = &line[start + 30..pos];
-            out.push_event(
-                fname,
-                line,
-                GameLogEventKind::Notification { data: data.into() },
-            );
+            return Recognized::Fact(LogFact::NotificationReceived {
+                data: line[start + 30..pos].into(),
+            });
         }
     }
-    true
+    Recognized::Consumed
 }
