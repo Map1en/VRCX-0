@@ -7,10 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => {
     const favoriteState: {
         favoriteFriendIds: string[];
-        localFriendFavorites: Record<string, unknown>;
+        favoriteFriendGroups: { key: string; name: string }[];
+        localFriendFavoriteGroups: { id: string; name: string }[];
+        localFriendFavorites: Record<string, string[]>;
+        remoteFavoritesByObjectId: Record<string, { $groupKey: string }>;
     } = {
         favoriteFriendIds: [],
-        localFriendFavorites: {}
+        favoriteFriendGroups: [],
+        localFriendFavoriteGroups: [],
+        localFriendFavorites: {},
+        remoteFavoritesByObjectId: {}
     };
     return {
         favoriteState,
