@@ -7,6 +7,7 @@ import type { FriendRosterById } from '@/domain/friends/types';
 import { useKnownUserFacts } from '@/lib/useKnownUser';
 import type { AvatarCacheOutput } from '@/platform/tauri/bindings';
 import avatarLocalRepository from '@/repositories/avatarLocalRepository';
+import userProfileRepository from '@/repositories/userProfileRepository';
 import { useFavoriteStore } from '@/state/favoriteStore';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
 
@@ -104,6 +105,24 @@ export function useFavoritesCollectionsState({
     const knownFavoriteUsersById = useKnownUserFacts(favoriteFriendFactIds, {
         endpoint: currentEndpoint
     });
+    const unknownFavoriteUserIdsKey = favoriteFriendFactIds
+        .filter(
+            (userId) =>
+                userId !== currentUserId &&
+                !friendsById[userId] &&
+                !knownFavoriteUsersById[userId]
+        )
+        .join(',');
+    const [requestedFavoriteUserIds] = useState(() => new Set<string>());
+    useEffect(() => {
+        for (const userId of unknownFavoriteUserIdsKey.split(',')) {
+            if (!userId || requestedFavoriteUserIds.has(userId)) {
+                continue;
+            }
+            requestedFavoriteUserIds.add(userId);
+            userProfileRepository.getUserProfile({ userId }).catch(() => {});
+        }
+    }, [requestedFavoriteUserIds, unknownFavoriteUserIdsKey]);
     const avatarTags = useMemo(
         () =>
             buildFavoriteAvatarTags({

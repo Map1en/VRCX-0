@@ -4,6 +4,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { FavoriteKind } from '@/domain/favorites/types';
+import { useFavoriteStore } from '@/state/favoriteStore';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
 
 import { useFavoritesCollectionsState } from './useFavoritesCollectionsState';
@@ -12,7 +13,8 @@ const mocks = vi.hoisted(() => ({
     localWorlds: { groups: [], favoritesByGroup: {}, reload: vi.fn() },
     details: { data: {}, availabilityById: {}, status: 'ready' },
     avatarFallbacks: {},
-    getAvatarHistory: vi.fn()
+    getAvatarHistory: vi.fn(),
+    getUserProfile: vi.fn()
 }));
 
 vi.mock('@/components/favorites/useLocalWorldFavorites', () => ({
@@ -26,6 +28,9 @@ vi.mock('./useAvatarDetailFallbacks', () => ({
 }));
 vi.mock('@/repositories/avatarLocalRepository', () => ({
     default: { getAvatarHistory: mocks.getAvatarHistory }
+}));
+vi.mock('@/repositories/userProfileRepository', () => ({
+    default: { getUserProfile: mocks.getUserProfile }
 }));
 
 const visibleWorldIds: string[] = [];
@@ -46,6 +51,11 @@ function renderCollections(kind: FavoriteKind) {
 
 beforeEach(() => {
     mocks.getAvatarHistory.mockReset().mockResolvedValue([]);
+    mocks.getUserProfile.mockReset().mockResolvedValue({});
+    useFavoriteStore.setState({
+        localFriendFavorites: {},
+        groupedFavoriteFriendIdsByGroupKey: {}
+    });
     useFriendRosterStore.getState().resetRoster();
     useFriendRosterStore.getState().applyFriendPatch({
         userId: 'usr_friend',
@@ -95,4 +105,22 @@ describe('useFavoritesCollectionsState', () => {
             ).toBe('Updated');
         }
     );
+
+    it('fetches profiles once for favorite users that are not friends', async () => {
+        useFavoriteStore.setState({
+            groupedFavoriteFriendIdsByGroupKey: {
+                'remote:group_0': ['usr_friend', 'usr_stranger']
+            },
+            localFriendFavorites: { 'local:watch': ['usr_local'] }
+        });
+
+        const { rerender } = renderCollections('friend');
+        await act(async () => {});
+        rerender();
+        await act(async () => {});
+
+        expect(
+            mocks.getUserProfile.mock.calls.map(([input]) => input.userId)
+        ).toEqual(['usr_stranger', 'usr_local']);
+    });
 });
