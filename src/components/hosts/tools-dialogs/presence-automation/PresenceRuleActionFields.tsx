@@ -30,10 +30,80 @@ type PresenceRuleActionFieldsProps = {
     status?: string;
     statusDescriptionEnabled: boolean;
     statusDescription: string;
+    pronounsEnabled: boolean;
+    pronouns: string;
     onStatusChange: (status: string) => void;
     onStatusDescriptionEnabledChange: (enabled: boolean) => void;
     onStatusDescriptionChange: (statusDescription: string) => void;
+    onPronounsEnabledChange: (enabled: boolean) => void;
+    onPronounsChange: (pronouns: string) => void;
 };
+
+function TextActionSwitch({
+    id,
+    label,
+    checked,
+    disabled,
+    onCheckedChange
+}: {
+    id: string;
+    label: string;
+    checked: boolean;
+    disabled?: boolean;
+    onCheckedChange: (checked: boolean) => void;
+}) {
+    return (
+        <Field
+            orientation="horizontal"
+            className="w-auto"
+            data-disabled={disabled}
+        >
+            <Switch
+                id={id}
+                checked={checked}
+                disabled={disabled}
+                onCheckedChange={onCheckedChange}
+            />
+            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        </Field>
+    );
+}
+
+function TextActionInput({
+    id,
+    label,
+    value,
+    placeholder,
+    disabled,
+    onChange
+}: {
+    id: string;
+    label: string;
+    value: string;
+    placeholder?: string;
+    disabled?: boolean;
+    onChange: (value: string) => void;
+}) {
+    return (
+        <Field className="sm:max-w-md">
+            <div className="flex min-w-0 items-center gap-2">
+                <Input
+                    id={id}
+                    className="min-w-0"
+                    value={value}
+                    maxLength={32}
+                    disabled={disabled}
+                    placeholder={placeholder}
+                    aria-label={label}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+                <FieldDescription className="shrink-0 text-xs tabular-nums">
+                    {value.length}/32
+                </FieldDescription>
+            </div>
+        </Field>
+    );
+}
 
 export function PresenceRuleActionFields({
     idPrefix,
@@ -41,14 +111,16 @@ export function PresenceRuleActionFields({
     status,
     statusDescriptionEnabled,
     statusDescription,
+    pronounsEnabled,
+    pronouns,
     onStatusChange,
     onStatusDescriptionEnabledChange,
-    onStatusDescriptionChange
+    onStatusDescriptionChange,
+    onPronounsEnabledChange,
+    onPronounsChange
 }: PresenceRuleActionFieldsProps) {
     const { t } = useTranslation();
     const statusId = `${idPrefix}-status-action`;
-    const statusDescriptionSwitchId = `${idPrefix}-status-description-action`;
-    const statusDescriptionInputId = `${idPrefix}-status-description-input`;
 
     return (
         <FieldSet
@@ -102,46 +174,41 @@ export function PresenceRuleActionFields({
                             </SelectContent>
                         </Select>
                     </Field>
-                    <Field
-                        orientation="horizontal"
-                        className="w-auto"
-                        data-disabled={disabled}
-                    >
-                        <Switch
-                            id={statusDescriptionSwitchId}
-                            checked={statusDescriptionEnabled}
-                            disabled={disabled}
-                            onCheckedChange={onStatusDescriptionEnabledChange}
-                        />
-                        <FieldLabel htmlFor={statusDescriptionSwitchId}>
-                            {t(`${I18N_ROOT}.signature`)}
-                        </FieldLabel>
-                    </Field>
+                    <TextActionSwitch
+                        id={`${idPrefix}-status-description-action`}
+                        label={t(`${I18N_ROOT}.signature`)}
+                        checked={statusDescriptionEnabled}
+                        disabled={disabled}
+                        onCheckedChange={onStatusDescriptionEnabledChange}
+                    />
+                    <TextActionSwitch
+                        id={`${idPrefix}-pronouns-action`}
+                        label={t(`${I18N_ROOT}.pronouns`)}
+                        checked={pronounsEnabled}
+                        disabled={disabled}
+                        onCheckedChange={onPronounsEnabledChange}
+                    />
                 </div>
                 {statusDescriptionEnabled ? (
-                    <Field className="sm:max-w-md">
-                        <div className="flex min-w-0 items-center gap-2">
-                            <Input
-                                id={statusDescriptionInputId}
-                                className="min-w-0"
-                                value={statusDescription}
-                                maxLength={32}
-                                disabled={disabled}
-                                placeholder={t(
-                                    'view.settings.general.automation.status_description_placeholder'
-                                )}
-                                aria-label={t(`${I18N_ROOT}.signature`)}
-                                onChange={(event) =>
-                                    onStatusDescriptionChange(
-                                        event.target.value
-                                    )
-                                }
-                            />
-                            <FieldDescription className="shrink-0 text-xs tabular-nums">
-                                {statusDescription.length}/32
-                            </FieldDescription>
-                        </div>
-                    </Field>
+                    <TextActionInput
+                        id={`${idPrefix}-status-description-input`}
+                        label={t(`${I18N_ROOT}.signature`)}
+                        value={statusDescription}
+                        placeholder={t(
+                            'view.settings.general.automation.status_description_placeholder'
+                        )}
+                        disabled={disabled}
+                        onChange={onStatusDescriptionChange}
+                    />
+                ) : null}
+                {pronounsEnabled ? (
+                    <TextActionInput
+                        id={`${idPrefix}-pronouns-input`}
+                        label={t(`${I18N_ROOT}.pronouns`)}
+                        value={pronouns}
+                        disabled={disabled}
+                        onChange={onPronounsChange}
+                    />
                 ) : null}
             </FieldGroup>
         </FieldSet>

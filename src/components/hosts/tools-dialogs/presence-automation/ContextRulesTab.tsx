@@ -523,6 +523,27 @@ export function ContextRulesTab({
                                 })
                             )
                         }
+                        pronounsEnabled={hasRuleAction(
+                            selectedRule,
+                            'pronouns'
+                        )}
+                        pronouns={selectedRule.actions?.pronouns || ''}
+                        onPronounsEnabledChange={(checked) =>
+                            update(selectedRule.id, (current) =>
+                                checked
+                                    ? updateRuleAction(current, {
+                                          pronouns: ''
+                                      })
+                                    : removeRuleAction(current, 'pronouns')
+                            )
+                        }
+                        onPronounsChange={(value) =>
+                            update(selectedRule.id, (current) =>
+                                updateRuleAction(current, {
+                                    pronouns: value
+                                })
+                            )
+                        }
                     />
                 </FieldGroup>
             ) : (

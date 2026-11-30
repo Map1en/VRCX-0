@@ -22,6 +22,8 @@ pub(super) struct PatchWithTimeRestore {
     pub(super) pending_snapshot_completions: Vec<String>,
 }
 
+const MIN_PRONOUNS_REWRITE_INTERVAL_MS: i64 = 15_000;
+
 #[derive(Clone, Copy, Debug)]
 pub(super) struct PresenceAutomationThrottle {
     pub(super) min_status_write_interval_ms: i64,
@@ -87,7 +89,7 @@ pub(super) fn changed_patch(
     patch: &Map<String, Value>,
 ) -> Map<String, Value> {
     let mut changed = Map::new();
-    for field in ["status", "statusDescription"] {
+    for field in ["status", "statusDescription", "pronouns"] {
         if let Some(value) = patch.get(field) {
             if current_user.text_field(field) != text_of(Some(value)) {
                 changed.insert(field.into(), value.clone());
@@ -153,6 +155,16 @@ pub(super) fn throttle_skip_reason(
             return Some("description-throttled");
         }
     }
+    if let Some(value) = changed_patch
+        .get("pronouns")
+        .map(|value| text_of(Some(value)))
+    {
+        if value == state.last_pronouns_value
+            && now_ms - state.last_pronouns_write_at_ms < MIN_PRONOUNS_REWRITE_INTERVAL_MS
+        {
+            return Some("pronouns-throttled");
+        }
+    }
     None
 }
 
@@ -174,6 +186,13 @@ pub(super) fn update_presence_write_timestamps(
     {
         state.last_description_write_at_ms = now_ms;
         state.last_description_value = value;
+    }
+    if let Some(value) = changed_patch
+        .get("pronouns")
+        .map(|value| text_of(Some(value)))
+    {
+        state.last_pronouns_write_at_ms = now_ms;
+        state.last_pronouns_value = value;
     }
 }
 

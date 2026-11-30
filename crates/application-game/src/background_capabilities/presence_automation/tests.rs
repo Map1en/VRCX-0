@@ -130,6 +130,46 @@ fn legacy_company_rule_beats_alone_rule_by_priority() {
 }
 
 #[test]
+fn pronouns_rule_writes_truncated_pronouns_and_skips_rewriting_the_same_value_briefly() {
+    let facts = BackgroundPresenceFacts {
+        is_game_running: true,
+        current_user: json!({ "pronouns": "they/them" }).into(),
+        ..Default::default()
+    };
+    let rules = vec![json!({
+        "id": "cast-name",
+        "enabled": true,
+        "conditions": [],
+        "actions": {"pronouns": "Cast: a-very-long-event-cast-name-here"},
+    })];
+    assert!(has_presence_action(&rules[0]));
+
+    let evaluation = evaluate_presence_rules(&facts, &rules);
+    let changed = changed_patch(facts.current_user.as_value(), &evaluation.patch);
+    let expected = "Cast: a-very-long-event-cast-nam";
+    assert_eq!(
+        changed.get("pronouns"),
+        Some(&Value::String(expected.into()))
+    );
+
+    let throttle = PresenceAutomationThrottle {
+        min_status_write_interval_ms: 60_000,
+        min_description_write_interval_ms: 60_000,
+        stable_location_ms: 30_000,
+    };
+    let mut state = BackgroundPresenceAutomationState::default();
+    update_presence_write_timestamps(&mut state, &changed, 1_000);
+    assert_eq!(
+        throttle_skip_reason(&changed, throttle, 10_000, &state),
+        Some("pronouns-throttled")
+    );
+    assert_eq!(
+        throttle_skip_reason(&changed, throttle, 16_000, &state),
+        None
+    );
+}
+
+#[test]
 fn cached_automation_state_restores_previous_status_after_restart() {
     let nonce = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

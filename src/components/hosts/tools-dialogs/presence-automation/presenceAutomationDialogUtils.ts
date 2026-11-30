@@ -12,6 +12,7 @@ const I18N_ROOT = 'view.tools.social_automation';
 export type PresenceRuleActions = Record<string, unknown> & {
     status?: string;
     statusDescription?: string;
+    pronouns?: string;
 };
 
 type PresenceRuleCondition = Record<string, unknown> & {
@@ -288,6 +289,9 @@ export function ruleActionSummary(rule: PresenceAutomationRule, t: TFunction) {
     }
     if (hasRuleAction(rule, 'statusDescription')) {
         parts.push(t(`${I18N_ROOT}.signature`));
+    }
+    if (hasRuleAction(rule, 'pronouns')) {
+        parts.push(t(`${I18N_ROOT}.pronouns`));
     }
     return parts.length ? parts.join(' / ') : t(`${I18N_ROOT}.do_not_change`);
 }

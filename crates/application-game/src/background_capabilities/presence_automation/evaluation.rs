@@ -222,6 +222,7 @@ pub(super) fn has_presence_action(rule: &Value) -> bool {
     actions.contains_key("status")
         || actions.contains_key("statusDescription")
         || actions.contains_key("clearStatusDescription")
+        || actions.contains_key("pronouns")
 }
 
 pub(super) fn rule_enabled(rule: &Value) -> bool {
@@ -331,6 +332,18 @@ fn validate_action_patch(actions: &Value) -> Map<String, Value> {
             .unwrap_or(false)
         {
             patch.insert("statusDescription".into(), Value::String(String::new()));
+        }
+        if object.contains_key("pronouns") {
+            patch.insert(
+                "pronouns".into(),
+                Value::String(
+                    string_field(actions, "pronouns")
+                        .unwrap_or_default()
+                        .chars()
+                        .take(32)
+                        .collect(),
+                ),
+            );
         }
     }
     patch
