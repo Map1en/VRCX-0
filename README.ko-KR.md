@@ -106,6 +106,7 @@ VRCX-0은 앱 개선을 위해 익명 사용 정보를 수집합니다. 무작�
 - Rust와 화면 사이의 IPC는 모두 타입이 지정되어 있으며, TypeScript 바인딩은 Rust에서 자동 생성됩니다
 - 레이어 간 경계는 CI의 아키텍처 테스트로 강제합니다
 - VR 오버레이는 네이티브로 렌더링하며 OpenVR와 OpenXR을 모두 지원합니다
+- VRChat 로그 파서는 [vrchat-output-log](https://crates.io/crates/vrchat-output-log)로도 따로 공개되어 다른 Rust 프로젝트에서도 사용할 수 있습니다
 
 자세한 내용은 [ARCHITECTURE.md](ARCHITECTURE.md)(영어)를 참고하세요.
 
@@ -139,6 +140,8 @@ npm run tauri:build -- --no-sign --no-bundle
 ## 라이선스
 
 VRCX-0는 GNU General Public License v3.0 (GPLv3)에 따라 배포됩니다.
+
+[crates/vrchat-output-log](crates/vrchat-output-log)의 `vrchat-output-log` crate는 별도로 MIT 또는 Apache-2.0 라이선스로 배포됩니다.
 
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FMap1en%2FVRCX-0.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2FMap1en%2FVRCX-0?ref=badge_large)
 

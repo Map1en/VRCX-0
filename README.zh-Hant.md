@@ -106,6 +106,7 @@ macOS 首次啟動若被系統阻擋，請前往 **系統設定 → 隱私權與
 - Rust 與介面之間的 IPC 全部具備型別，TypeScript 綁定由 Rust 自動產生
 - 分層邊界由 CI 中的架構測試強制把關
 - VR 懸浮層原生算繪，同時支援 OpenVR 與 OpenXR
+- VRChat 日誌解析器也單獨發布為 [vrchat-output-log](https://crates.io/crates/vrchat-output-log)，供其他 Rust 專案使用
 
 完整說明請見 [ARCHITECTURE.md](ARCHITECTURE.md)（英文）。
 
@@ -139,6 +140,8 @@ npm run tauri:build -- --no-sign --no-bundle
 ## 授權條款
 
 VRCX-0 採用 GNU General Public License v3.0（GPLv3）授權。
+
+其中 [crates/vrchat-output-log](crates/vrchat-output-log) 下的 `vrchat-output-log` crate 另採用 MIT 或 Apache-2.0 授權。
 
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FMap1en%2FVRCX-0.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2FMap1en%2FVRCX-0?ref=badge_large)
 
