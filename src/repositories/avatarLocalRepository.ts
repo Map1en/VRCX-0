@@ -53,16 +53,16 @@ async function getAllAvatarTimeSpent(userId: string) {
     return map;
 }
 
-async function getAvatarHistory(userId: string, limit = 100) {
+async function getAvatarHistory(userId: string, limit = 500) {
     const normalizedUserId = userId.trim();
     if (!normalizedUserId) {
         return [];
     }
 
-    const normalizedLimit = Number.isFinite(limit) ? Math.trunc(limit) : 100;
+    const normalizedLimit = Number.isFinite(limit) ? Math.trunc(limit) : 500;
     return commands.appAvatarHistoryList(
         normalizedUserId,
-        normalizedLimit || 100
+        normalizedLimit || 500
     );
 }
 
