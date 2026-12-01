@@ -150,13 +150,6 @@ export const SHORTCUT_REGISTRY = [
         labelKey: 'app_menu.reset_zoom'
     },
     {
-        id: 'suppress-print',
-        scope: 'global',
-        keys: ['Mod', 'P'],
-        allowInTextEntry: true,
-        alwaysPreventDefault: true
-    },
-    {
         id: 'pagination-previous',
         scope: 'page',
         keys: ['ArrowLeft'],

@@ -20,6 +20,7 @@ use crate::config::{
 };
 
 slint::slint! {
+    #[edition = "1.19"]
     import { Button, LineEdit, Palette, ScrollView, VerticalBox } from "std-widgets.slint";
 
     export struct Row { label: string, value: string }

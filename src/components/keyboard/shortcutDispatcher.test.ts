@@ -94,16 +94,13 @@ describe('dispatchGlobalShortcut', () => {
         expect(settings).toHaveBeenCalledOnce();
     });
 
-    it('swallows navigation and print chords in inputs without running them', () => {
+    it('swallows navigation chords in inputs without running them', () => {
         const navigate = vi.fn();
         register('nav-position', navigate);
 
         withInput((input) => {
             expect(
                 press({ ctrlKey: true, key: '3' }, input).defaultPrevented
-            ).toBe(true);
-            expect(
-                press({ ctrlKey: true, key: 'p' }, input).defaultPrevented
             ).toBe(true);
         });
         expect(

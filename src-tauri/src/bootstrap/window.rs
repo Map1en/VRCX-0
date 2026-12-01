@@ -267,9 +267,11 @@ pub(super) fn create_main_window(
         if !system_frame {
             builder = builder.transparent(true).shadow(false);
         }
-        builder = builder.initialization_script(format!(
-            "window.__VRCX_SYSTEM_WINDOW_FRAME__ = {system_frame};"
-        ));
+        builder = builder
+            .initialization_script(format!(
+                "window.__VRCX_SYSTEM_WINDOW_FRAME__ = {system_frame};"
+            ))
+            .browser_accelerator_keys(cfg!(feature = "devtools"));
     }
     #[cfg(target_os = "macos")]
     {
@@ -414,31 +416,19 @@ pub(super) fn configure_windows_webview_settings(app: &tauri::AppHandle) {
 pub(super) fn configure_tray(app: &tauri::App, state: &AppState) -> Result<(), tauri::Error> {
     #[cfg(target_os = "linux")]
     {
-        if !appindicator_available(|name| unsafe { libloading::Library::new(name) }.is_ok()) {
-            tracing::warn!(
-                "system tray disabled: libayatana-appindicator3 or libappindicator3 is not installed"
-            );
-            return Ok(());
-        }
         let mut tray = tauri::tray::TrayIconBuilder::with_id("main").tooltip("VRCX-0");
         if let Some(icon) = crate::commands::host::window::tray_icon_image(false) {
             tray = tray.icon(icon.clone());
         }
-        tray.build(app)?;
+        if let Err(error) = tray.build(app) {
+            tracing::warn!(
+                ?error,
+                "system tray disabled: failed to create the tray icon"
+            );
+            return Ok(());
+        }
     }
     refresh_tray_menu(app.handle(), state)
-}
-
-#[cfg(any(target_os = "linux", test))]
-fn appindicator_available(can_load: impl Fn(&str) -> bool) -> bool {
-    [
-        "libayatana-appindicator3.so.1",
-        "libappindicator3.so.1",
-        "libayatana-appindicator3.so",
-        "libappindicator3.so",
-    ]
-    .into_iter()
-    .any(can_load)
 }
 
 pub fn refresh_tray_menu(app: &tauri::AppHandle, state: &AppState) -> Result<(), tauri::Error> {
@@ -611,25 +601,6 @@ pub fn refresh_tray_menu(app: &tauri::AppHandle, state: &AppState) -> Result<(),
 
 #[cfg(test)]
 mod tests {
-    use super::appindicator_available;
-
-    #[test]
-    fn appindicator_probe_reports_missing_when_no_library_loads() {
-        assert!(!appindicator_available(|_| false));
-    }
-
-    #[test]
-    fn appindicator_probe_accepts_any_library_name_tray_icon_falls_back_to() {
-        for library in [
-            "libayatana-appindicator3.so.1",
-            "libappindicator3.so.1",
-            "libayatana-appindicator3.so",
-            "libappindicator3.so",
-        ] {
-            assert!(appindicator_available(|name| name == library), "{library}");
-        }
-    }
-
     #[test]
     fn only_linux_opts_out_of_the_tauri_config_tray() {
         let base: serde_json::Value =
