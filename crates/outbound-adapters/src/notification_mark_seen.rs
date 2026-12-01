@@ -4,8 +4,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 use vrcx_0_application::social::{
-    NotificationLocalRead, NotificationMarkSeenActions, NotificationMarkSeenBatchItem,
-    NotificationMarkSeenEffect, NotificationRemoteActionError,
+    NotificationMarkSeenActions, NotificationMarkSeenBatchItem, NotificationRemoteActionError,
 };
 use vrcx_0_application_core::{AuthenticatedMutationContext, WebClient};
 use vrcx_0_contracts::vrchat_api::VrchatScope;
@@ -31,17 +30,16 @@ impl<'a> LocalNotificationMarkSeenActions<'a> {
 }
 
 impl NotificationMarkSeenActions for LocalNotificationMarkSeenActions<'_> {
-    fn commit_local(&self, reads: Vec<NotificationLocalRead>) -> crate::Result<()> {
+    fn commit_local(&self, items: &[NotificationMarkSeenBatchItem]) -> crate::Result<()> {
         self.mutation.ensure_current()?;
         vrcx_0_persistence::notifications::notification_mark_read_bulk(
             self.db,
             self.mutation.scope().current_user_id.clone(),
-            reads
-                .into_iter()
-                .map(|read| NotificationRead {
-                    id: read.id,
-                    version: read.version,
-                    expire: read.effect == NotificationMarkSeenEffect::Expired,
+            items
+                .iter()
+                .map(|item| NotificationRead {
+                    id: item.id.clone(),
+                    version: item.version,
                 })
                 .collect(),
         )

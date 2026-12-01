@@ -412,7 +412,6 @@ fn notification_mutations_update_only_the_requested_rows() -> Result<(), Error> 
             .map(|id| NotificationRead {
                 id: id.into(),
                 version: 2,
-                expire: false,
             })
             .collect(),
     )?;
@@ -474,7 +473,7 @@ fn expiring_a_v1_notification_marks_it_seen() -> Result<(), Error> {
 }
 
 #[test]
-fn mark_read_bulk_marks_seen_or_expires_per_version() -> Result<(), Error> {
+fn mark_read_bulk_marks_seen_without_expiring_per_version() -> Result<(), Error> {
     let (_dir, db) = test_db("mark-read-bulk")?;
     for (id, notification_type) in [("legacy", "friendRequest"), ("invite", "invite")] {
         notification_add_v1(
@@ -504,17 +503,14 @@ fn mark_read_bulk_marks_seen_or_expires_per_version() -> Result<(), Error> {
             NotificationRead {
                 id: "legacy".into(),
                 version: 1,
-                expire: false,
             },
             NotificationRead {
                 id: "invite".into(),
                 version: 1,
-                expire: true,
             },
             NotificationRead {
                 id: "modern".into(),
                 version: 2,
-                expire: false,
             },
         ],
     )?;
@@ -535,7 +531,7 @@ fn mark_read_bulk_marks_seen_or_expires_per_version() -> Result<(), Error> {
         "modern",
     )?;
     assert_eq!(legacy[0], vec![json!(0), json!(1)]);
-    assert_eq!(invite[0], vec![json!(1), json!(1)]);
+    assert_eq!(invite[0], vec![json!(0), json!(1)]);
     assert_eq!(modern[0], vec![json!(1), Value::Null]);
     Ok(())
 }

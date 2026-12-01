@@ -18,7 +18,6 @@ fn mark_read(db: &DatabaseService, user_id: &str, id: &str, version: i64) -> Res
         vec![NotificationRead {
             id: id.into(),
             version,
-            expire: false,
         }],
     )
 }

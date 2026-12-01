@@ -393,7 +393,6 @@ pub fn notification_expire(db: &DatabaseService, user_id: String, id: String) ->
 pub struct NotificationRead {
     pub id: String,
     pub version: i64,
-    pub expire: bool,
 }
 
 pub fn notification_mark_read_bulk(
@@ -406,24 +405,22 @@ pub fn notification_mark_read_bulk(
     let v1_table = format!("{user_prefix}_notifications");
     let v2_table = format!("{user_prefix}_notifications_v2");
     let v1_seen_sql = update_by_key_sql(&v1_table, &["seen"], "id");
-    let v1_expire_sql = update_by_key_sql(&v1_table, &["expired", "seen"], "id");
     let v2_seen_sql = update_by_key_sql(&v2_table, &["seen"], "id");
-    let v2_expire_sql = update_by_key_sql(&v2_table, &["expires_at", "seen"], "id");
-    let now = now_iso();
     db.write_transaction(|tx| {
         for read in &reads {
             let id = normalize_text(&read.id);
             if id.is_empty() {
                 continue;
             }
-            let params = ParamsBuilder::new().set("id", id).set("seen", 1);
-            let (sql, params) = match (read.version >= 2, read.expire) {
-                (false, false) => (&v1_seen_sql, params),
-                (false, true) => (&v1_expire_sql, params.set("expired", 1)),
-                (true, false) => (&v2_seen_sql, params),
-                (true, true) => (&v2_expire_sql, params.set("expires_at", now.clone())),
+            let sql = if read.version >= 2 {
+                &v2_seen_sql
+            } else {
+                &v1_seen_sql
             };
-            tx.execute_non_query(sql, &params.build())?;
+            tx.execute_non_query(
+                sql,
+                &ParamsBuilder::new().set("id", id).set("seen", 1).build(),
+            )?;
         }
         Ok(())
     })?;

@@ -5,7 +5,6 @@ use std::{collections::HashSet, time::Duration};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use vrcx_0_application_core::{Error, Result};
-use vrcx_0_core::NotificationKind;
 
 const NOTIFICATION_MARK_SEEN_MAX_RETRIES: usize = 3;
 const NOTIFICATION_MARK_SEEN_BASE_DELAY: Duration = Duration::from_millis(1_000);
@@ -16,8 +15,6 @@ pub const NOTIFICATION_MARK_SEEN_MAX_ITEMS: usize = 1_000;
 pub struct NotificationMarkSeenBatchItem {
     pub id: String,
     pub version: i64,
-    #[serde(rename = "type")]
-    pub notification_type: String,
 }
 
 #[derive(Clone, Debug, Deserialize, specta::Type)]
@@ -34,19 +31,11 @@ pub enum NotificationMarkSeenItemState {
     RemoteFailed,
 }
 
-#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum NotificationMarkSeenEffect {
-    Seen,
-    Expired,
-}
-
 #[derive(Clone, Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct NotificationMarkSeenItemResult {
     pub id: String,
     pub state: NotificationMarkSeenItemState,
-    pub effect: NotificationMarkSeenEffect,
     pub attempts: u32,
     pub message: String,
 }
@@ -59,13 +48,6 @@ pub struct NotificationMarkSeenBatchResult {
     pub failed: u32,
     pub items: Vec<NotificationMarkSeenItemResult>,
     pub last_error: Option<String>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NotificationLocalRead {
-    pub id: String,
-    pub version: i64,
-    pub effect: NotificationMarkSeenEffect,
 }
 
 pub struct NotificationRemoteActionError {
@@ -93,23 +75,11 @@ impl NotificationRemoteActionError {
 }
 
 pub trait NotificationMarkSeenActions: Send + Sync {
-    fn commit_local(&self, reads: Vec<NotificationLocalRead>) -> Result<()>;
+    fn commit_local(&self, items: &[NotificationMarkSeenBatchItem]) -> Result<()>;
     fn mark_remote<'a>(
         &'a self,
         item: &'a NotificationMarkSeenBatchItem,
     ) -> BoxFuture<'a, std::result::Result<(), NotificationRemoteActionError>>;
-}
-
-pub fn notification_mark_seen_effect(
-    notification_type: &str,
-    version: i64,
-) -> NotificationMarkSeenEffect {
-    match NotificationKind::from(notification_type) {
-        NotificationKind::Invite | NotificationKind::RequestInvite if version < 2 => {
-            NotificationMarkSeenEffect::Expired
-        }
-        _ => NotificationMarkSeenEffect::Seen,
-    }
 }
 
 pub async fn mark_notifications_seen_batch(
@@ -126,21 +96,13 @@ async fn mark_notifications_seen_batch_with_delay(
     base_delay: Duration,
 ) -> Result<NotificationMarkSeenBatchResult> {
     let items = normalize_items(input.items)?;
-    let reads = items
-        .iter()
-        .map(|item| NotificationLocalRead {
-            id: item.id.clone(),
-            version: item.version,
-            effect: notification_mark_seen_effect(&item.notification_type, item.version),
-        })
-        .collect::<Vec<_>>();
-    actions.commit_local(reads.clone())?;
+    actions.commit_local(&items)?;
 
     let mut results = Vec::with_capacity(items.len());
     let mut succeeded = 0;
     let mut failed = 0;
     let mut last_error = None;
-    for (item, read) in items.into_iter().zip(reads) {
+    for item in items {
         let (attempts, result) = mark_remote_with_backoff(actions, &item, base_delay).await;
         let attempts = crate::wire_count(attempts);
         let (state, message) = match result {
@@ -160,7 +122,6 @@ async fn mark_notifications_seen_batch_with_delay(
         results.push(NotificationMarkSeenItemResult {
             id: item.id,
             state,
-            effect: read.effect,
             attempts,
             message,
         });
@@ -202,7 +163,6 @@ fn normalize_items(
     let mut normalized = Vec::new();
     for mut item in items {
         item.id = item.id.trim().to_string();
-        item.notification_type = item.notification_type.trim().to_string();
         if item.id.is_empty() || item.version < 1 {
             return Err(Error::Custom(
                 "Notification mark-seen batch contains an invalid notification.".into(),
@@ -251,7 +211,7 @@ mod tests {
     }
 
     struct FakeActions {
-        local_reads: Arc<Mutex<Vec<NotificationLocalRead>>>,
+        local_reads: Arc<Mutex<Vec<(String, i64)>>>,
         calls: Arc<Mutex<Vec<String>>>,
         failures: Vec<(String, RemoteFailure)>,
     }
@@ -270,9 +230,12 @@ mod tests {
     }
 
     impl NotificationMarkSeenActions for FakeActions {
-        fn commit_local(&self, reads: Vec<NotificationLocalRead>) -> Result<()> {
+        fn commit_local(&self, items: &[NotificationMarkSeenBatchItem]) -> Result<()> {
             assert!(self.calls.lock().unwrap().is_empty());
-            *self.local_reads.lock().unwrap() = reads;
+            *self.local_reads.lock().unwrap() = items
+                .iter()
+                .map(|item| (item.id.clone(), item.version))
+                .collect();
             Ok(())
         }
 
@@ -305,11 +268,10 @@ mod tests {
         }
     }
 
-    fn item(id: &str, version: i64, notification_type: &str) -> NotificationMarkSeenBatchItem {
+    fn item(id: &str, version: i64) -> NotificationMarkSeenBatchItem {
         NotificationMarkSeenBatchItem {
             id: id.into(),
             version,
-            notification_type: notification_type.into(),
         }
     }
 
@@ -332,32 +294,16 @@ mod tests {
 
         let output = run(
             &actions,
-            vec![
-                item("system", 2, "group.announcement"),
-                item("invite", 1, "invite"),
-                item("friend", 1, "friendRequest"),
-            ],
+            vec![item("system", 2), item("invite", 1), item("friend", 1)],
         )
         .await;
 
         assert_eq!(
             *actions.local_reads.lock().unwrap(),
             vec![
-                NotificationLocalRead {
-                    id: "system".into(),
-                    version: 2,
-                    effect: NotificationMarkSeenEffect::Seen,
-                },
-                NotificationLocalRead {
-                    id: "invite".into(),
-                    version: 1,
-                    effect: NotificationMarkSeenEffect::Expired,
-                },
-                NotificationLocalRead {
-                    id: "friend".into(),
-                    version: 1,
-                    effect: NotificationMarkSeenEffect::Seen,
-                },
+                ("system".into(), 2),
+                ("invite".into(), 1),
+                ("friend".into(), 1),
             ]
         );
         assert_eq!(
@@ -367,7 +313,6 @@ mod tests {
         assert_eq!(output.succeeded, 3);
         assert_eq!(output.failed, 0);
         assert_eq!(output.items[0].attempts, 3);
-        assert_eq!(output.items[1].effect, NotificationMarkSeenEffect::Expired);
     }
 
     #[tokio::test]
@@ -379,11 +324,7 @@ mod tests {
 
         let output = run(
             &actions,
-            vec![
-                item("rate-limited", 2, "boop"),
-                item("rejected", 2, "group.invite"),
-                item("ok", 2, "group.invite"),
-            ],
+            vec![item("rate-limited", 2), item("rejected", 2), item("ok", 2)],
         )
         .await;
 
@@ -400,7 +341,6 @@ mod tests {
             output.items[1].state,
             NotificationMarkSeenItemState::RemoteFailed
         );
-        assert_eq!(output.items[1].effect, NotificationMarkSeenEffect::Seen);
         assert_eq!(
             output.items[2].state,
             NotificationMarkSeenItemState::Succeeded
@@ -411,7 +351,7 @@ mod tests {
     async fn remote_not_found_counts_as_already_read() {
         let actions = FakeActions::new(vec![("gone", RemoteFailure::NotFound)]);
 
-        let output = run(&actions, vec![item("gone", 1, "requestInvite")]).await;
+        let output = run(&actions, vec![item("gone", 1)]).await;
 
         assert_eq!(output.succeeded, 1);
         assert_eq!(output.failed, 0);
@@ -420,36 +360,11 @@ mod tests {
             output.items[0].state,
             NotificationMarkSeenItemState::Succeeded
         );
-        assert_eq!(output.items[0].effect, NotificationMarkSeenEffect::Expired);
-    }
-
-    #[test]
-    fn only_v1_invites_expire_when_read() {
-        assert_eq!(
-            notification_mark_seen_effect("invite", 1),
-            NotificationMarkSeenEffect::Expired
-        );
-        assert_eq!(
-            notification_mark_seen_effect("requestInvite", 1),
-            NotificationMarkSeenEffect::Expired
-        );
-        assert_eq!(
-            notification_mark_seen_effect("invite", 2),
-            NotificationMarkSeenEffect::Seen
-        );
-        assert_eq!(
-            notification_mark_seen_effect("friendRequest", 1),
-            NotificationMarkSeenEffect::Seen
-        );
-        assert_eq!(
-            notification_mark_seen_effect("group.invite", 2),
-            NotificationMarkSeenEffect::Seen
-        );
     }
 
     #[test]
     fn validation_rejects_invalid_rows_instead_of_dropping_them() {
-        assert!(normalize_items(vec![item("", 2, "boop")]).is_err());
-        assert!(normalize_items(vec![item("notification", 0, "boop")]).is_err());
+        assert!(normalize_items(vec![item("", 2)]).is_err());
+        assert!(normalize_items(vec![item("notification", 0)]).is_err());
     }
 }

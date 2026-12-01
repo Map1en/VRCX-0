@@ -88,7 +88,7 @@ describe('vrcNotificationStore', () => {
             async ({
                 items
             }: {
-                items: Array<{ id: string; version: number; type: string }>;
+                items: Array<{ id: string; version: number }>;
             }) => ({
                 total: items.length,
                 succeeded: items.length,
@@ -96,12 +96,6 @@ describe('vrcNotificationStore', () => {
                 items: items.map((item) => ({
                     id: item.id,
                     state: 'succeeded',
-                    effect:
-                        item.version < 2 &&
-                        (item.type === 'invite' ||
-                            item.type === 'requestInvite')
-                            ? 'expired'
-                            : 'seen',
                     attempts: 1,
                     message: ''
                 })),
@@ -375,8 +369,7 @@ describe('vrcNotificationStore', () => {
             items: [
                 {
                     id: 'notif_friend_request',
-                    version: 1,
-                    type: 'friendRequest'
+                    version: 1
                 }
             ]
         });
@@ -404,8 +397,7 @@ describe('vrcNotificationStore', () => {
             items: [
                 {
                     id: 'notif_friend_request',
-                    version: 1,
-                    type: 'friendRequest'
+                    version: 1
                 }
             ]
         });
@@ -435,7 +427,6 @@ describe('vrcNotificationStore', () => {
                 {
                     id: friendRequest.id,
                     state: 'remoteFailed',
-                    effect: 'seen',
                     attempts: 4,
                     message: 'Too many requests'
                 }
@@ -452,8 +443,7 @@ describe('vrcNotificationStore', () => {
             items: [
                 {
                     id: friendRequest.id,
-                    version: 1,
-                    type: 'friendRequest'
+                    version: 1
                 }
             ]
         });
@@ -487,7 +477,6 @@ describe('vrcNotificationStore', () => {
                 {
                     id: boop.id,
                     state: 'remoteFailed',
-                    effect: 'seen',
                     attempts: 1,
                     message: 'HTTP 500'
                 }
@@ -515,24 +504,22 @@ describe('vrcNotificationStore', () => {
             id: 'notif_invite',
             type: 'invite',
             version: 1,
-            seen: true,
+            seen: false,
             created_at: new Date().toISOString()
         };
         upsertVrcNotification(invite);
-        expect(useVrcNotificationStore.getState().pendingInviteCount).toBe(1);
+        expect(useVrcNotificationStore.getState().unreadInviteCount).toBe(1);
 
         await markVrcNotificationRead(invite);
 
         expect(commandMocks.markSeenBatch).toHaveBeenCalledWith({
-            items: [{ id: 'notif_invite', version: 1, type: 'invite' }]
+            items: [{ id: 'notif_invite', version: 1 }]
         });
-        expect(useVrcNotificationStore.getState()).toMatchObject({
-            pendingInviteCount: 0
-        });
-        expect(useVrcNotificationStore.getState().rows[0]).toMatchObject({
-            id: 'notif_invite',
-            expired: true
-        });
+        const state = useVrcNotificationStore.getState();
+        expect(state.unreadInviteCount).toBe(0);
+        expect(state.rows[0]).toMatchObject({ id: 'notif_invite', seen: true });
+        expect(state.rows[0].expired).toBeUndefined();
+        expect(state.categories.friend.recent).toEqual([]);
     });
 
     it('keeps every row read locally when part of mark-all-seen fails remotely', async () => {
@@ -558,14 +545,12 @@ describe('vrcNotificationStore', () => {
                 {
                     id: friendRequest.id,
                     state: 'succeeded',
-                    effect: 'seen',
                     attempts: 1,
                     message: ''
                 },
                 {
                     id: failedNotification.id,
                     state: 'remoteFailed',
-                    effect: 'seen',
                     attempts: 4,
                     message: 'Too many requests'
                 }
@@ -680,8 +665,7 @@ describe('vrcNotificationStore', () => {
             items: [
                 {
                     id: 'notif_system',
-                    version: 2,
-                    type: 'event.announcement'
+                    version: 2
                 }
             ]
         });
@@ -730,8 +714,7 @@ describe('vrcNotificationStore', () => {
             items: [
                 {
                     id: 'notif_plain',
-                    version: 2,
-                    type: 'event.announcement'
+                    version: 2
                 }
             ]
         });
@@ -741,13 +724,13 @@ describe('vrcNotificationStore', () => {
         const invite = {
             id: 'notif_invite',
             type: 'invite',
-            seen: true,
+            seen: false,
             created_at: new Date().toISOString()
         };
         const requestInvite = {
             id: 'notif_request_invite',
             type: 'requestInvite',
-            seen: true,
+            seen: false,
             created_at: new Date().toISOString()
         };
         const expiredInvite = {
@@ -762,7 +745,7 @@ describe('vrcNotificationStore', () => {
         upsertVrcNotification(expiredInvite);
         expect(useVrcNotificationStore.getState()).toMatchObject({
             unseenCount: 0,
-            pendingInviteCount: 2
+            unreadInviteCount: 2
         });
 
         await markAllVrcNotificationsSeen();
@@ -774,11 +757,76 @@ describe('vrcNotificationStore', () => {
                 .sort()
         ).toEqual(['notif_invite', 'notif_request_invite']);
         expect(useVrcNotificationStore.getState()).toMatchObject({
-            pendingInviteCount: 0
+            unreadInviteCount: 0
         });
         expect(selectCanMarkAllSeen(useVrcNotificationStore.getState())).toBe(
             false
         );
+    });
+
+    it('keeps mark-all enabled for a read dismissible boop hidden from the drawer', () => {
+        upsertVrcNotification({
+            id: 'notif_read_dismissible_boop',
+            type: 'boop',
+            version: 2,
+            seen: true,
+            responses: [{ type: 'delete', data: '' }],
+            created_at: new Date().toISOString()
+        });
+
+        const state = useVrcNotificationStore.getState();
+        expect(state.categories.friend.recent).toEqual([]);
+        expect(selectCanMarkAllSeen(state)).toBe(true);
+    });
+
+    it('keeps read pending actions in the list but out of the drawer', async () => {
+        const readBoop = {
+            id: 'notif_read_boop',
+            type: 'boop',
+            version: 2,
+            seen: true,
+            responses: [],
+            created_at: new Date().toISOString()
+        };
+        const groupInvite = {
+            id: 'notif_group_invite',
+            type: 'group.invite',
+            version: 2,
+            seen: false,
+            responses: [
+                { type: 'accept', data: 'grp_a' },
+                { type: 'decline', data: 'grp_a' },
+                { type: 'block', data: 'grp_a' }
+            ],
+            created_at: new Date().toISOString()
+        };
+        const friendRequest = {
+            id: 'notif_friend_request_recent',
+            type: 'friendRequest',
+            version: 1,
+            seen: false,
+            created_at: new Date().toISOString()
+        };
+        upsertVrcNotification(groupInvite);
+        upsertVrcNotification(friendRequest);
+        upsertVrcNotification(readBoop);
+
+        await expect(markAllVrcNotificationsSeen()).resolves.toEqual({
+            failedCount: 0
+        });
+
+        expect(
+            notificationActionMocks.sendNotificationButtonResponse
+        ).not.toHaveBeenCalled();
+        const state = useVrcNotificationStore.getState();
+        for (const id of [groupInvite.id, friendRequest.id]) {
+            const row = state.rows.find((entry) => entry.id === id);
+            expect(row).toMatchObject({ seen: true });
+            expect(row?.expired).toBeUndefined();
+        }
+        expect(state.unseenCount).toBe(0);
+        expect(state.categories.group).toEqual({ unseen: [], recent: [] });
+        expect(state.categories.friend).toEqual({ unseen: [], recent: [] });
     });
 
     it('marks non-system v2 notifications read after mark-all-seen', async () => {
@@ -803,8 +851,7 @@ describe('vrcNotificationStore', () => {
             items: [
                 {
                     id: 'notif_activity',
-                    version: 2,
-                    type: 'inviteResponse'
+                    version: 2
                 }
             ]
         });
@@ -836,13 +883,11 @@ describe('vrcNotificationStore', () => {
             items: [
                 {
                     id: 'notif_group_announcement',
-                    version: 2,
-                    type: 'group.announcement'
+                    version: 2
                 },
                 {
                     id: 'notif_activity',
-                    version: 2,
-                    type: 'inviteResponse'
+                    version: 2
                 }
             ]
         });
@@ -864,7 +909,6 @@ describe('vrcNotificationStore', () => {
                 {
                     id: 'notif_failing',
                     state: 'remoteFailed',
-                    effect: 'seen',
                     attempts: 4,
                     message: 'Too many requests'
                 }
@@ -1116,8 +1160,7 @@ describe('vrcNotificationStore', () => {
             items: [
                 {
                     id: announcement.id,
-                    version: 2,
-                    type: 'group.announcement'
+                    version: 2
                 }
             ]
         });
@@ -1414,7 +1457,6 @@ describe('vrcNotificationStore', () => {
                 {
                     id: unseen.id,
                     state: 'succeeded',
-                    effect: 'seen',
                     attempts: 1,
                     message: ''
                 }

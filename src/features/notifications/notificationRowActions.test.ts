@@ -81,6 +81,24 @@ describe('buildOrderedActions', () => {
         expect(handlers.onHideNotification).not.toHaveBeenCalled();
     });
 
+    it('keeps the decline actions but drops mark seen once an invite is read', () => {
+        const actions = buildActions(
+            {
+                id: 'notif_invite',
+                type: 'invite',
+                version: 1,
+                seen: true,
+                senderUserId: 'usr_sender'
+            },
+            createHandlers()
+        );
+
+        expect(actions.map((action) => action.key)).toEqual([
+            'decline-with-message',
+            'decline'
+        ]);
+    });
+
     it('offers mark seen next to the reply for an unseen boop', () => {
         const actions = buildActions(
             {

@@ -6549,7 +6549,6 @@ export type NotificationMarkSeenBatchInput = {
 export type NotificationMarkSeenBatchItem = {
     id: string;
     version: number;
-    type: string;
 };
 
 export type NotificationMarkSeenBatchResult = {
@@ -6560,12 +6559,9 @@ export type NotificationMarkSeenBatchResult = {
     lastError: string | null;
 };
 
-export type NotificationMarkSeenEffect = 'seen' | 'expired';
-
 export type NotificationMarkSeenItemResult = {
     id: string;
     state: NotificationMarkSeenItemState;
-    effect: NotificationMarkSeenEffect;
     attempts: number;
     message: string;
 };

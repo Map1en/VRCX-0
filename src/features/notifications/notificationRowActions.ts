@@ -26,8 +26,10 @@ import type {
     NotificationRow
 } from '@/repositories/notificationPersistenceRepository';
 import { hasGroupIdPrefix } from '@/shared/constants/vrchatIds';
-import { isInviteNotificationType } from '@/shared/utils/notificationLifecycle';
-import { isUnseenNotification } from '@/shared/utils/notificationSeen';
+import {
+    isUnreadInvite,
+    isUnseenNotification
+} from '@/shared/utils/notificationSeen';
 
 import {
     canDeclineNotification,
@@ -264,7 +266,7 @@ export function buildOrderedActions({
         });
     }
     if (
-        isInviteNotificationType(type) ||
+        isUnreadInvite(notification) ||
         ((type === 'friendRequest' || type === 'boop') &&
             isUnseenNotification(notification))
     ) {

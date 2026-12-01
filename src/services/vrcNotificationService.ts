@@ -1,7 +1,6 @@
 import {
     commands,
     type NotificationMarkSeenBatchItem,
-    type NotificationMarkSeenEffect,
     type NotificationMarkSeenItemResult
 } from '@/platform/tauri/bindings';
 import notificationPersistenceRepository from '@/repositories/notificationPersistenceRepository';
@@ -17,23 +16,23 @@ import {
 } from '@/services/shellNotificationDotService';
 import { getDismissResponse } from '@/shared/utils/notificationResponse';
 import {
+    isUnreadInvite,
     isUnseenNotification,
     RECENT_WINDOW_MS
 } from '@/shared/utils/notificationSeen';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import {
-    applyReadEffects,
-    isPendingInvite,
     isRecentDismissible,
     type MarkAllSeenProgress,
     type MarkAllSeenResult,
     type MarkNotificationReadResult,
+    markRowsSeen,
     mergeLoadedNotificationRows,
     type NotificationPatch,
     useVrcNotificationStore
 } from '@/state/vrcNotificationStore';
 
-const pendingReadEffects = new Map<string, NotificationMarkSeenEffect>();
+const pendingReadIds = new Set<string>();
 let notificationScopeGeneration = 0;
 let notificationRowsRevision = 0;
 
@@ -86,7 +85,7 @@ function isCurrentNotificationScope(
 }
 
 function canMarkNotificationRead(notification: NotificationRow): boolean {
-    return isUnseenNotification(notification) || isPendingInvite(notification);
+    return isUnseenNotification(notification) || isUnreadInvite(notification);
 }
 
 function notificationMarkSeenBatchItem(
@@ -98,36 +97,19 @@ function notificationMarkSeenBatchItem(
     }
     return {
         id,
-        version: Number(notification.version) || 1,
-        type: String(notification.type || '')
+        version: Number(notification.version) || 1
     };
 }
 
-function optimisticReadEffect(
-    notification: NotificationRow
-): NotificationMarkSeenEffect {
-    return isPendingInvite(notification) && Number(notification.version) !== 2
-        ? 'expired'
-        : 'seen';
-}
-
-function readResultEffects(
-    results: NotificationMarkSeenItemResult[]
-): Map<string, NotificationMarkSeenEffect> {
-    return new Map(results.map((result) => [result.id, result.effect]));
-}
-
-function toMarkReadBatch(rows: NotificationRow[]) {
+function toMarkReadItems(rows: NotificationRow[]) {
     const items: NotificationMarkSeenBatchItem[] = [];
-    const effects = new Map<string, NotificationMarkSeenEffect>();
     for (const notification of rows) {
         const item = notificationMarkSeenBatchItem(notification);
         if (item) {
             items.push(item);
-            effects.set(item.id, optimisticReadEffect(notification));
         }
     }
-    return { items, effects };
+    return items;
 }
 
 function syncShellUnseenCount(unseenCount: number, force = false) {
@@ -142,43 +124,31 @@ function syncRowsChanged() {
     syncShellUnseenCount(useVrcNotificationStore.getState().unseenCount);
 }
 
-function applyReadEffectsToStore(
-    effects: ReadonlyMap<string, NotificationMarkSeenEffect>
-) {
-    useVrcNotificationStore.getState().applyReadEffects(effects);
-    syncRowsChanged();
-}
-
 async function runMarkReadBatch(
     scope: NotificationOperationScope,
-    items: NotificationMarkSeenBatchItem[],
-    effects: ReadonlyMap<string, NotificationMarkSeenEffect>
+    items: NotificationMarkSeenBatchItem[]
 ) {
-    for (const [id, effect] of effects) {
-        pendingReadEffects.set(id, effect);
+    const ids = items.map((item) => item.id);
+    for (const id of ids) {
+        pendingReadIds.add(id);
     }
-    applyReadEffectsToStore(effects);
-    let result: Awaited<
-        ReturnType<typeof commands.appNotificationMarkSeenBatch>
-    >;
-    try {
-        result = await commands.appNotificationMarkSeenBatch({ items });
-    } catch (error) {
-        for (const id of effects.keys()) {
-            pendingReadEffects.delete(id);
+    markVrcNotificationsSeen(ids);
+    const clearPending = () => {
+        for (const id of ids) {
+            pendingReadIds.delete(id);
         }
+    };
+    try {
+        const result = await commands.appNotificationMarkSeenBatch({ items });
+        clearPending();
+        return result;
+    } catch (error) {
+        clearPending();
         if (isCurrentNotificationScope(scope)) {
             await loadVrcNotificationsForCurrentUser().catch(() => {});
         }
         throw error;
     }
-    for (const id of effects.keys()) {
-        pendingReadEffects.delete(id);
-    }
-    if (isCurrentNotificationScope(scope)) {
-        applyReadEffectsToStore(readResultEffects(result.items));
-    }
-    return result;
 }
 
 export async function loadVrcNotificationsForCurrentUser(): Promise<
@@ -199,11 +169,11 @@ export async function loadVrcNotificationsForCurrentUser(): Promise<
     store.setLoadState('running', '');
     const rowsRevision = notificationRowsRevision;
     try {
-        let rows = applyReadEffects(
+        let rows = markRowsSeen(
             await notificationPersistenceRepository.queryNotifications({
                 userId: scope.currentUserId
             }),
-            pendingReadEffects
+            pendingReadIds
         );
         if (!isCurrentNotificationScope(scope)) {
             return rows;
@@ -345,8 +315,7 @@ export async function markVrcNotificationRead(
     ) {
         return { remoteFailed: false, message: '' };
     }
-    const effects = new Map([[item.id, optimisticReadEffect(notification)]]);
-    const result = await runMarkReadBatch(scope, [item], effects);
+    const result = await runMarkReadBatch(scope, [item]);
     const failed = result.items.find(
         (resultItem) => resultItem.state === 'remoteFailed'
     );
@@ -390,7 +359,7 @@ export async function markAllVrcNotificationsSeen(): Promise<MarkAllSeenResult> 
         }
     }
 
-    const readBatch = toMarkReadBatch(readRows);
+    const readItems = toMarkReadItems(readRows);
     const dismissIds = dismissTargets.map((target) =>
         normalizeNotificationId(target.notification.id)
     );
@@ -403,7 +372,7 @@ export async function markAllVrcNotificationsSeen(): Promise<MarkAllSeenResult> 
         store.updateMarkAllSeenProgress(update);
     };
     store.startMarkAllSeen({
-        total: readBatch.items.length + dismissIds.length,
+        total: readItems.length + dismissIds.length,
         done: 0,
         activeId: '',
         queuedIds: dismissIds
@@ -425,16 +394,12 @@ export async function markAllVrcNotificationsSeen(): Promise<MarkAllSeenResult> 
     };
 
     try {
-        if (readBatch.items.length) {
-            const result = await runMarkReadBatch(
-                scope,
-                readBatch.items,
-                readBatch.effects
-            );
+        if (readItems.length) {
+            const result = await runMarkReadBatch(scope, readItems);
             collectRemoteFailures(result.items);
             updateProgress((progress) => ({
                 ...progress,
-                done: progress.done + readBatch.items.length
+                done: progress.done + readItems.length
             }));
         }
 
@@ -475,13 +440,9 @@ export async function markAllVrcNotificationsSeen(): Promise<MarkAllSeenResult> 
             }));
         }
 
-        const fallbackBatch = toMarkReadBatch(failedDismissRows);
-        if (fallbackBatch.items.length && isCurrentNotificationScope(scope)) {
-            const result = await runMarkReadBatch(
-                scope,
-                fallbackBatch.items,
-                fallbackBatch.effects
-            );
+        const fallbackItems = toMarkReadItems(failedDismissRows);
+        if (fallbackItems.length && isCurrentNotificationScope(scope)) {
+            const result = await runMarkReadBatch(scope, fallbackItems);
             collectRemoteFailures(result.items);
         }
 
