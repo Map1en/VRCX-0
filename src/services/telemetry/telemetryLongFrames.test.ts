@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
     recordTelemetryEvent: vi.fn(),
-    currentTelemetryRoute: vi.fn(),
+    navigatedTelemetryRoute: vi.fn(),
     activeDialog: null as { kind: string } | null
 }));
 
@@ -12,7 +12,7 @@ vi.mock('./telemetryEvent', () => ({
 }));
 
 vi.mock('./telemetryPageReach', () => ({
-    currentTelemetryRoute: mocks.currentTelemetryRoute
+    navigatedTelemetryRoute: mocks.navigatedTelemetryRoute
 }));
 
 vi.mock('@/state/dialogStore', () => ({
@@ -27,7 +27,7 @@ describe('recordLongFrames', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.activeDialog = null;
-        mocks.currentTelemetryRoute.mockReturnValue('feed');
+        mocks.navigatedTelemetryRoute.mockReturnValue('feed');
     });
 
     it('records only frames at or over 200ms on the current route', () => {
@@ -64,8 +64,8 @@ describe('recordLongFrames', () => {
         ).toEqual(['world', null]);
     });
 
-    it('skips frames outside tracked routes', () => {
-        mocks.currentTelemetryRoute.mockReturnValue(null);
+    it('skips frames outside navigated routes', () => {
+        mocks.navigatedTelemetryRoute.mockReturnValue(null);
         recordLongFrames([900]);
 
         expect(mocks.recordTelemetryEvent).not.toHaveBeenCalled();

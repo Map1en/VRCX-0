@@ -26,10 +26,11 @@ const EXACT_ROUTES: Record<string, TelemetryPageRouteKey> = {
 };
 
 let currentRoute: TelemetryPageRouteKey | null = null;
+let navigatedRoute: TelemetryPageRouteKey | null = null;
 let landingPending = true;
 
-export function currentTelemetryRoute(): TelemetryPageRouteKey | null {
-    return currentRoute;
+export function navigatedTelemetryRoute(): TelemetryPageRouteKey | null {
+    return navigatedRoute;
 }
 
 function normalizePath(pathname: string): string {
@@ -53,10 +54,12 @@ export function normalizeRouteKey(
 export function recordRouteEnter(pathname: string): void {
     if (normalizePath(pathname) === '/') {
         currentRoute = null;
+        navigatedRoute = null;
         return;
     }
     const route = normalizeRouteKey(pathname);
     const landing = landingPending && route !== 'login';
+    navigatedRoute = landingPending || route === 'login' ? null : route;
     landingPending = route === 'login';
     currentRoute = route;
     if (!route) {

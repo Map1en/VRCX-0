@@ -63,6 +63,25 @@ describe('page reach telemetry', () => {
         ]);
     });
 
+    it('exposes only pages the user navigated to after the landing page', async () => {
+        mockTelemetryQueue();
+        const mod = await import('./telemetryPageReach');
+        const navigated = (pathname: string) => {
+            mod.recordRouteEnter(pathname);
+            return mod.navigatedTelemetryRoute();
+        };
+
+        expect([
+            navigated('/login'),
+            navigated('/feed'),
+            navigated('/game-log'),
+            navigated('/unknown-page'),
+            navigated('/login'),
+            navigated('/friends-locations'),
+            navigated('/feed')
+        ]).toEqual([null, null, 'game_log', null, null, null, 'feed']);
+    });
+
     it('forwards route errors only after a recognized current route', async () => {
         const { queueTelemetryEvent } = mockTelemetryQueue();
         const mod = await import('./telemetryPageReach');

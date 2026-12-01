@@ -1,13 +1,13 @@
 import { useDialogStore } from '@/state/dialogStore';
 
 import { recordTelemetryEvent } from './telemetryEvent';
-import { currentTelemetryRoute } from './telemetryPageReach';
+import { navigatedTelemetryRoute } from './telemetryPageReach';
 
 const LONG_FRAME_MS = 200;
 const TELEMETRY_DIALOGS = new Set(['user', 'world', 'group', 'avatar']);
 
 export function recordLongFrames(durations: readonly number[]): void {
-    const route = currentTelemetryRoute();
+    const route = navigatedTelemetryRoute();
     if (!route || document.visibilityState !== 'visible') {
         return;
     }
