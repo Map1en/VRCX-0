@@ -1,0 +1,40 @@
+name: WinGet Release
+
+on:
+    release:
+        types: [published]
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: Stable release tag to submit, e.g. v2.36.0
+                required: true
+                type: string
+
+permissions:
+    contents: read
+
+jobs:
+    submit:
+        name: Submit to WinGet
+        if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+        runs-on: ubuntu-24.04
+        steps:
+            - name: Check token
+              id: token
+              env:
+                  WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+              run: |
+                  if [ -z "$WINGET_TOKEN" ]; then
+                      echo "::notice::WINGET_TOKEN is not configured; skipping."
+                      echo "configured=false" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "configured=true" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - uses: vedantmgoyal9/winget-releaser@v2
+              if: steps.token.outputs.configured == 'true'
+              with:
+                  identifier: Map1en.VRCX-0
+                  installers-regex: '^VRCX-0_.*_windows_x86_64_setup\.exe$'
+                  release-tag: ${{ inputs.tag || github.event.release.tag_name }}
+                  token: ${{ secrets.WINGET_TOKEN }}
