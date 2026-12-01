@@ -50,7 +50,7 @@ VRCX-0은 VRCX의 이전 유지보수 담당자 중 한 명이 [VRCX](https://gi
 
 ### 고급 사용자용
 
-- **MCP 서버** — 외부 AI 도구에서 로컬 소셜 데이터를 직접 활용
+- **MCP 서버** — Claude, ChatGPT, Cursor 등 AI 도구로 VRChat 기록을 조회. 자주 함께 노는 사람, 누구를 어디서 처음 만났는지, 친구가 주로 접속하는 시간대까지. [설정 방법 (영어)](guides/mcp.md)
 - **연동 API** — 서드파티 앱에 게임 중 데이터를 실시간 제공. [자세히 보기 (영어)](guides/integration-api.md)
 - **자체 호스팅 기록기 (실험적)** — 직접 운영하는 서버에서 실행하면 VRCX-0을 닫아 둔 동안에도 피드를 계속 기록하고, 다음에 열 때 자동으로 채워 넣음. [설치 안내](guides/recorder.ko-KR.md)
 - **헤드리스 모드** — UI 없이 실행. [자세히 보기 (영어)](guides/headless.md)
@@ -76,12 +76,13 @@ VRCX의 나머지 기능도 VRCX-0에 대부분 있습니다.
 
 [최신 릴리스](https://github.com/Map1en/VRCX-0/releases/latest)에서 사용 중인 플랫폼에 맞는 파일을 받으세요:
 
-| 플랫폼                | 파일                                     |
-| --------------------- | ---------------------------------------- |
-| Windows               | `VRCX-0_<버전>_windows_x86_64_setup.exe` |
-| macOS (Apple Silicon) | `VRCX-0_<버전>_macos_aarch64.dmg`        |
-| macOS (Intel)         | `VRCX-0_<버전>_macos_x86_64.dmg`         |
-| Linux                 | `.AppImage`, `.deb`, `.rpm`              |
+| 플랫폼                          | 파일                                                                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows                         | `VRCX-0_<버전>_windows_x86_64_setup.exe`                                                                                                 |
+| macOS (Apple Silicon)           | `VRCX-0_<버전>_macos_aarch64.dmg`                                                                                                        |
+| macOS (Intel)                   | `VRCX-0_<버전>_macos_x86_64.dmg`                                                                                                         |
+| Linux                           | `.AppImage`, `.deb`, `.rpm`                                                                                                              |
+| Arch Linux (AUR, 커뮤니티 관리) | [`vrcx-0-bin`](https://aur.archlinux.org/packages/vrcx-0-bin) 또는 [`vrcx-0`](https://aur.archlinux.org/packages/vrcx-0) (소스에서 빌드) |
 
 macOS에서 처음 실행이 차단되면 **시스템 설정 → 개인정보 보호 및 보안**에서 **그래도 열기**를 클릭하세요.
 
@@ -92,6 +93,36 @@ macOS에서 처음 실행이 차단되면 **시스템 설정 → 개인정보 �
 ## 개인정보
 
 VRCX-0은 앱 개선을 위해 익명 사용 정보를 수집합니다. 무작위로 생성된 설치 ID와 꼭 필요한 정보만 보내며, 민감한 정보는 전송 전에 제거됩니다. 기본으로 켜져 있으며 **설정 → 고급 → 익명 사용 정보 수집**에서 끌 수 있습니다. 꺼 두어도 활성 설치 수를 집계하기 위해 업데이트할 때마다 기본 기록 1건은 전송됩니다. 이에 동의하기 어렵다면 본 소프트웨어 사용을 권하지 않습니다.
+
+## 자주 묻는 질문
+
+<details>
+<summary>macOS나 Linux에서 쓸 수 있는 VRCX 대안이 있나요?</summary>
+
+VRCX-0은 Windows, macOS(Apple Silicon·Intel), Linux를 지원합니다. 대부분의 기능은 세 플랫폼 모두에서 쓸 수 있으며, 데스크톱 오버레이 등 일부 기능은 Windows 전용입니다.
+
+</details>
+
+<details>
+<summary>VRCX에서 어떻게 옮겨 오나요? 다시 돌아갈 수 있나요?</summary>
+
+VRCX-0을 설치하면 VRCX 데이터베이스와 설정을 자동으로 가져옵니다. VRCX 쪽 데이터베이스는 수정하지 않으므로 언제든 되돌아갈 수 있습니다.
+
+</details>
+
+<details>
+<summary>ChatGPT, Claude 같은 AI로 VRChat 데이터를 분석할 수 있나요?</summary>
+
+네. VRCX-0의 소셜 AI는 사용 중인 AI 서비스를 연결하면 바로 쓸 수 있습니다. MCP 서버를 이용하면 Claude, ChatGPT/Codex, Cursor 등 AI 도구에서 로컬 기록을 조회할 수도 있습니다. [설정 방법 (영어)](guides/mcp.md)
+
+</details>
+
+<details>
+<summary>VR에서도 쓸 수 있나요?</summary>
+
+네. VR 오버레이로 손목 정보 패널과 헤드셋 내 알림을 표시합니다. 네이티브로 렌더링하며 OpenVR(SteamVR)와 OpenXR을 모두 지원합니다.
+
+</details>
 
 ## 피드백
 
@@ -107,6 +138,7 @@ VRCX-0은 앱 개선을 위해 익명 사용 정보를 수집합니다. 무작�
 - 레이어 간 경계는 CI의 아키텍처 테스트로 보장합니다
 - VR 오버레이는 네이티브로 렌더링하며 OpenVR와 OpenXR을 모두 지원합니다
 - VRChat 로그 파서는 [vrchat-output-log](https://crates.io/crates/vrchat-output-log)로도 따로 공개되어 다른 Rust 프로젝트에서도 사용할 수 있습니다
+  [![crates.io](https://img.shields.io/crates/v/vrchat-output-log?style=flat&color=4c566a&labelColor=1f2328)](https://crates.io/crates/vrchat-output-log)
 
 자세한 내용은 [ARCHITECTURE.md](ARCHITECTURE.md)(영어)를 참고하세요.
 

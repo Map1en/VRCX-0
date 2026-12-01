@@ -67,7 +67,9 @@ VRCX-0 is a ground-up rewrite of [VRCX](https://github.com/vrcx-team/VRCX) by on
 
 ### For advanced users
 
-- **MCP server** — let external AI tools use your local social data directly
+- **MCP server** — ask Claude, ChatGPT, Cursor and other AI tools about your
+  VRChat history: who you play with most, where you met someone, when friends
+  are usually online; see [guides/mcp.md](guides/mcp.md)
 - **Integration API** — real-time in-game data for third-party apps; see
   [guides/integration-api.md](guides/integration-api.md)
 - **Self-hosted Recorder (experimental)** — runs on your own server and keeps
@@ -97,12 +99,13 @@ Nearly everything else VRCX does, VRCX-0 does too.
 
 Grab the file for your platform from the [latest release](https://github.com/Map1en/VRCX-0/releases/latest):
 
-| Platform              | File                                        |
-| --------------------- | ------------------------------------------- |
-| Windows               | `VRCX-0_<version>_windows_x86_64_setup.exe` |
-| macOS (Apple Silicon) | `VRCX-0_<version>_macos_aarch64.dmg`        |
-| macOS (Intel)         | `VRCX-0_<version>_macos_x86_64.dmg`         |
-| Linux                 | `.AppImage`, `.deb`, or `.rpm`              |
+| Platform                               | File                                                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows                                | `VRCX-0_<version>_windows_x86_64_setup.exe`                                                                                                 |
+| macOS (Apple Silicon)                  | `VRCX-0_<version>_macos_aarch64.dmg`                                                                                                        |
+| macOS (Intel)                          | `VRCX-0_<version>_macos_x86_64.dmg`                                                                                                         |
+| Linux                                  | `.AppImage`, `.deb`, or `.rpm`                                                                                                              |
+| Arch Linux (AUR, community-maintained) | [`vrcx-0-bin`](https://aur.archlinux.org/packages/vrcx-0-bin) or [`vrcx-0`](https://aur.archlinux.org/packages/vrcx-0) (builds from source) |
 
 On macOS, if the first launch is blocked, open **System Settings → Privacy &
 Security** and click **Open Anyway**.
@@ -125,6 +128,42 @@ one basic record after each update, so active installs can be counted. If
 you're not comfortable with that, this software may not be the right fit for
 you.
 
+## FAQ
+
+<details>
+<summary>Is there a VRCX alternative for macOS and Linux?</summary>
+
+VRCX-0 runs on Windows, macOS (Apple Silicon and Intel) and Linux. Most
+features work on all three; a few, such as the Desktop Overlay, are Windows
+only.
+
+</details>
+
+<details>
+<summary>How do I move from VRCX? Can I go back?</summary>
+
+Install VRCX-0 and it imports your VRCX database and settings automatically.
+VRCX's own database is never modified, so you can switch back at any time.
+
+</details>
+
+<details>
+<summary>Can I use ChatGPT, Claude or other AI with my VRChat data?</summary>
+
+Yes. Social AI in VRCX-0 works with the AI service you already use, and the
+MCP server lets AI tools such as Claude, ChatGPT/Codex and Cursor query your
+local history. See [guides/mcp.md](guides/mcp.md).
+
+</details>
+
+<details>
+<summary>Does it work in VR?</summary>
+
+Yes. The VR overlay adds a wrist panel and notifications in your headset. It
+renders natively and supports both OpenVR (SteamVR) and OpenXR.
+
+</details>
+
 ## Feedback
 
 - Questions and chat: [Discord](https://discord.gg/fehKP3SVPN)
@@ -139,6 +178,7 @@ you.
 - Layer boundaries are enforced by architecture tests in CI
 - The VR overlay renders natively and supports both OpenVR and OpenXR
 - The VRChat log parser is also published on its own as [vrchat-output-log](https://crates.io/crates/vrchat-output-log) for other Rust projects
+  [![crates.io](https://img.shields.io/crates/v/vrchat-output-log?style=flat&color=4c566a&labelColor=1f2328)](https://crates.io/crates/vrchat-output-log)
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the full picture.
 

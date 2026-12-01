@@ -50,7 +50,7 @@ VRCX-0 是 [VRCX](https://github.com/vrcx-team/VRCX) 的完全重写版本，由
 
 ### 进阶
 
-- **MCP 服务器** — 让外部 AI 工具直接使用你的本地社交数据
+- **MCP 服务器** — 用 Claude、ChatGPT、Cursor 等 AI 工具查询你的 VRChat 历史：常和谁一起玩、在哪认识的某人、好友通常几点在线，详见 [接入文档](guides/mcp.md)（英文）
 - **集成 API** — 为第三方应用提供游戏内实时数据，详见 [进阶文档](guides/integration-api.md)（英文）
 - **自建记录端（实验性）** — 部署在你自己的服务器上，VRCX-0 关闭期间继续记录好友动态，下次打开时自动补上，详见 [部署说明](guides/recorder.zh-CN.md)
 - **无头模式（Headless）** — 无界面运行，详见 [进阶文档](guides/headless.md)（英文）
@@ -76,12 +76,13 @@ VRCX 的其他功能，VRCX-0 也基本都有。
 
 在 [最新 Release](https://github.com/Map1en/VRCX-0/releases/latest) 里下载对应平台的文件：
 
-| 平台                | 文件                                       |
-| ------------------- | ------------------------------------------ |
-| Windows             | `VRCX-0_<版本号>_windows_x86_64_setup.exe` |
-| macOS（Apple 芯片） | `VRCX-0_<版本号>_macos_aarch64.dmg`        |
-| macOS（Intel）      | `VRCX-0_<版本号>_macos_x86_64.dmg`         |
-| Linux               | `.AppImage`、`.deb` 或 `.rpm`              |
+| 平台                        | 文件                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Windows                     | `VRCX-0_<版本号>_windows_x86_64_setup.exe`                                                                                           |
+| macOS（Apple 芯片）         | `VRCX-0_<版本号>_macos_aarch64.dmg`                                                                                                  |
+| macOS（Intel）              | `VRCX-0_<版本号>_macos_x86_64.dmg`                                                                                                   |
+| Linux                       | `.AppImage`、`.deb` 或 `.rpm`                                                                                                        |
+| Arch Linux（AUR，社区维护） | [`vrcx-0-bin`](https://aur.archlinux.org/packages/vrcx-0-bin) 或 [`vrcx-0`](https://aur.archlinux.org/packages/vrcx-0)（从源码编译） |
 
 macOS 首次启动如被系统拦截，请前往 **系统设置 → 隐私与安全性**，点击 **仍要打开**。
 
@@ -92,6 +93,36 @@ macOS 首次启动如被系统拦截，请前往 **系统设置 → 隐私与安
 ## 隐私
 
 为了改进软件，VRCX-0 会收集匿名使用信息，只包括随机生成的安装 ID 和必要信息，敏感内容在发送前都会脱敏。此功能默认开启，可在 **设置 → 高级 → 启用诊断数据收集（匿名）** 中关闭。关闭后，每次更新仍会发送一条基础记录，用于统计活跃安装数；如果无法接受，建议不要使用本软件。
+
+## 常见问题
+
+<details>
+<summary>macOS 和 Linux 上有 VRCX 的替代品吗？</summary>
+
+VRCX-0 支持 Windows、macOS（Apple Silicon 和 Intel）和 Linux。大部分功能三个平台都能用，桌面叠加界面等少数功能仅限 Windows。
+
+</details>
+
+<details>
+<summary>怎么从 VRCX 迁移过来？还能切换回去吗？</summary>
+
+安装 VRCX-0 后会自动导入 VRCX 数据库和设置。VRCX 原有数据库不会被改动，随时可以切换回去。
+
+</details>
+
+<details>
+<summary>能用 ChatGPT、Claude 等 AI 分析我的 VRChat 数据吗？</summary>
+
+可以。VRCX-0 的 AI 助手接入你常用的 AI 服务即可使用；MCP 服务器还能让 Claude、ChatGPT/Codex、Cursor 等 AI 工具查询你的本地历史，详见 [接入文档](guides/mcp.md)（英文）。
+
+</details>
+
+<details>
+<summary>VR 里能用吗？</summary>
+
+可以。VR 悬浮层提供腕部信息面板和头显内通知，原生渲染，同时支持 OpenVR（SteamVR）和 OpenXR。
+
+</details>
 
 ## 反馈与交流
 
@@ -107,6 +138,7 @@ macOS 首次启动如被系统拦截，请前往 **系统设置 → 隐私与安
 - CI 里的架构测试守住分层边界
 - VR 悬浮层原生渲染，同时支持 OpenVR 和 OpenXR
 - VRChat 日志解析器也单独发布为 [vrchat-output-log](https://crates.io/crates/vrchat-output-log)，供其他 Rust 项目使用
+  [![crates.io](https://img.shields.io/crates/v/vrchat-output-log?style=flat&color=4c566a&labelColor=1f2328)](https://crates.io/crates/vrchat-output-log)
 
 完整说明见 [ARCHITECTURE.md](ARCHITECTURE.md)（英文）。
 
