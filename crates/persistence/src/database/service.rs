@@ -22,7 +22,7 @@ use super::value::{json_to_sql, sqlite_value_to_json};
 mod tests;
 mod upgrade;
 
-const READ_CONNECTION_COUNT: usize = 2;
+const READ_CONNECTION_COUNT: usize = 4;
 const CONNECTION_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
 struct UpgradeSession {

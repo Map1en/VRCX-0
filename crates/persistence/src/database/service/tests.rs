@@ -109,8 +109,11 @@ fn interruptible_read_can_cancel_while_all_readers_are_busy() -> Result<(), Erro
         let DatabaseMode::Main(main) = &*inner else {
             panic!("expected main database");
         };
-        let _first = main.readers[0].lock().unwrap();
-        let _second = main.readers[1].lock().unwrap();
+        let _held: Vec<_> = main
+            .readers
+            .iter()
+            .map(|reader| reader.lock().unwrap())
+            .collect();
         ready_tx.send(()).unwrap();
         release_rx.recv().unwrap();
     });
