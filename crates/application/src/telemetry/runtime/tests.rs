@@ -474,8 +474,6 @@ fn theme_mode_category_resolves_system_without_unknown() {
 
 #[test]
 fn helpers_normalize_config_and_dimension_values() {
-    assert_eq!(normalize_enum_value(" On Demand "), "on_demand");
-    assert_eq!(normalize_enum_value(""), "unknown");
     assert_eq!(normalize_app_version(""), "unknown");
 }
 

@@ -46,7 +46,6 @@ impl TelemetryOfflineRecord {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TelemetryConfigSnapshot {
-    pub auto_accept_invite_requests: String,
     pub theme_mode: String,
     pub db_size_bucket: String,
     pub feed_rows_bucket: String,
