@@ -28,6 +28,10 @@ const EXACT_ROUTES: Record<string, TelemetryPageRouteKey> = {
 let currentRoute: TelemetryPageRouteKey | null = null;
 let navigatedRoute: TelemetryPageRouteKey | null = null;
 let landingPending = true;
+let dwellStartedAt: number | null = null;
+
+const DWELL_FLUSH_INTERVAL_MS = 60_000;
+const MIN_DWELL_MS = 1_000;
 
 export function navigatedTelemetryRoute(): TelemetryPageRouteKey | null {
     return navigatedRoute;
@@ -51,10 +55,39 @@ export function normalizeRouteKey(
     return null;
 }
 
+function isPageVisible(): boolean {
+    return (
+        typeof document === 'undefined' ||
+        document.visibilityState === 'visible'
+    );
+}
+
+function flushPageDwell(): void {
+    const now = performance.now();
+    if (navigatedRoute && dwellStartedAt !== null) {
+        const duration = Math.round(now - dwellStartedAt);
+        if (duration >= MIN_DWELL_MS) {
+            recordTelemetryEvent({
+                type: 'pageDwell',
+                route: navigatedRoute,
+                duration_ms: duration
+            });
+        }
+    }
+    dwellStartedAt = navigatedRoute && isPageVisible() ? now : null;
+}
+
+export function installPageDwellTelemetry(): void {
+    setInterval(flushPageDwell, DWELL_FLUSH_INTERVAL_MS);
+    document.addEventListener('visibilitychange', flushPageDwell);
+}
+
 export function recordRouteEnter(pathname: string): void {
+    flushPageDwell();
     if (normalizePath(pathname) === '/') {
         currentRoute = null;
         navigatedRoute = null;
+        dwellStartedAt = null;
         return;
     }
     const route = normalizeRouteKey(pathname);
@@ -62,6 +95,8 @@ export function recordRouteEnter(pathname: string): void {
     navigatedRoute = landingPending || route === 'login' ? null : route;
     landingPending = route === 'login';
     currentRoute = route;
+    dwellStartedAt =
+        navigatedRoute && isPageVisible() ? performance.now() : null;
     if (!route) {
         return;
     }

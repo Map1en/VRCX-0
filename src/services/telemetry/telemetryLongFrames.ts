@@ -1,3 +1,4 @@
+import { noteLongAnimationFrame } from '@/platform/tauri/mainThreadBlocking';
 import { useDialogStore } from '@/state/dialogStore';
 
 import { recordTelemetryEvent } from './telemetryEvent';
@@ -34,6 +35,10 @@ export function installLongFrameTelemetry(): void {
         return;
     }
     new PerformanceObserver((list) => {
-        recordLongFrames(list.getEntries().map((entry) => entry.duration));
+        const entries = list.getEntries();
+        for (const entry of entries) {
+            noteLongAnimationFrame(entry.startTime, entry.duration);
+        }
+        recordLongFrames(entries.map((entry) => entry.duration));
     }).observe({ type: 'long-animation-frame' });
 }

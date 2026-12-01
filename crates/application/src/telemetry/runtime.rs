@@ -186,8 +186,10 @@ impl TelemetryRuntime {
         if !self.usage_enabled() {
             return;
         }
+        let game_running = self.inner.session.snapshot().is_game_running;
         match self.inner.state.lock() {
             Ok(mut state) => {
+                state.acc.observe_game_running(game_running);
                 for event in events {
                     state.acc.record(event);
                 }

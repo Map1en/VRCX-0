@@ -89,6 +89,8 @@ pub struct RouteUsageEntry {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub landings: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub navigated_dwell_ms: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub details: Option<Vec<TelemetryErrorDetail>>,
 }
 
@@ -130,6 +132,7 @@ pub struct LongFrameEntry {
     pub route: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dialog: Option<String>,
+    pub game_running: bool,
     #[serde(flatten)]
     pub stats: SlowDurationStats,
 }

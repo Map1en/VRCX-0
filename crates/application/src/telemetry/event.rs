@@ -7,6 +7,10 @@ pub enum TelemetryClientEvent {
         route: String,
         landing: bool,
     },
+    PageDwell {
+        route: String,
+        duration_ms: u32,
+    },
     ToolOpen {
         tool: String,
     },

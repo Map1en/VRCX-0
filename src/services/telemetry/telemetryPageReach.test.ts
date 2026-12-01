@@ -82,6 +82,82 @@ describe('page reach telemetry', () => {
         ]).toEqual([null, null, 'game_log', null, null, null, 'feed']);
     });
 
+    it('reports visible dwell time only on navigated pages', async () => {
+        const { queueTelemetryEvent } = mockTelemetryQueue();
+        const mod = await import('./telemetryPageReach');
+        let clock = 0;
+        const now = vi
+            .spyOn(performance, 'now')
+            .mockImplementation(() => clock);
+        const visit = (pathname: string, at: number) => {
+            clock = at;
+            mod.recordRouteEnter(pathname);
+        };
+
+        visit('/login', 0);
+        visit('/feed', 5_000);
+        visit('/game-log', 65_000);
+        visit('/feed', 95_000);
+        visit('/friends-locations', 95_500);
+        visit('/login', 105_000);
+
+        expect(
+            queueTelemetryEvent.mock.calls
+                .map(([event]) => event)
+                .filter((event) => event.type === 'pageDwell')
+        ).toEqual([
+            { type: 'pageDwell', route: 'game_log', duration_ms: 30_000 },
+            {
+                type: 'pageDwell',
+                route: 'friends_locations',
+                duration_ms: 9_500
+            }
+        ]);
+        now.mockRestore();
+    });
+
+    it('pauses dwell time while the window is hidden', async () => {
+        const { queueTelemetryEvent } = mockTelemetryQueue();
+        const listeners: Array<() => void> = [];
+        const fakeDocument = {
+            visibilityState: 'visible',
+            addEventListener: (_type: string, listener: () => void) => {
+                listeners.push(listener);
+            }
+        };
+        vi.stubGlobal('document', fakeDocument);
+        vi.useFakeTimers();
+        const mod = await import('./telemetryPageReach');
+        let clock = 0;
+        const now = vi
+            .spyOn(performance, 'now')
+            .mockImplementation(() => clock);
+        mod.installPageDwellTelemetry();
+        mod.recordRouteEnter('/feed');
+        mod.recordRouteEnter('/game-log');
+
+        clock = 20_000;
+        fakeDocument.visibilityState = 'hidden';
+        listeners.forEach((listener) => listener());
+        clock = 50_000;
+        fakeDocument.visibilityState = 'visible';
+        listeners.forEach((listener) => listener());
+        clock = 60_000;
+        vi.advanceTimersByTime(60_000);
+
+        expect(
+            queueTelemetryEvent.mock.calls
+                .map(([event]) => event)
+                .filter((event) => event.type === 'pageDwell')
+        ).toEqual([
+            { type: 'pageDwell', route: 'game_log', duration_ms: 20_000 },
+            { type: 'pageDwell', route: 'game_log', duration_ms: 10_000 }
+        ]);
+        now.mockRestore();
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
     it('forwards route errors only after a recognized current route', async () => {
         const { queueTelemetryEvent } = mockTelemetryQueue();
         const mod = await import('./telemetryPageReach');

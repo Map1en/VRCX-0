@@ -1,4 +1,12 @@
-import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    expectTypeOf,
+    it,
+    vi
+} from 'vitest';
 
 const mocks = vi.hoisted(() => ({
     invokeTauri: vi.fn(),
@@ -29,10 +37,26 @@ vi.mock('./telemetryQueue', () => ({
 }));
 
 import { invoke } from './generatedInvoke';
+import { noteLongAnimationFrame } from './mainThreadBlocking';
+
+async function settleSlowCommand(
+    command: string,
+    args?: Record<string, unknown>
+) {
+    await invoke(command, args);
+    await Promise.resolve();
+    vi.advanceTimersByTime(1_000);
+}
 
 describe('generatedInvoke', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
     });
 
     it('returns successful command results without error side effects', async () => {
@@ -77,8 +101,7 @@ describe('generatedInvoke', () => {
         now.mockReturnValueOnce(1_000).mockReturnValueOnce(1_350.4);
         mocks.invokeTauri.mockResolvedValue(null);
 
-        await invoke('app__example');
-        await Promise.resolve();
+        await settleSlowCommand('app__example');
 
         expect(mocks.queueTelemetryEvent).toHaveBeenCalledWith({
             type: 'slowCommand',
@@ -93,13 +116,12 @@ describe('generatedInvoke', () => {
         now.mockReturnValueOnce(0).mockReturnValueOnce(900);
         mocks.invokeTauri.mockResolvedValue(null);
 
-        await invoke('app__game_log_query', {
+        await settleSlowCommand('app__game_log_query', {
             query: {
                 kind: 'previousDisplayNamesByUserId',
                 params: { userId: 'usr_a' }
             }
         });
-        await Promise.resolve();
 
         expect(mocks.queueTelemetryEvent).toHaveBeenCalledWith({
             type: 'slowCommand',
@@ -109,13 +131,53 @@ describe('generatedInvoke', () => {
         now.mockRestore();
     });
 
+    it('subtracts main thread blocking from slow command durations', async () => {
+        const now = vi.spyOn(performance, 'now');
+        now.mockReturnValueOnce(10_000).mockReturnValueOnce(11_000);
+        mocks.invokeTauri.mockResolvedValue(null);
+        noteLongAnimationFrame(9_900, 400);
+        noteLongAnimationFrame(10_500, 200);
+
+        await settleSlowCommand('app__example');
+
+        expect(mocks.queueTelemetryEvent).toHaveBeenCalledWith({
+            type: 'slowCommand',
+            command: 'app__example',
+            duration_ms: 500
+        });
+        now.mockRestore();
+    });
+
+    it('drops slow commands that were mostly main thread blocking', async () => {
+        const now = vi.spyOn(performance, 'now');
+        now.mockReturnValueOnce(20_000).mockReturnValueOnce(21_000);
+        mocks.invokeTauri.mockResolvedValue(null);
+        noteLongAnimationFrame(20_100, 850);
+
+        await settleSlowCommand('app__example');
+
+        expect(mocks.queueTelemetryEvent).not.toHaveBeenCalled();
+        now.mockRestore();
+    });
+
+    it('drops slow commands while the window is hidden', async () => {
+        vi.stubGlobal('document', { visibilityState: 'hidden' });
+        const now = vi.spyOn(performance, 'now');
+        now.mockReturnValueOnce(30_000).mockReturnValueOnce(31_000);
+        mocks.invokeTauri.mockResolvedValue(null);
+
+        await settleSlowCommand('app__example');
+
+        expect(mocks.queueTelemetryEvent).not.toHaveBeenCalled();
+        now.mockRestore();
+    });
+
     it('does not report fast commands', async () => {
         const now = vi.spyOn(performance, 'now');
         now.mockReturnValueOnce(0).mockReturnValueOnce(150);
         mocks.invokeTauri.mockResolvedValue(null);
 
-        await invoke('app__example');
-        await Promise.resolve();
+        await settleSlowCommand('app__example');
 
         expect(mocks.queueTelemetryEvent).not.toHaveBeenCalled();
         now.mockRestore();
