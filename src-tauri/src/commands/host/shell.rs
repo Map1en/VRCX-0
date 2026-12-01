@@ -25,16 +25,19 @@ fn with_fixed_extension(mut path: PathBuf, extension: Option<&str>) -> PathBuf {
     path
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__open_link(url: String) -> Result<(), AppError> {
-    Ok(shell_actions::open_link(&url)?)
+pub async fn app__open_link(url: String) -> Result<(), AppError> {
+    run_blocking("open link", move || shell_actions::open_link(&url)).await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__open_discord_profile(discord_id: String) -> Result<(), AppError> {
-    Ok(shell_actions::open_discord_profile(&discord_id)?)
+pub async fn app__open_discord_profile(discord_id: String) -> Result<(), AppError> {
+    run_blocking("open discord profile", move || {
+        shell_actions::open_discord_profile(&discord_id)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -50,37 +53,49 @@ pub async fn app__get_file_base64(app_handle: AppHandle, path: String) -> Result
     .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__read_config_file_safe() -> Result<String, AppError> {
+pub async fn app__read_config_file_safe() -> Result<String, AppError> {
     require_host_capability(HostCapability::VrchatPathDiscovery)?;
-    Ok(shell_actions::read_config_file_safe()?)
+    run_blocking(
+        "read vrchat config file",
+        shell_actions::read_config_file_safe,
+    )
+    .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__write_config_file(json: String) -> Result<(), AppError> {
+pub async fn app__write_config_file(json: String) -> Result<(), AppError> {
     require_host_capability(HostCapability::VrchatPathDiscovery)?;
     let normalized_json = shell_actions::normalize_config_file_json(&json)?;
-    Ok(shell_actions::write_config_file(&normalized_json)?)
+    run_blocking("write vrchat config file", move || {
+        shell_actions::write_config_file(&normalized_json)
+    })
+    .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__disable_vrchat_rich_presence(
+pub async fn app__disable_vrchat_rich_presence(
 ) -> Result<shell_actions::VrchatRichPresenceDisableResult, AppError> {
     require_host_capability(HostCapability::VrchatPathDiscovery)?;
-    Ok(shell_actions::disable_vrchat_rich_presence()?)
+    run_blocking(
+        "disable vrchat rich presence",
+        shell_actions::disable_vrchat_rich_presence,
+    )
+    .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__vrchat_cache_location_would_change(json: String) -> Result<bool, AppError> {
+pub async fn app__vrchat_cache_location_would_change(json: String) -> Result<bool, AppError> {
     require_host_capability(HostCapability::VrchatPathDiscovery)?;
     let normalized_json = shell_actions::normalize_config_file_json(&json)?;
-    Ok(shell_actions::vrchat_cache_location_would_change(
-        &normalized_json,
-    )?)
+    run_blocking("vrchat cache location check", move || {
+        shell_actions::vrchat_cache_location_would_change(&normalized_json)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -96,31 +111,41 @@ pub async fn app__write_config_file_with_cache_cleanup(
     .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__open_vrcx_app_data_folder(state: State<'_, AppState>) -> Result<bool, AppError> {
-    Ok(shell_actions::open_existing_folder(
-        state.runtime_host().app_data_path(),
-    )?)
+pub async fn app__open_vrcx_app_data_folder(state: State<'_, AppState>) -> Result<bool, AppError> {
+    let app_data_path = state.runtime_host().app_data_path().to_path_buf();
+    run_blocking("open vrcx app data folder", move || {
+        shell_actions::open_existing_folder(&app_data_path)
+    })
+    .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__open_vrc_app_data_folder() -> Result<bool, AppError> {
+pub async fn app__open_vrc_app_data_folder() -> Result<bool, AppError> {
     require_host_capability(HostCapability::VrchatPathDiscovery)?;
-    Ok(shell_actions::open_vrc_app_data_folder()?)
+    run_blocking(
+        "open vrc app data folder",
+        shell_actions::open_vrc_app_data_folder,
+    )
+    .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__open_vrc_photos_folder() -> Result<bool, AppError> {
+pub async fn app__open_vrc_photos_folder() -> Result<bool, AppError> {
     require_host_capability(HostCapability::VrchatPathDiscovery)?;
-    Ok(shell_actions::open_vrc_photos_folder()?)
+    run_blocking(
+        "open vrc photos folder",
+        shell_actions::open_vrc_photos_folder,
+    )
+    .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__open_ugc_photos_folder(
+pub async fn app__open_ugc_photos_folder(
     state: State<'_, AppState>,
     ugc_path: Option<String>,
 ) -> Result<bool, AppError> {
@@ -129,35 +154,46 @@ pub fn app__open_ugc_photos_folder(
     } else {
         require_host_capability(HostCapability::VrchatPathDiscovery)?;
     }
-    Ok(shell_actions::open_ugc_photos_folder(ugc_path)?)
+    run_blocking("open ugc photos folder", move || {
+        shell_actions::open_ugc_photos_folder(ugc_path)
+    })
+    .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__open_vrc_screenshots_folder() -> Result<bool, AppError> {
+pub async fn app__open_vrc_screenshots_folder() -> Result<bool, AppError> {
     require_host_capability(HostCapability::ScreenshotCache)?;
-    Ok(shell_actions::open_vrc_screenshots_folder()?)
+    run_blocking(
+        "open vrc screenshots folder",
+        shell_actions::open_vrc_screenshots_folder,
+    )
+    .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__open_crash_vrc_crash_dumps() -> Result<bool, AppError> {
+pub async fn app__open_crash_vrc_crash_dumps() -> Result<bool, AppError> {
     require_host_capability(HostCapability::VrchatPathDiscovery)?;
-    Ok(shell_actions::open_crash_dumps_folder()?)
+    run_blocking(
+        "open crash dumps folder",
+        shell_actions::open_crash_dumps_folder,
+    )
+    .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__open_folder_and_select_item(
+pub async fn app__open_folder_and_select_item(
     state: State<'_, AppState>,
     path: String,
     is_folder: Option<bool>,
 ) -> Result<(), AppError> {
     state.runtime_host().ensure_host_read_allowed(&path)?;
-    Ok(shell_actions::open_folder_and_select_item(
-        &path,
-        is_folder.unwrap_or(false),
-    )?)
+    run_blocking("open folder and select item", move || {
+        shell_actions::open_folder_and_select_item(&path, is_folder.unwrap_or(false))
+    })
+    .await
 }
 
 #[tauri::command]

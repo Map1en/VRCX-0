@@ -108,17 +108,17 @@ pub async fn app__game_log_previous_instances_by_group_id(
     .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__game_log_previous_instances_by_world_id(
+pub async fn app__game_log_previous_instances_by_world_id(
     state: State<'_, AppState>,
     world_id: String,
 ) -> Result<Vec<GameLogPreviousInstanceWorldOutput>, AppError> {
-    state
-        .runtime_host()
-        .local_data()
-        .previous_instances_by_world_id(world_id)
-        .map_err(AppError::from)
+    let local_data = state.runtime_host().local_data().clone();
+    run_blocking("game log previous instances by world query", move || {
+        local_data.previous_instances_by_world_id(world_id)
+    })
+    .await
 }
 
 #[tauri::command]

@@ -2,6 +2,7 @@
 
 use tauri::State;
 
+use crate::commands::blocking::run_blocking;
 use crate::error::AppError;
 use crate::state::AppState;
 
@@ -22,15 +23,15 @@ pub fn app__local_moderation_get(
         .map_err(AppError::from)
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__local_moderation_list(
+pub async fn app__local_moderation_list(
     state: State<'_, AppState>,
     owner_user_id: OwnerId,
 ) -> Result<Vec<LocalModerationOutput>, AppError> {
-    state
-        .runtime_host()
-        .local_data()
-        .local_moderation_list(owner_user_id)
-        .map_err(AppError::from)
+    let local_data = state.runtime_host().local_data().clone();
+    run_blocking("local moderation list", move || {
+        local_data.local_moderation_list(owner_user_id)
+    })
+    .await
 }

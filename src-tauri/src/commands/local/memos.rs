@@ -2,6 +2,7 @@
 
 use tauri::State;
 
+use crate::commands::blocking::run_blocking;
 use crate::error::AppError;
 use crate::state::AppState;
 
@@ -49,27 +50,26 @@ pub fn app__memo_get_world(
         .map_err(AppError::from)
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__memo_list_user_notes(
+pub async fn app__memo_list_user_notes(
     state: State<'_, AppState>,
     owner_user_id: OwnerId,
 ) -> Result<Vec<UserNoteOutput>, AppError> {
-    state
-        .runtime_host()
-        .local_data()
-        .memo_list_user_notes(owner_user_id)
-        .map_err(AppError::from)
+    let local_data = state.runtime_host().local_data().clone();
+    run_blocking("memo list user notes", move || {
+        local_data.memo_list_user_notes(owner_user_id)
+    })
+    .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__memo_list_users(state: State<'_, AppState>) -> Result<Vec<UserMemoOutput>, AppError> {
-    state
-        .runtime_host()
-        .local_data()
-        .memo_list_users()
-        .map_err(AppError::from)
+pub async fn app__memo_list_users(
+    state: State<'_, AppState>,
+) -> Result<Vec<UserMemoOutput>, AppError> {
+    let local_data = state.runtime_host().local_data().clone();
+    run_blocking("memo list users", move || local_data.memo_list_users()).await
 }
 
 #[tauri::command(async)]

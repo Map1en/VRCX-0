@@ -12,30 +12,30 @@ use crate::error::AppError;
 use crate::state::AppState;
 use vrcx_0_core::OwnerId;
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__browse_history_record(
+pub async fn app__browse_history_record(
     state: State<'_, AppState>,
     input: BrowseHistoryRecordInput,
 ) -> Result<(), AppError> {
-    state
-        .runtime_host()
-        .local_data()
-        .browse_history_record(input)
-        .map_err(AppError::from)
+    let local_data = state.runtime_host().local_data().clone();
+    run_blocking("browse history record", move || {
+        local_data.browse_history_record(input)
+    })
+    .await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub fn app__browse_history_query(
+pub async fn app__browse_history_query(
     state: State<'_, AppState>,
     input: BrowseHistoryQueryInput,
 ) -> Result<BrowseHistoryPageOutput, AppError> {
-    state
-        .runtime_host()
-        .local_data()
-        .browse_history_query(input)
-        .map_err(AppError::from)
+    let local_data = state.runtime_host().local_data().clone();
+    run_blocking("browse history query", move || {
+        local_data.browse_history_query(input)
+    })
+    .await
 }
 
 #[tauri::command(async)]
