@@ -88,6 +88,27 @@ describe('generatedInvoke', () => {
         now.mockRestore();
     });
 
+    it('reports slow game log queries under their query kind', async () => {
+        const now = vi.spyOn(performance, 'now');
+        now.mockReturnValueOnce(0).mockReturnValueOnce(900);
+        mocks.invokeTauri.mockResolvedValue(null);
+
+        await invoke('app__game_log_query', {
+            query: {
+                kind: 'previousDisplayNamesByUserId',
+                params: { userId: 'usr_a' }
+            }
+        });
+        await Promise.resolve();
+
+        expect(mocks.queueTelemetryEvent).toHaveBeenCalledWith({
+            type: 'slowCommand',
+            command: 'app__game_log_query__previous_display_names_by_user_id',
+            duration_ms: 900
+        });
+        now.mockRestore();
+    });
+
     it('does not report fast commands', async () => {
         const now = vi.spyOn(performance, 'now');
         now.mockReturnValueOnce(0).mockReturnValueOnce(150);
