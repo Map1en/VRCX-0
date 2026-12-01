@@ -1,4 +1,5 @@
 use super::test_support::*;
+use super::world_friend_visits::{world_friend_visits_params, world_friend_visits_sql};
 use super::*;
 use crate::common::ParamsBuilder;
 use crate::database::DatabaseService;
@@ -227,5 +228,34 @@ fn world_recent_friend_counts_batches_worlds_and_matches_instance_suffixes() {
     assert_eq!(
         counts,
         vec![("wrld_alpha".to_string(), 2), ("wrld_beta".to_string(), 1)]
+    );
+}
+
+#[test]
+fn world_friend_visits_searches_online_rows_by_location_index() {
+    let (_dir, db) = setup("friend-visits-online-index");
+
+    let plan = db
+        .execute(
+            &format!(
+                "EXPLAIN QUERY PLAN {}",
+                world_friend_visits_sql(USER_PREFIX)
+            ),
+            &world_friend_visits_params("wrld_alpha"),
+        )
+        .unwrap();
+    let online_offline_steps = plan
+        .iter()
+        .filter_map(|row| row.last().and_then(|value| value.as_str()))
+        .filter(|detail| detail.contains("_feed_online_offline"))
+        .collect::<Vec<_>>();
+
+    assert!(!online_offline_steps.is_empty());
+    assert!(
+        online_offline_steps
+            .iter()
+            .all(|detail| detail.starts_with("SEARCH")
+                && detail.contains("_feed_online_offline_online_location_idx")),
+        "{online_offline_steps:?}"
     );
 }
