@@ -371,9 +371,13 @@ export const useVrcNotificationStore = create<VrcNotificationStore>((set) => ({
     },
     upsertNotification(notification) {
         set((state) => {
-            const existing =
-                state.rows.find((row) => row.id === notification.id) || {};
-            const merged = { ...existing, ...notification };
+            const existing = state.rows.find(
+                (row) => row.id === notification.id
+            );
+            const merged: NotificationRow = { ...existing, ...notification };
+            if (existing?.seen === true) {
+                merged.seen = true;
+            }
             const rows = [
                 merged,
                 ...state.rows.filter((row) => row.id !== notification.id)

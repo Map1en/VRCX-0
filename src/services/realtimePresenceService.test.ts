@@ -414,6 +414,58 @@ describe('realtimePresenceService projection boundary', () => {
         );
     });
 
+    it('keeps a read notification read when the realtime feed pushes it again as unseen', async () => {
+        const { useShellStore } = await import('@/state/shellStore');
+        const { useVrcNotificationStore } =
+            await import('@/state/vrcNotificationStore');
+        const { upsertVrcNotification } =
+            await import('./vrcNotificationService');
+        const { handleRealtimeNotificationProjection } =
+            await import('./realtimePresenceService');
+
+        upsertVrcNotification({
+            id: 'not_read',
+            version: 2,
+            type: 'group.invite',
+            seen: true,
+            createdAt: '2026-05-15T00:00:00Z'
+        });
+        useShellStore.getState().clearAllNotifications();
+
+        await handleRealtimeNotificationProjection({
+            generation: 7,
+            upserts: [
+                {
+                    notification: {
+                        id: 'not_read',
+                        version: 2,
+                        type: 'group.invite',
+                        seen: false,
+                        message: 'Pushed again',
+                        createdAt: '2026-05-15T00:00:00Z'
+                    },
+                    notifyMenu: true,
+                    deliverRuntime: false,
+                    runAutomation: false
+                }
+            ],
+            expiredIds: [],
+            seenIds: [],
+            clearMenuIfNoUnseen: false
+        });
+
+        const state = useVrcNotificationStore.getState();
+        expect(state.rows[0]).toMatchObject({
+            id: 'not_read',
+            seen: true,
+            message: 'Pushed again'
+        });
+        expect(state.unseenCount).toBe(0);
+        expect(useShellStore.getState().notifiedMenus).not.toContain(
+            'notification'
+        );
+    });
+
     it('does not sync roster buckets from complete current-user projection', async () => {
         const { useFriendRosterStore } =
             await import('@/state/friendRosterStore');
