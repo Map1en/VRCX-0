@@ -4776,7 +4776,7 @@
                 "unfriended": "친구 삭제 일시",
                 "relationship_history": "친구 관계 기록",
                 "avatar_cloning": "아바타 복제",
-                "booping": "부핑",
+                "booping": "콕찌르기",
                 "avatar_cloning_allow": "허용",
                 "avatar_cloning_deny": "거부",
                 "home_location": "홈 월드",
@@ -4953,7 +4953,7 @@
                 "status_preset_saved": "상태 프리셋이 저장되었습니다.",
                 "status_updated": "상태가 업데이트되었습니다.",
                 "avatar_cloning_setting_updated": "아바타 복제 설정이 업데이트되었습니다.",
-                "booping_setting_updated": "부핑 설정이 업데이트되었습니다.",
+                "booping_setting_updated": "콕찌르기 설정이 업데이트되었습니다.",
                 "shared_connections_setting_updated": "공유 연결 설정이 업데이트되었습니다.",
                 "discord_connections_setting_updated": "Discord 연결 설정이 업데이트되었습니다.",
                 "report_sent": "신고가 전송되었습니다.",
@@ -4995,7 +4995,7 @@
                 "failed_to_update_social_status": "소셜 상태를 업데이트하지 못했습니다.",
                 "failed_to_update_profile_details": "프로필 세부정보를 업데이트하지 못했습니다.",
                 "failed_to_update_avatar_cloning_setting": "아바타 복제 설정을 업데이트하지 못했습니다.",
-                "failed_to_update_booping_setting": "부핑 설정을 업데이트하지 못했습니다.",
+                "failed_to_update_booping_setting": "콕찌르기 설정을 업데이트하지 못했습니다.",
                 "failed_to_update_shared_connections_setting": "공유 연결 설정을 업데이트하지 못했습니다.",
                 "failed_to_update_discord_connections_setting": "Discord 연결 설정을 업데이트하지 못했습니다.",
                 "failed_to_update_badge": "배지를 업데이트하지 못했습니다.",
@@ -5854,7 +5854,7 @@
                     "inactive": "미가입",
                     "requested": "신청함",
                     "invited": "초대받음",
-                    "banned": "차단됨",
+                    "banned": "밴됨",
                     "userblocked": "차단함"
                 }
             }

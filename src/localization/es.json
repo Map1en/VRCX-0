@@ -4137,7 +4137,7 @@
                 "muted": "Silenciado",
                 "avatar_interaction_disabled": "Interacción de avatar desactivada",
                 "chatbox_muted": "Chatbox silenciado",
-                "timeout": "Expulsión temporal",
+                "timeout": "Tiempo de espera agotado",
                 "age_verified": "Edad verificada",
                 "all": "Todos",
                 "friends": "Amigos",
@@ -5204,7 +5204,7 @@
                 "emoji_disabled": "Emojis desactivados",
                 "stickers_disabled": "Stickers desactivados",
                 "pedestals_disabled": "Pedestales desactivados",
-                "prints_disabled": "Impresiones desactivadas",
+                "prints_disabled": "Prints desactivados",
                 "drones_disabled": "Drones desactivados",
                 "props_disabled": "Objetos desactivados",
                 "third_person_view_disabled": "Tercera persona desactivada",
@@ -5931,7 +5931,7 @@
                     "inactive": "No miembro",
                     "requested": "Solicitado",
                     "invited": "Invitado",
-                    "banned": "Expulsado",
+                    "banned": "Baneado",
                     "userblocked": "Bloqueado"
                 }
             }
@@ -6114,7 +6114,7 @@
                 "edit_slot_value": "Editar ranura {value}"
             },
             "no_message": "Sin mensaje",
-            "slot_value": "Espacio {value}",
+            "slot_value": "Ranura {value}",
             "attach_image": "Adjuntar imagen",
             "translate": {
                 "to": "Traducir a",
@@ -6200,7 +6200,7 @@
             "icons": "Iconos",
             "emojis": "Emojis",
             "stickers": "Pegatinas",
-            "prints": "Impresiones",
+            "prints": "Prints",
             "inventory": "Inventario",
             "refresh": "Actualizar",
             "upload": "Subir",
