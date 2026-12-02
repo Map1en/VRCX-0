@@ -891,3 +891,53 @@ async fn cached_non_object_user_response_is_returned_verbatim() -> Result<()> {
     assert_eq!(response.data, " 42 ");
     Ok(())
 }
+
+#[tokio::test]
+async fn batched_user_lookup_returns_only_successful_profiles_once_per_id() -> Result<()> {
+    let (_dir, runtime, active_session) =
+        runtime_with_active_session("friend-profile-batched-users")?;
+    for (user_id, status, data) in [
+        ("usr_a", 200, r#"{"id":"usr_a","displayName":"A"}"#),
+        ("usr_b", 200, r#"{"id":"usr_b","displayName":"B"}"#),
+        ("usr_missing", 404, r#"{"error":{"message":"not found"}}"#),
+    ] {
+        let canned = std::sync::Arc::new(VrchatResponse {
+            status,
+            data: data.into(),
+        });
+        runtime
+            .runtime()
+            .user_query_cache
+            .get_or_fetch(
+                UserQueryKind::LiveNonFriend,
+                &active_session.endpoint,
+                user_id,
+                async move { Ok(canned) },
+            )
+            .await
+            .expect("priming the user query cache should succeed");
+    }
+
+    let profiles = runtime
+        .runtime()
+        .get_users_via_cache(
+            active_session.endpoint,
+            vec![
+                " usr_a ".into(),
+                "usr_a".into(),
+                String::new(),
+                "usr_b".into(),
+                "usr_missing".into(),
+            ],
+        )
+        .await;
+
+    let mut ids = profiles.keys().cloned().collect::<Vec<_>>();
+    ids.sort();
+    assert_eq!(ids, ["usr_a", "usr_b"]);
+    assert_eq!(
+        profiles["usr_b"].as_value()["displayName"],
+        serde_json::json!("B")
+    );
+    Ok(())
+}

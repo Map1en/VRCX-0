@@ -1,10 +1,13 @@
 #![allow(non_snake_case)]
 
+use std::collections::HashMap;
+
 use tauri::State;
 
 use crate::error::AppError;
 use crate::state::AppState;
 use vrcx_0_contracts::vrchat_api::VrchatResponse;
+use vrcx_0_core::json::RawJson;
 
 use super::types::{
     VrchatCurrentUserBadgeInput, VrchatCurrentUserProfileUpdateInput, VrchatCurrentUserTagsInput,
@@ -49,6 +52,15 @@ pub async fn app__vrchat_user_get(
         .runtime_host()
         .get_user_via_cache(input.user_id, input.force, input.dialog, input.is_friend)
         .await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn app__vrchat_users_get_cached(
+    state: State<'_, AppState>,
+    user_ids: Vec<String>,
+) -> Result<HashMap<String, RawJson>, AppError> {
+    Ok(state.runtime_host().get_users_via_cache(user_ids).await)
 }
 
 #[tauri::command]

@@ -1987,6 +1987,11 @@ export const commands = {
         __TAURI_INVOKE<HttpApiExecuteResponse>('app__vrchat_user_get', {
             input
         }),
+    appVrchatUsersGetCached: (userIds: string[]) =>
+        __TAURI_INVOKE<{ [key in string]: RawJson }>(
+            'app__vrchat_users_get_cached',
+            { userIds }
+        ),
     appVrchatUserProfileGet: (input: VrchatUserProfileInput) =>
         __TAURI_INVOKE<HttpApiExecuteResponse>('app__vrchat_user_profile_get', {
             input

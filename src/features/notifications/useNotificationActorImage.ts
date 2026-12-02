@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 
 import { entityQueryPolicies, queryKeys } from '@/lib/entityQueryCache';
 import { groupProfileQueryOptions } from '@/lib/groupProfileQuery';
-import userProfileRepository from '@/repositories/userProfileRepository';
 import {
     convertFileUrlToImageUrl,
     userImage
@@ -11,6 +10,7 @@ import { normalizeString as normalizeId } from '@/shared/utils/string';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 
+import { loadNotificationActorProfile } from './notificationActorProfileBatch';
 import type { NotificationActor } from './notificationViewModel';
 
 export function useNotificationActorImage(actor: NotificationActor): string {
@@ -26,7 +26,7 @@ export function useNotificationActorImage(actor: NotificationActor): string {
 
     const profileQuery = useQuery({
         queryKey: queryKeys.user(userId, endpoint),
-        queryFn: () => userProfileRepository.getUserProfile({ userId }),
+        queryFn: () => loadNotificationActorProfile(userId),
         enabled: Boolean(userId) && !rosterImage,
         staleTime: entityQueryPolicies.userAvatarLookup.staleTime,
         gcTime: entityQueryPolicies.userAvatarLookup.gcTime,

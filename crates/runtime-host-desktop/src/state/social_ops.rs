@@ -1,4 +1,7 @@
+use std::collections::HashMap;
+
 use vrcx_0_application_core::RuntimeOperationStatus;
+use vrcx_0_core::json::RawJson;
 
 use vrcx_0_application::social::{GroupBanImportStartInput, GroupBanImportStatus};
 use vrcx_0_composition::Result;
@@ -6,6 +9,16 @@ use vrcx_0_composition::Result;
 use super::DesktopRuntimeHostState;
 
 impl DesktopRuntimeHostState {
+    pub async fn get_users_via_cache(&self, user_ids: Vec<String>) -> HashMap<String, RawJson> {
+        self.runtime
+            .realtime_runtime()
+            .get_users_via_cache(
+                vrcx_0_core::vrchat_endpoints::VRCHAT_API_DEFAULT_ENDPOINT.into(),
+                user_ids,
+            )
+            .await
+    }
+
     pub async fn get_user_via_cache(
         &self,
         user_id: String,

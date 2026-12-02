@@ -1,6 +1,8 @@
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use futures_util::{stream, StreamExt};
 use serde_json::Value;
 use vrcx_0_application_core::{Error, Result};
 use vrcx_0_contracts::vrchat_api::VrchatScope;
@@ -18,6 +20,7 @@ use vrcx_0_core::json::{RawJson, RawJsonObject};
 use vrcx_0_core::user_facts::UserFactMergeOptions;
 
 const FRIEND_PROFILE_REFETCH_THROTTLE_MS: i64 = 10_000;
+pub(super) const USER_BATCH_CONCURRENCY: usize = 3;
 
 #[derive(Clone, Copy)]
 pub(super) struct FriendProfileRefreshExpectation {
@@ -338,6 +341,49 @@ impl RealtimeHostRuntime {
             }
         }
         Ok(value)
+    }
+
+    pub async fn get_users_via_cache(
+        self: &Arc<Self>,
+        endpoint: String,
+        user_ids: Vec<String>,
+    ) -> HashMap<String, RawJson> {
+        let mut seen = HashSet::new();
+        let user_ids = user_ids
+            .into_iter()
+            .map(|user_id| user_id.trim().to_string())
+            .filter(|user_id| !user_id.is_empty() && seen.insert(user_id.clone()))
+            .collect::<Vec<_>>();
+        stream::iter(user_ids.into_iter().map(|user_id| {
+            let runtime = Arc::clone(self);
+            let endpoint = endpoint.clone();
+            async move {
+                let result = runtime
+                    .get_user_via_cache(endpoint, user_id.clone(), false, false, None)
+                    .await;
+                (user_id, result)
+            }
+        }))
+        .buffer_unordered(USER_BATCH_CONCURRENCY)
+        .filter_map(|(user_id, result)| async move {
+            match result {
+                Ok(response) if (200..300).contains(&response.status) => {
+                    match serde_json::from_str::<Value>(&response.data) {
+                        Ok(profile) if profile.is_object() => {
+                            Some((user_id, RawJson::from(profile)))
+                        }
+                        _ => None,
+                    }
+                }
+                Ok(_) => None,
+                Err(error) => {
+                    tracing::debug!("batched getUser failed for {user_id}: {error}");
+                    None
+                }
+            }
+        })
+        .collect()
+        .await
     }
 
     fn capture_friend_rev(&self, user_id: &str) -> Option<FriendProfileRefreshExpectation> {

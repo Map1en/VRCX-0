@@ -248,6 +248,19 @@ async function getUserProfile({
     return normalize(json);
 }
 
+async function getCachedUserProfiles(
+    userIds: string[]
+): Promise<Record<string, UserProfileRecord>> {
+    const users = await commands.appVrchatUsersGetCached(userIds);
+    const profiles: Record<string, UserProfileRecord> = {};
+    for (const [userId, user] of Object.entries(users)) {
+        if (isRecord(user)) {
+            profiles[userId] = normalize(user);
+        }
+    }
+    return profiles;
+}
+
 async function getFriendStatus({
     userId
 }: UserEndpointInput): Promise<UserFriendStatus> {
@@ -492,6 +505,7 @@ async function removeCurrentUserTags({
 const userProfileRepository = Object.freeze({
     normalize,
     getUserProfile,
+    getCachedUserProfiles,
     getFriendStatus,
     getUserAppearanceProfile,
     getRepresentedGroup,
