@@ -12,7 +12,7 @@ const APPLICATION_QUIT_MARKERS: [&str; 2] = [
 const SHADER_KEYWORD_LIMIT_MARKER: &str = "Maximum number (384) of shader global keywords exceeded";
 const VR_INITIALIZING_PREFIX: &str = "Initializing VRSDK.";
 const HEADSET_MODEL_PREFIX: &str = "STEAMVR HMD Model: ";
-const DESKTOP_MODE_PREFIX: &str = "VR Disabled";
+const DESKTOP_MODE_PREFIXES: [&str; 2] = ["VR Disabled", "Initializing XR Failed."];
 const OSC_FAILED_PREFIX: &str = "Could not Start OSC: ";
 const AUDIO_CONFIGURATION_CHANGED_MARKER: &str = "uSpeak: OnAudioConfigurationChanged";
 const INPUT_DEVICE_MARKER: &str = "uSpeak: SetInputDevice ";
@@ -60,7 +60,10 @@ pub(crate) fn parse_vr_initialized(content: &str) -> Recognized {
 }
 
 pub(crate) fn parse_desktop_mode(content: &str) -> Recognized {
-    if !content.starts_with(DESKTOP_MODE_PREFIX) {
+    if !DESKTOP_MODE_PREFIXES
+        .iter()
+        .any(|prefix| content.starts_with(prefix))
+    {
         return Recognized::NotMatched;
     }
     Recognized::Event(LogEvent::DesktopMode)

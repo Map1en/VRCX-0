@@ -33,6 +33,14 @@ fn vr_disabled_reports_desktop_mode() {
 }
 
 #[test]
+fn xr_initialization_failure_reports_desktop_mode() {
+    assert_eq!(
+        expect("Initializing XR Failed. Check Editor or Player log for details."),
+        LogEvent::DesktopMode
+    );
+}
+
+#[test]
 fn osc_failures_report_the_reason() {
     assert_eq!(
         expect("Could not Start OSC: Address already in use"),

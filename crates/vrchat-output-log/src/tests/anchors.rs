@@ -31,6 +31,7 @@ pub(super) const ANCHORS: &[&str] = &[
     "VRCApplication: OnApplicationQuit at ",
     "Initializing VRSDK.",
     "VR Disabled",
+    "Initializing XR Failed.",
     "Could not Start OSC: ",
     "Maximum number (384) of shader global keywords exceeded",
     "Attempted to play an untrusted URL",

@@ -154,7 +154,7 @@ pub enum LogEvent {
         /// `<model>`; `None` for `Initializing VRSDK.`.
         headset_model: Option<String>,
     },
-    /// `VR Disabled`.
+    /// `VR Disabled` or `Initializing XR Failed.`.
     DesktopMode,
     /// `Could not Start OSC: <reason>`.
     #[non_exhaustive]
