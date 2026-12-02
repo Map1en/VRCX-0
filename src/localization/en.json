@@ -6063,6 +6063,12 @@
                     "favorite": "Favorite Avatars"
                 }
             },
+            "profile": {
+                "toggle": "Launch profile",
+                "input": "Profile number",
+                "hint": "Starts another VRChat client with --profile. Each profile keeps its own login. Replaces any --profile in Launch Options. Do not put --profile in Steam launch options; VRCX-0 cannot see it.",
+                "already_running": "Profile {{profile}} is already running. Launching it again would sign that client out."
+            },
             "tile": {
                 "vr": "VR",
                 "desktop": "Desktop",

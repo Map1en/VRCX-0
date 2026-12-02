@@ -157,6 +157,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             commands::asset_bundle::asset_bundle__get_cache_size,
             commands::log_watcher::log_watcher__get_current_location,
             commands::host::game::app__is_game_running,
+            commands::host::game::app__check_game_launch_profile,
             commands::host::game::app__start_game,
             commands::host::game::app__start_game_from_path,
             commands::host::tts::app__host_tts_voices,

@@ -19,6 +19,10 @@ const mocks = vi.hoisted(() => ({
     selfInvite: vi.fn(),
     selectAvatar: vi.fn(),
     getMyAvatars: vi.fn(),
+    getConfigBool: vi.fn(),
+    getConfigArray: vi.fn(),
+    setConfigBool: vi.fn(),
+    setConfigArray: vi.fn(),
     toast: vi.fn(),
     worldName: 'Idle Merchant 掛機商人（V0.3.1）'
 }));
@@ -50,6 +54,14 @@ vi.mock('@/services/toastService', () => ({
 vi.mock('@/repositories/myAvatarRepository', () => ({
     default: { getMyAvatars: mocks.getMyAvatars }
 }));
+vi.mock('@/repositories/configRepository', () => ({
+    default: {
+        getBool: mocks.getConfigBool,
+        getArray: mocks.getConfigArray,
+        setBool: mocks.setConfigBool,
+        setArray: mocks.setConfigArray
+    }
+}));
 vi.mock('react-i18next', async (importOriginal) => ({
     ...(await importOriginal<typeof import('react-i18next')>()),
     useTranslation: () => ({ t: translate })
@@ -73,6 +85,21 @@ beforeEach(() => {
     vi.clearAllMocks();
     mocks.worldName = 'Idle Merchant 掛機商人（V0.3.1）';
     mocks.copy.mockResolvedValue(true);
+    mocks.getConfigBool.mockResolvedValue(false);
+    mocks.getConfigArray.mockResolvedValue([]);
+    mocks.setConfigBool.mockResolvedValue(null);
+    mocks.setConfigArray.mockResolvedValue(null);
+    mocks.launch.mockImplementation(
+        async (
+            _location: string,
+            _token: string,
+            _desktopMode: boolean,
+            options?: { beforeLaunch?: () => Promise<void> }
+        ) => {
+            await options?.beforeLaunch?.();
+            return true;
+        }
+    );
     mocks.resolve.mockResolvedValue({
         tag: location,
         location,
@@ -316,10 +343,80 @@ describe('LaunchDialogHost avatar switch', () => {
                     })
                 )
             );
-            expect(mocks.launch).not.toHaveBeenCalled();
             expect(useLaunchStore.getState().launchDialog.open).toBe(true);
         } finally {
             vi.useRealTimers();
         }
+    });
+});
+
+describe('LaunchDialogHost launch profile', () => {
+    async function renderReady() {
+        const user = userEvent.setup();
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <LaunchDialogHost />
+            </QueryClientProvider>
+        );
+        const desktop = screen.getByRole('button', {
+            name: 'dialog.launch.tile.desktop'
+        });
+        await waitFor(() =>
+            expect((desktop as HTMLButtonElement).disabled).toBe(false)
+        );
+        return { user, desktop };
+    }
+
+    function profileInput() {
+        return screen.getByRole('combobox', {
+            name: 'dialog.launch.profile.input'
+        }) as HTMLInputElement;
+    }
+
+    it('launches without a profile while the option is collapsed', async () => {
+        const { user, desktop } = await renderReady();
+        await user.click(desktop);
+        await waitFor(() => expect(mocks.launch).toHaveBeenCalled());
+        expect(mocks.launch.mock.calls[0][3]).toMatchObject({ profile: null });
+        expect(mocks.setConfigArray).not.toHaveBeenCalled();
+    });
+
+    it('remembers whether the option was expanded', async () => {
+        const { user } = await renderReady();
+        await user.click(
+            screen.getByRole('button', { name: 'dialog.launch.profile.toggle' })
+        );
+        expect(mocks.setConfigBool).toHaveBeenCalledWith(
+            'launchProfileOpen',
+            true
+        );
+    });
+
+    it('reopens expanded with the latest profile and offers earlier ones', async () => {
+        mocks.getConfigBool.mockResolvedValue(true);
+        mocks.getConfigArray.mockResolvedValue(['5', '1']);
+        const { user, desktop } = await renderReady();
+        await waitFor(() => expect(profileInput().value).toBe('5'));
+
+        await user.click(profileInput());
+        await user.click(await screen.findByRole('option', { name: '1' }));
+        await waitFor(() => expect(profileInput().value).toBe('1'));
+        await user.click(desktop);
+
+        await waitFor(() => expect(mocks.launch).toHaveBeenCalled());
+        expect(mocks.launch.mock.calls[0][3]).toMatchObject({ profile: 1 });
+        expect(mocks.setConfigArray).toHaveBeenCalledWith(
+            'launchProfileHistory',
+            ['1', '5']
+        );
+    });
+
+    it('blocks launching while the profile number is not a number', async () => {
+        mocks.getConfigBool.mockResolvedValue(true);
+        const { user, desktop } = await renderReady();
+        await waitFor(() => expect(profileInput().value).toBe('1'));
+        await user.clear(profileInput());
+        await user.type(profileInput(), 'x');
+        expect((desktop as HTMLButtonElement).disabled).toBe(true);
     });
 });

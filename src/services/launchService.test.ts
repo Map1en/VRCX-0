@@ -4,7 +4,11 @@ const mocks = vi.hoisted(() => ({
     getInstanceShortName: vi.fn(),
     resolveVrcLaunchUrl: vi.fn(),
     joinInstanceWithFallback: vi.fn(),
-    sendSelfInviteToInstance: vi.fn()
+    sendSelfInviteToInstance: vi.fn(),
+    checkLaunchProfile: vi.fn(),
+    startGame: vi.fn(),
+    getConfigString: vi.fn(),
+    confirm: vi.fn()
 }));
 
 vi.mock('@/services/toastService', () => ({
@@ -12,11 +16,18 @@ vi.mock('@/services/toastService', () => ({
 }));
 
 vi.mock('@/platform/tauri/bindings', () => ({
-    commands: {}
+    commands: {
+        appCheckGameLaunchProfile: mocks.checkLaunchProfile,
+        appStartGame: mocks.startGame
+    }
+}));
+
+vi.mock('@/state/modalStore', () => ({
+    useModalStore: { getState: () => ({ confirm: mocks.confirm }) }
 }));
 
 vi.mock('@/repositories/configRepository', () => ({
-    default: {}
+    default: { getString: mocks.getConfigString }
 }));
 
 vi.mock('@/repositories/vrchatInstanceRepository', () => ({
@@ -46,6 +57,7 @@ vi.mock('@/services/instanceActionService', () => ({
 
 import {
     attachRunningVrchat,
+    launchVrchat,
     resolveLaunchDialogDetails,
     selfInviteToInstance
 } from './launchService';
@@ -128,5 +140,84 @@ describe('launchService', () => {
             shortName: 'freshTok',
             launchToken: 'freshTok'
         });
+    });
+});
+
+describe('launchVrchat profile guard', () => {
+    function configure(launchArguments: string) {
+        mocks.getConfigString.mockImplementation(async (key: string) =>
+            key === 'launchArguments' ? launchArguments : ''
+        );
+    }
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mocks.resolveVrcLaunchUrl.mockResolvedValue(
+            `vrchat://launch?id=${LOCATION}`
+        );
+        mocks.checkLaunchProfile.mockResolvedValue({ status: 'available' });
+        mocks.startGame.mockResolvedValue(true);
+        configure('');
+    });
+
+    it('replaces the configured profile with the chosen one', async () => {
+        configure('--fps=90 "--profile=0"');
+
+        await expect(
+            launchVrchat(LOCATION, '', true, { profile: 2 })
+        ).resolves.toBe(true);
+
+        const expected = `vrchat://launch?id=${LOCATION} --fps=90 --profile=2 --no-vr`;
+        expect(mocks.checkLaunchProfile).toHaveBeenCalledWith(expected);
+        expect(mocks.startGame).toHaveBeenCalledWith(expected);
+    });
+
+    it('keeps the configured arguments when no profile is chosen', async () => {
+        configure('--profile=1');
+
+        await launchVrchat(LOCATION);
+
+        expect(mocks.startGame).toHaveBeenCalledWith(
+            `vrchat://launch?id=${LOCATION} --profile=1`
+        );
+    });
+
+    it('refuses to start a profile that is already running', async () => {
+        mocks.checkLaunchProfile.mockResolvedValue({
+            status: 'alreadyRunning',
+            profile: 1
+        });
+        const beforeLaunch = vi.fn();
+
+        await expect(
+            launchVrchat(LOCATION, '', false, { profile: 1, beforeLaunch })
+        ).rejects.toThrow('dialog.launch.profile.already_running');
+
+        expect(beforeLaunch).not.toHaveBeenCalled();
+        expect(mocks.startGame).not.toHaveBeenCalled();
+    });
+
+    it('asks before launching when running profiles cannot be read', async () => {
+        mocks.checkLaunchProfile.mockResolvedValue({ status: 'unknown' });
+        mocks.confirm.mockResolvedValue({ ok: false });
+
+        await expect(launchVrchat(LOCATION)).resolves.toBe(false);
+        expect(mocks.startGame).not.toHaveBeenCalled();
+
+        mocks.confirm.mockResolvedValue({ ok: true });
+        await expect(launchVrchat(LOCATION)).resolves.toBe(true);
+        expect(mocks.startGame).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not start the game when the pre-launch step fails', async () => {
+        const beforeLaunch = vi
+            .fn()
+            .mockRejectedValue(new Error('avatar switch timed out'));
+
+        await expect(
+            launchVrchat(LOCATION, '', false, { beforeLaunch })
+        ).rejects.toThrow('avatar switch timed out');
+
+        expect(mocks.startGame).not.toHaveBeenCalled();
     });
 });

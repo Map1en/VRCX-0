@@ -6050,6 +6050,12 @@
                     "favorite": "模型收藏"
                 }
             },
+            "profile": {
+                "toggle": "启动 profile",
+                "input": "Profile 编号",
+                "hint": "用 --profile 再开一个 VRChat 客户端，每个 profile 各自保存登录账号。会覆盖启动选项里的 --profile。不要在 Steam 启动选项里写 --profile，VRCX-0 看不到它。",
+                "already_running": "Profile {{profile}} 已在运行，再启动会把它挤下线"
+            },
             "tile": {
                 "vr": "VR",
                 "desktop": "桌面模式",

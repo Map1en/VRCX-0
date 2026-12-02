@@ -12,6 +12,7 @@ import { toast } from '@/services/toastService';
 import { getLaunchURL } from '@/shared/utils/instance';
 import { isRealInstance, parseLocation } from '@/shared/utils/location';
 import { normalizeString } from '@/shared/utils/string';
+import { useModalStore } from '@/state/modalStore';
 
 export type LaunchDialogDetails = {
     tag: string;
@@ -148,11 +149,50 @@ export async function selfInviteToInstance(
     await sendSelfInviteToInstance(launchLocation, launchShortName);
 }
 
+function withoutProfileArgument(launchArguments: string): string {
+    return launchArguments
+        .split(/\s+/)
+        .filter(
+            (argument) => !argument.replace(/^"/, '').startsWith('--profile=')
+        )
+        .join(' ');
+}
+
+async function confirmLaunchProfile(argumentString: string) {
+    const check = await commands.appCheckGameLaunchProfile(argumentString);
+    if (check.status === 'alreadyRunning') {
+        throw new Error(
+            i18n.t('dialog.launch.profile.already_running', {
+                profile: check.profile
+            })
+        );
+    }
+    if (check.status === 'available') {
+        return true;
+    }
+    const result = await useModalStore.getState().confirm({
+        title: i18n.t('host.launch_dialog.modal.launch_vrchat'),
+        description: i18n.t(
+            'host.launch_dialog.modal.vrchat_is_already_running_continue_launching_this_instance'
+        ),
+        confirmText: i18n.t('host.launch_dialog.modal.launch'),
+        cancelText: i18n.t('common.actions.cancel')
+    });
+    return result.ok;
+}
+
 export async function launchVrchat(
     location: string,
     shortName: string = '',
-    desktopMode: boolean = false
-): Promise<void> {
+    desktopMode: boolean = false,
+    {
+        profile = null,
+        beforeLaunch
+    }: {
+        profile?: number | null;
+        beforeLaunch?: () => Promise<void>;
+    } = {}
+): Promise<boolean> {
     requireHostCapabilitySupported('gameLaunch');
     const launchLocation = normalizeString(location);
     const launchShortName = normalizeString(shortName);
@@ -161,9 +201,13 @@ export async function launchVrchat(
         launchShortName
     );
     const args = [launchUrl];
-    const launchArguments = normalizeString(
+    const configuredArguments = normalizeString(
         await configRepository.getString('launchArguments', '')
     );
+    const launchArguments =
+        profile === null
+            ? configuredArguments
+            : withoutProfileArgument(configuredArguments);
     const launchPathOverride = normalizeString(
         await configRepository.getString('vrcLaunchPathOverride', '')
     );
@@ -171,11 +215,18 @@ export async function launchVrchat(
     if (launchArguments) {
         args.push(launchArguments);
     }
+    if (profile !== null) {
+        args.push(`--profile=${profile}`);
+    }
     if (desktopMode) {
         args.push('--no-vr');
     }
 
     const argumentString = args.join(' ');
+    if (!(await confirmLaunchProfile(argumentString))) {
+        return false;
+    }
+    await beforeLaunch?.();
     const launched = launchPathOverride
         ? await commands.appStartGameFromPath(
               launchPathOverride,
@@ -193,4 +244,5 @@ export async function launchVrchat(
         type: 'success',
         title: i18n.t('common.label.vrchat_launched')
     });
+    return true;
 }

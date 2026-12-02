@@ -15,6 +15,7 @@ import { InstanceInviteDialog } from '@/components/dialogs/InstanceInviteDialog'
 import { useLocationMetadata } from '@/components/location/useLocationMetadata';
 import type { GroupInstanceRecord } from '@/domain/entities/group';
 import { cn } from '@/lib/utils';
+import configRepository from '@/repositories/configRepository';
 import { selectAvatar } from '@/services/avatarSelectionService';
 import { copyTextToClipboard } from '@/services/clipboardService';
 import {
@@ -33,7 +34,6 @@ import {
     useLaunchStore,
     type LaunchCreatedInstance
 } from '@/state/launchStore';
-import { useModalStore } from '@/state/modalStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { HintTooltip } from '@/ui/hint-tooltip';
 import { Button } from '@/ui/shadcn/button';
@@ -56,6 +56,15 @@ import { Spinner } from '@/ui/shadcn/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/shadcn/tooltip';
 
 import { LaunchAvatarSwitch } from './LaunchAvatarSwitch';
+import {
+    LaunchProfileOption,
+    parseLaunchProfile,
+    rememberLaunchProfile
+} from './LaunchProfileOption';
+
+const LAUNCH_PROFILE_OPEN_CONFIG_KEY = 'launchProfileOpen';
+const LAUNCH_PROFILE_HISTORY_CONFIG_KEY = 'launchProfileHistory';
+const DEFAULT_LAUNCH_PROFILE_INPUT = '1';
 
 const emptyDetails: LaunchDialogDetails = {
     tag: '',
@@ -216,8 +225,23 @@ export function LaunchDialogHost() {
         groupInstancesState.endpoint === currentEndpoint
             ? groupInstancesState.instances
             : EMPTY_GROUP_INSTANCES;
-    const confirm = useModalStore((state) => state.confirm);
     const [details, setDetails] = useState(emptyDetails);
+    const [profileOpen, setProfileOpen] = useState(false);
+    const [profileHistory, setProfileHistory] = useState<string[]>([]);
+    const [profileInput, setProfileInput] = useState(
+        DEFAULT_LAUNCH_PROFILE_INPUT
+    );
+    const launchProfile = profileOpen ? parseLaunchProfile(profileInput) : null;
+    const profileInvalid = profileOpen && launchProfile === null;
+
+    function changeProfileOpen(open: boolean) {
+        setProfileOpen(open);
+        void configRepository
+            .setBool(LAUNCH_PROFILE_OPEN_CONFIG_KEY, open)
+            .catch((error: unknown) => {
+                console.warn('Failed to save the launch profile state:', error);
+            });
+    }
     const [loading, setLoading] = useState(false);
     const [busy, setBusy] = useState('');
     const [inviteOpen, setInviteOpen] = useState(false);
@@ -228,6 +252,39 @@ export function LaunchDialogHost() {
         () => buildCachedInstanceMap(groupInstances),
         [groupInstances]
     );
+
+    useEffect(() => {
+        if (!launchDialog.open) {
+            return;
+        }
+        let active = true;
+        Promise.all([
+            configRepository.getBool(LAUNCH_PROFILE_OPEN_CONFIG_KEY, false),
+            configRepository.getArray<unknown>(
+                LAUNCH_PROFILE_HISTORY_CONFIG_KEY,
+                []
+            )
+        ])
+            .then(([open, storedHistory]) => {
+                if (!active) {
+                    return;
+                }
+                const history = (storedHistory ?? []).filter(
+                    (entry): entry is string =>
+                        typeof entry === 'string' &&
+                        parseLaunchProfile(entry) !== null
+                );
+                setProfileOpen(open);
+                setProfileHistory(history);
+                setProfileInput(history[0] ?? DEFAULT_LAUNCH_PROFILE_INPUT);
+            })
+            .catch((error: unknown) => {
+                console.warn('Failed to load the launch profile:', error);
+            });
+        return () => {
+            active = false;
+        };
+    }, [launchDialog.open]);
 
     useEffect(() => {
         let active = true;
@@ -360,22 +417,28 @@ export function LaunchDialogHost() {
     }
 
     async function launchWithMode(nextDesktopMode: boolean) {
-        if (isGameRunning) {
-            const result = await confirm({
-                title: t('host.launch_dialog.modal.launch_vrchat'),
-                description: t(
-                    'host.launch_dialog.modal.vrchat_is_already_running_continue_launching_this_instance'
-                ),
-                confirmText: t('host.launch_dialog.modal.launch'),
-                cancelText: t('common.actions.cancel')
-            });
-            if (!result.ok) {
-                return false;
+        const launched = await launchVrchat(
+            actionTag,
+            actionLaunchToken,
+            nextDesktopMode,
+            {
+                profile: launchProfile,
+                beforeLaunch: switchAvatarBeforeJoin
             }
+        );
+        if (launched && launchProfile !== null) {
+            const history = rememberLaunchProfile(
+                profileHistory,
+                launchProfile
+            );
+            setProfileHistory(history);
+            void configRepository
+                .setArray(LAUNCH_PROFILE_HISTORY_CONFIG_KEY, history)
+                .catch((error: unknown) => {
+                    console.warn('Failed to save the launch profile:', error);
+                });
         }
-        await switchAvatarBeforeJoin();
-        await launchVrchat(actionTag, actionLaunchToken, nextDesktopMode);
-        return true;
+        return launched;
     }
 
     async function joinRunningGame(join: () => Promise<void>) {
@@ -422,6 +485,7 @@ export function LaunchDialogHost() {
                 currentUserId
             ));
     const actionDisabled = !actionTag || Boolean(busy);
+    const launchDisabled = actionDisabled || profileInvalid;
     const inviteDisabled = !canInviteResolvedInstance || Boolean(busy);
     const inGameHint = isGameRunning
         ? ''
@@ -461,7 +525,7 @@ export function LaunchDialogHost() {
                             icon={RectangleGogglesIcon}
                             label={t('dialog.launch.tile.vr')}
                             pending={busy === 'launch-vr'}
-                            disabled={actionDisabled}
+                            disabled={launchDisabled}
                             onClick={() => {
                                 runAction('launch-vr', () =>
                                     launchWithMode(false)
@@ -472,7 +536,7 @@ export function LaunchDialogHost() {
                             icon={MonitorIcon}
                             label={t('dialog.launch.tile.desktop')}
                             pending={busy === 'launch-desktop'}
-                            disabled={actionDisabled}
+                            disabled={launchDisabled}
                             onClick={() => {
                                 runAction('launch-desktop', () =>
                                     launchWithMode(true)
@@ -504,6 +568,15 @@ export function LaunchDialogHost() {
                         disabled={Boolean(busy)}
                         onOpenChange={setAvatarSwitchOpen}
                         onValueChange={setAvatarSwitchTarget}
+                    />
+
+                    <LaunchProfileOption
+                        open={profileOpen}
+                        value={profileInput}
+                        history={profileHistory}
+                        disabled={Boolean(busy)}
+                        onOpenChange={changeProfileOpen}
+                        onValueChange={setProfileInput}
                     />
 
                     <DialogFooter className="flex-row items-center justify-between gap-2 sm:justify-between">

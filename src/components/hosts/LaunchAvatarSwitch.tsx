@@ -334,7 +334,7 @@ export function LaunchAvatarSwitch({
             >
                 <ChevronRightIcon
                     data-icon="inline-start"
-                    className="transition-transform duration-150 ease-out group-data-[panel-open]:rotate-90"
+                    className="-translate-y-px transition-transform duration-150 ease-out group-data-[panel-open]:rotate-90"
                 />
                 {t('dialog.launch.avatar_switch.toggle')}
             </CollapsibleTrigger>

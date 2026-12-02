@@ -6040,6 +6040,12 @@
                     "favorite": "Oblíbení avataři"
                 }
             },
+            "profile": {
+                "toggle": "Spouštěcí profil",
+                "input": "Číslo profilu",
+                "hint": "Spustí další klient VRChatu s --profile. Každý profil si pamatuje vlastní přihlášení. Nahrazuje --profile ze spouštěcích možností. Nezadávejte --profile do spouštěcích možností Steamu; VRCX-0 ho nevidí.",
+                "already_running": "Profil {{profile}} už běží. Dalším spuštěním by se tento klient odhlásil."
+            },
             "tile": {
                 "vr": "VR",
                 "desktop": "Desktop",

@@ -78,6 +78,10 @@ export const commands = {
             'log_watcher__get_current_location'
         ),
     appIsGameRunning: () => __TAURI_INVOKE<boolean>('app__is_game_running'),
+    appCheckGameLaunchProfile: (launchArguments: string) =>
+        __TAURI_INVOKE<LaunchProfileCheck>('app__check_game_launch_profile', {
+            launchArguments
+        }),
     appStartGame: (launchArguments: string) =>
         __TAURI_INVOKE<boolean>('app__start_game', { launchArguments }),
     appStartGameFromPath: (path: string, launchArguments: string) =>
@@ -5998,6 +6002,11 @@ export type InviteMessageType =
     | 'request'
     | 'requestResponse'
     | 'response';
+
+export type LaunchProfileCheck =
+    | { status: 'available' }
+    | { status: 'alreadyRunning'; profile: number }
+    | { status: 'unknown' };
 
 export type LeaveTarget = 'offline' | 'active';
 

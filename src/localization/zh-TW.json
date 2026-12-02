@@ -6041,6 +6041,12 @@
                     "favorite": "收藏角色"
                 }
             },
+            "profile": {
+                "toggle": "啟動 profile",
+                "input": "Profile 編號",
+                "hint": "用 --profile 再開一個 VRChat 用戶端，每個 profile 各自保存登入帳號。會覆蓋啟動選項裡的 --profile。不要在 Steam 啟動選項裡寫 --profile，VRCX-0 看不到它。",
+                "already_running": "Profile {{profile}} 已在執行，再啟動會把它擠下線"
+            },
             "tile": {
                 "vr": "VR",
                 "desktop": "桌面模式",

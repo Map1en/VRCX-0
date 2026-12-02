@@ -255,6 +255,99 @@ pub fn vrchat_launch_arguments() -> Option<String> {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, specta::Type)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum LaunchProfileCheck {
+    Available,
+    AlreadyRunning { profile: u32 },
+    Unknown,
+}
+
+pub fn check_launch_profile(launch_arguments: &str) -> LaunchProfileCheck {
+    let running = vrchat_process_ids()
+        .into_iter()
+        .map(vrchat_command_line_tokens)
+        .collect::<Vec<_>>();
+    resolve_launch_profile(&command_line_tokens(launch_arguments), running)
+}
+
+fn resolve_launch_profile(
+    launch_tokens: &[&str],
+    running: impl IntoIterator<Item = Option<Vec<String>>>,
+) -> LaunchProfileCheck {
+    let mut running = running.into_iter().peekable();
+    if running.peek().is_none() {
+        return LaunchProfileCheck::Available;
+    }
+    let Some(profile) = launch_profile(launch_tokens.iter().copied()) else {
+        return LaunchProfileCheck::Unknown;
+    };
+    let mut available = true;
+    for tokens in running {
+        let Some(running_profile) =
+            tokens.and_then(|tokens| launch_profile(tokens.iter().map(String::as_str)))
+        else {
+            available = false;
+            continue;
+        };
+        if running_profile == profile {
+            return LaunchProfileCheck::AlreadyRunning { profile };
+        }
+    }
+    if available {
+        LaunchProfileCheck::Available
+    } else {
+        LaunchProfileCheck::Unknown
+    }
+}
+
+fn launch_profile<'a>(tokens: impl IntoIterator<Item = &'a str>) -> Option<u32> {
+    tokens
+        .into_iter()
+        .filter_map(|token| token.trim_matches('"').strip_prefix("--profile="))
+        .last()
+        .map_or(Some(0), |value| value.parse().ok())
+}
+
+#[cfg(windows)]
+fn vrchat_command_line_tokens(pid: u32) -> Option<Vec<String>> {
+    use windows_sys::Win32::System::Threading::PROCESS_QUERY_LIMITED_INFORMATION;
+
+    let command_line =
+        WindowsProcessHandle::open_with_access(PROCESS_QUERY_LIMITED_INFORMATION, pid)?
+            .command_line()?;
+    Some(
+        command_line_tokens(&command_line)
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
+    )
+}
+
+#[cfg(target_os = "linux")]
+fn vrchat_command_line_tokens(pid: u32) -> Option<Vec<String>> {
+    let command_line = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
+    Some(proc_command_line_tokens(&command_line))
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn vrchat_command_line_tokens(_pid: u32) -> Option<Vec<String>> {
+    None
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn proc_command_line_tokens(command_line: &[u8]) -> Vec<String> {
+    command_line
+        .split(|byte| *byte == 0)
+        .flat_map(|argument| {
+            command_line_tokens(&String::from_utf8_lossy(argument))
+                .into_iter()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
 #[cfg(any(windows, test))]
 fn relaunch_arguments(command_line: &str) -> String {
     command_line_tokens(command_line)
@@ -269,7 +362,6 @@ fn relaunch_arguments(command_line: &str) -> String {
         .join(" ")
 }
 
-#[cfg(any(windows, test))]
 fn command_line_tokens(command_line: &str) -> Vec<&str> {
     let mut tokens = Vec::new();
     let mut start = None;
@@ -389,10 +481,106 @@ fn is_steamvr_process_name(name: &str) -> bool {
 mod tests {
     use super::{
         detect_process_status_from_names, is_legacy_vrcx_process_name, is_steamvr_process_name,
-        is_vrchat_process_name, relaunch_arguments, select_linux_vrchat_process_id,
+        is_vrchat_process_name, proc_command_line_tokens, relaunch_arguments,
+        resolve_launch_profile, select_linux_vrchat_process_id, LaunchProfileCheck,
         ProcessHandleCache,
     };
     use sysinfo::Pid;
+
+    fn running(arguments: &[&str]) -> Option<Vec<String>> {
+        Some(
+            arguments
+                .iter()
+                .map(|argument| (*argument).to_owned())
+                .collect(),
+        )
+    }
+
+    #[test]
+    fn launch_profile_is_available_when_no_vrchat_is_running() {
+        assert_eq!(
+            resolve_launch_profile(&["vrchat://launch?id=wrld_1:2"], []),
+            LaunchProfileCheck::Available
+        );
+    }
+
+    #[test]
+    fn launch_without_profile_conflicts_with_a_running_default_profile() {
+        assert_eq!(
+            resolve_launch_profile(&["--no-vr"], [running(&["VRChat.exe", "--no-vr"])]),
+            LaunchProfileCheck::AlreadyRunning { profile: 0 }
+        );
+    }
+
+    #[test]
+    fn launch_profile_conflicts_only_with_the_same_running_profile() {
+        let processes = || {
+            [
+                running(&["VRChat.exe"]),
+                running(&["VRChat.exe", "--profile=1"]),
+            ]
+        };
+
+        assert_eq!(
+            resolve_launch_profile(&["--profile=01"], processes()),
+            LaunchProfileCheck::AlreadyRunning { profile: 1 }
+        );
+        assert_eq!(
+            resolve_launch_profile(&["--profile=2"], processes()),
+            LaunchProfileCheck::Available
+        );
+    }
+
+    #[test]
+    fn last_launch_profile_argument_wins() {
+        assert_eq!(
+            resolve_launch_profile(
+                &["--profile=0", "--profile=3"],
+                [running(&["VRChat.exe", "--profile=3"])]
+            ),
+            LaunchProfileCheck::AlreadyRunning { profile: 3 }
+        );
+    }
+
+    #[test]
+    fn unreadable_or_unparseable_profiles_make_the_check_unknown() {
+        assert_eq!(
+            resolve_launch_profile(&["--profile=2"], [running(&["VRChat.exe"]), None]),
+            LaunchProfileCheck::Unknown
+        );
+        assert_eq!(
+            resolve_launch_profile(&["--profile=2"], [running(&["VRChat.exe", "--profile=x"])]),
+            LaunchProfileCheck::Unknown
+        );
+        assert_eq!(
+            resolve_launch_profile(&["--profile=x"], [running(&["VRChat.exe"])]),
+            LaunchProfileCheck::Unknown
+        );
+        assert_eq!(
+            resolve_launch_profile(&["--profile=x"], []),
+            LaunchProfileCheck::Available
+        );
+    }
+
+    #[test]
+    fn a_known_conflict_wins_over_an_unreadable_process() {
+        assert_eq!(
+            resolve_launch_profile(&["--profile=1"], [None, running(&["--profile=1"])]),
+            LaunchProfileCheck::AlreadyRunning { profile: 1 }
+        );
+    }
+
+    #[test]
+    fn proc_command_line_accepts_split_and_joined_proton_arguments() {
+        assert_eq!(
+            proc_command_line_tokens(b"Z:\\VRChat\\VRChat.exe\0--no-vr\0--profile=2\0"),
+            ["Z:\\VRChat\\VRChat.exe", "--no-vr", "--profile=2"]
+        );
+        assert_eq!(
+            proc_command_line_tokens(b"\"Z:\\Program Files\\VRChat.exe\" --profile=2\0"),
+            ["\"Z:\\Program Files\\VRChat.exe\"", "--profile=2"]
+        );
+    }
 
     #[test]
     fn relaunch_arguments_keep_only_arguments_the_launcher_can_pass_back() {
