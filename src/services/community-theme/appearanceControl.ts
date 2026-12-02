@@ -3,7 +3,7 @@ import configRepository from '@/repositories/configRepository';
 import { isBackgroundImageAppearanceActive } from '@/services/appearanceConflictCoordinator';
 import {
     communityThemeControlsAccent,
-    communityThemeControlsAppearance,
+    communityThemeControlsThemeMode,
     resolveCommunityThemeBaseMode,
     useCommunityThemeStore
 } from '@/state/communityThemeStore';
@@ -40,13 +40,13 @@ async function applySavedThemeMode(): Promise<void> {
 export async function syncCommunityThemeAppearanceControl(): Promise<void> {
     const { enabled, installedTheme, localPreview } =
         useCommunityThemeStore.getState();
-    const controlsAppearance = communityThemeControlsAppearance(
+    const controlsThemeMode = communityThemeControlsThemeMode(
         enabled,
         installedTheme,
         localPreview
     );
 
-    if (controlsAppearance) {
+    if (controlsThemeMode) {
         await setCommunityThemeAppearanceControl(
             true,
             undefined,

@@ -70,6 +70,17 @@ export function communityThemeControlsAppearance(
     return localPreview !== null || (enabled && installedTheme !== null);
 }
 
+export function communityThemeControlsThemeMode(
+    enabled: boolean,
+    installedTheme: CommunityThemeInstallMetadata | null,
+    localPreview: CommunityThemeLocalPreview | null = null
+): boolean {
+    if (localPreview) {
+        return !localPreview.modeSwitch;
+    }
+    return enabled && installedTheme !== null && !installedTheme.modeSwitch;
+}
+
 export function resolveCommunityThemeBaseMode(
     enabled: boolean,
     installedTheme: CommunityThemeInstallMetadata | null,

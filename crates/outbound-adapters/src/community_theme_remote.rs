@@ -187,6 +187,7 @@ mod tests {
             remote_assets: false,
             dark_mode: true,
             accent_mode: false,
+            mode_switch: false,
             preview_url: String::new(),
             readme_url: String::new(),
         }

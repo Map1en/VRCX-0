@@ -152,6 +152,7 @@ fn normalize_install_metadata(value: &Value) -> Option<CommunityThemeInstallMeta
         dark_mode: entry.get("darkMode").and_then(Value::as_bool) != Some(false),
         accent_mode: entry.get("accentMode").and_then(Value::as_bool) == Some(true)
             || entry.get("accentMode").and_then(Value::as_str) == Some("app"),
+        mode_switch: entry.get("modeSwitch").and_then(Value::as_bool) == Some(true),
     })
 }
 

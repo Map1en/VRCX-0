@@ -6,7 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
     clearCommunityThemeOverrideCss: vi.fn(),
     deleteInstalledCommunityTheme: vi.fn(),
-    confirm: vi.fn()
+    confirm: vi.fn(),
+    setThemeModePreference: vi.fn(),
+    runtimeOverrides: {} as Record<string, unknown>
+}));
+
+vi.mock('@/services/preferencesService', () => ({
+    setThemeColorPreference: vi.fn(),
+    setThemeModePreference: mocks.setThemeModePreference
 }));
 
 vi.mock('@/services/communityThemeService', () => ({
@@ -48,7 +55,8 @@ vi.mock('./useThemesRuntimeState', () => ({
         localPreviewWatch: { enabled: false, folderPath: '', error: '' },
         overrideCssLength: 20,
         loading: false,
-        error: ''
+        error: '',
+        ...mocks.runtimeOverrides
     })
 }));
 
@@ -97,5 +105,45 @@ describe('useThemesController destructive actions', () => {
         );
         expect(mocks.clearCommunityThemeOverrideCss).toHaveBeenCalled();
         expect(result.current.overrideDraft).toBe('');
+    });
+});
+
+describe('useThemesController community theme mode switch', () => {
+    function installedTheme(modeSwitch: boolean) {
+        return {
+            themeId: 'theme-a',
+            themeName: 'Theme A',
+            version: '1.0.0',
+            sourceUrl: '',
+            sha256: '',
+            installedAt: '',
+            updatedAt: '',
+            darkMode: true,
+            accentMode: false,
+            modeSwitch
+        };
+    }
+
+    afterEach(() => {
+        cleanup();
+        vi.clearAllMocks();
+        mocks.runtimeOverrides = {};
+    });
+
+    it('lets the user change light or dark mode when the active theme declares modeSwitch', async () => {
+        const theme = installedTheme(true);
+        mocks.runtimeOverrides = {
+            enabled: true,
+            installedTheme: theme,
+            installedThemes: [theme]
+        };
+        const { result } = renderHook(() => useThemesController());
+
+        expect(result.current.themeModeSwitchable).toBe(true);
+        await act(async () => {
+            await result.current.updateThemeMode('light');
+        });
+
+        expect(mocks.setThemeModePreference).toHaveBeenCalledWith('light');
     });
 });

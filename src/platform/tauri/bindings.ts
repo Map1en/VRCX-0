@@ -3819,6 +3819,7 @@ export type CommunityThemeDebugLocalThemeOutput = {
     version: string;
     darkMode: boolean;
     accentMode: boolean;
+    modeSwitch: boolean;
     css: string;
 };
 
@@ -3832,6 +3833,7 @@ export type CommunityThemeInstallMetadata = {
     updatedAt: string;
     darkMode: boolean;
     accentMode: boolean;
+    modeSwitch: boolean;
 };
 
 export type CommunityThemeManifest = {
@@ -3845,6 +3847,7 @@ export type CommunityThemeManifest = {
     remoteAssets: boolean;
     darkMode: boolean;
     accentMode: boolean;
+    modeSwitch: boolean;
     previewUrl: string;
     readmeUrl: string;
 };

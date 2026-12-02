@@ -15,6 +15,7 @@ pub struct CommunityThemeDebugLocalThemeOutput {
     version: String,
     dark_mode: bool,
     accent_mode: bool,
+    mode_switch: bool,
     css: String,
 }
 
@@ -100,6 +101,11 @@ pub fn app__community_theme_debug_load_local_theme(
             .and_then(|value| value.get("accentMode"))
             .and_then(serde_json::Value::as_bool)
             .unwrap_or(false);
+        let mode_switch = manifest
+            .as_ref()
+            .and_then(|value| value.get("modeSwitch"))
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false);
         let dark_mode = manifest
             .as_ref()
             .and_then(|value| value.get("darkMode"))
@@ -116,6 +122,7 @@ pub fn app__community_theme_debug_load_local_theme(
             version,
             dark_mode,
             accent_mode,
+            mode_switch,
             css,
         })
     }

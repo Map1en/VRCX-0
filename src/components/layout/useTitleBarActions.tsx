@@ -53,7 +53,7 @@ import { getBuildBadgeLabel } from '@/shared/buildLabel';
 import { useAssistantChatStore } from '@/state/assistantChatStore';
 import { useBackgroundImageStore } from '@/state/backgroundImageStore';
 import {
-    communityThemeControlsAppearance,
+    communityThemeControlsThemeMode,
     useCommunityThemeStore
 } from '@/state/communityThemeStore';
 import { useCriticalTaskStore } from '@/state/criticalTaskStore';
@@ -273,7 +273,7 @@ export function useTitleBarActions(
         isSessionReady && (sidebarWindowMode || notificationCenterEnabled);
     const themeToggleVisible =
         !backgroundImageEnabled &&
-        !communityThemeControlsAppearance(
+        !communityThemeControlsThemeMode(
             communityThemeEnabled,
             installedCommunityTheme,
             localCommunityThemePreview

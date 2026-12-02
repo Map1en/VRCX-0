@@ -36,7 +36,10 @@ import {
 } from '@/services/preferencesService';
 import { toast } from '@/services/toastService';
 import { isDevToolsBuild } from '@/shared/buildLabel';
-import { communityThemeControlsAccent } from '@/state/communityThemeStore';
+import {
+    communityThemeControlsAccent,
+    communityThemeControlsThemeMode
+} from '@/state/communityThemeStore';
 import { useModalStore } from '@/state/modalStore';
 import type { ThemeMode } from '@/state/shellStore';
 
@@ -472,15 +475,14 @@ export function useThemesController() {
     const updateByThemeId = new Map(
         updates.map((update) => [update.themeId, update])
     );
-    const appearanceControlled = activeSource !== 'built-in';
+    const themeModeSwitchable =
+        activeSource === 'community' &&
+        !communityThemeControlsThemeMode(enabled, installedTheme, localPreview);
     const customCssBadge = overrideCssLength
         ? t('view.themes.summary.custom_css_on')
         : '';
 
     async function updateThemeMode(nextThemeMode: ThemeMode) {
-        if (appearanceControlled) {
-            return;
-        }
         try {
             await setThemeModePreference(nextThemeMode);
         } catch (modeError) {
@@ -551,6 +553,7 @@ export function useThemesController() {
         devError,
         developerToolsAvailable,
         visibleSource,
+        themeModeSwitchable,
         accentControlled,
         themeControlsAccent,
         accentOverride,

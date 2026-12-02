@@ -24,6 +24,7 @@ pub struct CommunityThemeManifest {
     pub remote_assets: bool,
     pub dark_mode: bool,
     pub accent_mode: bool,
+    pub mode_switch: bool,
     pub preview_url: String,
     pub readme_url: String,
 }

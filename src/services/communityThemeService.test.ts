@@ -94,6 +94,7 @@ function installedTheme(
         updatedAt: '2026-05-01T00:00:00.000Z',
         darkMode: true,
         accentMode: false,
+        modeSwitch: false,
         ...patch
     };
 }
@@ -184,6 +185,7 @@ describe('communityThemeService', () => {
             version: '0.1.0',
             darkMode: false,
             accentMode: false,
+            modeSwitch: false,
             css: '.hero{background:url("./images/bg.png")}'
         });
         mocks.getString.mockImplementation((key: string, fallback = '') =>
@@ -277,6 +279,32 @@ describe('communityThemeService', () => {
             loading: false,
             error: 'network down'
         });
+    });
+
+    it('leaves the saved light or dark mode to the user when the theme declares modeSwitch', async () => {
+        const theme = installedTheme('theme-a', { modeSwitch: true });
+        mocks.getString.mockImplementation((key: string, fallback = '') =>
+            Promise.resolve(key === 'ThemeMode' ? 'light' : String(fallback))
+        );
+        mocks.appCommunityThemeStateGet.mockResolvedValueOnce(
+            projection(4, {
+                enabled: true,
+                installedTheme: theme,
+                installedThemes: [theme],
+                installedCssSnapshot: '.theme{}'
+            })
+        );
+        const { service } = await loadCommunityThemeService();
+
+        await service.initializeCommunityThemes();
+
+        expect(mocks.setCommunityThemeAppearanceControl).toHaveBeenCalledWith(
+            false,
+            'light'
+        );
+        expect(
+            mocks.setCommunityThemeAppearanceControl
+        ).not.toHaveBeenCalledWith(true, undefined, expect.anything());
     });
 
     it('hydrates CSS and render mirrors from the Rust projection', async () => {
@@ -426,6 +454,7 @@ describe('communityThemeService', () => {
                 remoteAssets: false,
                 darkMode: false,
                 accentMode: true,
+                modeSwitch: false,
                 previewUrl: '',
                 readmeUrl: ''
             })
@@ -463,6 +492,7 @@ describe('communityThemeService', () => {
             version: '0.1.0',
             darkMode: false,
             accentMode: false,
+            modeSwitch: false,
             css: [
                 '.hero{background:url("./images/bg.png")}',
                 '.remote{background:url("https://cdn.example.test/a.png")}',

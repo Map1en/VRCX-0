@@ -59,6 +59,7 @@ export async function loadLocalCommunityThemePreview(
         version: output.version,
         darkMode: output.darkMode !== false,
         accentMode: output.accentMode === true,
+        modeSwitch: output.modeSwitch === true,
         cssLength: cssText.length,
         loadedAt
     };

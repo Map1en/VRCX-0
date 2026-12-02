@@ -44,6 +44,7 @@ export function ThemesPage() {
         devError,
         developerToolsAvailable,
         visibleSource,
+        themeModeSwitchable,
         accentControlled,
         themeControlsAccent,
         accentOverride,
@@ -114,6 +115,8 @@ export function ThemesPage() {
                                 disableTheme={disableTheme}
                                 deleteTheme={deleteTheme}
                                 accentControlled={accentControlled}
+                                themeModeSwitchable={themeModeSwitchable}
+                                updateThemeMode={updateThemeMode}
                             />
                         ) : null}
 

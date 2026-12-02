@@ -18,6 +18,7 @@ export type CommunityThemeManifest = {
     remoteAssets: boolean;
     darkMode: boolean;
     accentMode: boolean;
+    modeSwitch: boolean;
     previewUrl: string;
     readmeUrl: string;
 };
@@ -38,6 +39,7 @@ export type CommunityThemeInstallMetadata = {
     updatedAt: string;
     darkMode: boolean;
     accentMode: boolean;
+    modeSwitch: boolean;
 };
 
 type CommunityThemeStatsEntry = {
@@ -56,6 +58,7 @@ export interface CommunityThemeLocalPreview {
     version: string;
     darkMode: CommunityThemeDarkMode;
     accentMode: CommunityThemeAccentMode;
+    modeSwitch: boolean;
     cssLength: number;
     loadedAt: string;
 }

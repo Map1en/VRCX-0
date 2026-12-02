@@ -230,6 +230,7 @@ impl CommunityThemeService {
             updated_at: now,
             dark_mode: manifest.dark_mode,
             accent_mode: manifest.accent_mode,
+            mode_switch: manifest.mode_switch,
         };
         let record = CommunityThemeInstalledRecord {
             metadata,

@@ -247,6 +247,7 @@ pub fn parse_community_theme_manifest(
         remote_assets: entry.get("remoteAssets").and_then(Value::as_bool) == Some(true),
         dark_mode: entry.get("darkMode").and_then(Value::as_bool) != Some(false),
         accent_mode: entry.get("accentMode").and_then(Value::as_bool) == Some(true),
+        mode_switch: entry.get("modeSwitch").and_then(Value::as_bool) == Some(true),
         preview_url: community_theme_asset_url(&theme_id, COMMUNITY_THEME_PREVIEW_FILE_NAME)?,
         readme_url: community_theme_asset_url(&theme_id, COMMUNITY_THEME_README_FILE_NAME)?,
     })
@@ -367,6 +368,25 @@ mod tests {
     }
 
     #[test]
+    fn parses_mode_switch_flag() {
+        let manifest = parse_community_theme_manifest(
+            r#"{
+                "id":"theme-a",
+                "name":"Theme A",
+                "version":"1.0.0",
+                "author":{"name":"Tester","github":"tester"},
+                "description":"Description",
+                "tags":["dual"],
+                "testedWith":"2.8.0",
+                "modeSwitch":true
+            }"#,
+            "theme-a",
+        )
+        .unwrap();
+        assert!(manifest.mode_switch);
+    }
+
+    #[test]
     fn parses_manifest_with_current_compatibility_defaults() {
         let manifest = parse_community_theme_manifest(
             r#"{
@@ -383,6 +403,7 @@ mod tests {
         .unwrap();
         assert!(manifest.dark_mode);
         assert!(!manifest.accent_mode);
+        assert!(!manifest.mode_switch);
         assert_eq!(manifest.tags, vec!["dark", "compact", "extra"]);
         assert!(manifest.preview_url.ends_with("/theme-a/preview.webp"));
         assert!(parse_community_theme_manifest(

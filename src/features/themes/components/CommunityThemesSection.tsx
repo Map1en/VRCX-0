@@ -13,8 +13,10 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/layout/PageScaffold';
 import type { CommunityThemeInstallMetadata } from '@/domain/themes/types';
 import { openExternalLink } from '@/services/entityMediaService';
+import { useResolvedThemeMode } from '@/services/themeService';
+import { AnimatedThemeToggler } from '@/ui/shadcn/animated-theme-toggler';
 import { Badge } from '@/ui/shadcn/badge';
-import { Button } from '@/ui/shadcn/button';
+import { Button, buttonVariants } from '@/ui/shadcn/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/shadcn/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/shadcn/tooltip';
 
@@ -39,6 +41,8 @@ type CommunityThemesSectionProps = Pick<
     | 'disableTheme'
     | 'deleteTheme'
     | 'accentControlled'
+    | 'themeModeSwitchable'
+    | 'updateThemeMode'
 >;
 
 export function CommunityThemesSection({
@@ -56,9 +60,12 @@ export function CommunityThemesSection({
     installedThemes,
     disableTheme,
     deleteTheme,
-    accentControlled
+    accentControlled,
+    themeModeSwitchable,
+    updateThemeMode
 }: CommunityThemesSectionProps) {
     const { t } = useTranslation();
+    const resolvedThemeMode = useResolvedThemeMode();
     const [activeTab, setActiveTab] = useState<'browse' | 'installed'>(
         'browse'
     );
@@ -286,6 +293,33 @@ export function CommunityThemesSection({
                                                             'view.community_themes.action.delete_theme'
                                                         )}
                                                     </Button>
+                                                    {active &&
+                                                    theme.modeSwitch &&
+                                                    themeModeSwitchable ? (
+                                                        <AnimatedThemeToggler
+                                                            type="button"
+                                                            theme={
+                                                                resolvedThemeMode
+                                                            }
+                                                            onThemeChange={(
+                                                                nextThemeMode
+                                                            ) => {
+                                                                void updateThemeMode(
+                                                                    nextThemeMode
+                                                                );
+                                                            }}
+                                                            aria-label={t(
+                                                                'nav_tooltip.toggle_theme'
+                                                            )}
+                                                            className={buttonVariants(
+                                                                {
+                                                                    variant:
+                                                                        'outline',
+                                                                    size: 'icon-sm'
+                                                                }
+                                                            )}
+                                                        />
+                                                    ) : null}
                                                 </div>
                                                 {active && accentControlled ? (
                                                     <p className="text-muted-foreground text-xs">
