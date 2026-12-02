@@ -204,6 +204,7 @@ impl FavoriteDetailsRuntime {
                 Some(card) => {
                     cards.insert(id.clone(), card);
                 }
+                None if self.inner.world_cards.is_probe_cooling_down(id) => {}
                 None => missing.push(id.clone()),
             }
         }
@@ -217,7 +218,11 @@ impl FavoriteDetailsRuntime {
         needed_ids: &[String],
     ) -> Result<(u32, Vec<String>)> {
         let mut cached_count = 0;
-        let mut tags = normalize_world_group_tags(group_tags).into_iter();
+        let mut tags = self
+            .inner
+            .world_cards
+            .unsynced_tags(normalize_world_group_tags(group_tags))
+            .into_iter();
         for tag in tags.by_ref() {
             let entities = fetch_favorite_world_entities(deps, &tag).await?;
             cached_count += self.store_world_entities(entities).await;
@@ -320,18 +325,20 @@ impl FavoriteDetailsRuntime {
                         .await;
                 }
                 WorldProbeOutcome::Failed => {
-                    if let Some(payload) = self.local_world_payload(&id) {
-                        self.inner
-                            .world_cards
-                            .insert(
-                                id,
-                                FavoriteWorldCard::resolved(
-                                    &payload,
-                                    Some(WORLD_AVAILABILITY_UNVERIFIED.to_string()),
-                                ),
-                            )
-                            .await;
-                    }
+                    let Some(payload) = self.local_world_payload(&id) else {
+                        self.inner.world_cards.mark_probe_failed(&id);
+                        continue;
+                    };
+                    self.inner
+                        .world_cards
+                        .insert(
+                            id,
+                            FavoriteWorldCard::resolved(
+                                &payload,
+                                Some(WORLD_AVAILABILITY_UNVERIFIED.to_string()),
+                            ),
+                        )
+                        .await;
                 }
             }
         }

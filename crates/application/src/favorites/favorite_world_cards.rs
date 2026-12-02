@@ -1,7 +1,7 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use moka::future::Cache;
 use serde_json::Value;
@@ -11,6 +11,7 @@ use vrcx_0_application_core::{
 
 const FAVORITE_WORLD_CARD_TIME_TO_IDLE: Duration = Duration::from_secs(30 * 60);
 const FAVORITE_WORLD_CARD_HOUSEKEEPING_INTERVAL: Duration = Duration::from_secs(5 * 60);
+const FAVORITE_WORLD_PROBE_FAILURE_COOLDOWN: Duration = Duration::from_secs(5 * 60);
 
 #[derive(Clone, Debug)]
 pub(super) struct FavoriteWorldCard {
@@ -61,6 +62,7 @@ pub(super) struct FavoriteWorldCardCache {
     cards: Cache<String, Arc<FavoriteWorldCard>>,
     scope: Mutex<Option<FavoriteWorldCardScope>>,
     synced_tags: Mutex<HashSet<String>>,
+    probe_failed_at: Mutex<HashMap<String, Instant>>,
     housekeeping_started: AtomicBool,
 }
 
@@ -72,6 +74,7 @@ impl FavoriteWorldCardCache {
                 .build(),
             scope: Mutex::new(None),
             synced_tags: Mutex::new(HashSet::new()),
+            probe_failed_at: Mutex::new(HashMap::new()),
             housekeeping_started: AtomicBool::new(false),
         }
     }
@@ -94,6 +97,10 @@ impl FavoriteWorldCardCache {
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .clear();
+        self.probe_failed_at
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .clear();
         self.cards.invalidate_all();
         self.cards.run_pending_tasks().await;
     }
@@ -113,6 +120,28 @@ impl FavoriteWorldCardCache {
         tags.into_iter()
             .filter(|tag| !synced.contains(tag))
             .collect()
+    }
+
+    pub(super) fn mark_probe_failed(&self, world_id: &str) {
+        self.probe_failed_at
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .insert(world_id.to_string(), Instant::now());
+    }
+
+    pub(super) fn is_probe_cooling_down(&self, world_id: &str) -> bool {
+        let mut failed_at = self
+            .probe_failed_at
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        match failed_at.get(world_id) {
+            Some(at) if at.elapsed() < FAVORITE_WORLD_PROBE_FAILURE_COOLDOWN => true,
+            Some(_) => {
+                failed_at.remove(world_id);
+                false
+            }
+            None => false,
+        }
     }
 
     pub(super) async fn get(&self, world_id: &str) -> Option<Arc<FavoriteWorldCard>> {

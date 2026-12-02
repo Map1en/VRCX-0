@@ -454,3 +454,50 @@ fn cache_entry_maps_snake_and_camel_timestamps_with_version_fallback() {
     assert_eq!(entry.id, json!("avtr_fallback"));
     assert_eq!(entry.version, json!(0));
 }
+
+#[tokio::test]
+async fn world_details_hydrate_does_not_retry_a_failed_probe_during_the_cooldown() {
+    let harness = WorldHydrateHarness::new();
+
+    let first = harness
+        .hydrate(&["group1", "group2"], &["wrld_unreachable"])
+        .await;
+    let second = harness
+        .hydrate(&["group1", "group2"], &["wrld_unreachable"])
+        .await;
+
+    assert_eq!(harness.remote.probed_ids(), vec!["wrld_unreachable"]);
+    assert_eq!(harness.remote.fetched_tags(), vec!["group1", "group2"]);
+    assert!(first.details_by_id.is_empty());
+    assert!(second.details_by_id.is_empty());
+}
+
+#[tokio::test]
+async fn world_details_hydrate_retries_a_failed_probe_after_cards_are_invalidated() {
+    let harness = WorldHydrateHarness::new();
+
+    harness.hydrate_local(&["wrld_unreachable"]).await;
+    harness.runtime.invalidate_world_cards().await;
+    harness.hydrate_local(&["wrld_unreachable"]).await;
+
+    assert_eq!(
+        harness.remote.probed_ids(),
+        vec!["wrld_unreachable", "wrld_unreachable"]
+    );
+}
+
+#[tokio::test]
+async fn world_details_hydrate_does_not_refetch_synced_groups_for_a_missing_favorite() {
+    let harness = WorldHydrateHarness::new();
+
+    harness
+        .hydrate(&["group1", "group2"], &["wrld_requested"])
+        .await;
+    let output = harness
+        .hydrate(&["group1", "group2"], &["wrld_private_only"])
+        .await;
+
+    assert_eq!(harness.remote.fetched_tags(), vec!["group1", "group2"]);
+    assert_eq!(harness.remote.probed_ids(), vec!["wrld_private_only"]);
+    assert!(output.details_by_id.contains_key("wrld_private_only"));
+}
