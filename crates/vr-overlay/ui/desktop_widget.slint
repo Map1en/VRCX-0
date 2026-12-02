@@ -125,7 +125,7 @@ component WidgetRow inherits Rectangle {
         if root.item.show-avatar-slot: VerticalLayout {
             alignment: start;
             horizontal-stretch: 0;
-            padding-top: max(0px, root.text-drop + (root.line-height - 16px) / 2);
+            padding-top: max(0px, root.text-drop + round((line-probe.font-metrics.ascent - line-probe.font-metrics.cap-height / 2 - 8px) / 1px) * 1px);
 
             Rectangle {
                 width: 16px;
