@@ -6511,6 +6511,11 @@ export type NotificationInviteResponseInput = {
     imageData?: string;
 };
 
+export type NotificationListCursor = {
+    createdAt: string;
+    id: string;
+};
+
 export type NotificationListItemOutput = {
     id: string;
     version: number;
@@ -6543,6 +6548,7 @@ export type NotificationListQueryInput = {
     perTableLimit?: number;
     limit?: number;
     includeUnseen?: boolean;
+    cursor?: NotificationListCursor | null;
 };
 
 export type NotificationMarkSeenBatchInput = {

@@ -1,6 +1,7 @@
 import {
     commands,
     type HttpApiExecuteResponse,
+    type NotificationListCursor,
     type NotificationListItemOutput,
     type NotificationListQueryInput,
     type RequestInviteRequest,
@@ -78,6 +79,11 @@ interface NotificationActionOptions {
     inventoryItemId?: string;
     params?: RequestInviteRequest;
 }
+
+export type { NotificationListCursor };
+
+export const NOTIFICATION_LIST_LOAD_LIMIT = 500;
+export const NOTIFICATION_OLDER_PAGE_SIZE = 100;
 
 export const NOTIFICATION_TYPES = Object.freeze([
     'requestInvite',
@@ -162,13 +168,25 @@ function unwrapVrchatNotificationResponse<TJson = NotificationRecord>(
     });
 }
 
+export function notificationListCursorOf(
+    row: Pick<NotificationListRow, 'createdAt' | 'id'> | undefined
+): NotificationListCursor | null {
+    return row?.id && row.createdAt
+        ? { createdAt: row.createdAt, id: row.id }
+        : null;
+}
+
 async function queryNotifications({
     userId,
     search = '',
-    filters = []
+    filters = [],
+    cursor = null,
+    limit
 }: NotificationUserOptions & {
     search?: string;
     filters?: string[];
+    cursor?: NotificationListCursor | null;
+    limit?: number;
 } = {}): Promise<NotificationListRow[]> {
     const normalizedUserId = normalizeUserId(userId);
     if (!normalizedUserId) {
@@ -177,24 +195,24 @@ async function queryNotifications({
 
     const normalizedSearch = String(search || '').trim();
     const normalizedFilters = normalizeNotificationFilters(filters);
-    const [maxTableSize, searchLimit] = await Promise.all([
-        configRepository.getInt('maxTableSize_v2', 500),
-        configRepository.getInt('searchLimit', 50000)
-    ]);
     const isSearchOrFiltered =
         Boolean(normalizedSearch) || normalizedFilters.length > 0;
-    const limit = isSearchOrFiltered
-        ? normalizeNotificationLimit(searchLimit, 50000)
-        : normalizeNotificationLimit(maxTableSize, 500);
-    const perTableLimit = isSearchOrFiltered ? limit : limit * 2;
-    const isDefaultList = !normalizedSearch && normalizedFilters.length === 0;
+    const resolvedLimit =
+        limit ??
+        (isSearchOrFiltered
+            ? normalizeNotificationLimit(
+                  await configRepository.getInt('searchLimit', 50000),
+                  50000
+              )
+            : NOTIFICATION_LIST_LOAD_LIMIT);
     const query = {
         userId: normalizedUserId,
         search: normalizedSearch,
         filters: normalizedFilters,
-        perTableLimit,
-        limit,
-        includeUnseen: isDefaultList
+        perTableLimit: isSearchOrFiltered ? resolvedLimit : resolvedLimit * 2,
+        limit: resolvedLimit,
+        includeUnseen: !isSearchOrFiltered && !cursor,
+        cursor
     } satisfies NotificationListQueryInput;
     const rows = await commands.appNotificationListQuery(query);
     return rows.map(normalizeNotificationListRow);

@@ -74,8 +74,7 @@ describe('feedLiveStore', () => {
         useFeedLiveStore.getState().resetFeedLive();
         usePreferencesStore.setState((state) => ({
             ...state,
-            feedPersistenceDisabled: false,
-            tableLimits: { ...state.tableLimits, maxTableSize: 500 }
+            feedPersistenceDisabled: false
         }));
     });
 
@@ -132,7 +131,7 @@ describe('feedLiveStore', () => {
         expect(state.version).toBe(120);
     });
 
-    it('uses the configured row limit while persistence is disabled', () => {
+    it('keeps the feed row window while persistence is disabled', () => {
         usePreferencesStore.setState({ feedPersistenceDisabled: true });
         useFeedLiveStore
             .getState()
@@ -163,36 +162,6 @@ describe('feedLiveStore', () => {
         expect(state.entries[0].sequence).toBe(10);
         expect(actorDisplayName(state.entries[0].entry)).toBe('Name 12');
         expect(state.patches).toEqual([patch(12, 'a')]);
-    });
-
-    it('trims upserts and corrections without changing the watermark', () => {
-        usePreferencesStore.setState({ feedPersistenceDisabled: true });
-        useFeedLiveStore
-            .getState()
-            .pushEntries(
-                Array.from({ length: 120 }, (_, index) =>
-                    upsert(index + 1, `entry-${index}`)
-                )
-            );
-        useFeedLiveStore
-            .getState()
-            .pushPatches(
-                Array.from({ length: 120 }, (_, index) =>
-                    patch(121 + index, `entry-${index}`)
-                )
-            );
-        usePreferencesStore.setState((state) => ({
-            tableLimits: { ...state.tableLimits, maxTableSize: 100 }
-        }));
-
-        useFeedLiveStore.getState().trimEntries();
-
-        const state = useFeedLiveStore.getState();
-        expect(state.entries).toHaveLength(100);
-        expect(state.patches).toHaveLength(100);
-        expect(state.entries[0].sequence).toBe(21);
-        expect(state.patches[0].sequence).toBe(141);
-        expect(state.version).toBe(240);
     });
 
     it('notifies subscribers once per batch', () => {

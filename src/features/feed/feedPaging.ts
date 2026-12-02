@@ -1,22 +1,20 @@
 import { getFeedRowId, normalizeFeedId } from '@/components/feed/feedRows';
 import type { FeedRow } from '@/components/feed/feedTypes';
 import type { FeedCursor } from '@/repositories/feedPersistenceRepository';
+import { FEED_ROW_WINDOW } from '@/shared/constants/pagination';
 
 export const FEED_PAGE_SIZE = 80;
 
 export function retainFeedRowWindow(
     rows: FeedRow[],
-    maxRows: number,
     edge: 'latest' | 'oldest'
 ): FeedRow[] {
-    const limit =
-        Number.isFinite(maxRows) && maxRows > 0
-            ? Math.floor(maxRows)
-            : FEED_PAGE_SIZE;
-    if (rows.length <= limit) {
+    if (rows.length <= FEED_ROW_WINDOW) {
         return rows;
     }
-    return edge === 'latest' ? rows.slice(0, limit) : rows.slice(-limit);
+    return edge === 'latest'
+        ? rows.slice(0, FEED_ROW_WINDOW)
+        : rows.slice(-FEED_ROW_WINDOW);
 }
 
 function resolveFeedCursor(row: FeedRow): FeedCursor | null {

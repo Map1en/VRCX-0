@@ -116,6 +116,7 @@ mod tests {
                 per_table_limit: 10,
                 limit: 10,
                 include_unseen: false,
+                cursor: None,
             },
         )?;
         assert_eq!(rows.len(), 1);

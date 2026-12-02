@@ -476,7 +476,6 @@ export async function setTableLimitsPreference(value: unknown) {
     patchPreferences({ tableLimits });
     publishPreferenceChanged('maxTableSize_v2', tableLimits.maxTableSize);
     publishPreferenceChanged('searchLimit', tableLimits.searchLimit);
-    useFeedLiveStore.getState().trimEntries();
     return tableLimits;
 }
 

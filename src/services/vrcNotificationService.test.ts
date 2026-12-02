@@ -39,9 +39,15 @@ vi.mock('@/platform/tauri/bindings', () => ({
     }
 }));
 
-vi.mock('@/repositories/notificationPersistenceRepository', () => ({
-    default: notificationRepositoryMock
-}));
+vi.mock(
+    '@/repositories/notificationPersistenceRepository',
+    async (importOriginal) => ({
+        ...(await importOriginal<
+            typeof import('@/repositories/notificationPersistenceRepository')
+        >()),
+        default: notificationRepositoryMock
+    })
+);
 
 vi.mock('@/services/notificationActionService', () => ({
     sendNotificationButtonResponse:
@@ -63,6 +69,7 @@ import {
 
 import {
     expireVrcNotifications,
+    loadOlderVrcNotificationsForCurrentUser,
     loadVrcNotificationsForCurrentUser,
     markAllVrcNotificationsSeen,
     markVrcNotificationRead,
@@ -164,6 +171,80 @@ describe('vrcNotificationStore', () => {
         expect(rows.some((row) => row.id === 'notif_0')).toBe(false);
     });
 
+    function pagedRows(prefix: string, start: number, count: number) {
+        return Array.from({ length: count }, (_, index) => ({
+            id: `${prefix}_${start + index}`,
+            type: 'inviteResponse',
+            version: 2,
+            seen: true,
+            createdAt: new Date(
+                1800000000000 - (start + index) * 1000
+            ).toISOString()
+        }));
+    }
+
+    it('reloads as deep as the reader scrolled and restarts from the top on entry', async () => {
+        const firstPage = pagedRows('notif', 0, 500);
+        notificationRepositoryMock.queryNotifications.mockResolvedValueOnce(
+            firstPage
+        );
+        await loadVrcNotificationsForCurrentUser();
+        expect(useVrcNotificationStore.getState().olderCursor).toEqual({
+            createdAt: firstPage[499].createdAt,
+            id: 'notif_499'
+        });
+
+        notificationRepositoryMock.queryNotifications.mockResolvedValueOnce(
+            pagedRows('notif', 500, 100)
+        );
+        await loadOlderVrcNotificationsForCurrentUser();
+        expect(
+            notificationRepositoryMock.queryNotifications
+        ).toHaveBeenLastCalledWith({
+            userId: 'usr_me',
+            cursor: { createdAt: firstPage[499].createdAt, id: 'notif_499' },
+            limit: 100
+        });
+        expect(useVrcNotificationStore.getState().rows).toHaveLength(600);
+
+        notificationRepositoryMock.queryNotifications.mockResolvedValueOnce(
+            pagedRows('notif', 0, 600)
+        );
+        await loadVrcNotificationsForCurrentUser();
+        expect(
+            notificationRepositoryMock.queryNotifications
+        ).toHaveBeenLastCalledWith({ userId: 'usr_me', limit: 600 });
+
+        notificationRepositoryMock.queryNotifications.mockResolvedValueOnce(
+            pagedRows('notif', 0, 500)
+        );
+        await loadVrcNotificationsForCurrentUser({ fromTop: true });
+        expect(
+            notificationRepositoryMock.queryNotifications
+        ).toHaveBeenLastCalledWith({ userId: 'usr_me', limit: 500 });
+        expect(useVrcNotificationStore.getState().rows).toHaveLength(500);
+    });
+
+    it('keeps unchanged row objects when a reload returns the same data', async () => {
+        notificationRepositoryMock.queryNotifications.mockResolvedValueOnce(
+            pagedRows('notif', 0, 2)
+        );
+        await loadVrcNotificationsForCurrentUser();
+        const [first, second] = useVrcNotificationStore.getState().rows;
+
+        const reloaded = pagedRows('notif', 0, 2);
+        reloaded[1] = { ...reloaded[1], seen: false };
+        notificationRepositoryMock.queryNotifications.mockResolvedValueOnce(
+            reloaded
+        );
+        await loadVrcNotificationsForCurrentUser();
+
+        const rows = useVrcNotificationStore.getState().rows;
+        expect(rows[0]).toBe(first);
+        expect(rows[1]).not.toBe(second);
+        expect(rows[1].seen).toBe(false);
+    });
+
     it('never truncates a list that was loaded from the database', async () => {
         const loaded = Array.from({ length: 2400 }, (_, index) => ({
             id: `notif_loaded_${index}`,
@@ -230,10 +311,10 @@ describe('vrcNotificationStore', () => {
         });
         expect(
             notificationRepositoryMock.queryNotifications
-        ).toHaveBeenCalledWith({ userId: 'usr_me' });
+        ).toHaveBeenCalledWith({ userId: 'usr_me', limit: 500 });
         expect(
             notificationRepositoryMock.queryNotifications
-        ).toHaveBeenCalledWith({ userId: 'usr_other' });
+        ).toHaveBeenCalledWith({ userId: 'usr_other', limit: 500 });
     });
 
     it('preserves a realtime notification received while persisted rows load', async () => {
@@ -1270,7 +1351,7 @@ describe('vrcNotificationStore', () => {
         expect(commandMocks.sync).toHaveBeenCalledOnce();
         expect(
             notificationRepositoryMock.queryNotifications
-        ).toHaveBeenCalledWith({ userId: 'usr_me' });
+        ).toHaveBeenCalledWith({ userId: 'usr_me', limit: 500 });
     });
 
     it('swallows a refresh failure triggered by opening the center', async () => {

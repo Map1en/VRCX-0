@@ -1,7 +1,11 @@
 import { create } from 'zustand';
 
 import type { LoadStatus } from '@/domain/shared/types';
-import type { NotificationRow } from '@/repositories/notificationPersistenceRepository';
+import {
+    NOTIFICATION_LIST_LOAD_LIMIT,
+    type NotificationListCursor,
+    type NotificationRow
+} from '@/repositories/notificationPersistenceRepository';
 import {
     getNotificationCategory,
     getNotificationTs
@@ -14,6 +18,7 @@ import {
     RECENT_WINDOW_MS
 } from '@/shared/utils/notificationSeen';
 import { isRecord } from '@/shared/utils/record';
+import { structuralEqual } from '@/shared/utils/structuralEqual';
 
 export type { LoadStatus };
 type NotificationCategoryKey = 'friend' | 'group' | 'other';
@@ -102,6 +107,8 @@ export type MarkNotificationReadResult = {
 };
 type VrcNotificationStore = {
     rows: NotificationRow[];
+    olderCursor: NotificationListCursor | null;
+    loadedLimit: number;
     categories: NotificationCategories;
     unseenCount: number;
     unreadInviteCount: number;
@@ -112,7 +119,15 @@ type VrcNotificationStore = {
     markAllSeenProgress: MarkAllSeenProgress | null;
     markAllSeenFailedIds: string[];
     setLoadState(loadStatus: LoadStatus, detail: string): void;
-    setLoadedRows(rows: NotificationRow[]): void;
+    setLoadedRows(
+        rows: NotificationRow[],
+        olderCursor: NotificationListCursor | null,
+        loadedLimit: number
+    ): void;
+    appendOlderRows(
+        rows: NotificationRow[],
+        olderCursor: NotificationListCursor | null
+    ): void;
     clearRows(loadStatus: LoadStatus, detail: string): void;
     setCenterOpen(isCenterOpen: boolean): void;
     upsertNotification(notification: NotificationRow): void;
@@ -215,6 +230,25 @@ export function isRecentDismissible(
 
 function notificationRowsCapacity(currentLength: number): number {
     return Math.max(NOTIFICATION_ROWS_MAX_ENTRIES, currentLength);
+}
+
+function reuseUnchangedRows(
+    nextRows: NotificationRow[],
+    currentRows: NotificationRow[]
+): NotificationRow[] {
+    if (!currentRows.length) {
+        return nextRows;
+    }
+    const currentById = new Map<string, NotificationRow>();
+    for (const row of currentRows) {
+        if (row.id) {
+            currentById.set(row.id, row);
+        }
+    }
+    return nextRows.map((row) => {
+        const current = row.id ? currentById.get(row.id) : undefined;
+        return current && structuralEqual(current, row) ? current : row;
+    });
 }
 
 function sortRows(rows: NotificationRow[]): NotificationRow[] {
@@ -337,6 +371,8 @@ export function selectMarkAllSeenRowState(
 
 export const useVrcNotificationStore = create<VrcNotificationStore>((set) => ({
     rows: [],
+    olderCursor: null,
+    loadedLimit: NOTIFICATION_LIST_LOAD_LIMIT,
     categories: createEmptyCategories(),
     unseenCount: 0,
     unreadInviteCount: 0,
@@ -349,15 +385,35 @@ export const useVrcNotificationStore = create<VrcNotificationStore>((set) => ({
     setLoadState(loadStatus, detail) {
         set({ loadStatus, detail });
     },
-    setLoadedRows(rows) {
-        set({
-            ...createNotificationState(rows),
+    setLoadedRows(rows, olderCursor, loadedLimit) {
+        set((state) => ({
+            ...createNotificationState(reuseUnchangedRows(rows, state.rows)),
+            olderCursor,
+            loadedLimit,
             loadStatus: 'ready'
+        }));
+    },
+    appendOlderRows(rows, olderCursor) {
+        set((state) => {
+            const knownIds = new Set(state.rows.map((row) => row.id));
+            return {
+                ...createNotificationState(
+                    [
+                        ...state.rows,
+                        ...rows.filter((row) => !knownIds.has(row.id))
+                    ],
+                    state.detail
+                ),
+                olderCursor,
+                loadedLimit: state.loadedLimit + rows.length
+            };
         });
     },
     clearRows(loadStatus, detail) {
         set({
             rows: [],
+            olderCursor: null,
+            loadedLimit: NOTIFICATION_LIST_LOAD_LIMIT,
             categories: createEmptyCategories(),
             unseenCount: 0,
             unreadInviteCount: 0,
@@ -489,6 +545,8 @@ export const useVrcNotificationStore = create<VrcNotificationStore>((set) => ({
     reset() {
         set({
             rows: [],
+            olderCursor: null,
+            loadedLimit: NOTIFICATION_LIST_LOAD_LIMIT,
             categories: createEmptyCategories(),
             unseenCount: 0,
             unreadInviteCount: 0,

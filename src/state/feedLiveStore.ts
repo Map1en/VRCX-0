@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { FEED_ROW_WINDOW } from '@/shared/constants/pagination';
 import { isRecord } from '@/shared/utils/record';
 import { normalizeString } from '@/shared/utils/string';
 import type {
@@ -33,7 +34,6 @@ interface FeedLiveStoreState {
             | undefined
     ) => void;
     resetFeedLive: () => void;
-    trimEntries: () => void;
 }
 
 const initialState: Pick<
@@ -48,9 +48,8 @@ const initialState: Pick<
 const PERSISTED_FEED_LIVE_MAX_ENTRIES = 100;
 
 function feedLiveMaxEntries() {
-    const preferences = usePreferencesStore.getState();
-    return preferences.feedPersistenceDisabled
-        ? preferences.tableLimits.maxTableSize
+    return usePreferencesStore.getState().feedPersistenceDisabled
+        ? FEED_ROW_WINDOW
         : PERSISTED_FEED_LIVE_MAX_ENTRIES;
 }
 
@@ -211,23 +210,6 @@ export const useFeedLiveStore = create<FeedLiveStoreState>((set) => ({
     },
     resetFeedLive() {
         set(initialState);
-    },
-    trimEntries() {
-        const maxEntries = feedLiveMaxEntries();
-        set((state) => {
-            const entries = state.entries.slice(-maxEntries);
-            const patches = state.patches.slice(-maxEntries);
-            if (
-                entries.length === state.entries.length &&
-                patches.length === state.patches.length
-            ) {
-                return state;
-            }
-            return {
-                entries,
-                patches
-            };
-        });
     }
 }));
 export type { FeedLiveEntry, FeedLivePatch, FeedLiveStoreState };

@@ -6,8 +6,8 @@ use super::types::AppNotification;
 use super::{
     notification_add_v1, notification_add_v2, notification_delete,
     notification_friend_requests_sync, notification_has_unseen_action_required,
-    notification_list_query, notification_mark_read_bulk, NotificationListItemOutput,
-    NotificationListQueryInput, NotificationRead,
+    notification_list_query, notification_mark_read_bulk, NotificationListCursor,
+    NotificationListItemOutput, NotificationListQueryInput, NotificationRead,
 };
 use crate::{DatabaseService, Error};
 
@@ -120,8 +120,60 @@ fn query(
             per_table_limit,
             limit,
             include_unseen,
+            cursor: None,
         },
     )
+}
+
+#[test]
+fn cursor_pages_continue_after_the_last_row_without_overlap() -> Result<(), Error> {
+    let (_dir, db) = test_db("cursor")?;
+    let user_id = "usr_owner";
+    add_v1(&db, user_id, "v1_a", "2026-09-05T00:00:00Z", "a")?;
+    add_v2(&db, user_id, "v2_b", "2026-09-04T00:00:00Z", true, "")?;
+    add_v1(&db, user_id, "v1_c", "2026-09-03T00:00:00Z", "c")?;
+    add_v2(&db, user_id, "v2_d", "2026-09-03T00:00:00Z", true, "")?;
+    add_v2(
+        &db,
+        user_id,
+        "v2_old_unseen",
+        "2026-09-01T00:00:00Z",
+        false,
+        "",
+    )?;
+    let page = |cursor: Option<NotificationListCursor>| {
+        notification_list_query(
+            &db,
+            NotificationListQueryInput {
+                user_id: user_id.into(),
+                search: String::new(),
+                filters: Vec::new(),
+                per_table_limit: 2,
+                limit: 2,
+                include_unseen: true,
+                cursor,
+            },
+        )
+        .map(|rows| rows.into_iter().map(|row| row.id).collect::<Vec<_>>())
+    };
+
+    assert_eq!(page(None)?, ["v1_a", "v2_b"]);
+    let next = |id: &str| {
+        Some(NotificationListCursor {
+            created_at: "2026-09-03T00:00:00Z".into(),
+            id: id.into(),
+        })
+    };
+    assert_eq!(
+        page(Some(NotificationListCursor {
+            created_at: "2026-09-04T00:00:00Z".into(),
+            id: "v2_b".into(),
+        }))?,
+        ["v2_d", "v1_c"]
+    );
+    assert_eq!(page(next("v1_c"))?, ["v2_old_unseen"]);
+    assert_eq!(page(next("v2_d"))?, ["v1_c", "v2_old_unseen"]);
+    Ok(())
 }
 
 #[test]
@@ -355,6 +407,7 @@ fn app_notifications_list_with_their_message_key_and_can_be_deleted() -> Result<
             per_table_limit: 10,
             limit: 10,
             include_unseen: true,
+            cursor: None,
         },
     )?;
     assert_eq!(filtered.len(), 1);

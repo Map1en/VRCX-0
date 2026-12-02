@@ -8,8 +8,9 @@ pub use query::{
 };
 pub(crate) use schema::APP_NOTIFICATION_COLUMNS;
 pub use types::{
-    NotificationListItemOutput, NotificationListQueryInput, NotificationRowsOutput,
-    NotificationRowsQueryInput, NotificationV1RowOutput, NotificationV2RowOutput,
+    NotificationListCursor, NotificationListItemOutput, NotificationListQueryInput,
+    NotificationRowsOutput, NotificationRowsQueryInput, NotificationV1RowOutput,
+    NotificationV2RowOutput,
 };
 pub(crate) use write::{
     expire_notification, insert_app_notification, mark_notification_seen, update_notification_v2,

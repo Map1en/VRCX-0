@@ -241,6 +241,7 @@ impl NotificationChainActions for LocalNotificationChainActions<'_> {
                 per_table_limit: BOOP_DISMISS_QUERY_LIMIT,
                 limit: BOOP_DISMISS_QUERY_LIMIT,
                 include_unseen: false,
+                cursor: None,
             },
         )?
         .into_iter()

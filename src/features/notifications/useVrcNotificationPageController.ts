@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 
-import { useAppTable } from '@/components/data-table/appTable';
 import {
     selectCanMarkAllSeen,
     useVrcNotificationStore
@@ -13,7 +12,6 @@ import { useNotificationDialogs } from './useNotificationDialogs';
 import { useNotificationFilters } from './useNotificationFilters';
 import { useNotificationRows } from './useNotificationRows';
 import { useNotificationRuntime } from './useNotificationRuntime';
-import { useNotificationTableState } from './useNotificationTableState';
 import { useNotificationTypeLabel } from './useNotificationTypeLabel';
 
 export function useVrcNotificationPageController() {
@@ -28,26 +26,17 @@ export function useVrcNotificationPageController() {
     const filters = useNotificationFilters();
     const runtime = useNotificationRuntime();
     const dialogs = useNotificationDialogs();
-    const tableState = useNotificationTableState({
-        activeTypes: filters.activeTypes,
-        deferredSearchQuery: filters.deferredSearchQuery,
-        quickFilter: filters.quickFilter
-    });
     const rowsState = useNotificationRows({
         activeTypes: filters.activeTypes,
         currentUserId: runtime.currentUserId ?? undefined,
         deferredSearchQuery: filters.deferredSearchQuery,
         filtersReady: filters.filtersReady,
-        holdNew: feedScrolledAway || tableState.pagination.pageIndex > 0,
+        holdNew: feedScrolledAway,
         quickFilter: filters.quickFilter
     });
-    const { setPagination } = tableState;
     const showPendingNotifications = useCallback(() => {
         setFeedScrolledAway(false);
-        setPagination((current) =>
-            current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }
-        );
-    }, [setPagination]);
+    }, []);
     const notificationTypeLabel = useNotificationTypeLabel();
     const actions = useNotificationActions({
         canInviteFromCurrentLocation: runtime.canInviteFromCurrentLocation,
@@ -58,17 +47,6 @@ export function useVrcNotificationPageController() {
         setBoopReplyRequest: dialogs.setBoopReplyRequest,
         setInviteResponseRequest: dialogs.setInviteResponseRequest
     });
-
-    const table = useAppTable({
-        columns: [],
-        data: rowsState.rows,
-        onPaginationChange: tableState.setPagination,
-        state: {
-            pagination: tableState.pagination
-        }
-    });
-
-    const pageRows = table.getRowModel().rows.map((row) => row.original);
 
     const handlers: NotificationFeedHandlers = {
         onAcceptFriendRequest: actions.acceptFriendRequest,
@@ -91,12 +69,9 @@ export function useVrcNotificationPageController() {
         filters,
         handlers,
         notificationTypeLabel,
-        pageRows,
         rowsState,
         runtime,
         sourceRowsCount,
-        table,
-        tableState,
         canMarkAllSeen,
         isMarkingAllSeen
     };

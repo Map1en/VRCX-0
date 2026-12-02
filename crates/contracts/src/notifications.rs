@@ -79,6 +79,15 @@ pub struct NotificationListQueryInput {
     pub limit: i64,
     #[serde(default)]
     pub include_unseen: bool,
+    #[serde(default)]
+    pub cursor: Option<NotificationListCursor>,
+}
+
+#[derive(Clone, Debug, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationListCursor {
+    pub created_at: String,
+    pub id: String,
 }
 
 #[derive(Clone, Debug, Serialize, specta::Type)]

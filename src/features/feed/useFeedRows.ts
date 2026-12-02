@@ -66,9 +66,6 @@ export function useFeedRows({
         excludedUserIds: hiddenExcludedUserIds,
         locationHiddenUserIds: hiddenUserIds
     } = useFeedHiddenUserFilters();
-    const maxFeedRows = usePreferencesStore(
-        (state) => state.tableLimits.maxTableSize
-    );
     const feedPersistenceDisabled = usePreferencesStore(
         (state) => state.feedPersistenceDisabled
     );
@@ -111,8 +108,7 @@ export function useFeedRows({
                 feedPersistenceDisabled,
                 hiddenExcludedUserIds,
                 hiddenUserIds,
-                latestReloadToken,
-                maxFeedRows
+                latestReloadToken
             }),
         [
             activeFilters,
@@ -122,8 +118,7 @@ export function useFeedRows({
             feedPersistenceDisabled,
             hiddenExcludedUserIds,
             hiddenUserIds,
-            latestReloadToken,
-            maxFeedRows
+            latestReloadToken
         ]
     );
     const friendLogNamesById = useMemo(
@@ -170,11 +165,7 @@ export function useFeedRows({
 
     const commitRowsToWindow = useCallback(
         (nextRows: FeedRow[], edge: 'latest' | 'oldest') => {
-            const retainedRows = retainFeedRowWindow(
-                nextRows,
-                maxFeedRows,
-                edge
-            );
+            const retainedRows = retainFeedRowWindow(nextRows, edge);
             if (retainedRows !== nextRows) {
                 if (edge === 'latest') {
                     cursorRef.current = resolveLastFeedCursor(retainedRows);
@@ -191,7 +182,7 @@ export function useFeedRows({
             rowsRef.current = retainedRows;
             setRows(retainedRows);
         },
-        [feedPersistenceDisabled, maxFeedRows, updateHasUnloadedLatest]
+        [feedPersistenceDisabled, updateHasUnloadedLatest]
     );
 
     useEffect(() => {

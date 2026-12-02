@@ -76,6 +76,26 @@ describe('useNotificationRows', () => {
         expect(result.current.pendingCount).toBe(0);
     });
 
+    it('shows older rows loaded while new arrivals are held back', () => {
+        mocks.state.rows = [
+            { ...friendRequest('not_1'), createdAt: '2026-09-02T00:00:00Z' }
+        ];
+        const { result, rerender } = renderRows(true);
+
+        mocks.state.rows = [
+            { ...friendRequest('not_new'), createdAt: '2026-09-03T00:00:00Z' },
+            { ...friendRequest('not_1'), createdAt: '2026-09-02T00:00:00Z' },
+            { ...friendRequest('not_old'), createdAt: '2026-09-01T00:00:00Z' }
+        ];
+        rerender({ hold: true });
+
+        expect(result.current.rows.map((row) => row.id)).toEqual([
+            'not_1',
+            'not_old'
+        ]);
+        expect(result.current.pendingCount).toBe(1);
+    });
+
     it('counts actionable and unread rows for the quick tabs', () => {
         mocks.state.rows = [
             friendRequest('not_1'),

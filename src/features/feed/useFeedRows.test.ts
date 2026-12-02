@@ -23,10 +23,14 @@ const mocks = vi.hoisted(() => ({
         localFavoriteFriendsGroups: [] as string[],
         feedHiddenUsers: [] as string[],
         feedHiddenUsersHideAll: false,
-        feedPersistenceDisabled: false,
-        tableLimits: { maxTableSize: 100 }
+        feedPersistenceDisabled: false
     },
     friendLog: { revision: 0 }
+}));
+
+vi.mock('@/shared/constants/pagination', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/shared/constants/pagination')>()),
+    FEED_ROW_WINDOW: 100
 }));
 
 vi.mock('@/repositories/feedRepository', async (importOriginal) => ({
@@ -114,7 +118,6 @@ describe('useFeedRows', () => {
         mocks.preferences.feedPersistenceDisabled = false;
         mocks.preferences.feedHiddenUsers = [];
         mocks.preferences.feedHiddenUsersHideAll = false;
-        mocks.preferences.tableLimits.maxTableSize = 100;
         mocks.friendLog.revision = 0;
         useFeedLiveStore.getState().resetFeedLive();
         mocks.getFriendLogCurrent.mockResolvedValue([]);

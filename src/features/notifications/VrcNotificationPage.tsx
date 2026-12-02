@@ -23,14 +23,11 @@ export function VrcNotificationPage({
         handlers,
         notificationTypeLabel,
         onFeedScrolledAwayChange,
-        pageRows,
         rowsState,
         sessionUnreadKeys,
         showPendingNotifications,
         runtime,
         sourceRowsCount,
-        table,
-        tableState,
         canMarkAllSeen,
         isMarkingAllSeen
     } = useVrcNotificationPageController();
@@ -76,8 +73,7 @@ export function VrcNotificationPage({
                                 value={sessionUnreadKeys}
                             >
                                 <NotificationFeed
-                                    rows={pageRows}
-                                    table={table}
+                                    rows={rowsState.rows}
                                     detail={rowsState.detail}
                                     loadStatus={rowsState.loadStatus}
                                     sourceRowsCount={sourceRowsCount}
@@ -86,12 +82,10 @@ export function VrcNotificationPage({
                                         filters.quickFilter !== 'all' ||
                                         Boolean(filters.searchQuery.trim())
                                     }
-                                    rowsCount={rowsState.rows.length}
-                                    pagination={tableState.pagination}
-                                    pageSizes={tableState.pageSizes}
-                                    onPageSizeChange={
-                                        tableState.handlePageSizeChange
-                                    }
+                                    rowsCount={rowsState.loadedRowsCount}
+                                    hasMoreRows={rowsState.hasMoreRows}
+                                    loadingMore={rowsState.loadingOlder}
+                                    onShowMore={rowsState.showMore}
                                     onClearFilters={filters.clearFilters}
                                     currentUserId={
                                         runtime.currentUserId ?? undefined

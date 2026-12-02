@@ -23,7 +23,7 @@ describe('notificationPersistenceRepository', () => {
         commandMocks.appNotificationListQuery.mockResolvedValue([]);
     });
 
-    it('uses the bounded default list query and normalizes nested row data', async () => {
+    it('loads a fixed default page that ignores the table limit setting', async () => {
         commandMocks.appNotificationListQuery.mockResolvedValueOnce([
             {
                 id: 'notification_1',
@@ -49,9 +49,31 @@ describe('notificationPersistenceRepository', () => {
             userId: 'usr_1',
             search: '',
             filters: [],
-            perTableLimit: 500,
-            limit: 250,
-            includeUnseen: true
+            perTableLimit: 1000,
+            limit: 500,
+            includeUnseen: true,
+            cursor: null
+        });
+        expect(configMocks.getInt).not.toHaveBeenCalled();
+    });
+
+    it('continues after a cursor without expanding unseen rows', async () => {
+        const cursor = { createdAt: '2026-09-01T00:00:00Z', id: 'not_1' };
+
+        await notificationPersistenceRepository.queryNotifications({
+            userId: 'usr_1',
+            cursor,
+            limit: 100
+        });
+
+        expect(commandMocks.appNotificationListQuery).toHaveBeenCalledWith({
+            userId: 'usr_1',
+            search: '',
+            filters: [],
+            perTableLimit: 200,
+            limit: 100,
+            includeUnseen: false,
+            cursor
         });
     });
 
@@ -72,7 +94,8 @@ describe('notificationPersistenceRepository', () => {
             filters: ['invite'],
             perTableLimit: 1200,
             limit: 1200,
-            includeUnseen: false
+            includeUnseen: false,
+            cursor: null
         });
     });
 
