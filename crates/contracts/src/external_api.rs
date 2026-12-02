@@ -127,8 +127,7 @@ pub struct ExternalApiExecuteResponse {
 #[serde(rename_all = "camelCase")]
 pub struct ExternalApiAvatarSearchResponse {
     pub status: i32,
-    pub data: String,
-    pub raw: Value,
+    pub avatars: Option<Vec<Value>>,
     pub server_blocked: bool,
 }
 

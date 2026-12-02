@@ -52,8 +52,7 @@ describe('AvatarSearchProviderRepository', () => {
         vi.mocked(configRepository.has).mockResolvedValue(true);
         vi.mocked(commands.appExternalApiAvatarSearchGet).mockResolvedValue({
             status: 200,
-            data: '[]',
-            raw: [],
+            avatars: [],
             serverBlocked: false
         });
         vi.mocked(avatarProfileRepository.normalize).mockImplementation(
@@ -137,7 +136,7 @@ describe('AvatarSearchProviderRepository', () => {
         );
         vi.mocked(commands.appExternalApiAvatarSearchGet).mockResolvedValue({
             status: 200,
-            data: JSON.stringify([
+            avatars: [
                 {
                     Id: 'avtr_alpha',
                     Name: 'Alpha',
@@ -154,8 +153,7 @@ describe('AvatarSearchProviderRepository', () => {
                     CreatedAt: '2024-01-01T00:00:00Z',
                     updatedAt: '2024-01-02T00:00:00Z'
                 }
-            ]),
-            raw: { provider: true },
+            ],
             serverBlocked: false
         });
 
@@ -188,8 +186,7 @@ describe('AvatarSearchProviderRepository', () => {
         expect(result).toMatchObject({
             provider: 'https://avatars.example.test/search',
             query: 'alpha',
-            status: 200,
-            raw: { provider: true }
+            status: 200
         });
         expect(
             (result.avatars as NormalizedAvatar[]).map((avatar) => avatar.id)
@@ -203,7 +200,7 @@ describe('AvatarSearchProviderRepository', () => {
         'rejects with status $status and blocked=$serverBlocked when the provider fails',
         async ({ status, serverBlocked }) => {
             vi.mocked(commands.appExternalApiAvatarSearchGet).mockResolvedValue(
-                { status, data: '', raw: {}, serverBlocked }
+                { status, avatars: null, serverBlocked }
             );
 
             await expect(
@@ -214,6 +211,21 @@ describe('AvatarSearchProviderRepository', () => {
             ).rejects.toMatchObject({ status, blocked: serverBlocked });
         }
     );
+
+    it('rejects a successful response without an avatar array', async () => {
+        vi.mocked(commands.appExternalApiAvatarSearchGet).mockResolvedValue({
+            status: 200,
+            avatars: null,
+            serverBlocked: false
+        });
+
+        await expect(
+            avatarSearchProviderRepository.search({
+                provider: DEFAULT_PROVIDER,
+                query: 'alpha'
+            })
+        ).rejects.toThrow('unsupported response');
+    });
 
     it('persists the default provider list when no provider list is configured', async () => {
         vi.mocked(configRepository.has).mockResolvedValue(false);

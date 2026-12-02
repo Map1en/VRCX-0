@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 
 import { EmptyState } from '@/components/layout/PageScaffold';
+import type { FriendRecord } from '@/domain/friends/types';
 import { userFacingErrorMessage } from '@/lib/errorDisplay';
 import { toast } from '@/services/toastService';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
@@ -26,6 +27,8 @@ import {
     SearchLoadingState
 } from './SearchResultParts';
 
+const NO_FRIENDS: FriendRecord[] = [];
+
 export function SearchHotTabPanel({ active }: { active: boolean }) {
     const { t } = useTranslation();
     const [mode, setMode] = useState<SearchHotMode>('active');
@@ -40,9 +43,11 @@ export function SearchHotTabPanel({ active }: { active: boolean }) {
     >({});
     const friendsInWorlds = useFriendRosterStore(
         useShallow((state) =>
-            state.onlineIds
-                .map((friendId) => state.friendsById[friendId])
-                .filter((friend) => friend && hotWorldIdOfFriend(friend))
+            active
+                ? state.onlineIds
+                      .map((friendId) => state.friendsById[friendId])
+                      .filter((friend) => friend && hotWorldIdOfFriend(friend))
+                : NO_FRIENDS
         )
     );
     const friendsByWorld = useMemo(

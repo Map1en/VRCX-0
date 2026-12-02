@@ -22,7 +22,6 @@ type AvatarSearchProviderResult = {
     provider: string;
     query: string;
     status: number;
-    raw: unknown;
 };
 
 interface SaveConfigInput {
@@ -107,14 +106,6 @@ function buildProviderSearchUrl(providerUrl: string, query: string): string {
     url.searchParams.set('search', query);
     url.searchParams.set('n', '5000');
     return url.toString();
-}
-
-function parseResponse(data: unknown): unknown {
-    if (typeof data === 'string') {
-        return safeJsonParse(data);
-    }
-
-    return data;
 }
 
 function publishAvatarSearchProviderConfig(
@@ -303,20 +294,18 @@ async function search({
         url,
         vrcxId
     });
-    const json = parseResponse(response.data);
-
     if (response.status !== 200) {
         throw new AvatarProviderHttpError(
             response.status,
             response.serverBlocked
         );
     }
-    if (!Array.isArray(json)) {
+    if (!response.avatars) {
         throw new Error('Avatar provider returned an unsupported response.');
     }
 
     const avatars = new Map<string, AvatarProfileRecord>();
-    for (const item of json) {
+    for (const item of response.avatars) {
         const avatar = normalizeAvatarProviderItem(isRecord(item) ? item : {});
         if (avatar.id && !avatars.has(avatar.id)) {
             avatars.set(avatar.id, avatar);
@@ -327,8 +316,7 @@ async function search({
         avatars: Array.from(avatars.values()),
         provider: normalizedProvider,
         query: normalizedQuery,
-        status: response.status,
-        raw: response.raw
+        status: response.status
     };
 }
 

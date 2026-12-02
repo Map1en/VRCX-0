@@ -4160,8 +4160,7 @@ export type ExternalApiAvatarSearchInput = {
 
 export type ExternalApiAvatarSearchResponse = {
     status: number;
-    data: string;
-    raw: JsonValue;
+    avatars: JsonValue[] | null;
     serverBlocked: boolean;
 };
 
