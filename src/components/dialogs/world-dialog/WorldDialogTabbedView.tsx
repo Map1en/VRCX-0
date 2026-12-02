@@ -52,6 +52,7 @@ import { WorldDialogOverviewSection } from './WorldDialogHeaderSection';
 import {
     buildWorldDialogDisplayInstanceRows,
     friendOnlyWorldInstanceRows,
+    instanceRowCreatorUserId,
     worldDialogInstanceViewer
 } from './worldDialogInstanceRows';
 import { WorldDialogTabPanels } from './WorldDialogTabPanels';
@@ -319,6 +320,7 @@ export function WorldDialogTabbedView({
         return {
             ...instance,
             ref: detail,
+            creatorUserId: instanceRowCreatorUserId(instance, detail),
             userCount: firstKnownValue(
                 detail.n_users,
                 detail.userCount,

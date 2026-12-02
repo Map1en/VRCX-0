@@ -5,12 +5,37 @@ import { offlinePresence, onlinePresence } from '@/test/presenceFixtures';
 import {
     buildWorldDialogDisplayInstanceRows,
     friendOnlyWorldInstanceRows,
+    instanceRowCreatorUserId,
     worldDialogInstanceViewer
 } from './worldDialogInstanceRows';
 
 const anonymousViewer = { ageVerified: false, languages: [] };
 
 describe('worldDialogInstanceRows', () => {
+    it('takes the public instance owner from the fetched instance details', () => {
+        expect(
+            instanceRowCreatorUserId(
+                { creatorUserId: '', creatorGroupId: '' },
+                {
+                    type: 'public',
+                    ownerId: 'usr_00000000-0000-0000-0000-000000000001'
+                }
+            )
+        ).toBe('usr_00000000-0000-0000-0000-000000000001');
+        expect(
+            instanceRowCreatorUserId(
+                { creatorUserId: 'usr_listed', creatorGroupId: '' },
+                { ownerId: 'usr_00000000-0000-0000-0000-000000000001' }
+            )
+        ).toBe('usr_listed');
+        expect(
+            instanceRowCreatorUserId(
+                { creatorUserId: '', creatorGroupId: 'grp_team' },
+                { ownerId: 'grp_team' }
+            )
+        ).toBe('');
+    });
+
     it('lists each unlisted friend instance of the world once so its details can be fetched', () => {
         const rows = friendOnlyWorldInstanceRows({
             friendsById: {
