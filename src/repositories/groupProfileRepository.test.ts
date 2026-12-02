@@ -208,7 +208,10 @@ describe('GroupProfileRepository', () => {
 
         const rows = await groupProfileRepository.getAllGroupLogs({
             groupId: 'grp_123',
-            eventTypes: ['group.member.ban', 'group.member.kick']
+            eventTypes: ['group.member.ban', 'group.member.kick'],
+            startDate: '2026-11-01T00:00:00.000Z',
+            endDate: '2026-11-30T23:59:59.999Z',
+            targetIds: ['usr_1']
         });
 
         expect(rows.map((row) => row.id)).toEqual(['log_1', 'log_2']);
@@ -221,7 +224,10 @@ describe('GroupProfileRepository', () => {
             groupId: 'grp_123',
             n: 100,
             offset: 0,
-            eventTypes: 'group.member.ban,group.member.kick'
+            eventTypes: 'group.member.ban,group.member.kick',
+            startDate: '2026-11-01T00:00:00.000Z',
+            endDate: '2026-11-30T23:59:59.999Z',
+            targetIds: 'usr_1'
         });
         expect(
             tauriMock.commands.appVrchatGroupLogsGet
@@ -229,7 +235,10 @@ describe('GroupProfileRepository', () => {
             groupId: 'grp_123',
             n: 100,
             offset: 100,
-            eventTypes: 'group.member.ban,group.member.kick'
+            eventTypes: 'group.member.ban,group.member.kick',
+            startDate: '2026-11-01T00:00:00.000Z',
+            endDate: '2026-11-30T23:59:59.999Z',
+            targetIds: 'usr_1'
         });
     });
 });

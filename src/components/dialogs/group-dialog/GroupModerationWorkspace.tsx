@@ -30,6 +30,7 @@ import {
     type GroupModerationServerControl,
     type GroupModerationServerSelectOption
 } from './GroupModerationTabPanel';
+import type { GroupModerationHistoryUser } from './GroupModerationUserHistoryMenu';
 import { useGroupMembersPagination } from './useGroupMembersPagination';
 import { useGroupModerationActionController } from './useGroupModerationActionController';
 import { useGroupModerationBatchController } from './useGroupModerationBatchController';
@@ -58,11 +59,20 @@ export function GroupModerationWorkspace({
     const [memberSort, setMemberSort] =
         useState<GroupMemberSort>('joinedAt:desc');
     const [memberRoleId, setMemberRoleId] = useState('');
+    const [logsTargetUser, setLogsTargetUser] =
+        useState<GroupModerationHistoryUser | null>(null);
     const resetKeyRef = useRef('');
     const moderationTabs = useMemo(
         () => getGroupModerationTabs(t, group),
         [group, t]
     );
+    const canViewLogs = moderationTabs.some(
+        (tab) => tab.value === 'logs' && !tab.disabled
+    );
+    const showUserHistory = useCallback((user: GroupModerationHistoryUser) => {
+        setLogsTargetUser(user);
+        setActiveTab('logs');
+    }, []);
     const resetKey = `${endpoint}\u0000${group.id || ''}`;
     const members = useGroupMembersPagination({
         groupId: group.id,
@@ -176,6 +186,7 @@ export function GroupModerationWorkspace({
             setMemberQuery('');
             setMemberSort('joinedAt:desc');
             setMemberRoleId('');
+            setLogsTargetUser(null);
             return;
         }
         setActiveTab((current) =>
@@ -260,7 +271,9 @@ export function GroupModerationWorkspace({
                             active={activeTab === 'logs'}
                             endpoint={endpoint}
                             group={group}
+                            onTargetUserChange={setLogsTargetUser}
                             open
+                            targetUser={logsTargetUser}
                         />
                     ) : (
                         <FreezeWhenHidden
@@ -275,6 +288,9 @@ export function GroupModerationWorkspace({
                                 onOpenUser={openModerationUserDialog}
                                 onReload={reload}
                                 onRunAction={actions.runAction}
+                                onShowUserHistory={
+                                    canViewLogs ? showUserHistory : undefined
+                                }
                                 onToggleAllVisible={batch.toggleSelectedVisible}
                                 onToggleRow={batch.toggleSelectedRow}
                                 rows={rows}

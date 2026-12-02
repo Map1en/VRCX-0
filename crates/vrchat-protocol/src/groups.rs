@@ -382,20 +382,35 @@ pub fn join_requests_get_input(
     ))
 }
 
+#[derive(Default)]
+pub struct GroupLogsFilter {
+    pub event_types: String,
+    pub start_date: String,
+    pub end_date: String,
+    pub target_ids: String,
+}
+
 pub fn logs_get_input(
     group_id: String,
     n: i32,
     offset: i32,
-    event_types: String,
+    filter: GroupLogsFilter,
 ) -> Result<(String, VrchatRequest), HttpApiError> {
     let group_id = require_text(group_id, "VrchatGroupLogsGet requires groupId.")?;
-    let event_types = normalize_text(event_types);
     let mut params = HashMap::from([
         ("n".to_string(), serde_json::json!(n)),
         ("offset".to_string(), serde_json::json!(offset)),
     ]);
-    if !event_types.is_empty() {
-        params.insert("eventTypes".to_string(), Value::String(event_types));
+    for (key, value) in [
+        ("eventTypes", filter.event_types),
+        ("startDate", filter.start_date),
+        ("endDate", filter.end_date),
+        ("targetIds", filter.target_ids),
+    ] {
+        let value = normalize_text(value);
+        if !value.is_empty() {
+            params.insert(key.to_string(), Value::String(value));
+        }
     }
     Ok((
         group_id.clone(),
@@ -956,6 +971,33 @@ mod tests {
                 .and_then(|params| params.get("sort")),
             Some(&Value::String("joinedAt:desc".into()))
         );
+    }
+
+    #[test]
+    fn logs_get_sends_only_the_filters_that_are_set() {
+        let (_, request) = logs_get_input(
+            "grp_1".into(),
+            100,
+            0,
+            GroupLogsFilter {
+                start_date: "2026-11-01T00:00:00.000Z".into(),
+                target_ids: "usr_1".into(),
+                ..GroupLogsFilter::default()
+            },
+        )
+        .unwrap();
+        let params = request.query_params.unwrap();
+
+        assert_eq!(
+            params.get("startDate"),
+            Some(&Value::String("2026-11-01T00:00:00.000Z".into()))
+        );
+        assert_eq!(
+            params.get("targetIds"),
+            Some(&Value::String("usr_1".into()))
+        );
+        assert!(!params.contains_key("endDate"));
+        assert!(!params.contains_key("eventTypes"));
     }
 
     #[test]

@@ -125,6 +125,9 @@ export interface GroupJoinRequestResponseInput extends GroupUserInput {
 
 export interface GroupLogsInput extends GroupPageInput {
     eventTypes?: string[];
+    startDate?: string;
+    endDate?: string;
+    targetIds?: string[];
 }
 
 export interface GroupRepresentationInput extends GroupIdInput {

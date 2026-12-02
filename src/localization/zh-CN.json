@@ -6652,6 +6652,9 @@
         },
         "group_member_moderation": {
             "filter_type": "筛选",
+            "date_range": "日期范围",
+            "clear_user_filter": "清除用户筛选",
+            "group_history": "查看群组记录",
             "members": "成员",
             "bans": "封禁列表",
             "invites": "邀请列表",

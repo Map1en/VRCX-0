@@ -6655,6 +6655,9 @@
         },
         "group_member_moderation": {
             "filter_type": "Tipo de filtro",
+            "date_range": "Rango de fechas",
+            "clear_user_filter": "Quitar filtro de usuario",
+            "group_history": "Ver historial en el grupo",
             "members": "Miembros",
             "bans": "Baneos",
             "invites": "Invitaciones",

@@ -6637,6 +6637,9 @@
         },
         "group_member_moderation": {
             "filter_type": "Тип фильтра",
+            "date_range": "Период",
+            "clear_user_filter": "Сбросить фильтр по пользователю",
+            "group_history": "История в группе",
             "members": "Участники",
             "bans": "Баны",
             "invites": "Приглашения",

@@ -6642,6 +6642,9 @@
         },
         "group_member_moderation": {
             "filter_type": "Typ filtru",
+            "date_range": "Rozsah dat",
+            "clear_user_filter": "Zrušit filtr uživatele",
+            "group_history": "Zobrazit historii ve skupině",
             "members": "Členové",
             "bans": "Zákazy",
             "invites": "Pozvánky",

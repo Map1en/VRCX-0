@@ -6622,6 +6622,9 @@
         },
         "group_member_moderation": {
             "filter_type": "種類でフィルタリング",
+            "date_range": "期間",
+            "clear_user_filter": "ユーザーの絞り込みを解除",
+            "group_history": "このグループでの履歴を表示",
             "members": "メンバー",
             "bans": "BAN",
             "invites": "招待",

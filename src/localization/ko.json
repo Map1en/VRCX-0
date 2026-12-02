@@ -6564,6 +6564,9 @@
         },
         "group_member_moderation": {
             "filter_type": "필터 유형",
+            "date_range": "기간",
+            "clear_user_filter": "사용자 필터 해제",
+            "group_history": "그룹 기록 보기",
             "members": "멤버",
             "bans": "밴 목록",
             "invites": "초대",

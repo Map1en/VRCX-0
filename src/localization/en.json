@@ -6665,6 +6665,9 @@
         },
         "group_member_moderation": {
             "filter_type": "Filter Type",
+            "date_range": "Date range",
+            "clear_user_filter": "Clear user filter",
+            "group_history": "View group history",
             "members": "Members",
             "bans": "Bans",
             "invites": "Invites",

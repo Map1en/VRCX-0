@@ -6643,6 +6643,9 @@
         },
         "group_member_moderation": {
             "filter_type": "過濾類型",
+            "date_range": "日期範圍",
+            "clear_user_filter": "清除使用者篩選",
+            "group_history": "查看群組紀錄",
             "members": "成員",
             "bans": "封鎖",
             "invites": "邀請",

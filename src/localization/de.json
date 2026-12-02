@@ -6602,6 +6602,9 @@
         },
         "group_member_moderation": {
             "filter_type": "Filtertyp",
+            "date_range": "Zeitraum",
+            "clear_user_filter": "Benutzerfilter entfernen",
+            "group_history": "Gruppenverlauf anzeigen",
             "members": "Mitglieder",
             "bans": "Bans",
             "invites": "Einladungen",

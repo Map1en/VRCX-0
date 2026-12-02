@@ -37,6 +37,8 @@ import {
     createGroupAuditLogColumns,
     filterGroupAuditLogs,
     formatGroupAuditLogTypeName,
+    groupAuditLogTargetUserId,
+    groupAuditLogUserName,
     type GroupModerationLogRow,
     openGroupAuditLogActor,
     toggleGroupAuditLogType
@@ -70,6 +72,23 @@ describe('GroupModerationLogsPanel', () => {
         expect(
             toggleGroupAuditLogType(['group.member.ban'], 'group.member.ban')
         ).toEqual([]);
+    });
+
+    it('offers only user targets for the user filter and names them from loaded actors', () => {
+        const userRow = { ...row, id: 'log_2', targetId: 'usr_bob' };
+        const bobActorRow = {
+            ...row,
+            id: 'log_3',
+            actorId: 'usr_bob',
+            actorDisplayName: 'Bob'
+        };
+
+        expect(groupAuditLogTargetUserId(row)).toBe('');
+        expect(groupAuditLogTargetUserId(userRow)).toBe('usr_bob');
+        expect(groupAuditLogUserName([userRow, bobActorRow], 'usr_bob')).toBe(
+            'Bob'
+        );
+        expect(groupAuditLogUserName([userRow], 'usr_bob')).toBe('usr_bob');
     });
 
     it('filters logs by description only', () => {

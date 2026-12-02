@@ -145,6 +145,12 @@ pub struct VrchatGroupLogsInput {
     pub offset: i32,
     #[serde(default)]
     pub event_types: String,
+    #[serde(default)]
+    pub start_date: String,
+    #[serde(default)]
+    pub end_date: String,
+    #[serde(default)]
+    pub target_ids: String,
 }
 
 #[derive(Debug, Deserialize, specta::Type)]

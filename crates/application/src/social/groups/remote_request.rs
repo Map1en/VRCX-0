@@ -13,6 +13,7 @@ use vrcx_0_vrchat_protocol::groups::{
     post_create_input, post_delete_input, post_edit_input, profile_get_input, profile_update_input,
     representation_set_input, request_cancel_input, role_create_input, role_delete_input,
     role_update_input, unblock_input, user_groups_by_membership_get_input, user_groups_get_input,
+    GroupLogsFilter,
 };
 
 impl GroupRemoteRequest {
@@ -136,8 +137,17 @@ impl GroupRemoteRequest {
                 Ok(built1(group_id, request))
             }
             GroupRemoteRequest::GetLogs(input) => {
-                let (group_id, request) =
-                    logs_get_input(input.group_id, input.n, input.offset, input.event_types)?;
+                let (group_id, request) = logs_get_input(
+                    input.group_id,
+                    input.n,
+                    input.offset,
+                    GroupLogsFilter {
+                        event_types: input.event_types,
+                        start_date: input.start_date,
+                        end_date: input.end_date,
+                        target_ids: input.target_ids,
+                    },
+                )?;
                 Ok(built1(group_id, request))
             }
             GroupRemoteRequest::GetUserInstances(input) => {
