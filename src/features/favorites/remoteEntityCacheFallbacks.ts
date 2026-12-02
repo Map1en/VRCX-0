@@ -7,7 +7,7 @@ export type DetailMap = Record<string, unknown>;
 
 export const EMPTY_FALLBACKS: DetailMap = {};
 
-type FetchEntityById = (id: string) => Promise<unknown>;
+type FetchEntitiesByIds = (ids: string[]) => Promise<DetailMap>;
 
 function normalizeFavoriteIds(values: readonly string[]): string[] {
     return Array.from(
@@ -53,25 +53,15 @@ export function filterRemoteEntityCacheFallbacksById(
 
 export async function loadRemoteEntityCacheFallbacksById(
     entityIds: string[],
-    fetchById: FetchEntityById
+    fetchByIds: FetchEntitiesByIds
 ): Promise<DetailMap> {
     if (entityIds.length === 0) {
         return EMPTY_FALLBACKS;
     }
 
-    const rows = await Promise.allSettled(
-        entityIds.map(async (entityId) => ({
-            queryEntityId: entityId,
-            entity: await fetchById(entityId)
-        }))
-    );
+    const entitiesById = await fetchByIds(entityIds);
     const fallbacksById: DetailMap = {};
-    for (const result of rows) {
-        if (result.status !== 'fulfilled') {
-            continue;
-        }
-
-        const { queryEntityId, entity } = result.value;
+    for (const [queryEntityId, entity] of Object.entries(entitiesById)) {
         if (!hasDisplayableEntityDetail(entity)) {
             continue;
         }
@@ -88,7 +78,7 @@ export async function loadRemoteEntityCacheFallbacksById(
 
 export function useRemoteEntityCacheFallbackLoader(
     fallbackIds: string[],
-    fetchById: FetchEntityById,
+    fetchByIds: FetchEntitiesByIds,
     revision = 0
 ): DetailMap {
     const fallbackKey = JSON.stringify(fallbackIds);
@@ -112,7 +102,7 @@ export function useRemoteEntityCacheFallbackLoader(
             };
         }
 
-        loadRemoteEntityCacheFallbacksById(stableFallbackIds, fetchById)
+        loadRemoteEntityCacheFallbacksById(stableFallbackIds, fetchByIds)
             .then((nextFallbacksById) => {
                 if (active) {
                     setFallbacksById(nextFallbacksById);
@@ -127,7 +117,7 @@ export function useRemoteEntityCacheFallbackLoader(
         return () => {
             active = false;
         };
-    }, [fetchById, revision, stableFallbackIds]);
+    }, [fetchByIds, revision, stableFallbackIds]);
 
     return useMemo(
         () =>

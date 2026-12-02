@@ -767,6 +767,11 @@ export const commands = {
         ),
     appAvatarGet: (input: AvatarGetInput) =>
         __TAURI_INVOKE<RawJson | null>('app__avatar_get', { input }),
+    appAvatarResolveSummaries: (avatarIds: string[]) =>
+        __TAURI_INVOKE<{ [key in string]: RawJson }>(
+            'app__avatar_resolve_summaries',
+            { avatarIds }
+        ),
     appAvatarFindByImageUrl: (imageUrl: string) =>
         __TAURI_INVOKE<RawJson | null>('app__avatar_find_by_image_url', {
             imageUrl

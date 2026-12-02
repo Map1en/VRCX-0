@@ -9,7 +9,7 @@ import { useAvatarDetailFallbacks } from './useAvatarDetailFallbacks';
 
 vi.mock('@/repositories/avatarProfileRepository', () => ({
     default: {
-        getAvatarProfile: vi.fn()
+        getCachedAvatarProfiles: vi.fn()
     }
 }));
 
@@ -41,9 +41,11 @@ const REMOTE_DETAILS = { avtr_remote: { name: 'Remote Avatar' } };
 describe('useAvatarDetailFallbacks', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        vi.mocked(avatarProfileRepository.getAvatarProfile).mockResolvedValue(
-            cachedAvatar('avtr_missing', 'DB Missing Avatar')
-        );
+        vi.mocked(
+            avatarProfileRepository.getCachedAvatarProfiles
+        ).mockResolvedValue({
+            avtr_missing: cachedAvatar('avtr_missing', 'DB Missing Avatar')
+        });
     });
 
     it('loads cached details only for favorite avatars without remote detail', async () => {
@@ -64,10 +66,12 @@ describe('useAvatarDetailFallbacks', () => {
                 }
             });
         });
-        expect(avatarProfileRepository.getAvatarProfile).toHaveBeenCalledOnce();
-        expect(avatarProfileRepository.getAvatarProfile).toHaveBeenCalledWith({
-            avatarId: 'avtr_missing'
-        });
+        expect(
+            avatarProfileRepository.getCachedAvatarProfiles
+        ).toHaveBeenCalledOnce();
+        expect(
+            avatarProfileRepository.getCachedAvatarProfiles
+        ).toHaveBeenCalledWith(['avtr_missing']);
     });
 
     it.each([
@@ -87,7 +91,7 @@ describe('useAvatarDetailFallbacks', () => {
 
             expect(result.current).toEqual({});
             expect(
-                avatarProfileRepository.getAvatarProfile
+                avatarProfileRepository.getCachedAvatarProfiles
             ).not.toHaveBeenCalled();
         }
     );

@@ -17,8 +17,8 @@ type AvatarDetailFallbackInput = {
     remoteEntityDetailsStatus: LoadStatus;
 };
 
-const fetchAvatarById = (avatarId: string) =>
-    avatarProfileRepository.getAvatarProfile({ avatarId });
+const fetchAvatarsByIds = (avatarIds: string[]) =>
+    avatarProfileRepository.getCachedAvatarProfiles(avatarIds);
 
 export function getAvatarDetailFallbackIds({
     avatarIds,
@@ -52,6 +52,6 @@ export function useAvatarDetailFallbacks({
 
     return useRemoteEntityCacheFallbackLoader(
         fallbackAvatarIds,
-        fetchAvatarById
+        fetchAvatarsByIds
     );
 }

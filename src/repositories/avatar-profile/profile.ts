@@ -136,6 +136,19 @@ export async function getAvatarProfile({
     }
 }
 
+export async function getCachedAvatarProfiles(
+    avatarIds: string[]
+): Promise<Record<string, AvatarProfileRecord>> {
+    const avatars = await commands.appAvatarResolveSummaries(avatarIds);
+    const profiles: Record<string, AvatarProfileRecord> = {};
+    for (const [avatarId, avatar] of Object.entries(avatars)) {
+        if (isRecord(avatar)) {
+            profiles[avatarId] = normalize(avatar, { cachedAvatar: true });
+        }
+    }
+    return profiles;
+}
+
 export async function findAvatarByImageUrl(
     imageUrl: string
 ): Promise<AvatarProfileRecord | null> {

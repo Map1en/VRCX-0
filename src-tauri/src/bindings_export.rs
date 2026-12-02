@@ -341,6 +341,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             commands::local::database_maintenance::app__user_tables_ensure,
             commands::local::database_maintenance::app__database_maintenance_table_sizes_get,
             commands::local::avatars::app__avatar_get,
+            commands::local::avatars::app__avatar_resolve_summaries,
             commands::local::avatars::app__avatar_find_by_image_url,
             commands::local::avatars::app__avatar_history_list,
             commands::local::avatars::app__avatar_usage_ranking,

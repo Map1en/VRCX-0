@@ -4,6 +4,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+    type DetailMap,
     EMPTY_FALLBACKS,
     filterRemoteEntityCacheFallbacksById,
     getRemoteEntityCacheFallbackIds,
@@ -40,21 +41,16 @@ describe('remoteEntityCacheFallbacks', () => {
         ).toEqual([]);
     });
 
-    it('keeps successful displayable results when other fetches fail', async () => {
-        const fetchById = vi.fn(async (id: string) => {
-            if (id === 'wrld_failed') {
-                throw new Error('offline');
-            }
-            if (id === 'wrld_empty') {
-                return { id };
-            }
-            return { id: 'wrld_canonical', name: 'Canonical World' };
-        });
+    it('loads every id in one batch and keeps only displayable rows', async () => {
+        const fetchByIds = vi.fn(async () => ({
+            wrld_query: { id: 'wrld_canonical', name: 'Canonical World' },
+            wrld_empty: { id: 'wrld_empty' }
+        }));
 
         await expect(
             loadRemoteEntityCacheFallbacksById(
                 ['wrld_query', 'wrld_failed', 'wrld_empty'],
-                fetchById
+                fetchByIds
             )
         ).resolves.toEqual({
             wrld_canonical: {
@@ -62,6 +58,12 @@ describe('remoteEntityCacheFallbacks', () => {
                 name: 'Canonical World'
             }
         });
+        expect(fetchByIds).toHaveBeenCalledOnce();
+        expect(fetchByIds).toHaveBeenCalledWith([
+            'wrld_query',
+            'wrld_failed',
+            'wrld_empty'
+        ]);
     });
 
     it('returns the shared empty value when no fallback is usable', async () => {
@@ -69,7 +71,9 @@ describe('remoteEntityCacheFallbacks', () => {
             loadRemoteEntityCacheFallbacksById([], vi.fn())
         ).resolves.toBe(EMPTY_FALLBACKS);
         await expect(
-            loadRemoteEntityCacheFallbacksById(['wrld_a'], async () => ({}))
+            loadRemoteEntityCacheFallbacksById(['wrld_a'], async () => ({
+                wrld_a: {}
+            }))
         ).resolves.toBe(EMPTY_FALLBACKS);
     });
 
@@ -88,19 +92,21 @@ describe('remoteEntityCacheFallbacks', () => {
     });
 
     it('ignores stale async results after the requested id set changes', async () => {
-        const first = deferred<{ id: string; name: string }>();
-        const second = deferred<{ id: string; name: string }>();
-        const fetchById = vi.fn((id: string) =>
-            id === 'wrld_first' ? first.promise : second.promise
+        const first = deferred<DetailMap>();
+        const second = deferred<DetailMap>();
+        const fetchByIds = vi.fn((ids: string[]) =>
+            ids[0] === 'wrld_first' ? first.promise : second.promise
         );
         const { result, rerender } = renderHook(
-            ({ ids }) => useRemoteEntityCacheFallbackLoader(ids, fetchById),
+            ({ ids }) => useRemoteEntityCacheFallbackLoader(ids, fetchByIds),
             { initialProps: { ids: ['wrld_first'] } }
         );
 
         rerender({ ids: ['wrld_second'] });
         await act(async () => {
-            second.resolve({ id: 'wrld_second', name: 'Second' });
+            second.resolve({
+                wrld_second: { id: 'wrld_second', name: 'Second' }
+            });
         });
         await waitFor(() => {
             expect(result.current).toEqual({
@@ -109,7 +115,9 @@ describe('remoteEntityCacheFallbacks', () => {
         });
 
         await act(async () => {
-            first.resolve({ id: 'wrld_first', name: 'First' });
+            first.resolve({
+                wrld_first: { id: 'wrld_first', name: 'First' }
+            });
         });
         expect(result.current).toEqual({
             wrld_second: { id: 'wrld_second', name: 'Second' }
@@ -118,16 +126,14 @@ describe('remoteEntityCacheFallbacks', () => {
 
     it('reloads the same ids when the revision changes without dropping loaded details', async () => {
         let imageUrl = 'https://example.test/old.png';
-        const fetchById = vi.fn(async (id: string) => ({
-            id,
-            name: 'World',
-            imageUrl
+        const fetchByIds = vi.fn(async (ids: string[]) => ({
+            [ids[0]]: { id: ids[0], name: 'World', imageUrl }
         }));
         const { result, rerender } = renderHook(
             ({ revision }) =>
                 useRemoteEntityCacheFallbackLoader(
                     ['wrld_a'],
-                    fetchById,
+                    fetchByIds,
                     revision
                 ),
             { initialProps: { revision: 0 } }
@@ -148,6 +154,6 @@ describe('remoteEntityCacheFallbacks', () => {
                 imageUrl: 'https://example.test/new.png'
             });
         });
-        expect(fetchById).toHaveBeenCalledTimes(2);
+        expect(fetchByIds).toHaveBeenCalledTimes(2);
     });
 });

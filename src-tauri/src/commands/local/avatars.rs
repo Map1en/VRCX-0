@@ -1,5 +1,7 @@
 #![allow(non_snake_case)]
 
+use std::collections::HashMap;
+
 use serde_json::Value;
 use tauri::State;
 
@@ -25,6 +27,19 @@ pub async fn app__avatar_get(
         .avatar_get(input)
         .await
         .map_err(AppError::from)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn app__avatar_resolve_summaries(
+    state: State<'_, AppState>,
+    avatar_ids: Vec<String>,
+) -> Result<HashMap<String, vrcx_0_core::json::RawJson>, AppError> {
+    Ok(state
+        .runtime_host()
+        .local_data()
+        .avatar_resolve_summaries(avatar_ids)
+        .await)
 }
 
 #[tauri::command]

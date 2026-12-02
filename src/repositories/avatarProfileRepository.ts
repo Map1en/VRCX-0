@@ -18,12 +18,14 @@ import {
     findAvatarByImageUrl,
     getAvatarProfile,
     getAvatarStyles,
-    getAvatarsByUser
+    getAvatarsByUser,
+    getCachedAvatarProfiles
 } from './avatar-profile/profile';
 
 const avatarProfileRepository = Object.freeze({
     normalize,
     getAvatarProfile,
+    getCachedAvatarProfiles,
     findAvatarByImageUrl,
     getAvatarGallery,
     getAvatarsByUser,
