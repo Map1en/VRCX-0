@@ -342,7 +342,7 @@ describe('InstanceActionBar', () => {
         ).not.toContain(linkLabel);
     });
 
-    it('offers renaming for group managers and VRC+ owners only', () => {
+    it('offers renaming for group managers and instance owners only', () => {
         const renameLabel =
             'aria-label="component.instance_action_bar.rename.header"';
         const render = (instance: Record<string, unknown>) =>
@@ -359,7 +359,7 @@ describe('InstanceActionBar', () => {
                 group: { myMember: { permissions: ['group-instance-manage'] } }
             })
         ).toContain(renameLabel);
-        expect(render({ ownerId: 'usr_self' })).not.toContain(renameLabel);
+        expect(render({ ownerId: 'usr_self' })).toContain(renameLabel);
         expect(render({ ownerId: 'usr_other' })).not.toContain(renameLabel);
     });
 
