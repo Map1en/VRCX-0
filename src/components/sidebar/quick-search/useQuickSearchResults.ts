@@ -26,6 +26,7 @@ export function useQuickSearchResults({
     open: boolean;
 }) {
     const [state, setState] = useState(() => createEmptyQuickSearchState());
+    const [searchingRemote, setSearchingRemote] = useState(false);
     const resultsAccountRef = useRef('');
     const groupInstancesState = useRuntimeStore(
         (runtimeState) => runtimeState.groupInstances
@@ -43,6 +44,7 @@ export function useQuickSearchResults({
             normalizedQuery.length < USER_QUERY_MIN_LENGTH
         ) {
             setState(createEmptyQuickSearchState());
+            setSearchingRemote(false);
             return;
         }
 
@@ -53,16 +55,34 @@ export function useQuickSearchResults({
                 ? { ...current, status: 'running', detail: '' }
                 : createEmptyQuickSearchState('running')
         );
+        setSearchingRemote(true);
         const timer = window.setTimeout(() => {
-            loadQuickSearchResults(normalizedQuery)
+            let remoteSettled = false;
+            loadQuickSearchResults(normalizedQuery, false)
                 .then((results) => {
-                    if (active) {
+                    if (active && !remoteSettled) {
                         resultsAccountRef.current = account;
                         setState(results);
                     }
                 })
-                .catch((error: unknown) => {
+                .catch(() => {});
+            loadQuickSearchResults(normalizedQuery, true)
+                .then((results) => {
+                    remoteSettled = true;
                     if (active) {
+                        setSearchingRemote(false);
+                        resultsAccountRef.current = account;
+                        setState((current) =>
+                            JSON.stringify(current) === JSON.stringify(results)
+                                ? current
+                                : results
+                        );
+                    }
+                })
+                .catch((error: unknown) => {
+                    remoteSettled = true;
+                    if (active) {
+                        setSearchingRemote(false);
                         setState(
                             createEmptyQuickSearchState(
                                 'error',
@@ -82,12 +102,14 @@ export function useQuickSearchResults({
     }, [currentEndpoint, currentUserId, normalizedQuery, open]);
 
     return useMemo(
-        () =>
-            mergeQuickSearchGroupInstances(
+        () => ({
+            ...mergeQuickSearchGroupInstances(
                 state,
                 normalizedQuery,
                 groupInstances
             ),
-        [groupInstances, normalizedQuery, state]
+            searchingRemote
+        }),
+        [groupInstances, normalizedQuery, searchingRemote, state]
     );
 }

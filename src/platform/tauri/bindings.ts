@@ -6997,6 +6997,7 @@ export type QuickSearchMatchedField = 'name' | 'memo' | 'note';
 
 export type QuickSearchQueryInput = {
     query: string;
+    includeRemote: boolean;
 };
 
 export type QuickSearchQueryOutput = {

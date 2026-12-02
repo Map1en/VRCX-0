@@ -39,6 +39,47 @@ vi.mock('../quickSearch', async (importOriginal) => {
 import { createEmptyQuickSearchState } from '../quickSearch';
 import { useQuickSearchResults } from './useQuickSearchResults';
 
+function avatar(id: string, name: string) {
+    return {
+        id,
+        type: 'avatar' as const,
+        source: 'own',
+        name,
+        subtitle: '',
+        imageUrl: '',
+        seedData: null,
+        memo: '',
+        note: '',
+        matchedField: 'name' as const,
+        userColour: ''
+    };
+}
+
+function friend(id: string, name: string) {
+    return { ...avatar(id, name), type: 'friend' as const, source: 'friends' };
+}
+
+function renderAlphaSearch() {
+    return renderHook(() =>
+        useQuickSearchResults({
+            currentUserId: 'usr_current',
+            currentEndpoint: 'https://example.test',
+            normalizedQuery: 'alpha',
+            open: true
+        })
+    );
+}
+
+function mockLocalAndRemote(
+    local: Promise<QuickSearchState>,
+    remote: Promise<QuickSearchState>
+) {
+    mocks.loadQuickSearchResults.mockImplementation(
+        (_query: string, includeRemote: boolean) =>
+            includeRemote ? remote : local
+    );
+}
+
 function deferredResults() {
     let resolve!: (state: QuickSearchState) => void;
     const promise = new Promise<QuickSearchState>((nextResolve) => {
@@ -79,9 +120,10 @@ describe('useQuickSearchResults', () => {
         await act(() => vi.advanceTimersByTimeAsync(249));
         expect(mocks.loadQuickSearchResults).not.toHaveBeenCalled();
         await act(() => vi.advanceTimersByTimeAsync(1));
-        expect(mocks.loadQuickSearchResults).toHaveBeenCalledExactlyOnceWith(
-            'alpha'
-        );
+        expect(mocks.loadQuickSearchResults.mock.calls).toEqual([
+            ['alpha', false],
+            ['alpha', true]
+        ]);
     });
 
     it('cancels pending queries when closed or unmounted', async () => {
@@ -115,15 +157,21 @@ describe('useQuickSearchResults', () => {
         );
 
         expect(result.current.status).toBe('idle');
+        expect(result.current.searchingRemote).toBe(false);
         expect(mocks.loadQuickSearchResults).not.toHaveBeenCalled();
     });
 
     it('ignores a stale query after the active account changes', async () => {
         const first = deferredResults();
         const second = deferredResults();
-        mocks.loadQuickSearchResults
-            .mockReturnValueOnce(first.promise)
-            .mockReturnValueOnce(second.promise);
+        mocks.loadQuickSearchResults.mockImplementation(
+            (query: string, includeRemote: boolean) => {
+                if (!includeRemote) {
+                    return new Promise(() => {});
+                }
+                return query === 'alpha' ? first.promise : second.promise;
+            }
+        );
 
         const { result, rerender } = renderHook(
             ({ currentUserId, currentEndpoint, normalizedQuery }) =>
@@ -182,15 +230,23 @@ describe('useQuickSearchResults', () => {
 
         expect(result.current.status).toBe('ready');
         expect(result.current.detail).toBe('current');
-        expect(mocks.loadQuickSearchResults).toHaveBeenNthCalledWith(2, 'beta');
+        expect(mocks.loadQuickSearchResults).toHaveBeenLastCalledWith(
+            'beta',
+            true
+        );
     });
 
     it('keeps the previous results visible while the next query is loading', async () => {
         const first = deferredResults();
         const second = deferredResults();
-        mocks.loadQuickSearchResults
-            .mockReturnValueOnce(first.promise)
-            .mockReturnValueOnce(second.promise);
+        mocks.loadQuickSearchResults.mockImplementation(
+            (query: string, includeRemote: boolean) => {
+                if (!includeRemote) {
+                    return new Promise(() => {});
+                }
+                return query === 'alp' ? first.promise : second.promise;
+            }
+        );
         const { result, rerender } = renderHook(
             ({ normalizedQuery }) =>
                 useQuickSearchResults({
@@ -228,6 +284,97 @@ describe('useQuickSearchResults', () => {
         rerender({ normalizedQuery: 'alph' });
 
         expect(result.current.status).toBe('running');
+        expect(result.current.ownAvatars.map((item) => item.id)).toEqual([
+            'avtr_alpha'
+        ]);
+    });
+
+    it('shows local results before the remote sources finish', async () => {
+        const local = deferredResults();
+        const remote = deferredResults();
+        mockLocalAndRemote(local.promise, remote.promise);
+        const { result } = renderAlphaSearch();
+        await act(() => vi.advanceTimersByTimeAsync(250));
+
+        await act(async () => {
+            local.resolve({
+                ...createEmptyQuickSearchState('ready'),
+                friends: [friend('usr_alpha', 'Alpha')]
+            });
+            await local.promise;
+        });
+
+        expect(result.current.status).toBe('ready');
+        expect(result.current.friends.map((item) => item.id)).toEqual([
+            'usr_alpha'
+        ]);
+        expect(result.current.ownAvatars).toEqual([]);
+        expect(result.current.searchingRemote).toBe(true);
+
+        await act(async () => {
+            remote.resolve({
+                ...createEmptyQuickSearchState('ready'),
+                friends: [friend('usr_alpha', 'Alpha Renamed')],
+                ownAvatars: [avatar('avtr_alpha', 'Alpha')]
+            });
+            await remote.promise;
+        });
+
+        expect(result.current.searchingRemote).toBe(false);
+        expect(result.current.friends.map((item) => item.name)).toEqual([
+            'Alpha Renamed'
+        ]);
+        expect(result.current.ownAvatars.map((item) => item.id)).toEqual([
+            'avtr_alpha'
+        ]);
+    });
+
+    it('keeps the local render when the remote results are identical', async () => {
+        const local = deferredResults();
+        const remote = deferredResults();
+        mockLocalAndRemote(local.promise, remote.promise);
+        const { result } = renderAlphaSearch();
+        await act(() => vi.advanceTimersByTimeAsync(250));
+
+        await act(async () => {
+            local.resolve({
+                ...createEmptyQuickSearchState('ready'),
+                friends: [friend('usr_alpha', 'Alpha')]
+            });
+            await local.promise;
+        });
+        const localFriends = result.current.friends;
+
+        await act(async () => {
+            remote.resolve({
+                ...createEmptyQuickSearchState('ready'),
+                friends: [friend('usr_alpha', 'Alpha')]
+            });
+            await remote.promise;
+        });
+
+        expect(result.current.friends).toBe(localFriends);
+    });
+
+    it('ignores local results that arrive after the remote results', async () => {
+        const local = deferredResults();
+        const remote = deferredResults();
+        mockLocalAndRemote(local.promise, remote.promise);
+        const { result } = renderAlphaSearch();
+        await act(() => vi.advanceTimersByTimeAsync(250));
+
+        await act(async () => {
+            remote.resolve({
+                ...createEmptyQuickSearchState('ready'),
+                ownAvatars: [avatar('avtr_alpha', 'Alpha')]
+            });
+            await remote.promise;
+        });
+        await act(async () => {
+            local.resolve(createEmptyQuickSearchState('ready'));
+            await local.promise;
+        });
+
         expect(result.current.ownAvatars.map((item) => item.id)).toEqual([
             'avtr_alpha'
         ]);

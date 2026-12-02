@@ -35,6 +35,7 @@ import {
     DialogHeader,
     DialogTitle
 } from '@/ui/shadcn/dialog';
+import { Spinner } from '@/ui/shadcn/spinner';
 
 import {
     normalizeSearchQuery,
@@ -190,6 +191,11 @@ export function QuickSearchDialog({
                         value={query}
                         aria-label={t('side_panel.search_input_placeholder')}
                         placeholder={t('side_panel.search_input_placeholder')}
+                        endAddon={
+                            results.searchingRemote ? (
+                                <Spinner className="text-muted-foreground" />
+                            ) : null
+                        }
                         onKeyDownCapture={handleSearchCommand}
                         onCompositionStart={dismissClipboard}
                         onValueChange={(value) => {
@@ -382,7 +388,8 @@ export function QuickSearchDialog({
                                     onSelect={selectSetting}
                                 />
                             </>
-                        ) : results.status === 'running' ? null : (
+                        ) : results.status === 'running' ||
+                          results.searchingRemote ? null : (
                             <CommandEmpty>
                                 {t('side_panel.search_no_results')}
                             </CommandEmpty>

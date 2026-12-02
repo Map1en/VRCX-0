@@ -73,7 +73,10 @@ export function createEmptyQuickSearchState(
 }
 
 export async function loadQuickSearchResults(
-    query: string
+    query: string,
+    includeRemote: boolean
 ): Promise<QuickSearchState> {
-    return normalizeOutput(await commands.appQuickSearchQuery({ query }));
+    return normalizeOutput(
+        await commands.appQuickSearchQuery({ query, includeRemote })
+    );
 }

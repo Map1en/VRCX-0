@@ -63,6 +63,7 @@ struct CachedRemoteWorkingSet {
 #[serde(rename_all = "camelCase")]
 pub struct QuickSearchQueryInput {
     pub query: String,
+    pub include_remote: bool,
 }
 
 #[derive(Clone, Debug, Serialize, specta::Type)]
@@ -231,11 +232,13 @@ impl QuickSearchRuntime {
             return Ok(QuickSearchQueryOutput::empty());
         }
 
-        self.inner.diagnostics.record_command(
-            command,
-            RuntimeOperationStatus::Running,
-            "Searching the quick search sources.",
-        );
+        if input.include_remote {
+            self.inner.diagnostics.record_command(
+                command,
+                RuntimeOperationStatus::Running,
+                "Searching the quick search sources.",
+            );
+        }
 
         let mut failures = 0;
         let can_search_details = query.chars().count() >= DETAIL_QUERY_MIN_LENGTH;
@@ -296,38 +299,43 @@ impl QuickSearchRuntime {
                 }
             };
 
-            let remote = self.remote_catalog(&scope).await?;
-            failures += remote.failures;
-            output.own_avatars = search_candidates(&remote.own_avatars, &query, &HashSet::new());
-            let own_avatar_ids = remote
-                .own_avatars
-                .iter()
-                .map(|row| row.id.clone())
-                .collect::<HashSet<_>>();
-            output.favorite_avatars =
-                search_candidates(&remote.favorite_avatars, &query, &own_avatar_ids);
-            output.own_worlds = search_candidates(&remote.own_worlds, &query, &HashSet::new());
-            let own_world_ids = remote
-                .own_worlds
-                .iter()
-                .map(|row| row.id.clone())
-                .collect::<HashSet<_>>();
-            output.favorite_worlds =
-                search_candidates(&remote.favorite_worlds, &query, &own_world_ids);
-            merge_results(&mut output.favorite_worlds, local_worlds);
+            if !input.include_remote {
+                output.favorite_worlds = local_worlds;
+            } else {
+                let remote = self.remote_catalog(&scope).await?;
+                failures += remote.failures;
+                output.own_avatars =
+                    search_candidates(&remote.own_avatars, &query, &HashSet::new());
+                let own_avatar_ids = remote
+                    .own_avatars
+                    .iter()
+                    .map(|row| row.id.clone())
+                    .collect::<HashSet<_>>();
+                output.favorite_avatars =
+                    search_candidates(&remote.favorite_avatars, &query, &own_avatar_ids);
+                output.own_worlds = search_candidates(&remote.own_worlds, &query, &HashSet::new());
+                let own_world_ids = remote
+                    .own_worlds
+                    .iter()
+                    .map(|row| row.id.clone())
+                    .collect::<HashSet<_>>();
+                output.favorite_worlds =
+                    search_candidates(&remote.favorite_worlds, &query, &own_world_ids);
+                merge_results(&mut output.favorite_worlds, local_worlds);
 
-            let own_groups = remote
-                .groups
-                .iter()
-                .filter(|row| row.owner_id == scope.current_user_id)
-                .cloned()
-                .collect::<Vec<_>>();
-            let own_group_ids = own_groups
-                .iter()
-                .map(|row| row.id.clone())
-                .collect::<HashSet<_>>();
-            output.own_groups = search_candidates(&own_groups, &query, &HashSet::new());
-            output.joined_groups = search_candidates(&remote.groups, &query, &own_group_ids);
+                let own_groups = remote
+                    .groups
+                    .iter()
+                    .filter(|row| row.owner_id == scope.current_user_id)
+                    .cloned()
+                    .collect::<Vec<_>>();
+                let own_group_ids = own_groups
+                    .iter()
+                    .map(|row| row.id.clone())
+                    .collect::<HashSet<_>>();
+                output.own_groups = search_candidates(&own_groups, &query, &HashSet::new());
+                output.joined_groups = search_candidates(&remote.groups, &query, &own_group_ids);
+            }
         }
 
         GATE.ensure_matches(&self.inner.auth_scope, &scope)?;
@@ -342,6 +350,9 @@ impl QuickSearchRuntime {
         } else {
             String::new()
         };
+        if !input.include_remote {
+            return Ok(output);
+        }
         self.inner.diagnostics.record_command(
             command,
             if partial {
