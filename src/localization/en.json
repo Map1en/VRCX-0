@@ -4,9 +4,6 @@
         "dashboard_description": "Add the views you check most often so they are ready in one place.",
         "theme_catalog_title": "No themes are available right now",
         "theme_catalog_description": "Community themes will appear here when the catalog is available.",
-        "installed_themes_title": "No community themes installed",
-        "installed_themes_description": "Browse the catalog and install a theme to give VRCX-0 a different look.",
-        "browse_themes": "Browse themes",
         "app_launcher_title": "Choose what starts with VRChat",
         "app_launcher_description": "Add an app or shortcut and choose when you want it to open.",
         "app_launcher_selection_title": "Choose an app or shortcut",
@@ -1896,8 +1893,8 @@
                 "failed_to_search_worlds": "Failed to search worlds",
                 "failed_to_search_groups": "Failed to search groups",
                 "failed_to_search_avatars": "Failed to search avatars",
-                "avatar_provider_blocked": "The avatar provider’s server blocked this request (HTTP {{status}}). Try again later or switch providers.",
-                "avatar_search_http_error": "Avatar search failed (HTTP {{status}})",
+                "avatar_provider_blocked": "The avatar provider’s server blocked this request (HTTP {status}). Try again later or switch providers.",
+                "avatar_search_http_error": "Avatar search failed (HTTP {status})",
                 "failed_to_save_avatar_provider": "Failed to save avatar provider",
                 "failed_to_load_hot_worlds": "Failed to load hot worlds"
             }
@@ -3784,7 +3781,7 @@
                             "status_account_mismatch_skipped": "Belongs to another account · skipped",
                             "status_live_file": "Being written by VRChat · close the game and try again",
                             "status_unreadable": "File cannot be read",
-                            "inserted": "Records imported: {{count}}",
+                            "inserted": "Records imported: {count}",
                             "nothing_new": "All records already exist",
                             "unverified_warning": "Some logs do not include information about the signed-in account. If they were created by your account, select the option below to include them. If this cannot be confirmed, leave it cleared; records from another account would corrupt your history.",
                             "confirm_unverified": "I confirm these logs were created by my account",
@@ -4335,17 +4332,20 @@
         },
         "community_themes": {
             "tabs": {
-                "browse": "Browse",
-                "installed": "Installed"
+                "all": "All",
+                "installed": "Installed",
+                "updates": "Updates"
             },
+            "search_placeholder": "Search themes",
             "status": {
                 "active": "Active",
                 "installed": "Installed",
-                "tested_with_older": "Tested with {version}; may not look right on this version"
+                "update_available": "Update available",
+                "tested_with": "Tested with {version}",
+                "mode_switch": "Light and dark"
             },
             "field": {
                 "name": "Name",
-                "author": "Author",
                 "version": "Version",
                 "tested_with": "Tested with",
                 "downloads": "Downloads",
@@ -4358,6 +4358,9 @@
             "action": {
                 "install": "Install and enable",
                 "update": "Update",
+                "update_all": "Update all",
+                "check_updates": "Check for updates",
+                "view_on_github": "View on GitHub",
                 "enable_theme": "Enable theme",
                 "disable_theme": "Disable theme",
                 "delete_theme": "Delete theme",
@@ -4368,12 +4371,7 @@
                 "contribute_tooltip": "View theme authoring and submission instructions on GitHub."
             },
             "browse": {
-                "empty": "No community themes are listed in the catalog yet."
-            },
-            "installed": {
-                "header": "Installed theme",
-                "empty": "No community theme is installed yet.",
-                "accent_controlled": "This community theme controls accent colors, so the built-in accent selector is disabled."
+                "no_results": "No themes match your search."
             },
             "override": {
                 "placeholder": ":root {\n  --vrcx-0-main-content-surface: transparent;\n}"
@@ -4401,9 +4399,11 @@
                 "override_disabled": "Custom CSS disabled.",
                 "override_cleared": "Custom CSS cleared.",
                 "disable_failed": "Failed to update community theme settings.",
-                "update_available": "{{name}} has an update",
-                "theme_updated": "Community theme updated to {{version}}.",
-                "update_failed": "Failed to update community theme."
+                "update_available": "{name} has an update",
+                "theme_updated": "Community theme updated to {version}.",
+                "update_failed": "Failed to update community theme.",
+                "all_updated": "Community themes updated.",
+                "check_failed": "Couldn't check for theme updates."
             },
             "confirm": {
                 "delete_theme_title": "Delete this theme?",
@@ -4434,7 +4434,7 @@
                 "custom": "Custom",
                 "hex_label": "Hex color",
                 "override_theme": "Override theme accent",
-                "provided_by_theme": "Provided by the community theme “{{name}}”",
+                "provided_by_theme": "Provided by the community theme “{name}”",
                 "override_hint": "Your accent may clash with the theme's colors"
             },
             "custom_css": {
@@ -6067,7 +6067,7 @@
                 "toggle": "Launch profile",
                 "input": "Profile number",
                 "hint": "Starts another VRChat client with --profile. Each profile keeps its own login. Replaces any --profile in Launch Options. Do not put --profile in Steam launch options; VRCX-0 cannot see it.",
-                "already_running": "Profile {{profile}} is already running. Launching it again would sign that client out."
+                "already_running": "Profile {profile} is already running. Launching it again would sign that client out."
             },
             "tile": {
                 "vr": "VR",

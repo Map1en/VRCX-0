@@ -4,9 +4,6 @@
         "dashboard_description": "把常看的页面加进来，之后就能在一个地方快速查看重要信息。",
         "theme_catalog_title": "暂时没有可用主题",
         "theme_catalog_description": "主题目录可用后，社区主题会显示在这里。",
-        "installed_themes_title": "还没有安装社区主题",
-        "installed_themes_description": "从目录中挑选并安装主题，换一种你喜欢的 VRCX-0 外观。",
-        "browse_themes": "浏览主题",
         "app_launcher_title": "选择随 VRChat 一起启动的内容",
         "app_launcher_description": "添加应用或快捷方式，并选择希望它在什么时候启动。",
         "app_launcher_selection_title": "选择应用或快捷方式",
@@ -1888,8 +1885,8 @@
                 "failed_to_search_worlds": "搜索世界失败",
                 "failed_to_search_groups": "搜索群组失败",
                 "failed_to_search_avatars": "搜索模型失败",
-                "avatar_provider_blocked": "模型提供方的服务器端拦截了本次请求（HTTP {{status}}），请稍后再试或更换提供方",
-                "avatar_search_http_error": "搜索模型失败（HTTP {{status}}）",
+                "avatar_provider_blocked": "模型提供方的服务器端拦截了本次请求（HTTP {status}），请稍后再试或更换提供方",
+                "avatar_search_http_error": "搜索模型失败（HTTP {status}）",
                 "failed_to_save_avatar_provider": "保存模型提供方失败",
                 "failed_to_load_hot_worlds": "加载热门世界失败"
             }
@@ -3776,7 +3773,7 @@
                             "status_account_mismatch_skipped": "其他账号的日志 · 已跳过",
                             "status_live_file": "VRChat 正在写入 · 请关闭游戏后重试",
                             "status_unreadable": "无法读取此文件",
-                            "inserted": "已补录 {{count}} 条记录",
+                            "inserted": "已补录 {count} 条记录",
                             "nothing_new": "记录均已存在，无需补录",
                             "unverified_warning": "部分日志未包含登录账号信息。若确认由本人账号产生，请勾选下方选项一并补录；若无法确认，请勿勾选，混入其他账号的记录将导致历史数据错乱。",
                             "confirm_unverified": "我确认这些日志由本人账号产生",
@@ -4327,19 +4324,22 @@
         },
         "community_themes": {
             "tabs": {
-                "browse": "浏览",
-                "installed": "已安装"
+                "all": "全部",
+                "installed": "已安装",
+                "updates": "可更新"
             },
+            "search_placeholder": "搜索主题",
             "status": {
                 "active": "已启用",
                 "installed": "已安装",
-                "tested_with_older": "仅在 {version} 测试过，当前版本可能显示异常"
+                "update_available": "有更新",
+                "tested_with": "测试于 {version}",
+                "mode_switch": "支持明暗"
             },
             "field": {
                 "name": "名称",
-                "author": "作者",
                 "version": "版本",
-                "tested_with": "已适配版本",
+                "tested_with": "测试版本",
                 "downloads": "下载量",
                 "accent_mode": "是否可自定义强调色"
             },
@@ -4350,6 +4350,9 @@
             "action": {
                 "install": "安装并启用",
                 "update": "更新",
+                "update_all": "全部更新",
+                "check_updates": "检查更新",
+                "view_on_github": "在 GitHub 查看",
                 "enable_theme": "启用主题",
                 "disable_theme": "禁用主题",
                 "delete_theme": "删除主题",
@@ -4360,12 +4363,7 @@
                 "contribute_tooltip": "在 GitHub 查看主题制作和提交说明。"
             },
             "browse": {
-                "empty": "目录中还没有社区主题。"
-            },
-            "installed": {
-                "header": "已安装主题",
-                "empty": "还没有安装社区主题。",
-                "accent_controlled": "当前主题会接管强调色，内置强调色选择器已禁用。"
+                "no_results": "没有符合搜索条件的主题。"
             },
             "override": {
                 "placeholder": ":root {\n  --vrcx-0-main-content-surface: transparent;\n}"
@@ -4393,9 +4391,11 @@
                 "override_disabled": "自定义 CSS 已禁用。",
                 "override_cleared": "自定义 CSS 已清空。",
                 "disable_failed": "更新社区主题设置失败。",
-                "update_available": "主题“{{name}}”有新版本",
-                "theme_updated": "社区主题已更新到 {{version}}。",
-                "update_failed": "更新社区主题失败。"
+                "update_available": "主题“{name}”有新版本",
+                "theme_updated": "社区主题已更新到 {version}。",
+                "update_failed": "更新社区主题失败。",
+                "all_updated": "社区主题已全部更新。",
+                "check_failed": "无法检查主题更新。"
             },
             "confirm": {
                 "delete_theme_title": "删除这个主题？",
@@ -4426,7 +4426,7 @@
                 "custom": "自定义",
                 "hex_label": "十六进制色号",
                 "override_theme": "覆盖主题强调色",
-                "provided_by_theme": "由社区主题「{{name}}」提供",
+                "provided_by_theme": "由社区主题「{name}」提供",
                 "override_hint": "可能与主题配色不协调"
             },
             "custom_css": {
@@ -6054,7 +6054,7 @@
                 "toggle": "启动 profile",
                 "input": "Profile 编号",
                 "hint": "用 --profile 再开一个 VRChat 客户端，每个 profile 各自保存登录账号。会覆盖启动选项里的 --profile。不要在 Steam 启动选项里写 --profile，VRCX-0 看不到它。",
-                "already_running": "Profile {{profile}} 已在运行，再启动会把它挤下线"
+                "already_running": "Profile {profile} 已在运行，再启动会把它挤下线"
             },
             "tile": {
                 "vr": "VR",

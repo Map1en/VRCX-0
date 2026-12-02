@@ -4,9 +4,6 @@
         "dashboard_description": "Füge die Ansichten hinzu, die du oft brauchst, damit alles Wichtige an einem Ort bereitsteht.",
         "theme_catalog_title": "Zurzeit sind keine Themes verfügbar",
         "theme_catalog_description": "Community-Themes erscheinen hier, sobald der Katalog verfügbar ist.",
-        "installed_themes_title": "Noch keine Community-Themes installiert",
-        "installed_themes_description": "Durchsuche den Katalog und installiere ein Theme, um VRCX-0 einen neuen Look zu geben.",
-        "browse_themes": "Themes entdecken",
         "app_launcher_title": "Lege fest, was mit VRChat startet",
         "app_launcher_description": "Füge eine App oder Verknüpfung hinzu und lege fest, wann sie geöffnet werden soll.",
         "app_launcher_selection_title": "App oder Verknüpfung auswählen",
@@ -1894,8 +1891,8 @@
                 "failed_to_search_worlds": "Welten konnten nicht durchsucht werden",
                 "failed_to_search_groups": "Gruppen konnten nicht durchsucht werden",
                 "failed_to_search_avatars": "Avatare konnten nicht durchsucht werden",
-                "avatar_provider_blocked": "Der Server des Avatar-Anbieters hat die Anfrage blockiert (HTTP {{status}}). Versuche es später erneut oder wähle einen anderen Anbieter.",
-                "avatar_search_http_error": "Avatare konnten nicht durchsucht werden (HTTP {{status}})",
+                "avatar_provider_blocked": "Der Server des Avatar-Anbieters hat die Anfrage blockiert (HTTP {status}). Versuche es später erneut oder wähle einen anderen Anbieter.",
+                "avatar_search_http_error": "Avatare konnten nicht durchsucht werden (HTTP {status})",
                 "failed_to_save_avatar_provider": "Avatar-Anbieter konnte nicht gespeichert werden",
                 "failed_to_load_hot_worlds": "Beliebte Welten konnten nicht geladen werden"
             }
@@ -3780,7 +3777,7 @@
                             "status_account_mismatch_skipped": "Gehört zu einem anderen Konto · übersprungen",
                             "status_live_file": "Wird von VRChat geschrieben · Spiel beenden und erneut versuchen",
                             "status_unreadable": "Datei kann nicht gelesen werden",
-                            "inserted": "Importierte Einträge: {{count}}",
+                            "inserted": "Importierte Einträge: {count}",
                             "nothing_new": "Alle Einträge sind bereits vorhanden",
                             "unverified_warning": "Einige Logs enthalten keine Angaben zum angemeldeten Konto. Wenn sie von deinem Konto stammen, aktiviere die Option unten, um sie einzubeziehen. Lässt sich das nicht bestätigen, lass die Option deaktiviert; Einträge eines anderen Kontos würden deinen Verlauf verfälschen.",
                             "confirm_unverified": "Ich bestätige, dass diese Logs von meinem Konto stammen",
@@ -4331,17 +4328,20 @@
         },
         "community_themes": {
             "tabs": {
-                "browse": "Durchsuchen",
-                "installed": "Installiert"
+                "all": "Alle",
+                "installed": "Installiert",
+                "updates": "Updates"
             },
+            "search_placeholder": "Themes durchsuchen",
             "status": {
                 "active": "Aktiv",
                 "installed": "Installiert",
-                "tested_with_older": "Getestet mit {version}; sieht in dieser Version eventuell nicht richtig aus"
+                "update_available": "Update verfügbar",
+                "tested_with": "Getestet mit {version}",
+                "mode_switch": "Hell und dunkel"
             },
             "field": {
                 "name": "Name",
-                "author": "Autor",
                 "version": "Version",
                 "tested_with": "Getestet mit",
                 "downloads": "Downloads",
@@ -4354,6 +4354,9 @@
             "action": {
                 "install": "Installieren und aktivieren",
                 "update": "Aktualisieren",
+                "update_all": "Alle aktualisieren",
+                "check_updates": "Nach Updates suchen",
+                "view_on_github": "Auf GitHub ansehen",
                 "enable_theme": "Theme aktivieren",
                 "disable_theme": "Theme deaktivieren",
                 "delete_theme": "Theme löschen",
@@ -4364,12 +4367,7 @@
                 "contribute_tooltip": "Anleitung zum Erstellen und Einreichen von Themes auf GitHub ansehen."
             },
             "browse": {
-                "empty": "Im Katalog sind noch keine Community-Themes gelistet."
-            },
-            "installed": {
-                "header": "Installiertes Theme",
-                "empty": "Es ist noch kein Community-Theme installiert.",
-                "accent_controlled": "Dieses Community-Theme steuert die Akzentfarben selbst, daher ist die eingebaute Akzentfarbenauswahl deaktiviert."
+                "no_results": "Keine Themes entsprechen deiner Suche."
             },
             "override": {
                 "placeholder": ":root {\n  --vrcx-0-main-content-surface: transparent;\n}"
@@ -4397,9 +4395,11 @@
                 "override_disabled": "Benutzerdefiniertes CSS deaktiviert.",
                 "override_cleared": "Override-CSS gelöscht.",
                 "disable_failed": "Einstellungen für Community-Theme konnten nicht aktualisiert werden.",
-                "update_available": "Neue Version von {{name}} verfügbar",
-                "theme_updated": "Community-Theme auf {{version}} aktualisiert.",
-                "update_failed": "Community-Theme konnte nicht aktualisiert werden."
+                "update_available": "Neue Version von {name} verfügbar",
+                "theme_updated": "Community-Theme auf {version} aktualisiert.",
+                "update_failed": "Community-Theme konnte nicht aktualisiert werden.",
+                "all_updated": "Community-Themes aktualisiert.",
+                "check_failed": "Theme-Updates konnten nicht geprüft werden."
             },
             "confirm": {
                 "delete_theme_title": "Dieses Theme löschen?",
@@ -4430,7 +4430,7 @@
                 "custom": "Benutzerdefiniert",
                 "hex_label": "Hex-Farbwert",
                 "override_theme": "Theme-Akzent überschreiben",
-                "provided_by_theme": "Vom Community-Theme „{{name}}“ vorgegeben",
+                "provided_by_theme": "Vom Community-Theme „{name}“ vorgegeben",
                 "override_hint": "Deine Akzentfarbe passt eventuell nicht zum Theme"
             },
             "custom_css": {
@@ -6004,7 +6004,7 @@
                 "toggle": "Startprofil",
                 "input": "Profilnummer",
                 "hint": "Startet einen weiteren VRChat-Client mit --profile. Jedes Profil merkt sich seine eigene Anmeldung. Ersetzt ein --profile aus den Startoptionen. Trage --profile nicht in die Steam-Startoptionen ein; VRCX-0 kann es dort nicht sehen.",
-                "already_running": "Profil {{profile}} läuft bereits. Ein erneuter Start würde diesen Client abmelden."
+                "already_running": "Profil {profile} läuft bereits. Ein erneuter Start würde diesen Client abmelden."
             },
             "tile": {
                 "vr": "VR",

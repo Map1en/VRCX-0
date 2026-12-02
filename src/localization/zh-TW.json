@@ -4,9 +4,6 @@
         "dashboard_description": "把常看的頁面加進來，之後就能在同一處快速查看重要資訊。",
         "theme_catalog_title": "目前沒有可用主題",
         "theme_catalog_description": "主題目錄可用後，社群主題會顯示在這裡。",
-        "installed_themes_title": "還沒有安裝社群主題",
-        "installed_themes_description": "從目錄中挑選並安裝主題，換成你喜歡的 VRCX-0 外觀。",
-        "browse_themes": "瀏覽主題",
         "app_launcher_title": "選擇隨 VRChat 一起啟動的內容",
         "app_launcher_description": "新增應用程式或捷徑，並選擇希望它在何時啟動。",
         "app_launcher_selection_title": "選擇應用程式或捷徑",
@@ -1888,8 +1885,8 @@
                 "failed_to_search_worlds": "搜尋世界失敗",
                 "failed_to_search_groups": "搜尋群組失敗",
                 "failed_to_search_avatars": "搜尋角色失敗",
-                "avatar_provider_blocked": "角色資料庫提供方的伺服器端攔截了這次請求（HTTP {{status}}），請稍後再試或更換提供方",
-                "avatar_search_http_error": "搜尋角色失敗（HTTP {{status}}）",
+                "avatar_provider_blocked": "角色資料庫提供方的伺服器端攔截了這次請求（HTTP {status}），請稍後再試或更換提供方",
+                "avatar_search_http_error": "搜尋角色失敗（HTTP {status}）",
                 "failed_to_save_avatar_provider": "儲存角色資料庫提供方失敗",
                 "failed_to_load_hot_worlds": "載入熱門世界失敗"
             }
@@ -3776,7 +3773,7 @@
                             "status_account_mismatch_skipped": "其他帳號的記錄檔 · 已略過",
                             "status_live_file": "VRChat 正在寫入 · 請關閉遊戲後重試",
                             "status_unreadable": "無法讀取此檔案",
-                            "inserted": "已補錄 {{count}} 筆紀錄",
+                            "inserted": "已補錄 {count} 筆紀錄",
                             "nothing_new": "紀錄皆已存在，無需補錄",
                             "unverified_warning": "部分記錄檔未包含登入帳號資訊。若確認由本人帳號產生，請勾選下方選項一併補錄；若無法確認，請勿勾選，混入其他帳號的紀錄將導致歷史資料錯亂。",
                             "confirm_unverified": "我確認這些記錄檔由本人帳號產生",
@@ -4327,20 +4324,23 @@
         },
         "community_themes": {
             "tabs": {
-                "browse": "瀏覽",
-                "installed": "已安裝"
+                "all": "全部",
+                "installed": "已安裝",
+                "updates": "可更新"
             },
+            "search_placeholder": "搜尋主題",
             "status": {
                 "active": "已啟用",
                 "installed": "已安裝",
-                "tested_with_older": "僅在 {version} 測試過，目前版本可能顯示異常"
+                "update_available": "有更新",
+                "tested_with": "測試於 {version}",
+                "mode_switch": "支援明暗"
             },
             "field": {
                 "name": "名稱",
-                "author": "作者",
                 "version": "版本",
                 "tested_with": "測試版本",
-                "downloads": "下載量",
+                "downloads": "下載次數",
                 "accent_mode": "是否可自訂強調色"
             },
             "value": {
@@ -4350,6 +4350,9 @@
             "action": {
                 "install": "安裝並啟用",
                 "update": "更新",
+                "update_all": "全部更新",
+                "check_updates": "檢查更新",
+                "view_on_github": "在 GitHub 檢視",
                 "enable_theme": "啟用主題",
                 "disable_theme": "停用主題",
                 "delete_theme": "刪除主題",
@@ -4360,12 +4363,7 @@
                 "contribute_tooltip": "在 GitHub 查看主題製作和提交說明。"
             },
             "browse": {
-                "empty": "目錄裡還沒有社群主題。"
-            },
-            "installed": {
-                "header": "已安裝主題",
-                "empty": "尚未安裝社群主題。",
-                "accent_controlled": "目前社群主題接管強調色，內建強調色選擇器已停用。"
+                "no_results": "沒有符合搜尋條件的主題。"
             },
             "override": {
                 "placeholder": ":root {\n  --vrcx-0-main-content-surface: transparent;\n}"
@@ -4393,9 +4391,11 @@
                 "override_disabled": "自訂 CSS 已停用。",
                 "override_cleared": "自訂 CSS 已清除。",
                 "disable_failed": "更新社群主題設定失敗。",
-                "update_available": "主題“{{name}}”有新版本",
-                "theme_updated": "社群主題已更新至 {{version}}。",
-                "update_failed": "更新社群主題失敗。"
+                "update_available": "主題“{name}”有新版本",
+                "theme_updated": "社群主題已更新至 {version}。",
+                "update_failed": "更新社群主題失敗。",
+                "all_updated": "社群主題已全部更新。",
+                "check_failed": "無法檢查主題更新。"
             },
             "confirm": {
                 "delete_theme_title": "刪除這個主題？",
@@ -4426,7 +4426,7 @@
                 "custom": "自訂",
                 "hex_label": "十六進位色碼",
                 "override_theme": "覆寫主題強調色",
-                "provided_by_theme": "由社群主題「{{name}}」提供",
+                "provided_by_theme": "由社群主題「{name}」提供",
                 "override_hint": "可能與主題配色不協調"
             },
             "custom_css": {
@@ -6045,7 +6045,7 @@
                 "toggle": "啟動 profile",
                 "input": "Profile 編號",
                 "hint": "用 --profile 再開一個 VRChat 用戶端，每個 profile 各自保存登入帳號。會覆蓋啟動選項裡的 --profile。不要在 Steam 啟動選項裡寫 --profile，VRCX-0 看不到它。",
-                "already_running": "Profile {{profile}} 已在執行，再啟動會把它擠下線"
+                "already_running": "Profile {profile} 已在執行，再啟動會把它擠下線"
             },
             "tile": {
                 "vr": "VR",

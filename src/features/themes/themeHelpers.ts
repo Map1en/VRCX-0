@@ -50,3 +50,7 @@ export function resolveThemeAuthorUrl(theme: CommunityThemeManifest): string {
     }
     return `https://github.com/${theme.author.github}`;
 }
+
+export function themeRepositoryPageUrl(themeId: string): string {
+    return `${COMMUNITY_THEMES_REPOSITORY_URL}/tree/master/themes/${themeId}`;
+}

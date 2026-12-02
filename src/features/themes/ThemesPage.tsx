@@ -55,6 +55,8 @@ export function ThemesPage() {
         deleteTheme,
         enableTheme,
         updateTheme,
+        updateAllThemes,
+        refreshCatalog,
         updateByThemeId,
         saveOverride,
         clearOverride,
@@ -110,12 +112,14 @@ export function ThemesPage() {
                                 enableTheme={enableTheme}
                                 installTheme={installTheme}
                                 updateTheme={updateTheme}
+                                updateAllThemes={updateAllThemes}
+                                refreshCatalog={refreshCatalog}
                                 updateByThemeId={updateByThemeId}
                                 installedThemes={installedThemes}
                                 disableTheme={disableTheme}
                                 deleteTheme={deleteTheme}
-                                accentControlled={accentControlled}
                                 themeModeSwitchable={themeModeSwitchable}
+                                themeMode={themeMode}
                                 updateThemeMode={updateThemeMode}
                             />
                         ) : null}

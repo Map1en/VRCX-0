@@ -1,28 +1,32 @@
-import {
-    BadgeCheckIcon,
-    BrushIcon,
-    CloudOffIcon,
-    ExternalLinkIcon,
-    DownloadIcon,
-    PaletteIcon,
-    Trash2Icon
-} from 'lucide-react';
+import { CloudOffIcon, ExternalLinkIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/components/layout/PageScaffold';
-import type { CommunityThemeInstallMetadata } from '@/domain/themes/types';
+import {
+    ToolbarRefreshButton,
+    ToolbarSearch,
+    ToolbarSegmented,
+    ToolbarTabs
+} from '@/components/layout/ToolbarControls';
 import { openExternalLink } from '@/services/entityMediaService';
-import { useResolvedThemeMode } from '@/services/themeService';
-import { AnimatedThemeToggler } from '@/ui/shadcn/animated-theme-toggler';
-import { Badge } from '@/ui/shadcn/badge';
-import { Button, buttonVariants } from '@/ui/shadcn/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/shadcn/tabs';
+import { Button } from '@/ui/shadcn/button';
+import { Tabs } from '@/ui/shadcn/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/shadcn/tooltip';
 
-import { COMMUNITY_THEMES_REPOSITORY_URL } from '../themeHelpers';
+import {
+    COMMUNITY_THEMES_REPOSITORY_URL,
+    THEME_MODE_OPTIONS,
+    themeModeLabel
+} from '../themeHelpers';
 import type { useThemesController } from '../useThemesController';
-import { ThemeCatalogCard } from './ThemesPageParts';
+import {
+    type CommunityThemeListEntry,
+    CurrentThemeBar,
+    ThemeActionsMenu,
+    ThemeCatalogCard,
+    ThemeDetailDialog
+} from './ThemesPageParts';
 
 type CommunityThemesSectionProps = Pick<
     ReturnType<typeof useThemesController>,
@@ -36,14 +40,18 @@ type CommunityThemesSectionProps = Pick<
     | 'enableTheme'
     | 'installTheme'
     | 'updateTheme'
+    | 'updateAllThemes'
+    | 'refreshCatalog'
     | 'updateByThemeId'
     | 'installedThemes'
     | 'disableTheme'
     | 'deleteTheme'
-    | 'accentControlled'
     | 'themeModeSwitchable'
+    | 'themeMode'
     | 'updateThemeMode'
 >;
+
+type ThemeFilter = 'all' | 'installed' | 'updates';
 
 export function CommunityThemesSection({
     error,
@@ -56,305 +64,271 @@ export function CommunityThemesSection({
     enableTheme,
     installTheme,
     updateTheme,
+    updateAllThemes,
+    refreshCatalog,
     updateByThemeId,
     installedThemes,
     disableTheme,
     deleteTheme,
-    accentControlled,
     themeModeSwitchable,
+    themeMode,
     updateThemeMode
 }: CommunityThemesSectionProps) {
     const { t } = useTranslation();
-    const resolvedThemeMode = useResolvedThemeMode();
-    const [activeTab, setActiveTab] = useState<'browse' | 'installed'>(
-        'browse'
-    );
+    const [selectedFilter, setFilter] = useState<ThemeFilter>('all');
+    const filter =
+        selectedFilter === 'updates' && !updateByThemeId.size
+            ? 'all'
+            : selectedFilter;
+    const [query, setQuery] = useState('');
+    const [detailThemeId, setDetailThemeId] = useState<string | null>(null);
+
+    const catalogIds = new Set(catalog.map((theme) => theme.id));
+    const entries: CommunityThemeListEntry[] = [
+        ...catalog.map((manifest) => {
+            const installedEntry = installedThemeById.get(manifest.id);
+            return {
+                id: manifest.id,
+                name: manifest.name,
+                version: installedEntry?.version ?? manifest.version,
+                latestVersion:
+                    updateByThemeId.get(manifest.id)?.latestVersion ?? null,
+                downloads: themeStatsById[manifest.id]?.downloads ?? 0,
+                manifest,
+                modeSwitch: manifest.modeSwitch,
+                installed: Boolean(installedEntry),
+                active: enabled && installedTheme?.themeId === manifest.id
+            };
+        }),
+        ...installedThemes
+            .filter((theme) => !catalogIds.has(theme.themeId))
+            .map((theme) => ({
+                id: theme.themeId,
+                name: theme.themeName,
+                version: theme.version,
+                latestVersion: null,
+                downloads: null,
+                manifest: null,
+                modeSwitch: theme.modeSwitch,
+                installed: true,
+                active: enabled && installedTheme?.themeId === theme.themeId
+            }))
+    ];
+    const activeEntry = entries.find((entry) => entry.active) ?? null;
+    const detailEntry =
+        entries.find((entry) => entry.id === detailThemeId) ?? null;
+    const installedCount = entries.filter((entry) => entry.installed).length;
+    const normalizedQuery = query.trim().toLowerCase();
+    const visibleEntries = entries.filter((entry) => {
+        if (filter === 'installed' && !entry.installed) {
+            return false;
+        }
+        if (filter === 'updates' && !entry.latestVersion) {
+            return false;
+        }
+        if (!normalizedQuery) {
+            return true;
+        }
+        return [
+            entry.name,
+            entry.manifest?.author.name ?? '',
+            ...(entry.manifest?.tags ?? [])
+        ].some((text) => text.toLowerCase().includes(normalizedQuery));
+    });
+
+    function runPrimaryAction(entry: CommunityThemeListEntry) {
+        if (entry.latestVersion) {
+            updateTheme(entry.id);
+            return;
+        }
+        if (entry.installed) {
+            void enableTheme(entry.id);
+            return;
+        }
+        if (entry.manifest) {
+            void installTheme(entry.manifest);
+        }
+    }
+
+    function actionsMenu(entry: CommunityThemeListEntry) {
+        return entry.installed ? (
+            <ThemeActionsMenu
+                entry={entry}
+                onDisable={() => {
+                    void disableTheme();
+                }}
+                onDelete={() => {
+                    void deleteTheme(entry.id);
+                }}
+            />
+        ) : null;
+    }
 
     return (
-        <Tabs
-            value={activeTab}
-            onValueChange={(value) => {
-                if (value === 'browse' || value === 'installed') {
-                    setActiveTab(value);
-                }
-            }}
-            className="flex min-h-0 flex-col gap-3"
-        >
-            <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="shrink-0 overflow-x-auto overflow-y-hidden">
-                    <TabsList>
-                        <TabsTrigger value="browse">
-                            {t('view.community_themes.tabs.browse')}
-                        </TabsTrigger>
-                        <TabsTrigger value="installed">
-                            {t('view.community_themes.tabs.installed')}
-                            {updateByThemeId.size ? (
-                                <span className="text-content-tertiary text-[11px] leading-none font-medium tabular-nums">
-                                    {updateByThemeId.size}
-                                </span>
-                            ) : null}
-                        </TabsTrigger>
-                    </TabsList>
-                </div>
-                <Tooltip>
-                    <TooltipTrigger
-                        render={
+        <div className="flex min-h-0 flex-col gap-3">
+            {activeEntry ? (
+                <CurrentThemeBar
+                    entry={activeEntry}
+                    loading={loading}
+                    onUpdate={() => updateTheme(activeEntry.id)}
+                    onOpen={() => setDetailThemeId(activeEntry.id)}
+                    modeControl={
+                        installedTheme?.modeSwitch && themeModeSwitchable ? (
+                            <ToolbarSegmented
+                                value={themeMode}
+                                onValueChange={(nextThemeMode) => {
+                                    void updateThemeMode(nextThemeMode);
+                                }}
+                                options={THEME_MODE_OPTIONS.map((mode) => ({
+                                    value: mode,
+                                    label: themeModeLabel(mode, t)
+                                }))}
+                            />
+                        ) : null
+                    }
+                    menu={actionsMenu(activeEntry)}
+                />
+            ) : null}
+            <Tabs
+                value={filter}
+                onValueChange={(value) => {
+                    if (
+                        value === 'all' ||
+                        value === 'installed' ||
+                        value === 'updates'
+                    ) {
+                        setFilter(value);
+                    }
+                }}
+            >
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <ToolbarTabs<ThemeFilter>
+                        options={[
+                            {
+                                value: 'all',
+                                label: t('view.community_themes.tabs.all'),
+                                count: entries.length
+                            },
+                            {
+                                value: 'installed',
+                                label: t(
+                                    'view.community_themes.tabs.installed'
+                                ),
+                                count: installedCount
+                            },
+                            ...(updateByThemeId.size
+                                ? [
+                                      {
+                                          value: 'updates' as const,
+                                          label: t(
+                                              'view.community_themes.tabs.updates'
+                                          ),
+                                          count: updateByThemeId.size
+                                      }
+                                  ]
+                                : [])
+                        ]}
+                    />
+                    <ToolbarSearch
+                        value={query}
+                        onValueChange={setQuery}
+                        commitOnBlur={false}
+                        placeholder={t(
+                            'view.community_themes.search_placeholder'
+                        )}
+                        className="sm:w-56"
+                    />
+                    <div className="ml-auto flex shrink-0 items-center gap-2">
+                        {updateByThemeId.size ? (
                             <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                className="h-8 w-fit shrink-0"
+                                disabled={loading}
                                 onClick={() => {
-                                    void openExternalLink(
-                                        COMMUNITY_THEMES_REPOSITORY_URL
-                                    );
+                                    void updateAllThemes();
                                 }}
                             >
-                                <ExternalLinkIcon data-icon="inline-start" />
-                                {t('view.community_themes.action.contribute')}
+                                {t('view.community_themes.action.update_all')}
                             </Button>
-                        }
-                    />
-                    <TooltipContent>
-                        {t('view.community_themes.action.contribute_tooltip')}
-                    </TooltipContent>
-                </Tooltip>
-            </div>
-            <TabsContent value="browse" className="m-0">
-                {error ? (
-                    <div className="text-destructive p-2 text-sm">{error}</div>
-                ) : null}
-                {catalog.length ? (
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,16rem))] justify-start gap-2">
-                        {catalog.map((theme) => {
-                            const installedEntry = installedThemeById.get(
-                                theme.id
-                            );
-                            const active =
-                                enabled && installedTheme?.themeId === theme.id;
-                            const updateAvailable = updateByThemeId.has(
-                                theme.id
-                            );
-                            return (
-                                <ThemeCatalogCard
-                                    key={theme.id}
-                                    theme={theme}
-                                    active={active}
-                                    installed={Boolean(installedEntry)}
-                                    updateAvailable={updateAvailable}
-                                    downloads={
-                                        themeStatsById[theme.id]?.downloads ?? 0
-                                    }
-                                    loading={loading}
-                                    onInstall={() => {
-                                        if (updateAvailable) {
-                                            updateTheme(theme.id);
-                                            return;
-                                        }
-                                        if (installedEntry) {
-                                            enableTheme(theme.id);
-                                            return;
-                                        }
-                                        installTheme(theme);
-                                    }}
-                                />
-                            );
-                        })}
-                    </div>
-                ) : (
-                    <EmptyState
-                        variant="panel"
-                        icon={CloudOffIcon}
-                        title={t('empty_state.theme_catalog_title')}
-                        description={t('empty_state.theme_catalog_description')}
-                        className="min-h-64 rounded-lg"
-                    />
-                )}
-            </TabsContent>
-            <TabsContent value="installed" className="m-0">
-                <div className="border-border/70 bg-card/70 rounded-lg border p-3">
-                    <div className="mb-3 text-sm font-medium">
-                        {t('view.community_themes.installed.header')}
-                    </div>
-                    {installedThemes.length ? (
-                        <div className="grid gap-2">
-                            {installedThemes.map(
-                                (theme: CommunityThemeInstallMetadata) => {
-                                    const active =
-                                        enabled &&
-                                        installedTheme?.themeId ===
-                                            theme.themeId;
-                                    const update = updateByThemeId.get(
-                                        theme.themeId
-                                    );
-                                    return (
-                                        <div
-                                            key={theme.themeId}
-                                            className="border-border/70 bg-muted/20 min-w-0 rounded-md border p-3"
-                                        >
-                                            <div className="flex flex-col gap-3 text-sm">
-                                                <div className="flex min-w-0 items-start justify-between gap-3">
-                                                    <div className="grid min-w-0 gap-1 text-xs">
-                                                        <div className="font-medium">
-                                                            {theme.themeName}
-                                                        </div>
-                                                        <div className="text-muted-foreground">
-                                                            {t(
-                                                                'view.community_themes.field.version'
-                                                            )}
-                                                            : {theme.version}
-                                                            {update
-                                                                ? ` → ${update.latestVersion}`
-                                                                : null}
-                                                        </div>
-                                                        <div className="text-muted-foreground">
-                                                            {t(
-                                                                'view.community_themes.field.accent_mode'
-                                                            )}
-                                                            :{' '}
-                                                            {theme.accentMode
-                                                                ? t(
-                                                                      'view.community_themes.value.yes'
-                                                                  )
-                                                                : t(
-                                                                      'view.community_themes.value.no'
-                                                                  )}
-                                                        </div>
-                                                    </div>
-                                                    {active ? (
-                                                        <Badge className="shrink-0">
-                                                            <BadgeCheckIcon data-icon="inline-start" />
-                                                            {t(
-                                                                'view.community_themes.status.active'
-                                                            )}
-                                                        </Badge>
-                                                    ) : null}
-                                                </div>
-                                                <div className="flex flex-wrap gap-2">
-                                                    {update ? (
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            disabled={loading}
-                                                            onClick={() =>
-                                                                updateTheme(
-                                                                    theme.themeId
-                                                                )
-                                                            }
-                                                        >
-                                                            <DownloadIcon data-icon="inline-start" />
-                                                            {t(
-                                                                'view.community_themes.action.update'
-                                                            )}
-                                                        </Button>
-                                                    ) : null}
-                                                    {active ? (
-                                                        <Button
-                                                            type="button"
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={
-                                                                disableTheme
-                                                            }
-                                                        >
-                                                            <BrushIcon data-icon="inline-start" />
-                                                            {t(
-                                                                'view.community_themes.action.disable_theme'
-                                                            )}
-                                                        </Button>
-                                                    ) : (
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            onClick={() =>
-                                                                enableTheme(
-                                                                    theme.themeId
-                                                                )
-                                                            }
-                                                        >
-                                                            <BrushIcon data-icon="inline-start" />
-                                                            {t(
-                                                                'view.community_themes.action.enable_theme'
-                                                            )}
-                                                        </Button>
-                                                    )}
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() =>
-                                                            deleteTheme(
-                                                                theme.themeId
-                                                            )
-                                                        }
-                                                    >
-                                                        <Trash2Icon data-icon="inline-start" />
-                                                        {t(
-                                                            'view.community_themes.action.delete_theme'
-                                                        )}
-                                                    </Button>
-                                                    {active &&
-                                                    theme.modeSwitch &&
-                                                    themeModeSwitchable ? (
-                                                        <AnimatedThemeToggler
-                                                            type="button"
-                                                            theme={
-                                                                resolvedThemeMode
-                                                            }
-                                                            onThemeChange={(
-                                                                nextThemeMode
-                                                            ) => {
-                                                                void updateThemeMode(
-                                                                    nextThemeMode
-                                                                );
-                                                            }}
-                                                            aria-label={t(
-                                                                'nav_tooltip.toggle_theme'
-                                                            )}
-                                                            className={buttonVariants(
-                                                                {
-                                                                    variant:
-                                                                        'outline',
-                                                                    size: 'icon-sm'
-                                                                }
-                                                            )}
-                                                        />
-                                                    ) : null}
-                                                </div>
-                                                {active && accentControlled ? (
-                                                    <p className="text-muted-foreground text-xs">
-                                                        {t(
-                                                            'view.community_themes.installed.accent_controlled'
-                                                        )}
-                                                    </p>
-                                                ) : null}
-                                            </div>
-                                        </div>
-                                    );
+                        ) : null}
+                        <ToolbarRefreshButton
+                            onRefresh={refreshCatalog}
+                            loading={loading}
+                            label={t(
+                                'view.community_themes.action.check_updates'
+                            )}
+                        />
+                        <Tooltip>
+                            <TooltipTrigger
+                                render={
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => {
+                                            void openExternalLink(
+                                                COMMUNITY_THEMES_REPOSITORY_URL
+                                            );
+                                        }}
+                                    >
+                                        <ExternalLinkIcon data-icon="inline-start" />
+                                        {t(
+                                            'view.community_themes.action.contribute'
+                                        )}
+                                    </Button>
                                 }
-                            )}
-                        </div>
-                    ) : (
-                        <EmptyState
-                            variant="panel"
-                            icon={PaletteIcon}
-                            title={t('empty_state.installed_themes_title')}
-                            description={t(
-                                'empty_state.installed_themes_description'
-                            )}
-                            className="min-h-56 border-0"
-                        >
-                            <Button
-                                type="button"
-                                variant="link"
-                                onClick={() => setActiveTab('browse')}
-                            >
-                                {t('empty_state.browse_themes')}
-                            </Button>
-                        </EmptyState>
-                    )}
+                            />
+                            <TooltipContent>
+                                {t(
+                                    'view.community_themes.action.contribute_tooltip'
+                                )}
+                            </TooltipContent>
+                        </Tooltip>
+                    </div>
                 </div>
-            </TabsContent>
-        </Tabs>
+            </Tabs>
+            {error ? (
+                <div className="text-destructive text-sm">{error}</div>
+            ) : null}
+            {!entries.length ? (
+                <EmptyState
+                    variant="panel"
+                    icon={CloudOffIcon}
+                    title={t('empty_state.theme_catalog_title')}
+                    description={t('empty_state.theme_catalog_description')}
+                    className="min-h-64 rounded-lg"
+                />
+            ) : visibleEntries.length ? (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3">
+                    {visibleEntries.map((entry) => (
+                        <ThemeCatalogCard
+                            key={entry.id}
+                            entry={entry}
+                            onOpen={() => setDetailThemeId(entry.id)}
+                        />
+                    ))}
+                </div>
+            ) : (
+                <p className="text-content-tertiary py-8 text-center text-sm">
+                    {t('view.community_themes.browse.no_results')}
+                </p>
+            )}
+            <ThemeDetailDialog
+                entry={detailEntry}
+                loading={loading}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setDetailThemeId(null);
+                    }
+                }}
+                onPrimaryAction={() => {
+                    if (detailEntry) {
+                        runPrimaryAction(detailEntry);
+                    }
+                }}
+                menu={detailEntry ? actionsMenu(detailEntry) : null}
+            />
+        </div>
     );
 }

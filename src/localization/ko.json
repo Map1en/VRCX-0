@@ -4,9 +4,6 @@
         "dashboard_description": "자주 확인하는 화면을 추가해 필요한 정보를 한곳에서 바로 볼 수 있게 해 보세요.",
         "theme_catalog_title": "지금은 사용할 수 있는 테마가 없습니다",
         "theme_catalog_description": "카탈로그를 사용할 수 있게 되면 커뮤니티 테마가 여기에 표시됩니다.",
-        "installed_themes_title": "아직 설치한 커뮤니티 테마가 없습니다",
-        "installed_themes_description": "카탈로그에서 테마를 설치해 VRCX-0의 분위기를 바꿔 보세요.",
-        "browse_themes": "테마 둘러보기",
         "app_launcher_title": "VRChat과 함께 실행할 항목을 선택하세요",
         "app_launcher_description": "앱이나 바로가기를 추가하고 언제 실행할지 선택하세요.",
         "app_launcher_selection_title": "앱 또는 바로가기 선택",
@@ -1825,8 +1822,8 @@
                 "failed_to_search_worlds": "월드 검색에 실패했습니다.",
                 "failed_to_search_groups": "그룹을 검색하지 못했습니다.",
                 "failed_to_search_avatars": "아바타 검색에 실패했습니다.",
-                "avatar_provider_blocked": "아바타 제공자 서버에서 요청을 차단했습니다. (HTTP {{status}}) 잠시 후 다시 시도하거나 다른 제공자로 바꿔 주세요.",
-                "avatar_search_http_error": "아바타 검색에 실패했습니다. (HTTP {{status}})",
+                "avatar_provider_blocked": "아바타 제공자 서버에서 요청을 차단했습니다. (HTTP {status}) 잠시 후 다시 시도하거나 다른 제공자로 바꿔 주세요.",
+                "avatar_search_http_error": "아바타 검색에 실패했습니다. (HTTP {status})",
                 "failed_to_save_avatar_provider": "아바타 제공자를 저장하지 못했습니다.",
                 "failed_to_load_hot_worlds": "인기 월드를 불러오지 못했습니다"
             }
@@ -3710,7 +3707,7 @@
                             "status_account_mismatch_skipped": "다른 계정의 로그 · 건너뜀",
                             "status_live_file": "VRChat이 기록 중 · 게임을 종료한 후 다시 시도하세요",
                             "status_unreadable": "파일을 읽을 수 없음",
-                            "inserted": "기록 {{count}}개를 보충했습니다",
+                            "inserted": "기록 {count}개를 보충했습니다",
                             "nothing_new": "모든 기록이 이미 있습니다",
                             "unverified_warning": "일부 로그에 로그인 계정 정보가 없습니다. 본인 계정에서 생성된 로그라면 아래 항목을 선택해 함께 보충하세요. 확인할 수 없다면 선택하지 마세요. 다른 계정의 기록이 섞이면 기록이 손상됩니다.",
                             "confirm_unverified": "이 로그는 본인 계정에서 생성되었음을 확인합니다",
@@ -4261,19 +4258,22 @@
         },
         "community_themes": {
             "tabs": {
-                "browse": "찾아보기",
-                "installed": "설치됨"
+                "all": "전체",
+                "installed": "설치됨",
+                "updates": "업데이트"
             },
+            "search_placeholder": "테마 검색",
             "status": {
                 "active": "활성",
                 "installed": "설치됨",
-                "tested_with_older": "{version}에서 테스트됨. 현재 버전에서는 제대로 보이지 않을 수 있습니다"
+                "update_available": "업데이트 있음",
+                "tested_with": "{version}에서 테스트됨",
+                "mode_switch": "라이트·다크 지원"
             },
             "field": {
                 "name": "이름",
-                "author": "작성자",
                 "version": "버전",
-                "tested_with": "테스트한 버전",
+                "tested_with": "테스트 버전",
                 "downloads": "다운로드",
                 "accent_mode": "강조 색상 맞춤 설정 가능"
             },
@@ -4284,6 +4284,9 @@
             "action": {
                 "install": "설치 및 활성화",
                 "update": "업데이트",
+                "update_all": "모두 업데이트",
+                "check_updates": "업데이트 확인",
+                "view_on_github": "GitHub에서 보기",
                 "enable_theme": "테마 활성화",
                 "disable_theme": "테마 비활성화",
                 "delete_theme": "테마 삭제",
@@ -4294,12 +4297,7 @@
                 "contribute_tooltip": "GitHub에서 테마 제작 및 제출 지침을 확인하세요."
             },
             "browse": {
-                "empty": "카탈로그에 등록된 커뮤니티 테마가 아직 없습니다."
-            },
-            "installed": {
-                "header": "설치된 테마",
-                "empty": "아직 커뮤니티 테마가 설치되어 있지 않습니다.",
-                "accent_controlled": "이 커뮤니티 테마가 강조 색상을 제어하므로 기본 강조 색상은 선택할 수 없습니다."
+                "no_results": "검색과 일치하는 테마가 없습니다."
             },
             "override": {
                 "placeholder": ":root {\n  --vrcx-0-main-content-surface: transparent;\n}"
@@ -4327,9 +4325,11 @@
                 "override_disabled": "사용자 정의 CSS가 비활성화되었습니다.",
                 "override_cleared": "사용자 정의 CSS를 지웠습니다.",
                 "disable_failed": "커뮤니티 테마 설정을 업데이트하지 못했습니다.",
-                "update_available": "{{name}} 테마의 새 버전이 있습니다",
-                "theme_updated": "커뮤니티 테마를 {{version}}(으)로 업데이트했습니다.",
-                "update_failed": "커뮤니티 테마를 업데이트하지 못했습니다."
+                "update_available": "{name} 테마의 새 버전이 있습니다",
+                "theme_updated": "커뮤니티 테마를 {version}(으)로 업데이트했습니다.",
+                "update_failed": "커뮤니티 테마를 업데이트하지 못했습니다.",
+                "all_updated": "커뮤니티 테마를 모두 업데이트했습니다.",
+                "check_failed": "테마 업데이트를 확인할 수 없습니다."
             },
             "confirm": {
                 "delete_theme_title": "이 테마를 삭제할까요?",
@@ -4360,7 +4360,7 @@
                 "custom": "사용자 지정",
                 "hex_label": "16진수 색상",
                 "override_theme": "테마 강조 색상 덮어쓰기",
-                "provided_by_theme": "커뮤니티 테마 “{{name}}”의 색상 사용 중",
+                "provided_by_theme": "커뮤니티 테마 “{name}”의 색상 사용 중",
                 "override_hint": "테마 색상과 어울리지 않을 수 있습니다"
             },
             "custom_css": {
@@ -5966,7 +5966,7 @@
                 "toggle": "실행 프로필",
                 "input": "프로필 번호",
                 "hint": "--profile로 VRChat 클라이언트를 하나 더 실행합니다. 프로필마다 로그인 정보가 따로 저장됩니다. 실행 옵션의 --profile을 대체합니다. Steam 실행 옵션에는 --profile을 넣지 마세요. VRCX-0에서 확인할 수 없습니다.",
-                "already_running": "프로필 {{profile}}이(가) 이미 실행 중입니다. 다시 실행하면 해당 클라이언트가 로그아웃됩니다"
+                "already_running": "프로필 {profile}이(가) 이미 실행 중입니다. 다시 실행하면 해당 클라이언트가 로그아웃됩니다"
             },
             "tile": {
                 "vr": "VR",

@@ -28,7 +28,8 @@ import {
     setCommunityThemeAccentOverride,
     startLocalCommunityThemePreviewWatch,
     stopLocalCommunityThemePreview,
-    stopLocalCommunityThemePreviewWatch
+    stopLocalCommunityThemePreviewWatch,
+    updateInstalledCommunityTheme
 } from '@/services/communityThemeService';
 import {
     setThemeColorPreference,
@@ -217,6 +218,38 @@ export function useThemesController() {
 
     function updateTheme(themeId: string) {
         void updateCommunityTheme(themeId, t);
+    }
+
+    async function updateAllThemes() {
+        try {
+            for (const update of updates) {
+                await updateInstalledCommunityTheme(update.themeId);
+            }
+            toast.add({
+                type: 'success',
+                title: t('view.community_themes.toast.all_updated')
+            });
+        } catch (updateError) {
+            toast.add({
+                type: 'error',
+                title:
+                    updateError instanceof Error
+                        ? updateError.message
+                        : t('view.community_themes.toast.update_failed')
+            });
+        }
+    }
+
+    function refreshCatalog() {
+        loadCatalog().catch((catalogError: unknown) => {
+            toast.add({
+                type: 'error',
+                title:
+                    catalogError instanceof Error
+                        ? catalogError.message
+                        : t('view.community_themes.toast.check_failed')
+            });
+        });
     }
 
     async function enableTheme(themeId?: string) {
@@ -564,6 +597,8 @@ export function useThemesController() {
         deleteTheme,
         enableTheme,
         updateTheme,
+        updateAllThemes,
+        refreshCatalog,
         saveOverride,
         clearOverride,
         disableOverride,

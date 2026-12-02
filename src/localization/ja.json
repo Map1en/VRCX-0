@@ -4,9 +4,6 @@
         "dashboard_description": "よく見る画面を追加して、必要な情報を一か所ですぐ確認できるようにしましょう。",
         "theme_catalog_title": "現在利用できるテーマはありません",
         "theme_catalog_description": "カタログが利用できるようになると、コミュニティテーマがここに表示されます。",
-        "installed_themes_title": "コミュニティテーマはまだありません",
-        "installed_themes_description": "カタログからテーマをインストールして、VRCX-0 の見た目を変えてみましょう。",
-        "browse_themes": "テーマを探す",
         "app_launcher_title": "VRChat と一緒に起動するものを選びましょう",
         "app_launcher_description": "アプリまたはショートカットを追加し、起動するタイミングを選びます。",
         "app_launcher_selection_title": "アプリまたはショートカットを選択",
@@ -1884,8 +1881,8 @@
                 "failed_to_search_worlds": "ワールド検索に失敗しました",
                 "failed_to_search_groups": "グループ検索に失敗しました",
                 "failed_to_search_avatars": "アバター検索に失敗しました",
-                "avatar_provider_blocked": "アバタープロバイダーのサーバー側でリクエストがブロックされました（HTTP {{status}}）。時間をおいて再試行するか、別のプロバイダーをお試しください。",
-                "avatar_search_http_error": "アバター検索に失敗しました（HTTP {{status}}）",
+                "avatar_provider_blocked": "アバタープロバイダーのサーバー側でリクエストがブロックされました（HTTP {status}）。時間をおいて再試行するか、別のプロバイダーをお試しください。",
+                "avatar_search_http_error": "アバター検索に失敗しました（HTTP {status}）",
                 "failed_to_save_avatar_provider": "アバタープロバイダーの保存に失敗しました",
                 "failed_to_load_hot_worlds": "人気ワールドを読み込めませんでした"
             }
@@ -3769,7 +3766,7 @@
                             "status_account_mismatch_skipped": "別アカウントのログ・スキップ済み",
                             "status_live_file": "VRChat が書き込み中・ゲームを終了してから再試行してください",
                             "status_unreadable": "ファイルを読み込めません",
-                            "inserted": "{{count}} 件の記録を補完しました",
+                            "inserted": "{count} 件の記録を補完しました",
                             "nothing_new": "すべての記録が登録済みです",
                             "unverified_warning": "一部のログにはログイン中のアカウント情報が含まれていません。ご自身のアカウントで生成されたログであれば、下の項目にチェックを入れると併せて補完されます。確認できない場合はチェックしないでください。他のアカウントの記録が混在すると履歴が正しくなくなります。",
                             "confirm_unverified": "これらのログは自分のアカウントで生成されたものです",
@@ -4320,19 +4317,22 @@
         },
         "community_themes": {
             "tabs": {
-                "browse": "探す",
-                "installed": "インストール済み"
+                "all": "すべて",
+                "installed": "インストール済み",
+                "updates": "アップデート"
             },
+            "search_placeholder": "テーマを検索",
             "status": {
                 "active": "有効",
                 "installed": "インストール済み",
-                "tested_with_older": "{version} で動作確認済み。このバージョンでは表示が崩れる可能性があります"
+                "update_available": "アップデートあり",
+                "tested_with": "{version} で動作確認済み",
+                "mode_switch": "ライト・ダーク対応"
             },
             "field": {
                 "name": "名前",
-                "author": "作者",
                 "version": "バージョン",
-                "tested_with": "テスト済みバージョン",
+                "tested_with": "動作確認バージョン",
                 "downloads": "ダウンロード数",
                 "accent_mode": "アクセントカラーをカスタマイズ可能"
             },
@@ -4343,6 +4343,9 @@
             "action": {
                 "install": "インストールして有効化",
                 "update": "更新",
+                "update_all": "すべて更新",
+                "check_updates": "アップデートを確認",
+                "view_on_github": "GitHub で見る",
                 "enable_theme": "テーマを有効化",
                 "disable_theme": "テーマを無効化",
                 "delete_theme": "テーマを削除",
@@ -4353,12 +4356,7 @@
                 "contribute_tooltip": "GitHub でテーマ作成と投稿の手順を表示します。"
             },
             "browse": {
-                "empty": "カタログにはまだコミュニティテーマがありません。"
-            },
-            "installed": {
-                "header": "インストール済みテーマ",
-                "empty": "コミュニティテーマはまだインストールされていません。",
-                "accent_controlled": "このコミュニティテーマがアクセントカラーを制御しているため、内蔵のアクセント選択は無効です。"
+                "no_results": "検索に一致するテーマはありません。"
             },
             "override": {
                 "placeholder": ":root {\n  --vrcx-0-main-content-surface: transparent;\n}"
@@ -4386,9 +4384,11 @@
                 "override_disabled": "カスタム CSS を無効化しました。",
                 "override_cleared": "カスタム CSS をクリアしました。",
                 "disable_failed": "コミュニティテーマ設定の更新に失敗しました。",
-                "update_available": "テーマ「{{name}}」の新しいバージョンがあります",
-                "theme_updated": "コミュニティテーマを {{version}} に更新しました。",
-                "update_failed": "コミュニティテーマを更新できませんでした。"
+                "update_available": "テーマ「{name}」の新しいバージョンがあります",
+                "theme_updated": "コミュニティテーマを {version} に更新しました。",
+                "update_failed": "コミュニティテーマを更新できませんでした。",
+                "all_updated": "コミュニティテーマをすべて更新しました。",
+                "check_failed": "テーマのアップデートを確認できませんでした。"
             },
             "confirm": {
                 "delete_theme_title": "このテーマを削除しますか？",
@@ -4419,7 +4419,7 @@
                 "custom": "カスタム",
                 "hex_label": "16進カラーコード",
                 "override_theme": "テーマのアクセントを上書き",
-                "provided_by_theme": "コミュニティテーマ「{{name}}」の配色を使用中",
+                "provided_by_theme": "コミュニティテーマ「{name}」の配色を使用中",
                 "override_hint": "テーマの配色と合わない場合があります"
             },
             "custom_css": {
@@ -6024,7 +6024,7 @@
                 "toggle": "起動プロファイル",
                 "input": "プロファイル番号",
                 "hint": "--profile を付けて VRChat クライアントをもう 1 つ起動します。ログイン情報はプロファイルごとに保存されます。起動オプションの --profile より優先されます。Steam の起動オプションには --profile を書かないでください（VRCX-0 からは確認できません）。",
-                "already_running": "プロファイル {{profile}} はすでに起動中です。もう一度起動すると、そのクライアントがログアウトされます"
+                "already_running": "プロファイル {profile} はすでに起動中です。もう一度起動すると、そのクライアントがログアウトされます"
             },
             "tile": {
                 "vr": "VR",

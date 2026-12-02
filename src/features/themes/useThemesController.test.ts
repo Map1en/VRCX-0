@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     deleteInstalledCommunityTheme: vi.fn(),
     confirm: vi.fn(),
     setThemeModePreference: vi.fn(),
+    updateInstalledCommunityTheme: vi.fn(),
     runtimeOverrides: {} as Record<string, unknown>
 }));
 
@@ -32,7 +33,7 @@ vi.mock('@/services/communityThemeService', () => ({
     startLocalCommunityThemePreviewWatch: vi.fn(),
     stopLocalCommunityThemePreview: vi.fn(),
     stopLocalCommunityThemePreviewWatch: vi.fn(),
-    updateInstalledCommunityTheme: vi.fn()
+    updateInstalledCommunityTheme: mocks.updateInstalledCommunityTheme
 }));
 
 vi.mock('@/services/toastService', () => ({
@@ -145,5 +146,69 @@ describe('useThemesController community theme mode switch', () => {
         });
 
         expect(mocks.setThemeModePreference).toHaveBeenCalledWith('light');
+    });
+});
+
+describe('useThemesController update all', () => {
+    afterEach(() => {
+        cleanup();
+        vi.clearAllMocks();
+        mocks.runtimeOverrides = {};
+    });
+
+    it('updates every theme with an available update one after another', async () => {
+        const order: string[] = [];
+        let releaseFirst = () => {};
+        mocks.updateInstalledCommunityTheme.mockImplementation(
+            (themeId: string) => {
+                order.push(`start:${themeId}`);
+                if (themeId === 'theme-a') {
+                    return new Promise<void>((resolve) => {
+                        releaseFirst = () => {
+                            order.push(`end:${themeId}`);
+                            resolve();
+                        };
+                    });
+                }
+                order.push(`end:${themeId}`);
+                return Promise.resolve();
+            }
+        );
+        mocks.runtimeOverrides = {
+            updates: [
+                {
+                    themeId: 'theme-a',
+                    installedVersion: '1.0.0',
+                    latestVersion: '1.1.0'
+                },
+                {
+                    themeId: 'theme-b',
+                    installedVersion: '2.0.0',
+                    latestVersion: '2.1.0'
+                }
+            ]
+        };
+        const { result } = renderHook(() => useThemesController());
+
+        let pending: Promise<void> = Promise.resolve();
+        act(() => {
+            pending = result.current.updateAllThemes();
+        });
+        await act(async () => {
+            await Promise.resolve();
+        });
+        expect(order).toEqual(['start:theme-a']);
+
+        await act(async () => {
+            releaseFirst();
+            await pending;
+        });
+
+        expect(order).toEqual([
+            'start:theme-a',
+            'end:theme-a',
+            'start:theme-b',
+            'end:theme-b'
+        ]);
     });
 });

@@ -4,9 +4,6 @@
         "dashboard_description": "Přidejte si nejčastěji používané přehledy, abyste je měli po ruce na jednom místě.",
         "theme_catalog_title": "Momentálně nejsou dostupné žádné motivy",
         "theme_catalog_description": "Komunitní motivy se zde zobrazí, jakmile bude katalog dostupný.",
-        "installed_themes_title": "Zatím nejsou nainstalované žádné komunitní motivy",
-        "installed_themes_description": "Vyberte si motiv z katalogu a dejte VRCX-0 nový vzhled.",
-        "browse_themes": "Procházet motivy",
         "app_launcher_title": "Vyberte, co se spustí s VRChatem",
         "app_launcher_description": "Přidejte aplikaci nebo zástupce a určete, kdy se má otevřít.",
         "app_launcher_selection_title": "Vyberte aplikaci nebo zástupce",
@@ -1916,8 +1913,8 @@
                 "failed_to_search_worlds": "Nepodařilo se vyhledat světy",
                 "failed_to_search_groups": "Nepodařilo se vyhledat skupiny",
                 "failed_to_search_avatars": "Nepodařilo se vyhledat avatary",
-                "avatar_provider_blocked": "Server poskytovatele avatarů požadavek zablokoval (HTTP {{status}}). Zkuste to později nebo vyberte jiného poskytovatele.",
-                "avatar_search_http_error": "Nepodařilo se vyhledat avatary (HTTP {{status}})",
+                "avatar_provider_blocked": "Server poskytovatele avatarů požadavek zablokoval (HTTP {status}). Zkuste to později nebo vyberte jiného poskytovatele.",
+                "avatar_search_http_error": "Nepodařilo se vyhledat avatary (HTTP {status})",
                 "failed_to_save_avatar_provider": "Nepodařilo se uložit poskytovatele avatarů",
                 "failed_to_load_hot_worlds": "Nepodařilo se načíst populární světy"
             }
@@ -3807,7 +3804,7 @@
                             "status_account_mismatch_skipped": "Patří jinému účtu · přeskočeno",
                             "status_live_file": "VRChat do souboru zapisuje · ukončete hru a zkuste to znovu",
                             "status_unreadable": "Soubor nelze přečíst",
-                            "inserted": "Importované záznamy: {{count}}",
+                            "inserted": "Importované záznamy: {count}",
                             "nothing_new": "Všechny záznamy již existují",
                             "unverified_warning": "Některé logy neobsahují údaje o přihlášeném účtu. Pokud pocházejí z vašeho účtu, zaškrtněte volbu níže a budou zahrnuty. Pokud to nelze potvrdit, ponechte volbu nezaškrtnutou; záznamy jiného účtu by narušily vaši historii.",
                             "confirm_unverified": "Potvrzuji, že tyto logy pocházejí z mého účtu",
@@ -4362,17 +4359,20 @@
         },
         "community_themes": {
             "tabs": {
-                "browse": "Procházet",
-                "installed": "Nainstalováno"
+                "all": "Vše",
+                "installed": "Nainstalováno",
+                "updates": "Aktualizace"
             },
+            "search_placeholder": "Hledat motivy",
             "status": {
                 "active": "Aktivní",
                 "installed": "Nainstalováno",
-                "tested_with_older": "Testováno s {version}; v této verzi nemusí vypadat správně"
+                "update_available": "Dostupná aktualizace",
+                "tested_with": "Testováno s {version}",
+                "mode_switch": "Světlý i tmavý"
             },
             "field": {
                 "name": "Název",
-                "author": "Autor",
                 "version": "Verze",
                 "tested_with": "Testováno s",
                 "downloads": "Stažení",
@@ -4385,6 +4385,9 @@
             "action": {
                 "install": "Nainstalovat a povolit",
                 "update": "Aktualizovat",
+                "update_all": "Aktualizovat vše",
+                "check_updates": "Zkontrolovat aktualizace",
+                "view_on_github": "Zobrazit na GitHubu",
                 "enable_theme": "Povolit motiv",
                 "disable_theme": "Zakázat motiv",
                 "delete_theme": "Smazat motiv",
@@ -4395,12 +4398,7 @@
                 "contribute_tooltip": "Zobrazit na GitHubu pokyny pro tvorbu a odesílání motivů."
             },
             "browse": {
-                "empty": "V katalogu zatím nejsou žádné komunitní motivy."
-            },
-            "installed": {
-                "header": "Nainstalovaný motiv",
-                "empty": "Zatím není nainstalován žádný komunitní motiv.",
-                "accent_controlled": "Tento komunitní motiv ovládá zvýrazňující barvy, takže je vestavěný výběr barvy zakázán."
+                "no_results": "Hledání neodpovídá žádný motiv."
             },
             "override": {
                 "placeholder": ":root {\n  --vrcx-0-main-content-surface: transparent;\n}"
@@ -4428,9 +4426,11 @@
                 "override_disabled": "Vlastní CSS bylo zakázáno.",
                 "override_cleared": "Upravené CSS bylo vymazáno.",
                 "disable_failed": "Aktualizace nastavení komunitního motivu se nezdařila.",
-                "update_available": "Je k dispozici nová verze motivu {{name}}",
-                "theme_updated": "Komunitní motiv byl aktualizován na verzi {{version}}.",
-                "update_failed": "Aktualizace komunitního motivu se nezdařila."
+                "update_available": "Je k dispozici nová verze motivu {name}",
+                "theme_updated": "Komunitní motiv byl aktualizován na verzi {version}.",
+                "update_failed": "Aktualizace komunitního motivu se nezdařila.",
+                "all_updated": "Komunitní motivy byly aktualizovány.",
+                "check_failed": "Aktualizace motivů se nepodařilo zkontrolovat."
             },
             "confirm": {
                 "delete_theme_title": "Smazat tento motiv?",
@@ -4461,7 +4461,7 @@
                 "custom": "Vlastní",
                 "hex_label": "Hexadecimální kód barvy",
                 "override_theme": "Přepsat barvu motivu",
-                "provided_by_theme": "Určuje komunitní motiv „{{name}}“",
+                "provided_by_theme": "Určuje komunitní motiv „{name}“",
                 "override_hint": "Vaše barva nemusí ladit s barvami motivu"
             },
             "custom_css": {
@@ -6044,7 +6044,7 @@
                 "toggle": "Spouštěcí profil",
                 "input": "Číslo profilu",
                 "hint": "Spustí další klient VRChatu s --profile. Každý profil si pamatuje vlastní přihlášení. Nahrazuje --profile ze spouštěcích možností. Nezadávejte --profile do spouštěcích možností Steamu; VRCX-0 ho nevidí.",
-                "already_running": "Profil {{profile}} už běží. Dalším spuštěním by se tento klient odhlásil."
+                "already_running": "Profil {profile} už běží. Dalším spuštěním by se tento klient odhlásil."
             },
             "tile": {
                 "vr": "VR",
