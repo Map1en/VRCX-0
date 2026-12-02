@@ -20,7 +20,7 @@ pub async fn app__external_api_avatar_search_get(
     state
         .runtime_host()
         .external_api()
-        .avatar_search(input.url, input.vrcx_id)
+        .avatar_search(input.url)
         .await
         .map_err(AppError::from)
 }

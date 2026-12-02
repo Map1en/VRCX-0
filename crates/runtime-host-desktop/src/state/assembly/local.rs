@@ -116,10 +116,9 @@ pub(crate) fn build_local_runtimes(
         ),
         friend_log_name_resolutions: FriendLogNameResolutionCoordinator::default(),
         user_dialog_tab_counts: UserDialogTabCountsRuntime::new(),
-        user_dialog_tab_counts_source: Arc::new(LocalUserDialogTabCountsSource::new(
-            Arc::clone(runtime.database()),
-            Arc::clone(runtime.web_client()),
-        )),
+        user_dialog_tab_counts_source: Arc::new(LocalUserDialogTabCountsSource::new(Arc::clone(
+            runtime.web_client(),
+        ))),
         translation: LocalTranslationAdapter::new(Arc::clone(runtime.web_client())),
     }
 }

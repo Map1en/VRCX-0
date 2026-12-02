@@ -182,10 +182,10 @@ pub use social_mutation::{
     SocialUnfriendBatchTarget, SOCIAL_UNFRIEND_BATCH_MAX_ITEMS,
 };
 pub use user_dialog_tab_counts::{
-    get_user_dialog_tab_counts, AvatarProviderConfig, AvatarReleaseStatus, UserDialogCountPage,
+    get_user_dialog_tab_counts, AvatarReleaseStatus, UserDialogCountPage,
     UserDialogFavoriteGroupPage, UserDialogTabCountsDeps, UserDialogTabCountsFuture,
     UserDialogTabCountsInput, UserDialogTabCountsOutput, UserDialogTabCountsRuntime,
-    UserDialogTabCountsSource, DEFAULT_AVATAR_PROVIDER,
+    UserDialogTabCountsSource,
 };
 mod batch_mutation;
 mod instance_invite_batch;

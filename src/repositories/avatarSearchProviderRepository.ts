@@ -257,17 +257,6 @@ async function saveSelectedProvider(provider: string): Promise<string> {
     return normalizedProvider;
 }
 
-async function getVrcxId(): Promise<string> {
-    let id = normalizeString(await configRepository.getString('id', ''));
-    if (!id) {
-        id = globalThis.crypto?.randomUUID?.() || '';
-        if (id) {
-            await configRepository.setString('id', id);
-        }
-    }
-    return id;
-}
-
 async function search({
     provider,
     query
@@ -283,16 +272,8 @@ async function search({
         );
     }
 
-    const [url, vrcxId] = await Promise.all([
-        Promise.resolve(
-            buildProviderSearchUrl(normalizedProvider, normalizedQuery)
-        ),
-        getVrcxId()
-    ]);
-
     const response = await commands.appExternalApiAvatarSearchGet({
-        url,
-        vrcxId
+        url: buildProviderSearchUrl(normalizedProvider, normalizedQuery)
     });
     if (response.status !== 200) {
         throw new AvatarProviderHttpError(
@@ -324,7 +305,6 @@ const avatarSearchProviderRepository = Object.freeze({
     getConfig,
     saveConfig,
     saveSelectedProvider,
-    getVrcxId,
     search
 });
 

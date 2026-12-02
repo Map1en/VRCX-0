@@ -1,16 +1,15 @@
 use super::*;
 
 #[test]
-fn avatar_search_contract_sets_expected_headers() {
-    let input = avatar_search_get_input("https://avatars.example.test/search?q=robot", "abc");
+fn avatar_search_contract_sends_no_install_identifier() {
+    let input = avatar_search_get_input("https://avatars.example.test/search?q=robot");
 
     assert_eq!(
         input.url.as_deref(),
         Some("https://avatars.example.test/search?q=robot")
     );
     assert_eq!(input.method, Some(ExternalHttpMethod::Get));
-    let headers = input.headers.unwrap();
-    assert_eq!(headers.get("VRCX-ID").map(String::as_str), Some("abc"));
+    assert!(input.headers.unwrap().is_empty());
 }
 
 #[test]

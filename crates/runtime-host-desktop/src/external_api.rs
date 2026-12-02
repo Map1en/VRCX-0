@@ -35,11 +35,7 @@ impl ExternalApiRuntime {
         }
     }
 
-    pub async fn avatar_search(
-        &self,
-        url: String,
-        vrcx_id: String,
-    ) -> Result<ExternalApiAvatarSearchResponse> {
+    pub async fn avatar_search(&self, url: String) -> Result<ExternalApiAvatarSearchResponse> {
         let provider_url = url.clone();
         let response = self
             .execute(
@@ -48,9 +44,7 @@ impl ExternalApiRuntime {
                 external_api::ExternalApiScope::AvatarSearch,
                 || {
                     let url = require_text(url, "ExternalApiAvatarSearchGet requires url.")?;
-                    let vrcx_id =
-                        require_text(vrcx_id, "ExternalApiAvatarSearchGet requires vrcxId.")?;
-                    Ok(external_api::avatar_search_get_input(&url, &vrcx_id))
+                    Ok(external_api::avatar_search_get_input(&url))
                 },
             )
             .await?;

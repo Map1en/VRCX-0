@@ -4155,7 +4155,6 @@ export type EntityKind = 'user' | 'world';
 
 export type ExternalApiAvatarSearchInput = {
     url?: string;
-    vrcxId?: string;
 };
 
 export type ExternalApiAvatarSearchResponse = {

@@ -1,20 +1,15 @@
-use std::collections::HashSet;
 use std::sync::Arc;
 
 use serde::de::{IgnoredAny, SeqAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
-use url::Url;
-use uuid::Uuid;
 use vrcx_0_application::social::{
-    AvatarProviderConfig, AvatarReleaseStatus, UserDialogCountPage, UserDialogFavoriteGroupPage,
-    UserDialogTabCountsFuture, UserDialogTabCountsSource, DEFAULT_AVATAR_PROVIDER,
+    AvatarReleaseStatus, UserDialogCountPage, UserDialogFavoriteGroupPage,
+    UserDialogTabCountsFuture, UserDialogTabCountsSource,
 };
 use vrcx_0_application_core::{Error, Result, WebClient};
 use vrcx_0_contracts::vrchat_api::{VrchatRequest, VrchatScope};
 use vrcx_0_contracts::VrchatJsonResponse;
-use vrcx_0_integrations::external_api::{self, ExternalApiScope};
-use vrcx_0_persistence::{config, DatabaseService};
 use vrcx_0_vrchat_protocol::{
     avatars::{avatar_list_by_user_get_input, AvatarListByUserGetInput},
     favorites::{favorite_groups_get_input, favorite_worlds_get_input},
@@ -24,19 +19,13 @@ use vrcx_0_vrchat_protocol::{
     worlds::world_list_by_user_get_input,
 };
 
-const AVATAR_PROVIDER_ENABLED_KEY: &str = "avatarRemoteDatabase";
-const AVATAR_PROVIDER_LIST_KEY: &str = "VRCX_avatarRemoteDatabaseProviderList";
-const AVATAR_PROVIDER_SELECTED_KEY: &str = "VRCX_avatarRemoteDatabaseProvider";
-const VRCX_ID_KEY: &str = "id";
-
 pub struct LocalUserDialogTabCountsSource {
-    db: Arc<DatabaseService>,
     web: Arc<WebClient>,
 }
 
 impl LocalUserDialogTabCountsSource {
-    pub fn new(db: Arc<DatabaseService>, web: Arc<WebClient>) -> Self {
-        Self { db, web }
+    pub fn new(web: Arc<WebClient>) -> Self {
+        Self { web }
     }
 
     async fn execute_vrchat_payload(&self, request: VrchatRequest, source: &str) -> Result<String> {
@@ -47,19 +36,6 @@ impl LocalUserDialogTabCountsSource {
 }
 
 impl UserDialogTabCountsSource for LocalUserDialogTabCountsSource {
-    fn avatar_provider_config(&self) -> Result<AvatarProviderConfig> {
-        Ok(AvatarProviderConfig {
-            enabled: config::get_bool(&self.db, AVATAR_PROVIDER_ENABLED_KEY, true)?,
-            providers: config::get_json(
-                &self.db,
-                AVATAR_PROVIDER_LIST_KEY,
-                serde_json::json!([DEFAULT_AVATAR_PROVIDER]),
-            )?
-            .into(),
-            selected: config::get_string(&self.db, AVATAR_PROVIDER_SELECTED_KEY, "")?,
-        })
-    }
-
     fn mutual_friend_count<'a>(
         &'a self,
         endpoint: &'a str,
@@ -175,43 +151,6 @@ impl UserDialogTabCountsSource for LocalUserDialogTabCountsSource {
             parse_my_avatar_page(&payload, release_status)
         })
     }
-
-    fn external_avatar_count<'a>(
-        &'a self,
-        provider: &'a str,
-        target_user_id: &'a str,
-    ) -> UserDialogTabCountsFuture<'a, usize> {
-        Box::pin(async move {
-            let mut url = Url::parse(provider)
-                .map_err(|error| Error::Custom(format!("Invalid avatar provider URL: {error}")))?;
-            let retained_query = url
-                .query_pairs()
-                .filter(|(key, _)| key != "search" && key != "n")
-                .map(|(key, value)| (key.into_owned(), value.into_owned()))
-                .collect::<Vec<_>>();
-            url.set_query(None);
-            {
-                let mut query = url.query_pairs_mut();
-                query.extend_pairs(retained_query);
-                query.append_pair("search", target_user_id);
-                query.append_pair("n", "5000");
-            }
-
-            let mut vrcx_id = config::get_string(&self.db, VRCX_ID_KEY, "")?
-                .trim()
-                .to_string();
-            if vrcx_id.is_empty() {
-                vrcx_id = Uuid::new_v4().to_string();
-                config::set_string(&self.db, VRCX_ID_KEY, &vrcx_id)?;
-            }
-            let input = external_api::avatar_search_get_input(url.as_str(), &vrcx_id);
-            let request =
-                external_api::build_web_execute_request(input, ExternalApiScope::AvatarSearch)
-                    .map_err(|error| Error::Custom(error.to_string()))?;
-            let (status, payload) = self.web.execute_external(request).await?;
-            parse_external_avatar_count(status, &payload, target_user_id)
-        })
-    }
 }
 
 fn validate_vrchat_payload(status: i32, payload: &str, source: &str) -> Result<()> {
@@ -299,61 +238,6 @@ fn parse_favorite_group_page(payload: &str) -> Result<UserDialogFavoriteGroupPag
 }
 
 #[derive(Deserialize)]
-struct AvatarSearchCountRow {
-    #[serde(
-        default,
-        alias = "Id",
-        alias = "_id",
-        alias = "avatarId",
-        alias = "AvatarId"
-    )]
-    id: Value,
-    #[serde(default, rename = "authorId", alias = "AuthorId", alias = "author_id")]
-    author_id: Value,
-}
-
-fn parse_external_avatar_count(status: i32, payload: &str, user_id: &str) -> Result<usize> {
-    if status != 200 {
-        return Err(Error::Custom(format!(
-            "Avatar search count request failed with status {status}."
-        )));
-    }
-
-    struct TargetAvatarCountVisitor<'a> {
-        user_id: &'a str,
-    }
-
-    impl<'de> Visitor<'de> for TargetAvatarCountVisitor<'_> {
-        type Value = usize;
-
-        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            formatter.write_str("a JSON avatar array")
-        }
-
-        fn visit_seq<A>(self, mut sequence: A) -> std::result::Result<Self::Value, A::Error>
-        where
-            A: SeqAccess<'de>,
-        {
-            let mut avatar_ids = HashSet::new();
-            while let Some(row) = sequence.next_element::<AvatarSearchCountRow>()? {
-                let author_id = row.author_id.as_str().map(str::trim).unwrap_or_default();
-                if author_id != self.user_id {
-                    continue;
-                }
-                let avatar_id = row.id.as_str().map(str::trim).unwrap_or_default();
-                if !avatar_id.is_empty() {
-                    avatar_ids.insert(avatar_id.to_string());
-                }
-            }
-            Ok(avatar_ids.len())
-        }
-    }
-
-    let mut deserializer = serde_json::Deserializer::from_str(payload);
-    Ok(deserializer.deserialize_seq(TargetAvatarCountVisitor { user_id })?)
-}
-
-#[derive(Deserialize)]
 struct MyAvatarCountRow {
     #[serde(default, rename = "releaseStatus")]
     release_status: Value,
@@ -432,28 +316,6 @@ mod tests {
                 row_count: 4,
                 world_group_names: vec!["worlds1".into(), "worlds2".into()],
             }
-        );
-    }
-
-    #[test]
-    fn external_avatar_parser_deduplicates_target_ids_and_rejects_http_errors() {
-        let payload = serde_json::json!([
-            { "id": "avtr_1", "authorId": "usr_target" },
-            { "Id": "avtr_1", "AuthorId": "usr_target" },
-            { "avatarId": "avtr_2", "author_id": "usr_target" },
-            { "id": "avtr_3", "authorId": "usr_other" }
-        ])
-        .to_string();
-
-        assert_eq!(
-            parse_external_avatar_count(200, &payload, "usr_target").unwrap(),
-            2
-        );
-        assert_eq!(
-            parse_external_avatar_count(503, &payload, "usr_target")
-                .unwrap_err()
-                .to_string(),
-            "Avatar search count request failed with status 503."
         );
     }
 

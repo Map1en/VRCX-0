@@ -162,11 +162,8 @@ fn external_get_input(url: String, headers: HashMap<String, String>) -> External
     }
 }
 
-pub fn avatar_search_get_input(url: &str, vrcx_id: &str) -> ExternalHttpRequestInput {
-    external_get_input(
-        url.to_string(),
-        HashMap::from([("VRCX-ID".to_string(), vrcx_id.to_string())]),
-    )
+pub fn avatar_search_get_input(url: &str) -> ExternalHttpRequestInput {
+    external_get_input(url.to_string(), HashMap::new())
 }
 
 pub fn normalize_translation_method(value: &str) -> Result<ExternalHttpMethod, ExternalApiError> {

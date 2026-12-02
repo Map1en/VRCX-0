@@ -126,14 +126,6 @@ describe('AvatarSearchProviderRepository', () => {
     });
 
     it('builds provider search requests and deduplicates normalized avatar ids', async () => {
-        vi.mocked(configRepository.getString).mockImplementation(
-            (key: string, fallback: ConfigFallback = '') => {
-                if (key === 'id') {
-                    return Promise.resolve('client-id');
-                }
-                return Promise.resolve(String(fallback ?? ''));
-            }
-        );
         vi.mocked(commands.appExternalApiAvatarSearchGet).mockResolvedValue({
             status: 200,
             avatars: [
@@ -170,9 +162,8 @@ describe('AvatarSearchProviderRepository', () => {
         );
         expect(url.searchParams.get('search')).toBe('alpha');
         expect(url.searchParams.get('n')).toBe('5000');
-        expect(request).toMatchObject({
-            vrcxId: 'client-id'
-        });
+        expect(Object.keys(request)).toEqual(['url']);
+        expect(configRepository.setString).not.toHaveBeenCalled();
         expect(avatarProfileRepository.normalize).toHaveBeenNthCalledWith(
             1,
             expect.objectContaining({

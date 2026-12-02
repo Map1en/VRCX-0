@@ -7,8 +7,6 @@ use serde::Deserialize;
 pub struct ExternalApiAvatarSearchInput {
     #[serde(default)]
     pub(crate) url: String,
-    #[serde(default)]
-    pub(crate) vrcx_id: String,
 }
 
 #[derive(Debug, Deserialize, specta::Type)]
