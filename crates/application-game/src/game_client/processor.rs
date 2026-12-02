@@ -92,10 +92,12 @@ pub struct GameClientState {
     pub debug_logging_outcome: Option<DebugLoggingOutcome>,
     pub debug_logging_check_id: u64,
     pub debug_logging_generation: u64,
+    pub last_launch_arguments: Option<String>,
 }
 
 #[derive(Clone)]
 pub enum GameClientJob {
+    GameStarted,
     GameStopped,
     DebugLoggingCheck {
         delay: std::time::Duration,
@@ -118,6 +120,7 @@ impl GameClientProcessor {
         let mut first_error = None;
         for job in jobs {
             match job {
+                GameClientJob::GameStarted => self.capture_launch_arguments(),
                 GameClientJob::GameStopped => match self.prepare_game_stopped() {
                     Ok(Some(plan)) => {
                         let processor = self.clone();
@@ -185,6 +188,16 @@ impl GameClientProcessor {
         generation_matches && self.is_game_running()
     }
 
+    fn capture_launch_arguments(&self) {
+        let arguments = self.deps.actions.running_game_launch_arguments();
+        if arguments.is_none() {
+            tracing::debug!("VRChat launch arguments are unavailable");
+        }
+        if let Ok(mut state) = self.state.lock() {
+            state.last_launch_arguments = arguments;
+        }
+    }
+
     fn prepare_game_stopped(&self) -> Result<Option<CrashRelaunchPlan>> {
         if let Err(error) = self.persist_game_stop_session() {
             tracing::warn!("failed to persist runtime game-stop session: {error}");
@@ -203,6 +216,7 @@ impl GameClientProcessor {
                 .config
                 .get_bool(crate::IS_GAME_NO_VR_CONFIG_KEY, false)?,
             launch_arguments: self.deps.config.get_string("launchArguments", "")?,
+            previous_launch_arguments: self.lock_state()?.last_launch_arguments.clone(),
             launch_path_override: self.deps.config.get_string("vrcLaunchPathOverride", "")?,
         };
         let location = self.current_location();
@@ -456,6 +470,10 @@ mod tests {
             false
         }
 
+        fn running_game_launch_arguments(&self) -> Option<String> {
+            Some("--profile=3".into())
+        }
+
         fn start_game(&self, _arguments: &str) -> Result<bool> {
             Ok(true)
         }
@@ -522,6 +540,21 @@ mod tests {
         assert!(plan
             .launch_arguments
             .starts_with("vrchat://launch?id=wrld_current:12345"));
+    }
+
+    #[test]
+    fn crash_relaunch_reuses_the_arguments_the_game_was_started_with() {
+        let processor = crash_relaunch_processor("wrld_current:12345", ActivityRouter::new());
+
+        processor
+            .handle_jobs(vec![GameClientJob::GameStarted])
+            .unwrap();
+        let plan = processor.prepare_game_stopped().unwrap().unwrap();
+
+        assert_eq!(
+            plan.launch_arguments,
+            "vrchat://launch?id=wrld_current:12345 --profile=3"
+        );
     }
 
     #[test]

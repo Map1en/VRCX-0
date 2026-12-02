@@ -91,6 +91,7 @@ impl GameClientRuntime {
         if event.game_changed {
             let game_generation = self.advance_debug_logging_generation()?;
             if event.is_game_running {
+                self.enqueue_job(GameClientJob::GameStarted)?;
                 self.enqueue_job(GameClientJob::DebugLoggingCheck {
                     delay: Duration::from_secs(1),
                     game_generation: Some(game_generation),

@@ -20,6 +20,7 @@ pub struct CrashRelaunchConfig {
     pub enabled: bool,
     pub is_game_no_vr: bool,
     pub launch_arguments: String,
+    pub previous_launch_arguments: Option<String>,
     pub launch_path_override: String,
 }
 
@@ -37,19 +38,31 @@ pub fn plan_crash_relaunch(
         return None;
     }
 
+    let previous_arguments = config
+        .previous_launch_arguments
+        .as_deref()
+        .map(str::trim)
+        .filter(|arguments| !arguments.is_empty());
+    let desktop_mode = match previous_arguments {
+        Some(arguments) => arguments
+            .split_whitespace()
+            .any(|argument| argument == "--no-vr"),
+        None => config.is_game_no_vr,
+    };
+    let launch_arguments = match previous_arguments {
+        Some(arguments) => build_launch_arguments(location, arguments, false),
+        None => build_launch_arguments(location, &config.launch_arguments, config.is_game_no_vr),
+    };
+
     Some(CrashRelaunchPlan {
         location: location.to_string(),
-        desktop_mode: config.is_game_no_vr,
-        delay: if config.is_game_no_vr {
+        desktop_mode,
+        delay: if desktop_mode {
             NOVR_RELAUNCH_DELAY
         } else {
             VR_RELAUNCH_DELAY
         },
-        launch_arguments: build_launch_arguments(
-            location,
-            &config.launch_arguments,
-            config.is_game_no_vr,
-        ),
+        launch_arguments,
         launch_path_override: config.launch_path_override.clone(),
     })
 }
@@ -75,8 +88,44 @@ mod tests {
             enabled: true,
             is_game_no_vr: false,
             launch_arguments: "--profile=0".into(),
+            previous_launch_arguments: None,
             launch_path_override: String::new(),
         }
+    }
+
+    #[test]
+    fn previous_launch_arguments_replace_configured_arguments() {
+        let mut cfg = config();
+        cfg.previous_launch_arguments = Some("--profile=2 --no-vr".into());
+        let plan = plan_crash_relaunch(&cfg, "wrld_test:1", false, 10_000, None).unwrap();
+        assert_eq!(
+            plan.launch_arguments,
+            "vrchat://launch?id=wrld_test:1 --profile=2 --no-vr"
+        );
+        assert!(plan.desktop_mode);
+        assert_eq!(plan.delay.as_secs(), 2);
+    }
+
+    #[test]
+    fn previous_vr_launch_overrides_the_remembered_desktop_mode() {
+        let mut cfg = config();
+        cfg.is_game_no_vr = true;
+        cfg.previous_launch_arguments = Some("--profile=2".into());
+        let plan = plan_crash_relaunch(&cfg, "wrld_test:1", false, 10_000, None).unwrap();
+        assert!(!plan.desktop_mode);
+        assert_eq!(plan.delay.as_secs(), 8);
+    }
+
+    #[test]
+    fn empty_previous_launch_arguments_fall_back_to_configured_arguments() {
+        let mut cfg = config();
+        cfg.previous_launch_arguments = Some("  ".into());
+        let plan = plan_crash_relaunch(&cfg, "wrld_test:1", false, 10_000, None).unwrap();
+        assert_eq!(
+            plan.launch_arguments,
+            "vrchat://launch?id=wrld_test:1 --profile=0"
+        );
+        assert!(!plan.desktop_mode);
     }
 
     #[test]

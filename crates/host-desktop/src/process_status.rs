@@ -143,8 +143,54 @@ struct WindowsProcessHandle {
 #[cfg(windows)]
 impl WindowsProcessHandle {
     fn open(pid: Pid) -> Option<Self> {
-        let handle = unsafe { OpenProcess(SYNCHRONIZE, false.into(), pid.as_u32()) };
+        Self::open_with_access(SYNCHRONIZE, pid.as_u32())
+    }
+
+    fn open_with_access(access: u32, pid: u32) -> Option<Self> {
+        let handle = unsafe { OpenProcess(access, false.into(), pid) };
         NonZeroUsize::new(handle as usize).map(|handle| Self { handle })
+    }
+
+    fn command_line(&self) -> Option<String> {
+        use windows_sys::Wdk::System::Threading::{
+            NtQueryInformationProcess, ProcessCommandLineInformation,
+        };
+        use windows_sys::Win32::Foundation::UNICODE_STRING;
+
+        let handle = self.handle.get() as HANDLE;
+        let mut length = 0u32;
+        unsafe {
+            NtQueryInformationProcess(
+                handle,
+                ProcessCommandLineInformation,
+                std::ptr::null_mut(),
+                0,
+                &mut length,
+            );
+        }
+        if (length as usize) < std::mem::size_of::<UNICODE_STRING>() {
+            return None;
+        }
+        let mut buffer = vec![0u64; (length as usize).div_ceil(8)];
+        let status = unsafe {
+            NtQueryInformationProcess(
+                handle,
+                ProcessCommandLineInformation,
+                buffer.as_mut_ptr().cast(),
+                length,
+                &mut length,
+            )
+        };
+        if status < 0 {
+            return None;
+        }
+        let text = unsafe { &*buffer.as_ptr().cast::<UNICODE_STRING>() };
+        if text.Buffer.is_null() || text.Length == 0 {
+            return None;
+        }
+        let units =
+            unsafe { std::slice::from_raw_parts(text.Buffer, usize::from(text.Length) / 2) };
+        Some(String::from_utf16_lossy(units))
     }
 
     fn is_running(&self) -> bool {
@@ -187,6 +233,63 @@ pub fn vrchat_process_ids() -> Vec<u32> {
         .filter(|process| is_vrchat_process_name(&process.name().to_string_lossy()))
         .map(|process| process.pid().as_u32())
         .collect()
+}
+
+pub fn vrchat_launch_arguments() -> Option<String> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Threading::PROCESS_QUERY_LIMITED_INFORMATION;
+
+        vrchat_process_ids()
+            .into_iter()
+            .find_map(|pid| {
+                WindowsProcessHandle::open_with_access(PROCESS_QUERY_LIMITED_INFORMATION, pid)?
+                    .command_line()
+            })
+            .map(|command_line| relaunch_arguments(&command_line))
+    }
+
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
+#[cfg(any(windows, test))]
+fn relaunch_arguments(command_line: &str) -> String {
+    command_line_tokens(command_line)
+        .into_iter()
+        .skip(1)
+        .filter(|token| {
+            !token.contains(char::is_whitespace)
+                && !token.to_ascii_lowercase().contains("vrchat://")
+                && !token.starts_with("--startup-begin-ts=")
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+#[cfg(any(windows, test))]
+fn command_line_tokens(command_line: &str) -> Vec<&str> {
+    let mut tokens = Vec::new();
+    let mut start = None;
+    let mut quoted = false;
+    for (index, character) in command_line.char_indices() {
+        if character == '"' {
+            quoted = !quoted;
+        }
+        if character.is_whitespace() && !quoted {
+            if let Some(begin) = start.take() {
+                tokens.push(&command_line[begin..index]);
+            }
+        } else if start.is_none() {
+            start = Some(index);
+        }
+    }
+    if let Some(begin) = start {
+        tokens.push(&command_line[begin..]);
+    }
+    tokens
 }
 
 #[cfg(target_os = "linux")]
@@ -286,9 +389,17 @@ fn is_steamvr_process_name(name: &str) -> bool {
 mod tests {
     use super::{
         detect_process_status_from_names, is_legacy_vrcx_process_name, is_steamvr_process_name,
-        is_vrchat_process_name, select_linux_vrchat_process_id, ProcessHandleCache,
+        is_vrchat_process_name, relaunch_arguments, select_linux_vrchat_process_id,
+        ProcessHandleCache,
     };
     use sysinfo::Pid;
+
+    #[test]
+    fn relaunch_arguments_keep_only_arguments_the_launcher_can_pass_back() {
+        let command_line = r#""C:\Program Files (x86)\Steam\steamapps\common\VRChat\VRChat.exe" "vrchat://launch?id=wrld_1:2" --no-vr --profile=1 --startup-begin-ts=123 --custom="a b""#;
+
+        assert_eq!(relaunch_arguments(command_line), "--no-vr --profile=1");
+    }
 
     #[cfg(target_os = "linux")]
     const STEAMVR_PROCESS_FIXTURE: &str = "vrmonitor";

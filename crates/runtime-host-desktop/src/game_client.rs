@@ -69,6 +69,10 @@ impl GameClientActions for SystemGameClientActions {
         process_status::detect_steamvr_running()
     }
 
+    fn running_game_launch_arguments(&self) -> Option<String> {
+        process_status::vrchat_launch_arguments()
+    }
+
     fn start_game(&self, arguments: &str) -> RuntimeResult<bool> {
         game_launch::start_game(arguments).map_err(host_error)
     }
