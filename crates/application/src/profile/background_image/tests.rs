@@ -85,10 +85,6 @@ fn provider_snapshot_normalization_accepts_legacy_resolved_for_date() {
     let snapshot =
         normalize_provider_snapshot(Some(&value), BackgroundImageProviderId::NasaEpic).unwrap();
     assert_eq!(snapshot.resolved_for_key, "2026-07-30");
-    assert!(
-        normalize_provider_snapshot(Some(&value), BackgroundImageProviderId::NasaApodSafe)
-            .is_none()
-    );
 }
 
 #[test]

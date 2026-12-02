@@ -3502,8 +3502,7 @@ export type BackgroundImageConfigureInput =
     | { kind: 'enableCustom' }
     | { kind: 'setCustomFiles'; paths: string[] }
     | { kind: 'setCustomFolder'; folderPath: string }
-    | { kind: 'setRotationIntervalMinutes'; rotationIntervalMinutes: number }
-    | { kind: 'migrateLegacyNasaApod' };
+    | { kind: 'setRotationIntervalMinutes'; rotationIntervalMinutes: number };
 
 export type BackgroundImageCustomSource = {
     kind: BackgroundImageCustomSourceKind;
@@ -3526,7 +3525,7 @@ export type BackgroundImageProjection = {
     error: string | null;
 };
 
-export type BackgroundImageProviderId = 'nasa-epic' | 'nasa-apod-safe';
+export type BackgroundImageProviderId = 'nasa-epic';
 
 export type BackgroundImageSnapshot = {
     mode: BackgroundImageMode;

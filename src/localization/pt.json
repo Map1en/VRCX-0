@@ -4459,7 +4459,6 @@
         "background_image": {
             "settings": {
                 "header": "Imagem de Fundo",
-                "apod_note": "O NASA APOD usa apenas imagens sem o campo copyright.",
                 "folder_recursive_note": "As imagens em subpastas também são incluídas.",
                 "current_image": "Imagem atual",
                 "image_count": "{count} imagens",

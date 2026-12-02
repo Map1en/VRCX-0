@@ -62,7 +62,6 @@ import {
     initializeBackgroundImage,
     setBackgroundImageCustomRotationIntervalMinutes,
     setBackgroundImageMode,
-    setBackgroundImageProvider,
     setBackgroundImageScrim
 } from './backgroundImageService';
 
@@ -338,7 +337,7 @@ describe('backgroundImageService', () => {
         );
     });
 
-    it('ignores a slow provider request once the user has switched away', async () => {
+    it('ignores a slow daily image request once the user has switched away', async () => {
         let rejectSlowProvider: (error: Error) => void = () => {};
         mocks.appBackgroundImageConfigure.mockImplementationOnce(
             () =>
@@ -346,8 +345,10 @@ describe('backgroundImageService', () => {
                     rejectSlowProvider = reject;
                 })
         );
-        const slow = setBackgroundImageProvider('nasa-apod-safe');
-        expect(useBackgroundImageStore.getState().loading).toBe(true);
+        const slow = setBackgroundImageMode('daily');
+        await vi.waitFor(() =>
+            expect(useBackgroundImageStore.getState().loading).toBe(true)
+        );
 
         mocks.appBackgroundImageConfigure.mockResolvedValueOnce(
             dailyProjection({ enabled: false, mode: 'off', snapshot: null })
@@ -359,7 +360,7 @@ describe('backgroundImageService', () => {
         rejectSlowProvider(
             new Error('Failed to load Background Image provider: 503')
         );
-        await expect(slow).resolves.toBeUndefined();
+        await expect(slow).resolves.toBe(false);
 
         expect(useBackgroundImageStore.getState().error).toBeNull();
         expect(useBackgroundImageStore.getState().loading).toBe(false);

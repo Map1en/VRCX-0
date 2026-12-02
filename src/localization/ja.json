@@ -4448,7 +4448,6 @@
         "background_image": {
             "settings": {
                 "header": "背景画像",
-                "apod_note": "NASA APOD は著作権情報のない画像のみを使用します。",
                 "folder_recursive_note": "サブフォルダ内の画像も読み込みます。",
                 "current_image": "現在の画像",
                 "image_count": "{count} 枚の画像",

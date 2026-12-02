@@ -2,12 +2,6 @@ use serde_json::Value;
 use url::Url;
 
 pub const NASA_EPIC_METADATA_URL: &str = "https://epic.gsfc.nasa.gov/api/natural";
-const NASA_APOD_API_URL: &str = "https://api.nasa.gov/planetary/apod";
-const NASA_APOD_API_KEY: &str = "DEMO_KEY";
-pub const NASA_APOD_IMAGE_LOOKBACK_DAYS: u32 = 30;
-
-const NASA_APOD_ALLOWED_HOSTS: [&str; 3] =
-    ["apod.nasa.gov", "www.nasa.gov", "images-assets.nasa.gov"];
 
 #[derive(Debug, thiserror::Error)]
 pub enum BackgroundImageProtocolError {
@@ -30,27 +24,11 @@ pub struct BackgroundImageProviderImage {
     pub source: String,
 }
 
-pub fn nasa_apod_request_url(date: &str) -> String {
-    format!("{NASA_APOD_API_URL}?api_key={NASA_APOD_API_KEY}&thumbs=false&date={date}")
-}
-
-fn normalize_https_url(raw_url: &str, allowed_hosts: Option<&[&str]>) -> Result<String> {
-    let mut parsed =
+fn normalize_https_url(raw_url: &str) -> Result<String> {
+    let parsed =
         Url::parse(raw_url).map_err(|error| custom(format!("invalid image URL: {error}")))?;
-    let hostname = parsed
-        .host_str()
-        .map(|value| value.to_ascii_lowercase())
-        .unwrap_or_default();
-    let host_allowed = allowed_hosts.is_none_or(|hosts| hosts.contains(&hostname.as_str()));
-
-    if parsed.scheme() == "http" && host_allowed && allowed_hosts.is_some() {
-        let _ = parsed.set_scheme("https");
-    }
     if parsed.scheme() != "https" {
         return Err(custom("Background Image must use HTTPS."));
-    }
-    if !host_allowed {
-        return Err(custom("Background Image host is not allowed."));
     }
     Ok(parsed.to_string())
 }
@@ -86,10 +64,9 @@ pub fn parse_nasa_epic_response(body: &str) -> Result<BackgroundImageProviderIma
         return Err(custom("NASA EPIC did not return image metadata."));
     };
     let image = text_field(entry, "image");
-    let image_url = normalize_https_url(
-        &format!("https://epic.gsfc.nasa.gov/archive/natural/{yyyy}/{mm}/{dd}/jpg/{image}.jpg"),
-        None,
-    )?;
+    let image_url = normalize_https_url(&format!(
+        "https://epic.gsfc.nasa.gov/archive/natural/{yyyy}/{mm}/{dd}/jpg/{image}.jpg"
+    ))?;
     let caption = text_field(entry, "caption");
 
     Ok(BackgroundImageProviderImage {
@@ -103,51 +80,6 @@ pub fn parse_nasa_epic_response(body: &str) -> Result<BackgroundImageProviderIma
         license: "NASA media usage guidelines".into(),
         source: "NASA EPIC".into(),
     })
-}
-
-pub fn parse_nasa_apod_response(
-    body: &str,
-    fallback_date: &str,
-) -> Result<Option<BackgroundImageProviderImage>> {
-    let payload = parse_json(body)?;
-    if text_field(&payload, "media_type") != "image"
-        || !text_field(&payload, "copyright").trim().is_empty()
-    {
-        return Ok(None);
-    }
-
-    let raw_image_url = {
-        let hd = text_field(&payload, "hdurl").trim();
-        if hd.is_empty() {
-            text_field(&payload, "url").trim()
-        } else {
-            hd
-        }
-    };
-    if raw_image_url.is_empty() {
-        return Ok(None);
-    }
-    let Ok(image_url) = normalize_https_url(raw_image_url, Some(&NASA_APOD_ALLOWED_HOSTS)) else {
-        return Ok(None);
-    };
-
-    let title = text_field(&payload, "title");
-    let date = text_field(&payload, "date");
-    Ok(Some(BackgroundImageProviderImage {
-        image_url,
-        title: if title.is_empty() {
-            "NASA Astronomy Picture of the Day".into()
-        } else {
-            title.into()
-        },
-        author: "NASA APOD".into(),
-        license: "Public Domain / no copyright field".into(),
-        source: if date.is_empty() {
-            fallback_date.into()
-        } else {
-            date.into()
-        },
-    }))
 }
 
 #[cfg(test)]
@@ -172,38 +104,5 @@ mod tests {
     fn nasa_epic_rejects_empty_metadata() {
         assert!(parse_nasa_epic_response("[]").is_err());
         assert!(parse_nasa_epic_response(r#"[{"image": "", "date": ""}]"#).is_err());
-    }
-
-    #[test]
-    fn apod_skips_video_and_copyrighted_entries() {
-        let video = r#"{"media_type": "video", "url": "https://apod.nasa.gov/a.jpg"}"#;
-        assert!(parse_nasa_apod_response(video, "2026-07-30")
-            .unwrap()
-            .is_none());
-        let copyrighted = r#"{"media_type": "image", "copyright": "Someone", "url": "https://apod.nasa.gov/a.jpg"}"#;
-        assert!(parse_nasa_apod_response(copyrighted, "2026-07-30")
-            .unwrap()
-            .is_none());
-    }
-
-    #[test]
-    fn apod_prefers_hdurl_and_enforces_host_allowlist() {
-        let body = r#"{
-            "media_type": "image",
-            "title": "Nebula",
-            "date": "2026-07-29",
-            "url": "https://apod.nasa.gov/low.jpg",
-            "hdurl": "http://apod.nasa.gov/high.jpg"
-        }"#;
-        let image = parse_nasa_apod_response(body, "2026-07-30")
-            .unwrap()
-            .unwrap();
-        assert_eq!(image.image_url, "https://apod.nasa.gov/high.jpg");
-        assert_eq!(image.source, "2026-07-29");
-
-        let disallowed = r#"{"media_type": "image", "url": "https://evil.example/a.jpg"}"#;
-        assert!(parse_nasa_apod_response(disallowed, "2026-07-30")
-            .unwrap()
-            .is_none());
     }
 }

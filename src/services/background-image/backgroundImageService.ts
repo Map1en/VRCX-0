@@ -36,10 +36,7 @@ export type BackgroundImageSelectionMode = BackgroundImageMode | 'decoration';
 export const backgroundImageRemoteProviders: {
     id: BackgroundImageProviderId;
     name: string;
-}[] = [
-    { id: 'nasa-epic', name: 'NASA EPIC' },
-    { id: 'nasa-apod-safe', name: 'NASA APOD' }
-];
+}[] = [{ id: 'nasa-epic', name: 'NASA EPIC' }];
 
 let lastAppliedProjectionRevision = -1;
 

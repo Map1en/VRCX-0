@@ -425,7 +425,6 @@ impl BackgroundImageService {
             BackgroundImageConfigureInput::SetRotationIntervalMinutes {
                 rotation_interval_minutes,
             } => self.set_rotation_interval_minutes(rotation_interval_minutes),
-            BackgroundImageConfigureInput::MigrateLegacyNasaApod => self.migrate_legacy_nasa_apod(),
         }
     }
 
@@ -633,36 +632,20 @@ impl BackgroundImageService {
         })
     }
 
-    fn migrate_legacy_nasa_apod(&self) -> Result<BackgroundImageProjection> {
-        let operation = self.begin_operation();
-        let mut current = self.projection();
-        let snapshot = current.snapshot.take().filter(|snapshot| {
-            snapshot.provider_id == Some(BackgroundImageProviderId::NasaApodSafe)
-        });
-        let projection = BackgroundImageProjection {
-            enabled: true,
-            mode: BackgroundImageMode::Daily,
-            provider_id: BackgroundImageProviderId::NasaApodSafe,
-            snapshot,
-            error: None,
-            ..current
-        };
-        self.apply_projection(operation, projection, Self::persist_state)
-    }
-
     pub(super) fn migrate_legacy_nasa_apod_for_community_theme(
         &self,
         mutations: Vec<ConfigMutation>,
     ) -> Result<BackgroundImageProjection> {
         let operation = self.begin_operation();
         let mut current = self.projection();
-        let snapshot = current.snapshot.take().filter(|snapshot| {
-            snapshot.provider_id == Some(BackgroundImageProviderId::NasaApodSafe)
-        });
+        let snapshot = current
+            .snapshot
+            .take()
+            .filter(|snapshot| snapshot.provider_id == Some(BackgroundImageProviderId::NasaEpic));
         let projection = BackgroundImageProjection {
             enabled: true,
             mode: BackgroundImageMode::Daily,
-            provider_id: BackgroundImageProviderId::NasaApodSafe,
+            provider_id: BackgroundImageProviderId::NasaEpic,
             snapshot,
             error: None,
             ..current

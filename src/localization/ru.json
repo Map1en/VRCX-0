@@ -4485,7 +4485,6 @@
         "background_image": {
             "settings": {
                 "header": "Фон",
-                "apod_note": "NASA APOD использует только изображения без поля авторских прав.",
                 "folder_recursive_note": "Изображения во вложенных папках также учитываются.",
                 "current_image": "Текущее изображение",
                 "image_count": "{count} изображений",

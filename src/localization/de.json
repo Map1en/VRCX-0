@@ -4459,7 +4459,6 @@
         "background_image": {
             "settings": {
                 "header": "Hintergrundbild",
-                "apod_note": "NASA APOD verwendet nur Bilder ohne Copyright-Feld.",
                 "folder_recursive_note": "Bilder in Unterordnern werden ebenfalls einbezogen.",
                 "current_image": "Aktuelles Bild",
                 "image_count": "{count} Bilder",

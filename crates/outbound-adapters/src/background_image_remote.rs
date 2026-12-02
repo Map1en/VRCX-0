@@ -1,6 +1,5 @@
 use std::{sync::Arc, time::Duration};
 
-use chrono::Utc;
 use vrcx_0_application::profile::{
     BackgroundImageProviderId, BackgroundImageRemote, BackgroundImageRemoteFuture,
 };
@@ -34,36 +33,12 @@ impl ExternalBackgroundImageRemote {
         &self,
         provider_id: BackgroundImageProviderId,
     ) -> crate::Result<protocol::BackgroundImageProviderImage> {
-        let date_key = Utc::now().format("%Y-%m-%d").to_string();
         match provider_id {
             BackgroundImageProviderId::NasaEpic => {
                 let (status, body) = self.fetch_json(protocol::NASA_EPIC_METADATA_URL).await?;
                 ensure_provider_status(status)?;
                 protocol::parse_nasa_epic_response(&body)
                     .map_err(|error| Error::Custom(error.to_string()))
-            }
-            BackgroundImageProviderId::NasaApodSafe => {
-                let today = Utc::now();
-                for offset in 0..=protocol::NASA_APOD_IMAGE_LOOKBACK_DAYS {
-                    let date = (today - chrono::Duration::days(offset as i64))
-                        .format("%Y-%m-%d")
-                        .to_string();
-                    let (status, body) = self
-                        .fetch_json(&protocol::nasa_apod_request_url(&date))
-                        .await?;
-                    if status == 404 {
-                        continue;
-                    }
-                    ensure_provider_status(status)?;
-                    if let Some(image) = protocol::parse_nasa_apod_response(&body, &date_key)
-                        .map_err(|error| Error::Custom(error.to_string()))?
-                    {
-                        return Ok(image);
-                    }
-                }
-                Err(Error::Custom(
-                    "NASA APOD did not return a copyright-free image in the recent archive.".into(),
-                ))
             }
         }
     }

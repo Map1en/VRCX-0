@@ -4389,7 +4389,6 @@
         "background_image": {
             "settings": {
                 "header": "배경 이미지",
-                "apod_note": "저작권 표시가 없는 NASA APOD 이미지만 사용합니다.",
                 "folder_recursive_note": "하위 폴더의 이미지도 읽습니다.",
                 "current_image": "현재 이미지",
                 "image_count": "이미지 {count}개",

@@ -4490,7 +4490,6 @@
         "background_image": {
             "settings": {
                 "header": "Obrázek na pozadí",
-                "apod_note": "NASA APOD používá pouze obrázky bez uvedeného autorského práva.",
                 "folder_recursive_note": "Zahrnuty jsou také obrázky v podsložkách.",
                 "current_image": "Aktuální obrázek",
                 "image_count": "{count} obrázků",

@@ -4455,7 +4455,6 @@
         "background_image": {
             "settings": {
                 "header": "背景图片",
-                "apod_note": "只使用没有版权声明的 NASA APOD 图片。",
                 "folder_recursive_note": "同时读取子文件夹中的图片。",
                 "current_image": "当前图片",
                 "image_count": "{count} 张图片",

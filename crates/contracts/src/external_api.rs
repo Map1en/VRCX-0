@@ -11,7 +11,6 @@ const TRANSLATION_GOOGLE_ORIGIN: &str = "https://translation.googleapis.com";
 const TRANSLATION_DEEPL_FREE_ORIGIN: &str = "https://api-free.deepl.com";
 const TRANSLATION_DEEPL_PRO_ORIGIN: &str = "https://api.deepl.com";
 const BACKGROUND_IMAGE_EPIC_ORIGIN: &str = "https://epic.gsfc.nasa.gov";
-const BACKGROUND_IMAGE_APOD_ORIGIN: &str = "https://api.nasa.gov";
 const COMMUNITY_THEME_CATALOG_ORIGIN: &str = "https://raw.githubusercontent.com";
 const COMMUNITY_THEME_STATS_ORIGIN: &str = "https://theme.vrcx-0.dev";
 const COMMUNITY_THEME_CATALOG_PATH_PREFIX: &str = "/Map1en/VRCX-0-Community-Themes/master/themes/";
@@ -382,9 +381,7 @@ fn external_url_allowed(url: &Url, scope: ExternalApiScope, policy: &ExternalApi
                 && url.path().ends_with("/contributors")
         }
         ExternalApiScope::BackgroundImage => {
-            (origin == BACKGROUND_IMAGE_EPIC_ORIGIN && url.path().starts_with("/api/natural"))
-                || (origin == BACKGROUND_IMAGE_APOD_ORIGIN
-                    && url.path().starts_with("/planetary/apod"))
+            origin == BACKGROUND_IMAGE_EPIC_ORIGIN && url.path().starts_with("/api/natural")
         }
         ExternalApiScope::CommunityTheme => {
             (origin == COMMUNITY_THEME_CATALOG_ORIGIN

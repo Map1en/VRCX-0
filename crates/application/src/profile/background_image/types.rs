@@ -14,23 +14,20 @@ pub enum BackgroundImageMode {
 #[serde(rename_all = "kebab-case")]
 pub enum BackgroundImageProviderId {
     NasaEpic,
-    NasaApodSafe,
 }
 
 impl BackgroundImageProviderId {
-    pub const ALL: [Self; 2] = [Self::NasaEpic, Self::NasaApodSafe];
+    pub const ALL: [Self; 1] = [Self::NasaEpic];
 
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::NasaEpic => "nasa-epic",
-            Self::NasaApodSafe => "nasa-apod-safe",
         }
     }
 
     pub fn label(&self) -> &'static str {
         match self {
             Self::NasaEpic => "NASA EPIC",
-            Self::NasaApodSafe => "NASA APOD",
         }
     }
 
@@ -116,7 +113,6 @@ pub enum BackgroundImageConfigureInput {
     SetRotationIntervalMinutes {
         rotation_interval_minutes: u16,
     },
-    MigrateLegacyNasaApod,
 }
 
 pub trait BackgroundImageFileResolver: Send + Sync {
