@@ -2240,9 +2240,6 @@
             "loading": {
                 "loading_emojis": "Cargando emojis"
             },
-            "label": {
-                "notifications_in_view": "{total} notificaciones visibles"
-            },
             "feed": {
                 "today": "Hoy",
                 "yesterday": "Ayer",

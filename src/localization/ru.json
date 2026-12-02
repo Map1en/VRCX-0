@@ -2261,9 +2261,6 @@
             "loading": {
                 "loading_emojis": "Загрузка смайликов"
             },
-            "label": {
-                "notifications_in_view": "{total} уведомлений в списке"
-            },
             "feed": {
                 "today": "Сегодня",
                 "yesterday": "Вчера",

@@ -2168,9 +2168,6 @@
             "loading": {
                 "loading_emojis": "이모지 불러오는 중"
             },
-            "label": {
-                "notifications_in_view": "표시 중인 알림 {total}개"
-            },
             "feed": {
                 "today": "오늘",
                 "yesterday": "어제",

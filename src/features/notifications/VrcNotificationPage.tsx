@@ -82,7 +82,6 @@ export function VrcNotificationPage({
                                         filters.quickFilter !== 'all' ||
                                         Boolean(filters.searchQuery.trim())
                                     }
-                                    rowsCount={rowsState.loadedRowsCount}
                                     hasMoreRows={rowsState.hasMoreRows}
                                     loadingMore={rowsState.loadingOlder}
                                     onShowMore={rowsState.showMore}

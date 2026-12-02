@@ -233,7 +233,6 @@ export function useNotificationRows({
     return {
         detail,
         hasMoreRows: renderCount < rows.length || hasOlder,
-        loadedRowsCount: rows.length,
         loadingOlder,
         loadStatus,
         pendingCount,

@@ -2263,9 +2263,6 @@
             "loading": {
                 "loading_emojis": "Načítání emoji"
             },
-            "label": {
-                "notifications_in_view": "{total} oznámení v zobrazení"
-            },
             "feed": {
                 "today": "Dnes",
                 "yesterday": "Včera",

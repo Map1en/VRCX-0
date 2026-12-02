@@ -70,7 +70,6 @@ export function NotificationFeed({
     loadStatus,
     sourceRowsCount,
     hasActiveFilters,
-    rowsCount,
     hasMoreRows,
     loadingMore,
     onShowMore,
@@ -100,7 +99,6 @@ export function NotificationFeed({
     onShowMore: () => void;
     onClearFilters: () => void;
     rows: NotificationRecord[];
-    rowsCount: number;
     sourceRowsCount: number;
 }) {
     const { t } = useTranslation();
@@ -298,27 +296,6 @@ export function NotificationFeed({
                     )}
                 </div>
             </DataTableSurface>
-
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <div className="text-muted-foreground text-sm">
-                    {t('view.notification.label.notifications_in_view', {
-                        total: rowsCount
-                    })}
-                </div>
-                {hasMoreRows ? (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={loadingMore}
-                        onClick={onShowMore}
-                    >
-                        {loadingMore
-                            ? t('common.loading')
-                            : t('common.load_more')}
-                    </Button>
-                ) : null}
-            </div>
         </>
     );
 }

@@ -2227,9 +2227,6 @@
             "loading": {
                 "loading_emojis": "絵文字を読み込み中"
             },
-            "label": {
-                "notifications_in_view": "表示中の通知 {total} 件"
-            },
             "feed": {
                 "today": "今日",
                 "yesterday": "昨日",
