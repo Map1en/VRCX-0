@@ -125,7 +125,7 @@ describe('background image appearance', () => {
         );
         expect(mocks.setVrcxCssLayer).toHaveBeenCalledWith(
             'background-image',
-            expect.stringContaining('--vrcx-0-app-surface: transparent;')
+            expect.stringContaining('--vrcx-0-app-surface: var(--background);')
         );
         expect(mocks.setVrcxCssLayer).toHaveBeenCalledWith(
             'background-image',

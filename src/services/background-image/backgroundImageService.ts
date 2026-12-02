@@ -38,7 +38,6 @@ export const backgroundImageRemoteProviders: {
     name: string;
 }[] = [
     { id: 'nasa-epic', name: 'NASA EPIC' },
-    { id: 'aic-public-domain', name: 'Art Institute of Chicago' },
     { id: 'nasa-apod-safe', name: 'NASA APOD' }
 ];
 
@@ -101,15 +100,23 @@ export function applyBackgroundImageProjectionEvent(
     });
 }
 
+let backgroundImageCommandGeneration = 0;
+
 async function runBackgroundImageCommand(
     command: () => Promise<BackgroundImageProjection>,
     { restoreAppTheme = true }: { restoreAppTheme?: boolean } = {}
-): Promise<BackgroundImageProjection> {
+): Promise<BackgroundImageProjection | null> {
+    backgroundImageCommandGeneration += 1;
+    const generation = backgroundImageCommandGeneration;
+    const isCurrent = () => generation === backgroundImageCommandGeneration;
     const store = useBackgroundImageStore.getState();
     store.setLoading(true);
     store.setError(null);
     try {
         const projection = await command();
+        if (!isCurrent()) {
+            return null;
+        }
         if (projection.enabled) {
             await disableCommunityThemesForBackgroundImage();
         }
@@ -117,19 +124,24 @@ async function runBackgroundImageCommand(
         await syncBackgroundImageAppearance(restoreAppTheme);
         return projection;
     } catch (error) {
+        if (!isCurrent()) {
+            return null;
+        }
         useBackgroundImageStore
             .getState()
             .setError(error instanceof Error ? error.message : String(error));
         throw error;
     } finally {
-        useBackgroundImageStore.getState().setLoading(false);
+        if (isCurrent()) {
+            useBackgroundImageStore.getState().setLoading(false);
+        }
     }
 }
 
 function configureBackgroundImage(
     input: BackgroundImageConfigureInput,
     options: { restoreAppTheme?: boolean } = {}
-): Promise<BackgroundImageProjection> {
+): Promise<BackgroundImageProjection | null> {
     return runBackgroundImageCommand(
         () => commands.appBackgroundImageConfigure(input),
         options
@@ -188,7 +200,7 @@ export async function setBackgroundImageMode(
     }
     await clearBackgroundImageDecoration();
     const projection = await configureBackgroundImage({ kind: 'enableCustom' });
-    return projection.enabled;
+    return projection?.enabled === true;
 }
 
 export async function setBackgroundImageDecoration(
@@ -239,7 +251,7 @@ async function enableBackgroundImageDaily(
         kind: 'enableDaily',
         providerId: providerId ?? null
     });
-    return projection.enabled;
+    return projection?.enabled === true;
 }
 
 export async function setBackgroundImageProvider(
@@ -255,7 +267,7 @@ async function setBackgroundImageCustomFiles(
         kind: 'setCustomFiles',
         paths
     });
-    return projection.enabled;
+    return projection?.enabled === true;
 }
 
 async function setBackgroundImageCustomFolder(
@@ -265,7 +277,7 @@ async function setBackgroundImageCustomFolder(
         kind: 'setCustomFolder',
         folderPath
     });
-    return projection.enabled;
+    return projection?.enabled === true;
 }
 
 export async function chooseBackgroundImageFiles(): Promise<boolean> {
@@ -328,7 +340,7 @@ export async function refreshBackgroundImage(): Promise<boolean> {
     const projection = await runBackgroundImageCommand(() =>
         commands.appBackgroundImageRefresh()
     );
-    return projection.enabled;
+    return projection?.enabled === true;
 }
 
 function isBackgroundImageActive(): boolean {

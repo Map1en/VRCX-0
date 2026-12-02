@@ -59,12 +59,14 @@ function toCssString(value: string): string {
 
 function buildBackgroundImageCss(
     snapshot: Pick<BackgroundImageSnapshot, 'imageUrl'>,
-    opaqueBase: boolean,
+    isDecoration: boolean,
     scrim: BackgroundImageScrim
 ): string {
     const level = BACKGROUND_IMAGE_SCRIM_LEVELS[scrim];
     const { content } = level;
-    const chrome = opaqueBase ? Math.max(level.chrome, content) : level.chrome;
+    const chrome = isDecoration
+        ? Math.max(level.chrome, content)
+        : level.chrome;
     const chromeSurface =
         chrome > 0
             ? `color-mix(in oklch, var(--background) ${chrome}%, transparent)`
@@ -85,7 +87,7 @@ function buildBackgroundImageCss(
   --surface-shell: color-mix(in oklch, var(--background) ${content}%, transparent);
   --surface-panel: color-mix(in oklch, var(--background) 10%, transparent);
   --surface-raised: color-mix(in oklch, var(--background) 16%, transparent);
-  --vrcx-0-app-surface: ${opaqueBase ? 'var(--background)' : 'transparent'};
+  --vrcx-0-app-surface: var(--background);
   --vrcx-0-titlebar-surface: ${chromeSurface};
   --vrcx-0-main-surface: transparent;
   --vrcx-0-main-content-surface: color-mix(in oklch, var(--background) ${content}%, transparent);
@@ -161,12 +163,12 @@ function buildBackgroundImageCss(
 
 function commitBackgroundImageLayer(
     snapshot: Pick<BackgroundImageSnapshot, 'imageUrl'>,
-    opaqueBase: boolean
+    isDecoration: boolean
 ): void {
     const { scrim } = useBackgroundImageStore.getState();
     setVrcxCssLayer(
         BACKGROUND_IMAGE_LAYER,
-        buildBackgroundImageCss(snapshot, opaqueBase, scrim)
+        buildBackgroundImageCss(snapshot, isDecoration, scrim)
     );
     appliedImageUrl = snapshot.imageUrl;
     appliedScrim = scrim;
@@ -247,7 +249,7 @@ function waitForBackgroundImageTransition(): Promise<void> {
 async function applyBackgroundImageSnapshot(
     snapshot: Pick<BackgroundImageSnapshot, 'imageUrl'>,
     generation: number,
-    opaqueBase: boolean
+    isDecoration: boolean
 ): Promise<void> {
     const transitionLayer = getBackgroundImageTransitionLayer();
     if (
@@ -255,7 +257,7 @@ async function applyBackgroundImageSnapshot(
         transitionLayer === null ||
         reduceBackgroundImageMotion()
     ) {
-        commitBackgroundImageLayer(snapshot, opaqueBase);
+        commitBackgroundImageLayer(snapshot, isDecoration);
         if (transitionLayer) {
             resetBackgroundImageTransitionLayer(transitionLayer);
         }
@@ -276,17 +278,17 @@ async function applyBackgroundImageSnapshot(
         return;
     }
 
-    commitBackgroundImageLayer(snapshot, opaqueBase);
+    commitBackgroundImageLayer(snapshot, isDecoration);
     resetBackgroundImageTransitionLayer(transitionLayer);
 }
 
 function transitionToBackgroundImage(
     snapshot: Pick<BackgroundImageSnapshot, 'imageUrl'>,
-    opaqueBase: boolean
+    isDecoration: boolean
 ): Promise<void> {
     if (appliedImageUrl === snapshot.imageUrl) {
         if (appliedScrim !== useBackgroundImageStore.getState().scrim) {
-            commitBackgroundImageLayer(snapshot, opaqueBase);
+            commitBackgroundImageLayer(snapshot, isDecoration);
         }
         return Promise.resolve();
     }
@@ -299,7 +301,7 @@ function transitionToBackgroundImage(
     const promise = applyBackgroundImageSnapshot(
         snapshot,
         generation,
-        opaqueBase
+        isDecoration
     ).finally(() => {
         if (pendingTransition?.promise === promise) {
             pendingTransition = undefined;

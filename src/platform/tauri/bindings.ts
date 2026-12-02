@@ -3526,10 +3526,7 @@ export type BackgroundImageProjection = {
     error: string | null;
 };
 
-export type BackgroundImageProviderId =
-    | 'nasa-epic'
-    | 'aic-public-domain'
-    | 'nasa-apod-safe';
+export type BackgroundImageProviderId = 'nasa-epic' | 'nasa-apod-safe';
 
 export type BackgroundImageSnapshot = {
     mode: BackgroundImageMode;

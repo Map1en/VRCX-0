@@ -599,7 +599,6 @@ export function BackgroundImageSection() {
                                     )
                                 }
                             ]}
-                            disabled={loading}
                             onValueChange={(value) => {
                                 if (value) {
                                     updateMode(value);
@@ -634,7 +633,6 @@ export function BackgroundImageSection() {
                                         label: provider.name
                                     })
                                 )}
-                                disabled={loading}
                                 onValueChange={(value) => {
                                     if (value) {
                                         updateProvider(value);
@@ -668,7 +666,6 @@ export function BackgroundImageSection() {
                                         label: texture.label
                                     })
                                 )}
-                                disabled={loading}
                                 onValueChange={(value) => {
                                     if (value) {
                                         updateDecoration(value);

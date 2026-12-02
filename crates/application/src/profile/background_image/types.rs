@@ -14,17 +14,15 @@ pub enum BackgroundImageMode {
 #[serde(rename_all = "kebab-case")]
 pub enum BackgroundImageProviderId {
     NasaEpic,
-    AicPublicDomain,
     NasaApodSafe,
 }
 
 impl BackgroundImageProviderId {
-    pub const ALL: [Self; 3] = [Self::NasaEpic, Self::AicPublicDomain, Self::NasaApodSafe];
+    pub const ALL: [Self; 2] = [Self::NasaEpic, Self::NasaApodSafe];
 
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::NasaEpic => "nasa-epic",
-            Self::AicPublicDomain => "aic-public-domain",
             Self::NasaApodSafe => "nasa-apod-safe",
         }
     }
@@ -32,7 +30,6 @@ impl BackgroundImageProviderId {
     pub fn label(&self) -> &'static str {
         match self {
             Self::NasaEpic => "NASA EPIC",
-            Self::AicPublicDomain => "Art Institute of Chicago",
             Self::NasaApodSafe => "NASA APOD",
         }
     }

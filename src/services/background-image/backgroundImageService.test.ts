@@ -62,6 +62,7 @@ import {
     initializeBackgroundImage,
     setBackgroundImageCustomRotationIntervalMinutes,
     setBackgroundImageMode,
+    setBackgroundImageProvider,
     setBackgroundImageScrim
 } from './backgroundImageService';
 
@@ -335,5 +336,33 @@ describe('backgroundImageService', () => {
         expect(useBackgroundImageStore.getState().snapshot?.imageUrl).toBe(
             'https://epic.gsfc.nasa.gov/b.jpg'
         );
+    });
+
+    it('ignores a slow provider request once the user has switched away', async () => {
+        let rejectSlowProvider: (error: Error) => void = () => {};
+        mocks.appBackgroundImageConfigure.mockImplementationOnce(
+            () =>
+                new Promise((_, reject) => {
+                    rejectSlowProvider = reject;
+                })
+        );
+        const slow = setBackgroundImageProvider('nasa-apod-safe');
+        expect(useBackgroundImageStore.getState().loading).toBe(true);
+
+        mocks.appBackgroundImageConfigure.mockResolvedValueOnce(
+            dailyProjection({ enabled: false, mode: 'off', snapshot: null })
+        );
+        await disableBackgroundImage({ restoreAppTheme: false });
+        expect(useBackgroundImageStore.getState().loading).toBe(false);
+        mocks.syncBackgroundImageAppearance.mockClear();
+
+        rejectSlowProvider(
+            new Error('Failed to load Background Image provider: 503')
+        );
+        await expect(slow).resolves.toBeUndefined();
+
+        expect(useBackgroundImageStore.getState().error).toBeNull();
+        expect(useBackgroundImageStore.getState().loading).toBe(false);
+        expect(mocks.syncBackgroundImageAppearance).not.toHaveBeenCalled();
     });
 });

@@ -2,8 +2,6 @@ use serde_json::Value;
 use url::Url;
 
 pub const NASA_EPIC_METADATA_URL: &str = "https://epic.gsfc.nasa.gov/api/natural";
-pub const AIC_PUBLIC_DOMAIN_SEARCH_URL: &str = "https://api.artic.edu/api/v1/artworks/search?query[term][is_public_domain]=true&fields=id,title,artist_display,image_id,is_public_domain&limit=100";
-const AIC_DEFAULT_IIIF_URL: &str = "https://www.artic.edu/iiif/2";
 const NASA_APOD_API_URL: &str = "https://api.nasa.gov/planetary/apod";
 const NASA_APOD_API_KEY: &str = "DEMO_KEY";
 pub const NASA_APOD_IMAGE_LOOKBACK_DAYS: u32 = 30;
@@ -34,11 +32,6 @@ pub struct BackgroundImageProviderImage {
 
 pub fn nasa_apod_request_url(date: &str) -> String {
     format!("{NASA_APOD_API_URL}?api_key={NASA_APOD_API_KEY}&thumbs=false&date={date}")
-}
-
-pub fn stable_daily_index(date_key: &str, length: usize) -> usize {
-    let seed: u32 = date_key.chars().map(|value| value as u32).sum();
-    (seed as usize) % length.max(1)
 }
 
 fn normalize_https_url(raw_url: &str, allowed_hosts: Option<&[&str]>) -> Result<String> {
@@ -112,54 +105,6 @@ pub fn parse_nasa_epic_response(body: &str) -> Result<BackgroundImageProviderIma
     })
 }
 
-pub fn parse_aic_response(body: &str, date_key: &str) -> Result<BackgroundImageProviderImage> {
-    let payload = parse_json(body)?;
-    let artworks: Vec<&Value> = payload
-        .get("data")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default()
-        .iter()
-        .filter(|entry| {
-            entry.get("is_public_domain").and_then(Value::as_bool) == Some(true)
-                && !text_field(entry, "image_id").is_empty()
-        })
-        .collect();
-    if artworks.is_empty() {
-        return Err(custom("AIC did not return public-domain image metadata."));
-    }
-
-    let artwork = artworks[stable_daily_index(date_key, artworks.len())];
-    let iiif_base = payload
-        .get("config")
-        .map(|config| text_field(config, "iiif_url"))
-        .filter(|value| !value.is_empty())
-        .unwrap_or(AIC_DEFAULT_IIIF_URL);
-    let image_id = text_field(artwork, "image_id");
-    let image_url = normalize_https_url(
-        &format!("{iiif_base}/{image_id}/full/1686,/0/default.jpg"),
-        None,
-    )?;
-    let title = text_field(artwork, "title");
-    let author = text_field(artwork, "artist_display");
-
-    Ok(BackgroundImageProviderImage {
-        image_url,
-        title: if title.is_empty() {
-            "Public domain artwork".into()
-        } else {
-            title.into()
-        },
-        author: if author.is_empty() {
-            "Art Institute of Chicago".into()
-        } else {
-            author.into()
-        },
-        license: "Public Domain".into(),
-        source: "Art Institute of Chicago".into(),
-    })
-}
-
 pub fn parse_nasa_apod_response(
     body: &str,
     fallback_date: &str,
@@ -230,26 +175,6 @@ mod tests {
     }
 
     #[test]
-    fn aic_selects_stable_daily_artwork_from_public_domain_entries() {
-        let body = r#"{
-            "data": [
-                {"title": "A", "artist_display": "Artist A", "image_id": "img-a", "is_public_domain": true},
-                {"title": "B", "artist_display": "Artist B", "image_id": "img-b", "is_public_domain": false},
-                {"title": "C", "artist_display": "", "image_id": "img-c", "is_public_domain": true}
-            ],
-            "config": {"iiif_url": "https://www.artic.edu/iiif/2"}
-        }"#;
-        let image = parse_aic_response(body, "2026-07-30").unwrap();
-        let expected_index = stable_daily_index("2026-07-30", 2);
-        let expected_id = ["img-a", "img-c"][expected_index];
-        assert_eq!(
-            image.image_url,
-            format!("https://www.artic.edu/iiif/2/{expected_id}/full/1686,/0/default.jpg")
-        );
-        assert_eq!(image.license, "Public Domain");
-    }
-
-    #[test]
     fn apod_skips_video_and_copyrighted_entries() {
         let video = r#"{"media_type": "video", "url": "https://apod.nasa.gov/a.jpg"}"#;
         assert!(parse_nasa_apod_response(video, "2026-07-30")
@@ -280,12 +205,5 @@ mod tests {
         assert!(parse_nasa_apod_response(disallowed, "2026-07-30")
             .unwrap()
             .is_none());
-    }
-
-    #[test]
-    fn stable_daily_index_matches_char_code_sum_modulo() {
-        assert_eq!(stable_daily_index("2026-07-30", 7), 4);
-        assert_eq!(stable_daily_index("2026-07-31", 7), 5);
-        assert_eq!(stable_daily_index("2026-07-30", 0), 0);
     }
 }
