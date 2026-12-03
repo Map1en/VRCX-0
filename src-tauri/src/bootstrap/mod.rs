@@ -26,9 +26,9 @@ pub use setup::{
     configure_webview2_environment, init_error_logging, init_tls_crypto_provider,
     setup_app_with_data_dir, updater_public_key,
 };
-pub(crate) use window::rebuild_main_window;
 pub use window::{
     capture_background_resume_route, destroy_main_window_for_background_mode, ensure_main_window,
     refresh_tray_menu, restore_foreground_window_from_background_mode,
     start_background_mode_for_current_session,
 };
+pub(crate) use window::{rebuild_main_window, MAIN_WINDOW_STATE_FLAGS};
