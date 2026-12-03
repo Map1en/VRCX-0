@@ -64,4 +64,4 @@ Lines no recognizer matches are still available through `LogLine::tag` and `LogL
 
 ## License
 
-Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your option.
+Licensed under either of [Apache License, Version 2.0](https://github.com/Map1en/VRCX-0/blob/HEAD/crates/vrchat-output-log/LICENSE-APACHE) or [MIT license](https://github.com/Map1en/VRCX-0/blob/HEAD/crates/vrchat-output-log/LICENSE-MIT), at your option.
