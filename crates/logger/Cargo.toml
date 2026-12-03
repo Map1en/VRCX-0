@@ -44,4 +44,5 @@ windows-sys = { version = "0.61", features = ["Win32_System_Console"] }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
+tokio-tungstenite = "0.30"
 tower = { version = "0.5", features = ["util"] }

@@ -22,7 +22,7 @@ use crate::credentials::CredentialVault;
 use crate::profile_scan::ProfileScan;
 use crate::runtime::{lock, Presence, Shared};
 use crate::store::Store;
-use crate::vrchat::Vrchat;
+use crate::vrchat::{ProbeOutcome, Vrchat};
 use crate::webhook::Notifier;
 
 const RECONNECT_BASE_DELAY: Duration = Duration::from_secs(2);
@@ -44,7 +44,7 @@ pub enum RecorderExit {
 
 enum ConnectionEnd {
     Stopped,
-    Disconnected(String),
+    Disconnected { reason: String, heard: bool },
 }
 
 #[derive(Default)]
@@ -123,14 +123,21 @@ impl Recorder {
                     let end = self.record(stream, &mut stop).await;
                     self.shared.update(|info| {
                         info.connected_since = None;
-                        if matches!(end, ConnectionEnd::Disconnected(_)) {
+                        if matches!(end, ConnectionEnd::Disconnected { .. }) {
                             info.state = SessionState::Reconnecting;
                         }
                     });
                     match end {
                         ConnectionEnd::Stopped => return RecorderExit::Stopped,
-                        ConnectionEnd::Disconnected(reason) => {
+                        ConnectionEnd::Disconnected { reason, heard } => {
                             tracing::warn!(reason, "websocket disconnected");
+                            if !heard {
+                                if let ProbeOutcome::Invalid { reason } =
+                                    self.client.probe(&self.account_id).await
+                                {
+                                    return RecorderExit::AuthFailed(reason);
+                                }
+                            }
                             self.connection_lost(reason);
                         }
                     }
@@ -180,12 +187,13 @@ impl Recorder {
         let mut presence_check = tokio::time::interval(PRESENCE_CHECK_INTERVAL);
         let mut last_inbound_at = Instant::now();
         let mut pinged_at: Option<Instant> = None;
+        let mut heard = false;
         loop {
             if last_inbound_at.elapsed() >= HEARTBEAT_INTERVAL
                 && pinged_at.is_none_or(|at| at.elapsed() >= HEARTBEAT_INTERVAL)
             {
                 if let Err(reason) = heartbeat(&mut stream, last_inbound_at).await {
-                    return ConnectionEnd::Disconnected(reason);
+                    return ConnectionEnd::Disconnected { reason, heard };
                 }
                 pinged_at = Some(Instant::now());
             }
@@ -204,20 +212,32 @@ impl Recorder {
                     let frame = match frame {
                         Err(_) => continue,
                         Ok(None) => {
-                            return ConnectionEnd::Disconnected("websocket stream ended".into());
+                            return ConnectionEnd::Disconnected {
+                                reason: "websocket stream ended".into(),
+                                heard,
+                            };
                         }
                         Ok(Some(Err(error))) => {
-                            return ConnectionEnd::Disconnected(format!("websocket read: {error}"));
+                            return ConnectionEnd::Disconnected {
+                                reason: format!("websocket read: {error}"),
+                                heard,
+                            };
                         }
                         Ok(Some(Ok(frame))) => frame,
                     };
                     last_inbound_at = Instant::now();
                     match classify_websocket_frame(frame) {
-                        RealtimeFrame::Text(text) => self.write(FrameKind::Message, Utc::now(), &text),
-                        RealtimeFrame::Close(reason) => {
-                            return ConnectionEnd::Disconnected(format!("websocket closed: {reason}"));
+                        RealtimeFrame::Text(text) => {
+                            heard = true;
+                            self.write(FrameKind::Message, Utc::now(), &text);
                         }
-                        RealtimeFrame::Other => {}
+                        RealtimeFrame::Close(reason) => {
+                            return ConnectionEnd::Disconnected {
+                                reason: format!("websocket closed: {reason}"),
+                                heard,
+                            };
+                        }
+                        RealtimeFrame::Other => heard = true,
                     }
                 }
             }
@@ -478,6 +498,49 @@ mod tests {
 
     fn friend_list() -> Result<SnapshotPayload, String> {
         Ok(SnapshotPayload::default())
+    }
+
+    async fn connection_ending_after(messages: &'static [&'static str]) -> ConnectionEnd {
+        use futures_util::SinkExt;
+        use tokio_tungstenite::tungstenite::Message;
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            let (socket, _) = listener.accept().await.unwrap();
+            let mut server = tokio_tungstenite::accept_async(socket).await.unwrap();
+            for message in messages {
+                server.send(Message::text(*message)).await.unwrap();
+            }
+        });
+        let stream = vrcx_0_vrchat_client::realtime::connect_websocket(
+            &format!("ws://127.0.0.1:{port}/"),
+            &vrcx_0_vrchat_client::realtime::RealtimeConnectionOptions {
+                origin: "http://tauri.localhost".into(),
+                proxy_url: None,
+            },
+        )
+        .await
+        .unwrap();
+        let app = fresh_app();
+        let (_stop_tx, mut stop) = watch::channel(false);
+        recorder(&app).record(stream, &mut stop).await
+    }
+
+    #[tokio::test]
+    async fn a_connection_vrchat_drops_before_sending_anything_is_marked_unheard() {
+        assert!(matches!(
+            connection_ending_after(&[]).await,
+            ConnectionEnd::Disconnected { heard: false, .. }
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_connection_that_delivered_a_message_ends_as_an_ordinary_disconnect() {
+        assert!(matches!(
+            connection_ending_after(&["{\"type\":\"friend-online\"}"]).await,
+            ConnectionEnd::Disconnected { heard: true, .. }
+        ));
     }
 
     #[tokio::test]
