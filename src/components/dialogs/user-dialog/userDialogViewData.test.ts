@@ -8,7 +8,8 @@ import {
     buildUserDialogListViewData,
     buildUserDialogGroupSummary,
     buildUserDialogProfileSummary,
-    buildUserDialogTabs
+    buildUserDialogTabs,
+    formatUserDialogTabCount
 } from './userDialogViewData';
 
 describe('userDialogViewData', () => {
@@ -283,6 +284,19 @@ describe('userDialogViewData', () => {
         ).toEqual(['grp_mutual', 'grp_regular']);
         expect(groupSummary.ownGroupCountText).toBe('1/3');
         expect(groupSummary.remainingGroupCountText).toBe('2/10');
+    });
+
+    it('keeps a known zero tab count and drops counts that could not be loaded', () => {
+        expect(formatUserDialogTabCount('favorite-worlds', 0)).toEqual({
+            text: '0',
+            isZero: true
+        });
+        expect(formatUserDialogTabCount('groups', 73)).toEqual({
+            text: '73',
+            isZero: false
+        });
+        expect(formatUserDialogTabCount('avatars', undefined)).toBeNull();
+        expect(formatUserDialogTabCount('groups', null)).toBeNull();
     });
 
     it('shows only plain group counts on another user profile', () => {

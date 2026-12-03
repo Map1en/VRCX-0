@@ -9,12 +9,13 @@ import {
 
 import { FreezeWhenHidden } from '@/components/FreezeWhenHidden';
 import { useVisitedTabs } from '@/lib/useVisitedTabs';
+import { cn } from '@/lib/utils';
 
 import {
     EntityDialogTabs,
     type EntityDialogTab
 } from '../../EntityDialogScaffold';
-import { formatPreviousInstanceCount } from '../../previous-instances-table/previousInstancesRows';
+import { formatUserDialogTabCount } from '../userDialogViewData';
 import {
     UserDialogActivityTab,
     UserDialogAvatarsTab,
@@ -300,24 +301,29 @@ export function UserDialogTabsSection({
     const tabsWithCounts = tabs
         .filter((tab: EntityDialogTab & { hidden?: boolean }) => !tab.hidden)
         .map((tab: EntityDialogTab & { hidden?: boolean }) => {
-            const count = Number(tabCounts[tab.value]);
-            const countText =
-                tab.value === 'instance-history'
-                    ? formatPreviousInstanceCount(count)
-                    : String(count);
-            return Number.isFinite(count) && count > 0
-                ? {
-                      ...tab,
-                      label: (
-                          <span className="inline-flex items-baseline gap-1.5">
-                              <span>{tab.label}</span>
-                              <span className="text-muted-foreground text-[11px] leading-none font-medium tabular-nums">
-                                  {countText}
-                              </span>
-                          </span>
-                      )
-                  }
-                : tab;
+            const tabCount = formatUserDialogTabCount(
+                tab.value,
+                tabCounts[tab.value]
+            );
+            if (!tabCount) {
+                return tab;
+            }
+            return {
+                ...tab,
+                label: (
+                    <span className="inline-flex items-baseline gap-1.5">
+                        <span>{tab.label}</span>
+                        <span
+                            className={cn(
+                                'text-muted-foreground text-[11px] leading-none font-medium tabular-nums',
+                                tabCount.isZero && 'opacity-50'
+                            )}
+                        >
+                            {tabCount.text}
+                        </span>
+                    </span>
+                )
+            };
         });
     const presenceSection: UserDialogPresenceSectionProps = {
         presence: {

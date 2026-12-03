@@ -1,6 +1,7 @@
 import { presenceOf, presenceOnlineForMs } from '@/domain/friends/presence';
 import { normalizeUserRelationshipHistory } from '@/services/userDialogSessionCacheService';
 
+import { formatPreviousInstanceCount } from '../previous-instances-table/previousInstancesRows';
 import {
     normalizeUserGroupMembershipRows,
     sortUserGroupRows,
@@ -121,6 +122,19 @@ function resolveFriendedAt(profile: DialogRecord) {
         validTimestampValue(relationship?.date) ||
         ''
     );
+}
+
+export function formatUserDialogTabCount(tabValue: string, count: unknown) {
+    if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) {
+        return null;
+    }
+    return {
+        text:
+            tabValue === 'instance-history'
+                ? formatPreviousInstanceCount(count)
+                : String(count),
+        isZero: count === 0
+    };
 }
 
 export function buildUserDialogTabs({
