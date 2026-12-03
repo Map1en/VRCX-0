@@ -385,7 +385,6 @@ export function UserDialogTabsSection({
                 </FreezeWhenHidden>
                 <FreezeWhenHidden active={activeTab === 'mutual'}>
                     <MemoMutualTab
-                        profile={profile}
                         mutualFriends={mutualFriends}
                         filteredMutualFriends={filteredMutualFriends}
                         visibleMutualFriends={visibleMutualFriends}

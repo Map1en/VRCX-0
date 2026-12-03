@@ -20,6 +20,7 @@ import type {
 } from '@/lib/mutual-friends/mutualFriendsTypes';
 
 import { isMutualFriendNodeUnavailable } from './mutualFriendsFilters';
+import { type LabelSide, placeNodeLabels } from './mutualFriendsLabelPlacement';
 import { truncateMutualFriendLabel } from './mutualFriendsPicker';
 import { mixGraphColors } from './mutualFriendsSigmaColors';
 import {
@@ -39,6 +40,9 @@ const MAX_NODE_SIZE = 22;
 const UNASSIGNED_COMMUNITY = -1;
 const LABEL_DENSITY = 0.7;
 const LABEL_GRID_CELL_SIZE = 140;
+const LABEL_FONT_SIZE = 14;
+const LABEL_MARGIN = 5;
+const LABEL_GAP = 2;
 const SELECTED_SIZE_SCALE = 1.35;
 const HOVER_SIZE_SCALE = 1.55;
 const NODE_DIM_STRENGTH = 0.9;
@@ -59,8 +63,6 @@ type MutualFriendsNodeAttributes = Record<string, unknown> & {
     community: number;
     communityNamed: boolean;
     degree: number;
-    emphasized: boolean;
-    forceLabel?: boolean;
     fullLabel: string;
     holeColor?: string;
     ringColor?: string;
@@ -317,18 +319,14 @@ export async function buildSigmaGraph({
     communityIndexById,
     namedCommunityIndexes,
     theme,
-    forceLabels = false,
-    minNodeSize = DEFAULT_MIN_NODE_SIZE,
-    emphasizedNodeId = ''
+    minNodeSize = DEFAULT_MIN_NODE_SIZE
 }: {
     graph: MutualFriendGraph;
     layoutSettings: MutualFriendsLayoutSettings;
     communityIndexById: ReadonlyMap<string, number>;
     namedCommunityIndexes: ReadonlySet<number>;
     theme: MutualFriendsGraphTheme;
-    forceLabels?: boolean;
     minNodeSize?: number;
-    emphasizedNodeId?: string;
 }) {
     const graph = new Graph<
         MutualFriendsNodeAttributes,
@@ -357,14 +355,12 @@ export async function buildSigmaGraph({
             size: baseSize,
             baseSize,
             degree: node.degree,
-            emphasized: node.id === emphasizedNodeId,
             mutualCount: node.mutualCount,
             optedOut: node.optedOut,
             lastFetchedAt: node.lastFetchedAt,
             community,
             communityNamed: namedCommunityIndexes.has(community),
             ringColor: NODE_RING_COLOR,
-            forceLabel: forceLabels,
             type: isMutualFriendNodeUnavailable(node) ? 'hollow' : 'border',
             zIndex: 1
         });
@@ -452,7 +448,8 @@ export function renderSigmaGraph({
     onOpenNode,
     hoverCardStringsRef,
     nodeImageUrlByIdRef,
-    nodeImagesOnHover = false
+    nodeImagesOnHover = false,
+    avoidLabelCollisions = false
 }: {
     graph: MutualFriendsSigmaGraph;
     container: HTMLElement;
@@ -466,6 +463,7 @@ export function renderSigmaGraph({
     hoverCardStringsRef: { current: HoverCardStrings };
     nodeImageUrlByIdRef?: { current: ReadonlyMap<string, string> };
     nodeImagesOnHover?: boolean;
+    avoidLabelCollisions?: boolean;
 }) {
     destroySigmaInstance(instanceRef, resizeObserverRef);
     const reducedMotion = prefersReducedMotion();
@@ -474,6 +472,10 @@ export function renderSigmaGraph({
     let hovered: string | null = null;
     let isPointerOverNode = false;
     let neighbors = new Set<string>();
+    let labelSides: ReadonlyMap<string, LabelSide> | null = avoidLabelCollisions
+        ? new Map()
+        : null;
+    let labelLayoutDirty = avoidLabelCollisions;
 
     const repaint = () => renderer.refresh({ skipIndexation: true });
     const imageLoader = createNodeImageLoader(repaint);
@@ -492,14 +494,18 @@ export function renderSigmaGraph({
         const isHovered = node === hovered;
         const isNeighbor = neighbors.has(node);
         const stayLit = isHovered || isNeighbor || isSelected;
+        const restingLabelVisibility = labelSides
+            ? labelSides.has(node)
+                ? ('visible' as const)
+                : ('hidden' as const)
+            : ('auto' as const);
 
         const result = {
             ...data,
-            labelColor: attributes.emphasized
-                ? theme.emphasisLabelColor
-                : theme.labelColor,
+            labelColor: theme.labelColor,
             labelFont: 'Arial',
-            labelSize: 14,
+            labelSize: LABEL_FONT_SIZE,
+            labelPosition: labelSides?.get(node) ?? data.labelPosition,
             backdropVisibility: 'hidden' as const,
             ringColor: NODE_RING_COLOR,
             borderColor: NODE_RING_COLOR,
@@ -518,15 +524,12 @@ export function renderSigmaGraph({
             result.color = baseColor;
             result.ringColor = NODE_RING_COLOR;
             result.labelVisibility =
-                attributes.forceLabel === true ||
-                isSelected ||
-                (isNeighbor && dim > 0.5)
+                isSelected || (isNeighbor && dim > 0.5)
                     ? 'visible'
-                    : 'auto';
+                    : restingLabelVisibility;
             result.zIndex = isSelected ? 3 : 2;
         } else {
-            result.labelVisibility =
-                attributes.forceLabel === true ? 'visible' : 'auto';
+            result.labelVisibility = restingLabelVisibility;
             result.color = mixGraphColors(
                 baseColor,
                 theme.backgroundColor,
@@ -649,7 +652,10 @@ export function renderSigmaGraph({
                         ]
                     })
                 ],
-                label: { font: { family: 'Arial', size: 14 } }
+                label: {
+                    font: { family: 'Arial', size: LABEL_FONT_SIZE },
+                    margin: LABEL_MARGIN
+                }
             },
             edges: {
                 paths: [
@@ -671,6 +677,7 @@ export function renderSigmaGraph({
     });
     instanceRef.current = renderer;
     resizeObserverRef.current = new ResizeObserver(() => {
+        labelLayoutDirty = avoidLabelCollisions;
         renderer.resize();
         renderer.refresh();
     });
@@ -776,8 +783,56 @@ export function renderSigmaGraph({
         );
     };
 
+    const measureContext = avoidLabelCollisions
+        ? document.createElement('canvas').getContext('2d')
+        : null;
+    const layoutLabels = () => {
+        if (!labelLayoutDirty || !measureContext) {
+            return;
+        }
+        labelLayoutDirty = false;
+        measureContext.font = `${LABEL_FONT_SIZE}px Arial`;
+        const { width, height } = renderer.getDimensions();
+        labelSides = placeNodeLabels(
+            graph.nodes().flatMap((node) => {
+                const data = renderer.getNodeDisplayData(node);
+                if (!data) {
+                    return [];
+                }
+                const attributes = graph.getNodeAttributes(node);
+                return [
+                    {
+                        id: node,
+                        ...renderer.framedGraphToViewport(data),
+                        radius: renderer.scaleSize(attributes.baseSize),
+                        labelWidth: measureContext.measureText(attributes.label)
+                            .width,
+                        priority: attributes.degree
+                    }
+                ];
+            }),
+            {
+                width,
+                height,
+                labelHeight: LABEL_FONT_SIZE,
+                margin: LABEL_MARGIN,
+                gap: LABEL_GAP
+            }
+        );
+        renderer.scheduleRefresh({ skipIndexation: true });
+    };
+    const markLabelLayoutDirty = () => {
+        labelLayoutDirty = avoidLabelCollisions;
+    };
+    const afterRender = () => {
+        layoutLabels();
+        drawOverlay();
+    };
+    const camera = renderer.getCamera();
+
     renderer.removeAllListeners();
-    renderer.on('afterRender', drawOverlay);
+    renderer.on('afterRender', afterRender);
+    camera.on('updated', markLabelLayoutDirty);
     renderer.on('enterNode', ({ node }) => {
         container.style.cursor = 'pointer';
         isPointerOverNode = true;
@@ -850,7 +905,8 @@ export function renderSigmaGraph({
             imageLoader.dispose();
             cancelTransition(hoverTransition);
             cancelTransition(selectionTransition);
-            renderer.removeListener('afterRender', drawOverlay);
+            renderer.removeListener('afterRender', afterRender);
+            camera.removeListener('updated', markLabelLayoutDirty);
             renderer.killLayer('mutual-friend-hover');
         }
     };

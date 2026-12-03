@@ -30,21 +30,13 @@ import {
 } from '../userDialogMutualEgoGraph';
 
 export type UserDialogMutualGraphProps = {
-    userId: string;
-    displayName: string;
-    iconUrl: string;
     rows: readonly Record<string, unknown>[];
 };
 
 const EGO_MIN_NODE_SIZE = 10;
 const NODE_IMAGE_RESOLUTION = 128;
 
-export function UserDialogMutualGraph({
-    userId,
-    displayName,
-    iconUrl,
-    rows
-}: UserDialogMutualGraphProps) {
+export function UserDialogMutualGraph({ rows }: UserDialogMutualGraphProps) {
     const graph = useMutualFriendGraphContext(true);
     const { t } = useTranslation();
     const { layoutSettings, resetLayoutSettings, setLayoutSetting } =
@@ -57,7 +49,6 @@ export function UserDialogMutualGraph({
     const egoGraph = useMemo(() => {
         const rowsById = new Map(rows.map((row) => [row.id, row]));
         return buildUserMutualEgoGraph({
-            center: { id: userId, label: displayName || userId },
             friends: mutualFriendIdsOf(rows).map((id) => {
                 const rowName = rowsById.get(id)?.displayName;
                 return {
@@ -71,18 +62,10 @@ export function UserDialogMutualGraph({
             links: graph.links,
             nodeById: graph.nodeById
         });
-    }, [
-        displayName,
-        friendLabelsById,
-        graph.links,
-        graph.nodeById,
-        rows,
-        userId
-    ]);
+    }, [friendLabelsById, graph.links, graph.nodeById, rows]);
     const { communityIndexById, namedCommunityIndexes } = useMemo(() => {
         const assignment = assignUserMutualEgoCommunities(
             egoGraph,
-            userId,
             resolvedTheme === 'dark'
         );
         return {
@@ -93,25 +76,20 @@ export function UserDialogMutualGraph({
                     .map((community) => community.index)
             )
         };
-    }, [egoGraph, resolvedTheme, userId]);
+    }, [egoGraph, resolvedTheme]);
     const nodeImageUrlById = useMemo(() => {
         const urls = new Map<string, string>();
-        for (const row of [...rows, { id: userId, iconUrl }]) {
+        for (const row of rows) {
             const url = userImage(row, NODE_IMAGE_RESOLUTION);
             if (typeof row.id === 'string' && url) {
                 urls.set(row.id, url);
             }
         }
         return urls;
-    }, [iconUrl, rows, userId]);
-    const openNode = useCallback(
-        (nodeId: string) => {
-            if (nodeId !== userId) {
-                openUserDialog({ userId: nodeId });
-            }
-        },
-        [userId]
-    );
+    }, [rows]);
+    const openNode = useCallback((nodeId: string) => {
+        openUserDialog({ userId: nodeId });
+    }, []);
 
     const { isLayoutRunning, setGraphElementRef } =
         useMutualFriendsSigmaLifecycle({
@@ -124,9 +102,8 @@ export function UserDialogMutualGraph({
             selectedNodeId: '',
             selectedNodeIdRef,
             onSelectNode: openNode,
-            forceLabels: true,
             minNodeSize: EGO_MIN_NODE_SIZE,
-            emphasizedNodeId: userId,
+            avoidLabelCollisions: true,
             nodeImageUrlById
         });
 

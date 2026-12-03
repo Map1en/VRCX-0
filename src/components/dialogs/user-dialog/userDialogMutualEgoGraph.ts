@@ -19,12 +19,10 @@ const EGO_COMMUNITY_OPTIONS = {
 };
 
 export function buildUserMutualEgoGraph({
-    center,
     friends,
     links,
     nodeById
 }: {
-    center: EgoGraphNode;
     friends: readonly EgoGraphNode[];
     links: readonly MutualFriendLink[];
     nodeById: ReadonlyMap<string, MutualFriendNode>;
@@ -40,49 +38,27 @@ export function buildUserMutualEgoGraph({
     }
 
     return {
-        nodes: [
-            {
-                id: center.id,
-                label: center.label,
-                lastFetchedAt: '',
-                optedOut: false,
-                degree: friends.length,
-                mutualCount: friends.length
-            },
-            ...friends.map((friend) => {
-                const node = nodeById.get(friend.id);
-                return {
-                    id: friend.id,
-                    label: friend.label,
-                    lastFetchedAt: node?.lastFetchedAt ?? null,
-                    optedOut: node?.optedOut ?? false,
-                    degree: (degreeById.get(friend.id) ?? 0) + 1,
-                    mutualCount: node?.mutualCount ?? 0
-                };
-            })
-        ],
-        links: [
-            ...friends.map((friend) => ({
-                source: center.id,
-                target: friend.id
-            })),
-            ...friendLinks
-        ]
+        nodes: friends.map((friend) => {
+            const node = nodeById.get(friend.id);
+            return {
+                id: friend.id,
+                label: friend.label,
+                lastFetchedAt: node?.lastFetchedAt ?? null,
+                optedOut: node?.optedOut ?? false,
+                degree: degreeById.get(friend.id) ?? 0,
+                mutualCount: node?.mutualCount ?? 0
+            };
+        }),
+        links: friendLinks
     };
 }
 
 export function assignUserMutualEgoCommunities(
     egoGraph: MutualFriendGraph,
-    centerId: string,
     isDarkMode: boolean
 ): MutualFriendCommunityAssignment {
     return assignMutualFriendCommunities(
-        {
-            nodes: egoGraph.nodes.filter((node) => node.id !== centerId),
-            links: egoGraph.links.filter(
-                (link) => link.source !== centerId && link.target !== centerId
-            )
-        },
+        egoGraph,
         mutualFriendsCommunityPalette(isDarkMode),
         mutualFriendsNeutralCommunityColor(isDarkMode),
         EGO_COMMUNITY_OPTIONS

@@ -55,7 +55,6 @@ type RemoteTabProps = Pick<
 >;
 
 export function UserDialogMutualTab({
-    profile,
     mutualFriends,
     filteredMutualFriends,
     visibleMutualFriends,
@@ -66,9 +65,8 @@ export function UserDialogMutualTab({
     setSearch,
     mutualSort,
     setMutualSort
-}: RemoteTabProps & {
-    profile: UserDialogProfileRecord;
-} & Pick<
+}: RemoteTabProps &
+    Pick<
         UserTabData,
         | 'mutualFriends'
         | 'filteredMutualFriends'
@@ -122,25 +120,19 @@ export function UserDialogMutualTab({
                                 writeUserDialogMutualView(nextView);
                             }}
                         />
-                        <UserDialogSortSelect
-                            value={mutualSort}
-                            options={userDialogMutualFriendSortingOptions}
-                            onValueChange={setMutualSort}
-                            disabled={
-                                remoteStatus.mutual === 'running' ||
-                                view === 'graph'
-                            }
-                        />
+                        {view === 'graph' ? null : (
+                            <UserDialogSortSelect
+                                value={mutualSort}
+                                options={userDialogMutualFriendSortingOptions}
+                                onValueChange={setMutualSort}
+                                disabled={remoteStatus.mutual === 'running'}
+                            />
+                        )}
                     </>
                 }
             />
             {showGraph ? (
-                <UserDialogMutualGraph
-                    userId={profile?.id || ''}
-                    displayName={profile?.displayName || ''}
-                    iconUrl={profile?.iconUrl || ''}
-                    rows={filteredMutualFriends}
-                />
+                <UserDialogMutualGraph rows={filteredMutualFriends} />
             ) : (
                 <EntityList
                     rows={visibleMutualFriends}

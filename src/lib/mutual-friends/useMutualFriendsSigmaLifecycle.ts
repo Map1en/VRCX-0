@@ -37,11 +37,10 @@ interface SigmaLifecycleOptions {
     selectedNodeIdRef: { current: string };
     onSelectNode: (nodeId: string) => void;
     onOpenNode?: (nodeId: string) => void;
-    forceLabels?: boolean;
     minNodeSize?: number;
-    emphasizedNodeId?: string;
     nodeImageUrlById?: ReadonlyMap<string, string>;
     nodeImagesOnHover?: boolean;
+    avoidLabelCollisions?: boolean;
 }
 
 const NO_NODE_IMAGES: ReadonlyMap<string, string> = new Map();
@@ -57,11 +56,10 @@ export function useMutualFriendsSigmaLifecycle({
     selectedNodeIdRef,
     onSelectNode,
     onOpenNode,
-    forceLabels = false,
     minNodeSize,
-    emphasizedNodeId,
     nodeImageUrlById = NO_NODE_IMAGES,
-    nodeImagesOnHover = false
+    nodeImagesOnHover = false,
+    avoidLabelCollisions = false
 }: SigmaLifecycleOptions) {
     const { t } = useTranslation();
     const containerRef = useRef<HTMLElement | null>(null);
@@ -176,9 +174,7 @@ export function useMutualFriendsSigmaLifecycle({
             communityIndexById,
             namedCommunityIndexes,
             theme: themeRef.current,
-            forceLabels,
-            minNodeSize,
-            emphasizedNodeId
+            minNodeSize
         })
             .then((builtGraph) => {
                 if (!active || containerRef.current !== container) {
@@ -202,7 +198,8 @@ export function useMutualFriendsSigmaLifecycle({
                     onOpenNode: (nodeId) => openNodeRef.current?.(nodeId),
                     hoverCardStringsRef,
                     nodeImageUrlByIdRef,
-                    nodeImagesOnHover
+                    nodeImagesOnHover,
+                    avoidLabelCollisions
                 });
                 graphologyRef.current = builtGraph;
             })
@@ -224,10 +221,9 @@ export function useMutualFriendsSigmaLifecycle({
             active = false;
         };
     }, [
+        avoidLabelCollisions,
         graph,
         communityIndexById,
-        emphasizedNodeId,
-        forceLabels,
         minNodeSize,
         namedCommunityIndexes,
         nodeImagesOnHover,
