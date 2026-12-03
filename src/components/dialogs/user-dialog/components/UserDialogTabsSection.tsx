@@ -134,6 +134,7 @@ type UserDialogTabsSectionProps = {
             'changeAvatarReleaseStatus' | 'changeAvatarSort'
         > & {
             changeTab: (value: string) => void;
+            onBackToInfo: () => void;
             onEditMemo: UserDialogNotesSectionProps['onEditMemo'];
             onEditSelfProfileDetails: () => void;
             onOpenFeed: () => void;
@@ -254,6 +255,7 @@ export function UserDialogTabsSection({
         changeWorldOrder,
         changeWorldSort,
         loadTab,
+        onBackToInfo,
         onEditMemo,
         onEditSelfProfileDetails,
         onOpenFeed,
@@ -466,6 +468,7 @@ export function UserDialogTabsSection({
                         previousInstancesStatus={previousInstancesStatus}
                         profile={profile}
                         onPreviousInstancesChange={onPreviousInstancesChange}
+                        onBack={isCurrentUser ? null : onBackToInfo}
                     />
                 </FreezeWhenHidden>
                 <FreezeWhenHidden active={activeTab === 'feed'}>
@@ -473,6 +476,7 @@ export function UserDialogTabsSection({
                         active={activeTab === 'feed'}
                         currentUserId={presence.currentUserId || null}
                         profile={profile}
+                        onBack={onBackToInfo}
                     />
                 </FreezeWhenHidden>
                 <FreezeWhenHidden active={activeTab === 'activity'}>

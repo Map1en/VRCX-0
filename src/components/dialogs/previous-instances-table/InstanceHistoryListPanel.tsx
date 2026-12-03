@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { InstanceActionBar } from '@/components/instances/InstanceActionBar';
+import { PageBackButton } from '@/components/layout/PageScaffold';
 import {
     ToolbarActions,
     ToolbarIconButton,
@@ -195,9 +196,11 @@ export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
     truncatedLimit = null,
     onRowsChange = null,
     onOpenFullHistory = null,
+    onBack = null,
     className = ''
 }: {
     className?: string;
+    onBack?: (() => void) | null;
     instances?: TRow[];
     onOpenFullHistory?: ((search: string) => void) | null;
     onRowsChange?: ((rows: TRow[]) => void) | null;
@@ -347,6 +350,17 @@ export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
             )}
         >
             <div className="flex flex-wrap items-center gap-2">
+                {onBack ? (
+                    <>
+                        <PageBackButton
+                            label={t('dialog.user.info.header')}
+                            onClick={onBack}
+                        />
+                        <span className="text-muted-foreground text-sm font-medium">
+                            {t('dialog.previous_instances.header')}
+                        </span>
+                    </>
+                ) : null}
                 <ToolbarStatus className="mr-auto tabular-nums">
                     {query ? `${visibleRows.length}/${rows.length}` : null}
                 </ToolbarStatus>

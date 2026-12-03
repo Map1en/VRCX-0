@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-i18next', async (importOriginal) => ({
@@ -47,6 +47,24 @@ describe('InstanceHistoryListPanel', () => {
         expect(screen.getByText(/2025/)).toBeTruthy();
         expect(
             screen.getByText('owner:wrld_1:123~private(usr_owner)')
+        ).toBeTruthy();
+    });
+
+    it('offers a way back when opened from another tab', () => {
+        const onBack = vi.fn();
+        render(
+            <InstanceHistoryListPanel
+                instances={instances}
+                variant="user"
+                onBack={onBack}
+            />
+        );
+
+        fireEvent.click(screen.getByText('dialog.user.info.header'));
+
+        expect(onBack).toHaveBeenCalledOnce();
+        expect(
+            screen.getByText('dialog.previous_instances.header')
         ).toBeTruthy();
     });
 

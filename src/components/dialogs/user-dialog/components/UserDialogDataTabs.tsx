@@ -356,13 +356,15 @@ export function UserDialogInstanceHistoryTab({
     previousInstancesError,
     previousInstancesStatus,
     profile,
-    onPreviousInstancesChange
+    onPreviousInstancesChange,
+    onBack
 }: {
     previousInstances: SupplementalData['previousInstances'];
     previousInstancesError: SupplementalData['previousInstancesError'];
     previousInstancesStatus: SupplementalData['previousInstancesStatus'];
     profile: UserDialogProfileRecord;
     onPreviousInstancesChange: SupplementalData['setPreviousInstances'];
+    onBack: (() => void) | null;
 }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -402,6 +404,7 @@ export function UserDialogInstanceHistoryTab({
                     truncatedLimit={USER_DIALOG_INSTANCE_HISTORY_LIMIT}
                     onRowsChange={onPreviousInstancesChange}
                     onOpenFullHistory={userId ? openFullHistory : null}
+                    onBack={onBack}
                     className="flex-1"
                 />
             )}
