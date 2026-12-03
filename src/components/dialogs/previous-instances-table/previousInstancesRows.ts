@@ -283,10 +283,13 @@ export function rowSearchText(row: PreviousInstanceRow | null | undefined) {
 
 export function rowMatchesSearch(
     row: PreviousInstanceRow | null | undefined,
-    query: string
+    query: string,
+    displayedText = ''
 ) {
     return localeIncludes(
-        rowSearchText(row),
+        displayedText
+            ? `${rowSearchText(row)} ${displayedText}`
+            : rowSearchText(row),
         query.trim(),
         previousInstanceSearchCollator
     );

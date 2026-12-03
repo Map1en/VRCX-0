@@ -16,7 +16,12 @@ import {
     ToolbarStatus
 } from '@/components/layout/ToolbarControls';
 import { StaticLocation } from '@/components/location/StaticLocation';
+import type { UserFact } from '@/domain/users/userFacts';
 import { formatDateFilterOrFallback, formatDateTime } from '@/lib/dateTime';
+import { queryKeys } from '@/lib/entityQueryCache';
+import { groupProfileQueryOptions } from '@/lib/groupProfileQuery';
+import { queryClient } from '@/lib/queryClient';
+import { useKnownUserFacts } from '@/lib/useKnownUser';
 import { cn } from '@/lib/utils';
 import gameLogRepository from '@/repositories/gameLogRepository';
 import { copyTextToClipboard } from '@/services/clipboardService';
@@ -38,6 +43,8 @@ import {
     rowDuration,
     rowLocation,
     rowMatchesSearch,
+    rowOwnerGroupId,
+    rowOwnerUserId,
     sortPreviousInstanceRows
 } from './previousInstancesRows';
 import {
@@ -55,6 +62,40 @@ const LIST_COLUMNS: Record<InstanceHistoryListVariant, string> = {
     user: 'grid-cols-[9rem_minmax(0,1fr)_8rem_auto_auto]',
     world: 'grid-cols-[9rem_minmax(0,1fr)_auto_auto]'
 };
+
+const ROW_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+};
+
+function rowDisplayedSearchText(
+    row: PreviousInstanceRow,
+    knownOwners: Readonly<Record<string, UserFact>>
+) {
+    const ownerUserId = rowOwnerUserId(row);
+    const ownerGroupId = rowOwnerGroupId(row);
+    const queriedOwner = ownerUserId
+        ? queryClient.getQueryData<{ displayName?: string } | null>(
+              queryKeys.user(ownerUserId, '')
+          )
+        : null;
+    const queriedGroup = ownerGroupId
+        ? queryClient.getQueryData(
+              groupProfileQueryOptions(ownerGroupId, '').queryKey
+          )
+        : null;
+    return [
+        formatDateTime(row?.created_at || row?.createdAt, ROW_DATE_FORMAT),
+        ownerUserId ? knownOwners[ownerUserId]?.displayName : '',
+        queriedOwner?.displayName,
+        queriedGroup?.name
+    ]
+        .filter(Boolean)
+        .join(' ');
+}
 
 const ENTER_BACK =
     'animate-in fade-in-0 slide-in-from-left-1 duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:slide-in-from-left-0';
@@ -122,13 +163,7 @@ function InstanceHistoryListRow<TRow extends PreviousInstanceRow>({
                 className="text-muted-foreground pointer-events-none relative tabular-nums"
                 title={formatDateFilterOrFallback(createdAt, 'long')}
             >
-                {formatDateTime(createdAt, {
-                    year: 'numeric',
-                    month: '2-digit',
-                    day: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                }) || '-'}
+                {formatDateTime(createdAt, ROW_DATE_FORMAT) || '-'}
             </span>
             <div className="pointer-events-none relative min-w-0">
                 <InstanceHistoryRowLocation row={row} variant={variant} />
@@ -222,12 +257,23 @@ export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
     }, [instances]);
 
     const query = search.trim();
+    const ownerUserIds = useMemo(
+        () => rows.map((row) => rowOwnerUserId(row)).filter(Boolean),
+        [rows]
+    );
+    const knownOwners = useKnownUserFacts(ownerUserIds);
     const visibleRows = useMemo(() => {
         const nextRows = query
-            ? rows.filter((row) => rowMatchesSearch(row, query))
+            ? rows.filter((row) =>
+                  rowMatchesSearch(
+                      row,
+                      query,
+                      rowDisplayedSearchText(row, knownOwners)
+                  )
+              )
             : rows;
         return sortPreviousInstanceRows(nextRows, 'date', true);
-    }, [rows, query]);
+    }, [rows, query, knownOwners]);
 
     const isTruncated =
         truncatedLimit !== null && rows.length >= truncatedLimit;

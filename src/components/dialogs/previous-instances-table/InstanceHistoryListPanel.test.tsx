@@ -25,6 +25,12 @@ vi.mock('./PreviousInstancesViewParts', () => ({
     )
 }));
 
+vi.mock('@/lib/useKnownUser', () => ({
+    useKnownUserFacts: () => ({
+        usr_owner: { id: 'usr_owner', displayName: 'Owner Person' }
+    })
+}));
+
 import { InstanceHistoryListPanel } from './InstanceHistoryListPanel';
 
 const instances = [
@@ -33,8 +39,23 @@ const instances = [
         location: 'wrld_1:123~private(usr_owner)',
         worldName: 'World One',
         time: 60000
+    },
+    {
+        created_at: '2024-01-02T05:06:07.000Z',
+        location: 'wrld_2:456~private(usr_other)',
+        worldName: 'World Two',
+        time: 60000
     }
 ];
+
+function search(value: string) {
+    fireEvent.change(
+        screen.getByPlaceholderText(
+            'dialog.previous_instances.search_placeholder'
+        ),
+        { target: { value } }
+    );
+}
 
 describe('InstanceHistoryListPanel', () => {
     afterEach(() => cleanup());
@@ -66,6 +87,21 @@ describe('InstanceHistoryListPanel', () => {
         expect(
             screen.getByText('dialog.previous_instances.header')
         ).toBeTruthy();
+    });
+
+    it('finds rows by the date and creator name shown in the row', () => {
+        render(
+            <InstanceHistoryListPanel instances={instances} variant="user" />
+        );
+        const shownDate = screen.getByText(/2025/).textContent ?? '';
+
+        search(shownDate);
+        expect(screen.getByText('World One')).toBeTruthy();
+        expect(screen.queryByText('World Two')).toBeNull();
+
+        search('owner person');
+        expect(screen.getByText('World One')).toBeTruthy();
+        expect(screen.queryByText('World Two')).toBeNull();
     });
 
     it('labels the user history columns', () => {
