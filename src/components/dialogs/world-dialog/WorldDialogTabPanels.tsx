@@ -205,7 +205,7 @@ export function WorldDialogTabPanels({
         >
             <EntityDialogTabContent
                 value="instances"
-                className="flex flex-col gap-3 pt-3"
+                className="flex max-h-[60rem] flex-col gap-3 pt-3"
             >
                 <WorldDialogInstancesPanel
                     world={world}

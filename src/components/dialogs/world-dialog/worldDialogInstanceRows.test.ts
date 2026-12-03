@@ -4,6 +4,7 @@ import { offlinePresence, onlinePresence } from '@/test/presenceFixtures';
 
 import {
     buildWorldDialogDisplayInstanceRows,
+    customInstanceDescription,
     friendOnlyWorldInstanceRows,
     instanceRowCreatorUserId,
     worldDialogInstanceViewer
@@ -552,5 +553,28 @@ describe('worldDialogInstanceRows', () => {
         expect(
             result.displayInstanceRows.map((instance) => instance.id)
         ).toEqual(['adult', 'quiet']);
+    });
+});
+
+describe('customInstanceDescription', () => {
+    const worldDescription =
+        "The scene was recreated from <Some Nights> by Noa-. This map holds many memories for me. Unfortunately, when Noa deleted their account, all their works disappeared along with it. Though I'll never understand why they made that choice, I'll keep this.";
+
+    it('hides the truncated copy of the world description VRChat stores on instances', () => {
+        expect(
+            customInstanceDescription(
+                "The scene was recreated from ≺Some Nights≻ by Noa-․ This map holds many memories for me․ Unfortunately‚ when Noa deleted their account‚ all their works disappeared along with it․ Though I'll never und",
+                worldDescription
+            )
+        ).toBe('');
+    });
+
+    it('keeps a description the host wrote, with VRChat symbols restored', () => {
+        expect(
+            customInstanceDescription(
+                'Chill and sleepǃ Mics off after 2am․',
+                worldDescription
+            )
+        ).toBe('Chill and sleep! Mics off after 2am.');
     });
 });

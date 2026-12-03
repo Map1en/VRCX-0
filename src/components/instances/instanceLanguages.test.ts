@@ -17,6 +17,32 @@ const labels = {
 };
 
 describe('instanceLanguageRows', () => {
+    it('treats the default multiple-languages code as no language choice', () => {
+        const unpicked = instanceLanguageRows(
+            {
+                creationLanguages: ['mul'],
+                languages: ['mul'],
+                languagesIso639: ['mul'],
+                languageRatio: {}
+            },
+            (key) => names[key]
+        );
+        const spoken = instanceLanguageRows(
+            {
+                creationLanguages: ['mul'],
+                languages: ['mul', 'zh-CN'],
+                languagesIso639: ['mul', 'zho'],
+                languageRatio: { 'zh-CN': 1 }
+            },
+            (key) => names[key]
+        );
+
+        expect(unpicked).toEqual([]);
+        expect(instanceLanguageBadges(spoken, labels)).toEqual([
+            { code: 'ZHO', tooltip: 'Chinese (CN) 100%' }
+        ]);
+    });
+
     it('names languages through their ISO 639 keys and orders them by share', () => {
         const rows = instanceLanguageRows(
             {

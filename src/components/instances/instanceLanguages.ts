@@ -27,6 +27,12 @@ function stringList(value: unknown): string[] {
         : [];
 }
 
+const MULTIPLE_LANGUAGES_CODE = 'mul';
+
+function isSpecificLanguage(code: string) {
+    return !sameCode(code, MULTIPLE_LANGUAGES_CODE);
+}
+
 function baseCode(code: string) {
     return (code.split('-')[0] ?? code).toLowerCase();
 }
@@ -49,9 +55,14 @@ export function instanceLanguageRows(
         const key = Object.keys(ratio).find((entry) => sameCode(entry, code));
         return key ? Math.round((Number(ratio[key]) || 0) * 100) : 0;
     };
-    const created = stringList(source.creationLanguages);
+    const created = stringList(source.creationLanguages).filter(
+        isSpecificLanguage
+    );
     const listed = stringList(source.languages);
-    const observed = Object.keys(ratio).filter((code) => percentOf(code) > 0);
+    const specificListed = listed.filter(isSpecificLanguage);
+    const observed = Object.keys(ratio).filter(
+        (code) => percentOf(code) > 0 && isSpecificLanguage(code)
+    );
     const languages = created.length
         ? [
               ...created,
@@ -59,8 +70,8 @@ export function instanceLanguageRows(
                   (code) => !created.some((entry) => sameCode(entry, code))
               )
           ]
-        : listed.length
-          ? listed
+        : specificListed.length
+          ? specificListed
           : observed;
     if (!languages.length) {
         return [];

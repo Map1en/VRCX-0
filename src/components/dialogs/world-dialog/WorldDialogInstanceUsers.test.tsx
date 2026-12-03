@@ -332,9 +332,10 @@ describe('InstanceUserTiles', () => {
             <InstanceUserTiles
                 instance={{
                     creatorUserId: 'usr_non_friend_owner',
-                    creatorUser: { $presence: activePresence() }
+                    creatorUser: { $presence: activePresence() },
+                    users: [{ id: 'usr_friend', displayName: 'Friend' }]
                 }}
-                visibleUserIds={new Set()}
+                visibleUserIds={new Set(['usr_friend'])}
                 showInstanceDuration
             />
         );
@@ -343,6 +344,21 @@ describe('InstanceUserTiles', () => {
             screen.getByText('dialog.world.instances.instance_creator')
         ).toBeTruthy();
         expect(screen.queryByText('dialog.user.status.active')).toBeNull();
+    });
+
+    it('hides a non-friend creator of a room without friends and skips the profile fetch', () => {
+        const { container } = render(
+            <InstanceUserTiles
+                instance={{
+                    creatorUserId: 'usr_non_friend_owner',
+                    users: [{ id: 'usr_stranger', displayName: 'Stranger' }]
+                }}
+                visibleUserIds={new Set(['usr_self', 'usr_friend'])}
+            />
+        );
+
+        expect(container.textContent).toBe('');
+        expect(mocks.getUserProfile).not.toHaveBeenCalled();
     });
 
     it('shows the instance timer instead of the status signature', () => {

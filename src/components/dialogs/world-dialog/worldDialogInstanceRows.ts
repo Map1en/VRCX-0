@@ -13,6 +13,7 @@ import type {
 import { hasGroupIdPrefix, isUserId } from '@/shared/constants/vrchatIds';
 import { parseLocation } from '@/shared/utils/location';
 import { isRecord } from '@/shared/utils/record';
+import { replaceBioSymbols } from '@/shared/utils/string';
 import { languageShortCode } from '@/shared/utils/userLanguage';
 
 import {
@@ -26,6 +27,18 @@ import {
     type WorldDialogInstanceRow
 } from './WorldDialogViewParts';
 import type { WorldInstanceRecord } from './worldInstances';
+
+export function customInstanceDescription(
+    instanceDescription: unknown,
+    worldDescription: unknown
+) {
+    const own = replaceBioSymbols(instanceDescription).trim();
+    if (!own) {
+        return '';
+    }
+    const base = replaceBioSymbols(worldDescription).trim();
+    return base.startsWith(own) ? '' : own;
+}
 
 export function instanceRowCreatorUserId(
     instance: EntityRecord,

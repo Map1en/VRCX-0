@@ -1,13 +1,24 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const renderedInstanceIds = vi.hoisted((): string[] => []);
+const mocks = vi.hoisted(() => ({
+    createOptions: new Promise<unknown>(() => {}),
+    renderedTags: [] as unknown[][]
+}));
 
 vi.mock('react-i18next', async (importOriginal) => ({
     ...(await importOriginal<typeof import('react-i18next')>()),
-    useTranslation: () => ({ t: (key: string) => key })
+    useTranslation: () => ({
+        t: (key: string, options?: { defaultValue?: string }) =>
+            ({
+                'dialog.new_instance.vibe_options.chill': 'まったり'
+            })[key] ??
+            options?.defaultValue ??
+            key
+    })
 }));
 
 vi.mock('@/components/language/useLanguageNames', () => ({
@@ -15,7 +26,7 @@ vi.mock('@/components/language/useLanguageNames', () => ({
 }));
 
 vi.mock('@/repositories/vrchatInstanceRepository', () => ({
-    default: { getInstanceCreateOptions: () => new Promise(() => {}) }
+    default: { getInstanceCreateOptions: () => mocks.createOptions }
 }));
 
 vi.mock('@/components/instances/InstanceActionBar', () => ({
@@ -40,7 +51,11 @@ vi.mock('@/components/layout/ToolbarControls', () => ({
 }));
 
 vi.mock('./WorldInstanceRowTitle', () => ({
-    WorldInstanceRowTitle: () => null
+    WorldInstanceLanguage: () => null,
+    WorldInstanceRowTitle: ({ tags }: { tags: unknown[] }) => {
+        mocks.renderedTags.push(tags);
+        return null;
+    }
 }));
 
 vi.mock('./WorldSidebarPinButton', () => ({
@@ -119,6 +134,38 @@ describe('WorldDialogInstancesPanel', () => {
     afterEach(() => {
         cleanup();
         renderedInstanceIds.length = 0;
+        mocks.renderedTags.length = 0;
+        mocks.createOptions = new Promise(() => {});
+    });
+
+    it('labels vibes with their original name and offers the translation as a hint', async () => {
+        mocks.createOptions = Promise.resolve({
+            categories: [{ id: 'cat_hangout', name: 'Hangout' }],
+            vibes: [
+                { id: 'vibe_chill', name: 'Chill' },
+                { id: 'vibe_social', name: 'Social' }
+            ]
+        });
+        const [row] = buildRows(1);
+        render(
+            renderPanel([
+                {
+                    ...row!,
+                    ref: {
+                        categoryId: 'cat_hangout',
+                        vibeIds: ['vibe_chill', 'vibe_social']
+                    }
+                }
+            ])
+        );
+
+        await waitFor(() => {
+            expect(mocks.renderedTags.at(-1)).toEqual([
+                { label: 'Hangout' },
+                { label: 'Chill', hint: 'まったり' },
+                { label: 'Social', hint: '' }
+            ]);
+        });
     });
 
     it('re-renders only the instance rows whose data changed when rows are rebuilt', () => {

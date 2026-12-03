@@ -116,6 +116,26 @@ export function InstanceUserTiles({
             knownCreatorUser
         )
     };
+    const rosterUsers = normalizeInstanceUsers(
+        source.users,
+        source.players,
+        source.playerList,
+        source.userList,
+        source.userIds,
+        source.usersById
+    );
+    const isVisibleUserId = (userId: string) =>
+        !visibleUserIds || (Boolean(userId) && visibleUserIds.has(userId));
+    const showCreator =
+        Boolean(creatorUserId) &&
+        !hasGroupIdPrefix(creatorUserId) &&
+        (isVisibleUserId(creatorUserId) ||
+            rosterUsers.some((user) => {
+                const row = createInstanceUserRow(user);
+                return isVisibleUserId(
+                    firstText(row.userId, row.user_id, row.id)
+                );
+            }));
     const creatorHasDisplayMedia =
         creatorUserSeed.displayName !== creatorUserId &&
         Boolean(userImage(creatorUserSeed));
@@ -125,10 +145,7 @@ export function InstanceUserTiles({
             userProfileRepository.getUserProfile({
                 userId: creatorUserId
             }),
-        enabled:
-            Boolean(creatorUserId) &&
-            !hasGroupIdPrefix(creatorUserId) &&
-            !creatorHasDisplayMedia,
+        enabled: showCreator && !creatorHasDisplayMedia,
         staleTime: entityQueryPolicies.userAvatarLookup.staleTime,
         gcTime: entityQueryPolicies.userAvatarLookup.gcTime,
         retry: entityQueryPolicies.userAvatarLookup.retry,
@@ -143,9 +160,7 @@ export function InstanceUserTiles({
         }
         const userId = firstText(row.userId, row.user_id, row.id);
         if (
-            visibleUserIds &&
-            userId !== creatorUserId &&
-            (!userId || !visibleUserIds.has(userId))
+            userId === creatorUserId ? !showCreator : !isVisibleUserId(userId)
         ) {
             return;
         }
@@ -164,7 +179,7 @@ export function InstanceUserTiles({
         );
     };
 
-    if (creatorUserId && !hasGroupIdPrefix(creatorUserId)) {
+    if (showCreator) {
         const creatorProfile = record(creatorProfileQuery.data);
         pushUser({
             ...knownCreatorUserRecord,
@@ -186,14 +201,7 @@ export function InstanceUserTiles({
             $subtitle: t('dialog.world.instances.instance_creator')
         });
     }
-    for (const user of normalizeInstanceUsers(
-        source.users,
-        source.players,
-        source.playerList,
-        source.userList,
-        source.userIds,
-        source.usersById
-    )) {
+    for (const user of rosterUsers) {
         pushUser(user);
     }
     const users = Array.from(userMap.values());

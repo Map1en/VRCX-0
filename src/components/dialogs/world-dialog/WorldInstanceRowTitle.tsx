@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import { Fragment, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -11,22 +11,12 @@ import { LocationWorld } from '@/components/LocationWorld';
 import { parseLocation } from '@/shared/utils/location';
 import { HintTooltip } from '@/ui/hint-tooltip';
 
-const VISIBLE_LANGUAGE_BADGES = 3;
+export type WorldInstanceTag = { label: string; hint?: string };
 
-export function WorldInstanceRowTitle({
-    location,
-    displayName,
-    description,
-    tags,
-    languageSource,
-    locationWorldProps
+export function WorldInstanceLanguage({
+    languageSource
 }: {
-    location: string;
-    displayName: string;
-    description: string;
-    tags: string[];
     languageSource: unknown;
-    locationWorldProps: ComponentProps<typeof LocationWorld>;
 }) {
     const { t } = useTranslation();
     const { languageName } = useLanguageNames();
@@ -39,20 +29,36 @@ export function WorldInstanceRowTitle({
                 t('dialog.world.instances.languages_current', { languages })
         }
     );
-    const languageText = [
-        ...languageBadges
-            .slice(0, VISIBLE_LANGUAGE_BADGES)
-            .map((badge) => languageName(badge.code)),
-        ...(languageBadges.length > VISIBLE_LANGUAGE_BADGES
-            ? [`+${languageBadges.length - VISIBLE_LANGUAGE_BADGES}`]
-            : [])
-    ].join(' / ');
-    const languageTooltip = languageBadges
-        .map((badge) => badge.tooltip)
-        .join(' · ');
+    const [firstBadge] = languageBadges;
+    if (!firstBadge) {
+        return null;
+    }
+    const moreCount = languageBadges.length - 1;
+    const tooltip = languageBadges.map((badge) => badge.tooltip).join(' · ');
 
-    const tagText = tags.join(' · ');
+    return (
+        <HintTooltip label={tooltip}>
+            <span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap">
+                {languageName(firstBadge.code)}
+                {moreCount > 0 ? ` +${moreCount}` : ''}
+            </span>
+        </HintTooltip>
+    );
+}
 
+export function WorldInstanceRowTitle({
+    location,
+    displayName,
+    description,
+    tags,
+    locationWorldProps
+}: {
+    location: string;
+    displayName: string;
+    description: string;
+    tags: WorldInstanceTag[];
+    locationWorldProps: ComponentProps<typeof LocationWorld>;
+}) {
     const locationLabel = (className: string) => (
         <LocationWorld
             {...locationWorldProps}
@@ -79,22 +85,33 @@ export function WorldInstanceRowTitle({
                         locationLabel('min-w-0 text-sm')
                     )}
                 </div>
-                {displayName || tagText || languageText ? (
-                    <div className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
+                {displayName || tags.length ? (
+                    <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
                         {displayName
                             ? locationLabel(
                                   'min-w-0 shrink text-xs [&_button]:text-xs'
                               )
                             : null}
-                        {tagText ? (
-                            <span className="min-w-0 truncate">{tagText}</span>
-                        ) : null}
-                        {languageText ? (
-                            <HintTooltip label={languageTooltip}>
-                                <span className="shrink-0 text-[11px]">
-                                    {languageText}
+                        {tags.length ? (
+                            <>
+                                {displayName ? (
+                                    <span aria-hidden="true">·</span>
+                                ) : null}
+                                <span className="text-muted-foreground/70 min-w-0 truncate">
+                                    {tags.map((tag, index) => (
+                                        <Fragment key={`${tag.label}:${index}`}>
+                                            {index ? ' · ' : null}
+                                            {tag.hint ? (
+                                                <HintTooltip label={tag.hint}>
+                                                    <span>{tag.label}</span>
+                                                </HintTooltip>
+                                            ) : (
+                                                tag.label
+                                            )}
+                                        </Fragment>
+                                    ))}
                                 </span>
-                            </HintTooltip>
+                            </>
                         ) : null}
                     </div>
                 ) : null}

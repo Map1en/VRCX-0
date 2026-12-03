@@ -33,13 +33,17 @@ import {
     DropdownMenuSeparator
 } from '@/ui/shadcn/dropdown-menu';
 
+import { customInstanceDescription } from './worldDialogInstanceRows';
 import {
     InstanceUserTiles,
     WorldInstancesEmptyState,
     resolveLaunchLocation,
     type WorldDialogInstanceRow
 } from './WorldDialogViewParts';
-import { instanceCreateOptionLabel } from './worldInstanceCreateOptions';
+import {
+    instanceCreateOptionLabel,
+    instanceCreateOptionTranslation
+} from './worldInstanceCreateOptions';
 import {
     EMPTY_WORLD_INSTANCE_FILTER,
     activeWorldInstanceFilterCount,
@@ -48,7 +52,11 @@ import {
     worldInstanceOccupancy,
     type WorldInstanceFilter
 } from './worldInstanceFilters';
-import { WorldInstanceRowTitle } from './WorldInstanceRowTitle';
+import {
+    WorldInstanceLanguage,
+    WorldInstanceRowTitle,
+    type WorldInstanceTag
+} from './WorldInstanceRowTitle';
 import { WorldSidebarPinButton } from './WorldSidebarPinButton';
 
 function record(value: unknown): Record<string, unknown> {
@@ -69,9 +77,10 @@ function toggle(values: string[], value: string, checked: boolean) {
 
 type WorldInstanceRowProps = {
     instance: WorldDialogInstanceRow;
-    tags: string[];
+    tags: WorldInstanceTag[];
     worldId: string;
     worldName: string;
+    worldDescription: string;
     worldCapacity: number;
     currentUserId: string | null;
     worldDialogShortName: string;
@@ -86,6 +95,7 @@ const WorldInstanceRow = memo(
         tags,
         worldId,
         worldName,
+        worldDescription,
         worldCapacity,
         currentUserId,
         worldDialogShortName,
@@ -123,14 +133,11 @@ const WorldInstanceRow = memo(
                                 instanceRef.displayName ||
                                     instanceRecord.displayName
                             )}
-                            description={normalizeLocationText(
-                                instanceRef.description
+                            description={customInstanceDescription(
+                                instanceRef.description,
+                                worldDescription
                             )}
                             tags={tags}
-                            languageSource={{
-                                ...instanceRef,
-                                ...instanceRecord
-                            }}
                             locationWorldProps={{
                                 locationObject: {
                                     ...instanceRef,
@@ -168,30 +175,38 @@ const WorldInstanceRow = memo(
                             />
                         )}
                     </div>
-                    <InstanceActionBar
-                        className="text-muted-foreground group-hover/row:text-foreground min-w-0 flex-wrap justify-start sm:justify-end"
-                        target={{
-                            location,
-                            shortName: launchToken,
-                            worldName: normalizeLocationText(
-                                worldName ||
-                                    instanceRecord.worldName ||
-                                    instanceWorld.name
-                            )
-                        }}
-                        instance={instance}
-                        friendCount={
-                            Number(instanceRecord.friendCount) || undefined
-                        }
-                        playerCount={playerCount}
-                        capacity={capacity}
-                        instanceInfoPlacement="start"
-                        instanceCountAlign="right"
-                        instanceSummaryOrder="markers-first"
-                        showHistory={showHistory}
-                        historyTooltip="Visit history"
-                        onHistory={onShowHistory}
-                    />
+                    <div className="flex min-w-0 items-center gap-3 sm:justify-end">
+                        <WorldInstanceLanguage
+                            languageSource={{
+                                ...instanceRef,
+                                ...instanceRecord
+                            }}
+                        />
+                        <InstanceActionBar
+                            className="text-muted-foreground group-hover/row:text-foreground min-w-0 flex-wrap justify-start sm:justify-end"
+                            target={{
+                                location,
+                                shortName: launchToken,
+                                worldName: normalizeLocationText(
+                                    worldName ||
+                                        instanceRecord.worldName ||
+                                        instanceWorld.name
+                                )
+                            }}
+                            instance={instance}
+                            friendCount={
+                                Number(instanceRecord.friendCount) || undefined
+                            }
+                            playerCount={playerCount}
+                            capacity={capacity}
+                            instanceInfoPlacement="start"
+                            instanceCountAlign="right"
+                            instanceSummaryOrder="markers-first"
+                            showHistory={showHistory}
+                            historyTooltip="Visit history"
+                            onHistory={onShowHistory}
+                        />
+                    </div>
                 </div>
                 <div className="pl-6.5">
                     <InstanceUserTiles
@@ -472,19 +487,31 @@ export function WorldDialogInstancesPanel({
                         const categoryId = normalizeLocationText(
                             instanceRef.categoryId
                         );
-                        const tags = [
+                        const tags: WorldInstanceTag[] = [
                             ...(categoryId
                                 ? [
-                                      optionLabel(
-                                          categoryId,
-                                          categoryById,
-                                          'category'
-                                      )
+                                      {
+                                          label: optionLabel(
+                                              categoryId,
+                                              categoryById,
+                                              'category'
+                                          )
+                                      }
                                   ]
                                 : []),
-                            ...stringList(instanceRef.vibeIds).map((id) =>
-                                optionLabel(id, vibeById, 'vibe')
-                            )
+                            ...stringList(instanceRef.vibeIds).map((id) => {
+                                const vibe = vibeById.get(id);
+                                return vibe
+                                    ? {
+                                          label: vibe.name,
+                                          hint: instanceCreateOptionTranslation(
+                                              vibe,
+                                              'vibe',
+                                              t
+                                          )
+                                      }
+                                    : { label: id };
+                            })
                         ];
                         return (
                             <WorldInstanceRow
@@ -493,6 +520,7 @@ export function WorldDialogInstancesPanel({
                                 tags={tags}
                                 worldId={world.id}
                                 worldName={world.name}
+                                worldDescription={world.description}
                                 worldCapacity={world.capacity}
                                 currentUserId={currentUserId}
                                 worldDialogShortName={worldDialogShortName}
