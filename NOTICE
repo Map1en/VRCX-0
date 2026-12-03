@@ -5,6 +5,6 @@ Copyright (c) 2019-2026 pypy and individual contributors.
 Those portions are licensed under the MIT License. The full text is in
 LICENSES/MIT.txt.
 
-The crate in crates/vrchat-output-log is licensed under either the MIT License
-or the Apache License 2.0, at your option. See its LICENSE-MIT and
-LICENSE-APACHE files.
+The crates in crates/vrchat-output-log and crates/vrchat-location are
+licensed under either the MIT License or the Apache License 2.0, at your
+option. See the LICENSE-MIT and LICENSE-APACHE files in each crate.

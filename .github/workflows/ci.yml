@@ -127,6 +127,7 @@ jobs:
             - run: mkdir -p dist && printf '<!doctype html><html><body></body></html>' > dist/index.html
             - run: npm run rust:clippy:ci
             - run: cargo package -p vrchat-output-log --locked
+            - run: cargo package -p vrchat-location --locked
             - uses: taiki-e/install-action@cargo-deny
             - run: npm run rust:deny
 

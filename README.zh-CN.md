@@ -137,8 +137,8 @@ VRCX-0 支持 Windows、macOS（Apple Silicon 和 Intel）和 Linux。大部分�
 - Rust 与界面之间的 IPC 全程有类型约束，TypeScript 绑定由 Rust 自动生成
 - CI 里的架构测试守住分层边界
 - VR 悬浮层原生渲染，同时支持 OpenVR 和 OpenXR
-- VRChat 日志解析器也单独发布为 [vrchat-output-log](https://crates.io/crates/vrchat-output-log)，供其他 Rust 项目使用
-  [![crates.io](https://img.shields.io/crates/v/vrchat-output-log?style=flat&color=4c566a&labelColor=1f2328)](https://crates.io/crates/vrchat-output-log)
+- 两个解析器也单独发布，供其他 Rust 项目使用：VRChat 日志解析 [vrchat-output-log](https://crates.io/crates/vrchat-output-log)、房间位置（location）解析 [vrchat-location](https://crates.io/crates/vrchat-location)
+  [![vrchat-output-log on crates.io](https://img.shields.io/crates/v/vrchat-output-log?style=flat&label=vrchat-output-log&color=4c566a&labelColor=1f2328)](https://crates.io/crates/vrchat-output-log) [![vrchat-location on crates.io](https://img.shields.io/crates/v/vrchat-location?style=flat&label=vrchat-location&color=4c566a&labelColor=1f2328)](https://crates.io/crates/vrchat-location)
 
 完整说明见 [ARCHITECTURE.md](ARCHITECTURE.md)（英文）。
 
@@ -173,7 +173,7 @@ npm run tauri:build -- --no-sign --no-bundle
 
 VRCX-0 采用 GNU General Public License v3.0（GPLv3）授权。
 
-其中 [crates/vrchat-output-log](crates/vrchat-output-log) 下的 `vrchat-output-log` crate 单独采用 MIT 或 Apache-2.0 授权。
+其中 [crates/vrchat-output-log](crates/vrchat-output-log) 下的 `vrchat-output-log` crate 和 [crates/vrchat-location](crates/vrchat-location) 下的 `vrchat-location` crate 单独采用 MIT 或 Apache-2.0 授权。
 
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FMap1en%2FVRCX-0.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2FMap1en%2FVRCX-0?ref=badge_large)
 

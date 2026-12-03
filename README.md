@@ -177,8 +177,8 @@ renders natively and supports both OpenVR (SteamVR) and OpenXR.
 - IPC between Rust and the interface is fully typed, with TypeScript bindings generated from Rust
 - Layer boundaries are enforced by architecture tests in CI
 - The VR overlay renders natively and supports both OpenVR and OpenXR
-- The VRChat log parser is also published on its own as [vrchat-output-log](https://crates.io/crates/vrchat-output-log) for other Rust projects
-  [![crates.io](https://img.shields.io/crates/v/vrchat-output-log?style=flat&color=4c566a&labelColor=1f2328)](https://crates.io/crates/vrchat-output-log)
+- Two parsers are also published on their own for other Rust projects: [vrchat-output-log](https://crates.io/crates/vrchat-output-log) for VRChat logs and [vrchat-location](https://crates.io/crates/vrchat-location) for instance locations
+  [![vrchat-output-log on crates.io](https://img.shields.io/crates/v/vrchat-output-log?style=flat&label=vrchat-output-log&color=4c566a&labelColor=1f2328)](https://crates.io/crates/vrchat-output-log) [![vrchat-location on crates.io](https://img.shields.io/crates/v/vrchat-location?style=flat&label=vrchat-location&color=4c566a&labelColor=1f2328)](https://crates.io/crates/vrchat-location)
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the full picture.
 
@@ -213,7 +213,7 @@ npm run tauri:build -- --no-sign --no-bundle
 
 VRCX-0 is licensed under the GNU General Public License v3.0 (GPLv3).
 
-The `vrchat-output-log` crate in [crates/vrchat-output-log](crates/vrchat-output-log) is licensed separately under MIT or Apache-2.0.
+The `vrchat-output-log` and `vrchat-location` crates in [crates/vrchat-output-log](crates/vrchat-output-log) and [crates/vrchat-location](crates/vrchat-location) are licensed separately under MIT or Apache-2.0.
 
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FMap1en%2FVRCX-0.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2FMap1en%2FVRCX-0?ref=badge_large)
 
