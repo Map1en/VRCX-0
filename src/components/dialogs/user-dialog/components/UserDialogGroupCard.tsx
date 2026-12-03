@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { GroupMemberCount } from '@/components/groups/GroupMemberCount';
 import type { EntityRecord } from '@/domain/entities/shared';
 import { HintTooltip } from '@/ui/hint-tooltip';
 import { Avatar, AvatarFallback, AvatarImage } from '@/ui/shadcn/avatar';
@@ -115,11 +116,10 @@ export function UserGroupCard({
                         />
                     ) : null}
                 </span>
-                <span className="text-muted-foreground block truncate text-xs tabular-nums">
-                    {t('host.tools_dialogs.group_moderation.member_count', {
-                        count: memberCount
-                    })}
-                </span>
+                <GroupMemberCount
+                    count={memberCount}
+                    className="text-muted-foreground flex text-xs"
+                />
             </span>
         </Button>
     );

@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router';
 
 import { hasGroupModerationPermission } from '@/components/dialogs/group-dialog/groupDialogUtils';
 import { GroupModerationWorkspace } from '@/components/dialogs/group-dialog/GroupModerationWorkspace';
+import { GroupMemberCount } from '@/components/groups/GroupMemberCount';
 import { GroupModerationGroupIcon } from '@/components/hosts/tools-dialogs/group-moderation/GroupModerationGroupIcon';
 import { useModeratableGroups } from '@/components/hosts/tools-dialogs/group-moderation/useModeratableGroups';
 import {
@@ -104,12 +105,10 @@ function GroupModerationRail({
                                         {group.name || group.groupId}
                                     </span>
                                     {typeof group.memberCount === 'number' ? (
-                                        <span className="text-muted-foreground block truncate text-xs">
-                                            {t(
-                                                'host.tools_dialogs.group_moderation.member_count',
-                                                { count: group.memberCount }
-                                            )}
-                                        </span>
+                                        <GroupMemberCount
+                                            count={group.memberCount}
+                                            className="text-muted-foreground flex text-xs"
+                                        />
                                     ) : null}
                                 </span>
                             </Button>

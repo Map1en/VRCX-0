@@ -14,6 +14,7 @@ import { formatCredits } from '@/components/economy/economyDisplay';
 import { useEconomyBalance } from '@/components/economy/useEconomyBalance';
 import { AvatarInfoLine } from '@/components/feed/FeedAvatarInfoLine';
 import { useAvatarImageInfo } from '@/components/feed/useAvatarImageInfo';
+import { GroupMemberCount } from '@/components/groups/GroupMemberCount';
 import { InstanceActionBar } from '@/components/instances/InstanceActionBar';
 import { Location } from '@/components/Location';
 import { LocationWorld } from '@/components/LocationWorld';
@@ -705,16 +706,12 @@ function UserDialogProfileLinksPanel({
                                     {representedGroup.name || 'Group'}
                                 </span>
                             </span>
-                            <span className="text-content-tertiary block truncate">
-                                {representedGroup.memberCount
-                                    ? t(
-                                          'host.tools_dialogs.group_moderation.member_count',
-                                          {
-                                              count: representedGroup.memberCount
-                                          }
-                                      )
-                                    : ''}
-                            </span>
+                            {representedGroup.memberCount ? (
+                                <GroupMemberCount
+                                    count={representedGroup.memberCount}
+                                    className="text-content-tertiary flex"
+                                />
+                            ) : null}
                         </span>
                     </Button>
                 ) : (

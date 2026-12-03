@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 import { groupIdForRow } from '@/components/dialogs/user-dialog/userDialogGroupRows';
 import { EntityAvatar } from '@/components/EntityAvatar';
+import { GroupMemberCount } from '@/components/groups/GroupMemberCount';
 import { FadeInImage } from '@/components/media/FadeInImage';
 import { TileShell } from '@/components/tile/TileShell';
 import { cn } from '@/lib/utils';
@@ -102,18 +103,10 @@ export function MyGroupCard({
         ? convertFileUrlToImageUrl(group.bannerUrl, 512)
         : '';
     const visibility = memberVisibility(group);
-    const subtitle = [
-        group.shortCode
-            ? `${group.shortCode}${group.discriminator ? `.${group.discriminator}` : ''}`
-            : '',
-        typeof group.memberCount === 'number'
-            ? t('host.tools_dialogs.group_moderation.member_count', {
-                  count: group.memberCount
-              })
-            : ''
-    ]
-        .filter(Boolean)
-        .join(' · ');
+    const groupCode = group.shortCode
+        ? `${group.shortCode}${group.discriminator ? `.${group.discriminator}` : ''}`
+        : '';
+    const hasMemberCount = typeof group.memberCount === 'number';
 
     return (
         <div
@@ -182,7 +175,11 @@ export function MyGroupCard({
                             {group.name || groupId}
                         </span>
                         <span className="object-row__meta block truncate leading-tight">
-                            {subtitle}
+                            {groupCode}
+                            {groupCode && hasMemberCount ? ' · ' : null}
+                            {hasMemberCount ? (
+                                <GroupMemberCount count={group.memberCount} />
+                            ) : null}
                         </span>
                     </span>
                     {isOwner || visibility !== 'visible' ? (
