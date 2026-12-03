@@ -72,6 +72,8 @@ mod friend_log_tests;
 #[cfg(test)]
 mod graph_tests;
 #[cfg(test)]
+mod helpers_tests;
+#[cfg(test)]
 mod invites_tests;
 #[cfg(test)]
 mod recall_tests;

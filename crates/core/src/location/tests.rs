@@ -555,3 +555,29 @@ fn trims_whitespace_and_folds_case_before_matching_sentinels() {
     assert!(!is_real_instance("Private:Private"));
     assert!(!is_real_instance("  Traveling  "));
 }
+
+#[test]
+fn concrete_instance_needs_a_world_and_an_instance_after_core_filtering() {
+    for location in [
+        "wrld_a:12345",
+        "  wrld_a:12345~region(jp)  ",
+        "wrld_a:12345~hidden(usr_a)&shortName=abc",
+    ] {
+        assert!(is_concrete_instance(location), "{location}");
+    }
+    for location in [
+        "",
+        "offline",
+        "private:private",
+        "traveling",
+        "local:1",
+        "LOCAL:1",
+        "wrld_a",
+        ":abc",
+        "wrld_a:",
+        "wrld_short&shortName=a:b",
+        "offline:offline&shortName=x",
+    ] {
+        assert!(!is_concrete_instance(location), "{location}");
+    }
+}

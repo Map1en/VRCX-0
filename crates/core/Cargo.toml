@@ -13,6 +13,7 @@ regex = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 specta.workspace = true
+vrchat-location = { path = "../vrchat-location" }
 
 [dev-dependencies]
 proptest.workspace = true

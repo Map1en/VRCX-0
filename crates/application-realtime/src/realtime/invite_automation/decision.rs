@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use vrcx_0_application_core::LocalGameContextSnapshot;
-use vrcx_0_core::location::parse_location;
+use vrcx_0_core::location::{is_concrete_instance, parse_location};
 
 pub const INVITE_AUTOMATION_COOLDOWN_MS: i64 = 10 * 60 * 1000;
 
@@ -244,11 +244,7 @@ fn can_invite_from_location(
     parsed: &vrcx_0_core::location::ParsedLocation,
 ) -> bool {
     let location = facts.current_location().trim();
-    if location.is_empty()
-        || !parsed.is_real_instance
-        || parsed.world_id.is_empty()
-        || parsed.instance_id.is_empty()
-    {
+    if !is_concrete_instance(location) {
         return false;
     }
     if facts.closed_locations.contains(location)

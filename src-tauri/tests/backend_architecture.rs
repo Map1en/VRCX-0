@@ -586,6 +586,15 @@ fn vrchat_output_log_stays_a_leaf_crate() {
 }
 
 #[test]
+fn vrchat_location_has_no_dependencies() {
+    let dependencies = normal_dependency_names("vrchat-location");
+    assert!(
+        dependencies.is_empty(),
+        "vrchat-location gained dependencies: {dependencies:?}"
+    );
+}
+
+#[test]
 fn runtime_event_contract_stays_narrow_for_integration_api() {
     let dependencies = normal_dependency_names("vrcx-0-runtime-event");
     let allowed = BTreeSet::from([

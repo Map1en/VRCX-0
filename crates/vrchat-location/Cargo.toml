@@ -1,0 +1,18 @@
+[package]
+name = "vrchat-location"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+authors = ["Map1en"]
+license = "MIT OR Apache-2.0"
+description = "Parses VRChat location tags and instance IDs into their world, instance type, owner, region and flags"
+repository = "https://github.com/Map1en/VRCX-0"
+readme = "README.md"
+keywords = ["vrchat", "location", "instance", "parser"]
+categories = ["parser-implementations", "games"]
+exclude = ["tests/corpus", "tests/corpus.rs"]
+
+[dependencies]
+
+[dev-dependencies]
+proptest = { workspace = true }

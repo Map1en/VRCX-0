@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use serde_json::Value;
 use vrcx_0_core::text::first_non_empty_owned;
 use vrcx_0_core::{
-    location::{parse_location, GroupAccessType, ParsedLocation},
+    location::{is_concrete_instance, parse_location, GroupAccessType, ParsedLocation},
     presence::PresenceKind,
     vrchat_endpoints::VRCHAT_API_DEFAULT_ENDPOINT,
 };
@@ -108,10 +108,10 @@ pub fn evaluate_instance_action_gates(
 
 fn normalize_join_target(input: InstanceLaunchInput) -> Option<JoinTarget> {
     let raw_location = input.location.trim().to_string();
-    let parsed = parse_location(&raw_location);
-    if !parsed.is_real_instance || parsed.world_id.is_empty() || parsed.instance_id.is_empty() {
+    if !is_concrete_instance(&raw_location) {
         return None;
     }
+    let parsed = parse_location(&raw_location);
     let provided_token =
         first_non_empty_owned([input.short_name.as_str(), parsed.short_name.as_str()]);
     Some(JoinTarget {
@@ -288,11 +288,7 @@ fn is_concrete_open_instance(
     parsed: &ParsedLocation,
     closed_locations: &HashSet<String>,
 ) -> bool {
-    !location.is_empty()
-        && parsed.is_real_instance
-        && !parsed.world_id.is_empty()
-        && !parsed.instance_id.is_empty()
-        && !is_closed_location(location, parsed, closed_locations)
+    is_concrete_instance(location) && !is_closed_location(location, parsed, closed_locations)
 }
 
 fn is_closed_location(

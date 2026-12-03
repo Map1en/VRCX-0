@@ -9,6 +9,7 @@
 use compact_str::CompactString;
 use serde::Serialize;
 use serde_json::{json, Value};
+use vrchat_location::{InstanceId, InstanceKind, Location};
 
 use crate::open_string_enum::open_string_enum;
 use crate::vrchat_endpoints::VRCHAT_SITE_ORIGIN;
@@ -110,12 +111,12 @@ impl ParsedLocation {
 }
 
 pub fn parse_location(tag: &str) -> ParsedLocation {
-    let mut raw = tag.trim().to_string();
+    let raw = tag.trim();
     let mut parsed = ParsedLocation {
-        tag: raw.clone(),
+        tag: raw.to_string(),
         ..Default::default()
     };
-    match raw.as_str() {
+    match raw {
         "offline" | "offline:offline" => {
             parsed.is_offline = true;
             return parsed;
@@ -130,67 +131,70 @@ pub fn parse_location(tag: &str) -> ParsedLocation {
         }
         _ => {}
     }
-    if !is_real_instance(&raw) {
+    if !is_real_instance(raw) {
         return parsed;
     }
     parsed.is_real_instance = true;
-    const SHORT_NAME_QUALIFIER: &str = "&shortName=";
-    if let Some(index) = raw.find(SHORT_NAME_QUALIFIER) {
-        parsed.short_name = raw[index + SHORT_NAME_QUALIFIER.len()..].into();
-        raw.truncate(index);
-    }
-    if let Some(separator) = raw.find(':') {
-        parsed.world_id = raw[..separator].to_string();
-        parsed.instance_id = raw[separator + 1..].to_string();
-        for (index, segment) in parsed.instance_id.split('~').enumerate() {
-            if index == 0 {
-                parsed.instance_name = segment.into();
-                continue;
-            }
-            let LocationSegment {
-                qualifier,
-                qualifier_value,
-            } = parse_location_segment(segment);
-            match qualifier {
-                "hidden" => parsed.hidden_id = Some(qualifier_value.to_string()),
-                "private" => parsed.private_id = Some(qualifier_value.to_string()),
-                "friends" => parsed.friends_id = Some(qualifier_value.to_string()),
-                "canRequestInvite" => parsed.can_request_invite = true,
-                "region" => parsed.region = qualifier_value.into(),
-                "group" => parsed.group_id = Some(qualifier_value.to_string()),
-                "groupAccessType" => parsed.group_access_type = Some(qualifier_value.into()),
-                "strict" => parsed.strict = true,
-                "ageGate" => parsed.age_gate = true,
-                _ => {}
-            }
-        }
-        parsed.access_type = "public".into();
-        if let Some(value) = parsed.private_id.clone() {
-            parsed.access_type = if parsed.can_request_invite {
-                "invite+".into()
-            } else {
-                "invite".into()
-            };
-            parsed.user_id = Some(value);
-        } else if let Some(value) = parsed.friends_id.clone() {
-            parsed.access_type = "friends".into();
-            parsed.user_id = Some(value);
-        } else if let Some(value) = parsed.hidden_id.clone() {
-            parsed.access_type = "friends+".into();
-            parsed.user_id = Some(value);
-        } else if parsed.group_id.is_some() {
-            parsed.access_type = "group".into();
-        }
-        parsed.access_type_name = parsed.access_type.clone();
-        match parsed.group_access_type.as_ref() {
-            Some(GroupAccessType::Public) => parsed.access_type_name = "groupPublic".into(),
-            Some(GroupAccessType::Plus) => parsed.access_type_name = "groupPlus".into(),
+    let (rest, short_name) = split_short_name(raw);
+    parsed.short_name = short_name.into();
+    let Some((world_id, instance_id)) = rest.split_once(':') else {
+        parsed.world_id = rest.to_string();
+        return parsed;
+    };
+    parsed.world_id = world_id.to_string();
+    parsed.instance_id = instance_id.to_string();
+    let instance = InstanceId::parse(instance_id);
+    parsed.instance_name = instance.name().into();
+    for segment in instance.segments() {
+        let value = segment.value.unwrap_or_default();
+        match segment.qualifier {
+            "hidden" => parsed.hidden_id = Some(value.to_string()),
+            "private" => parsed.private_id = Some(value.to_string()),
+            "friends" => parsed.friends_id = Some(value.to_string()),
+            "group" => parsed.group_id = Some(value.to_string()),
+            "groupAccessType" => parsed.group_access_type = Some(value.into()),
+            "region" => parsed.region = value.into(),
             _ => {}
         }
-    } else {
-        parsed.world_id = raw;
     }
+    parsed.can_request_invite = instance.can_request_invite();
+    parsed.strict = instance.strict();
+    parsed.age_gate = instance.age_gate();
+    let (access_type, user_id) = match instance.kind() {
+        InstanceKind::Private { .. } if parsed.can_request_invite => {
+            ("invite+", parsed.private_id.clone())
+        }
+        InstanceKind::Private { .. } => ("invite", parsed.private_id.clone()),
+        InstanceKind::Friends { .. } => ("friends", parsed.friends_id.clone()),
+        InstanceKind::Hidden { .. } => ("friends+", parsed.hidden_id.clone()),
+        InstanceKind::Group { .. } => ("group", None),
+        _ => ("public", None),
+    };
+    parsed.access_type = access_type.into();
+    parsed.user_id = user_id;
+    parsed.access_type_name = match parsed.group_access_type.as_ref() {
+        Some(GroupAccessType::Public) => "groupPublic".into(),
+        Some(GroupAccessType::Plus) => "groupPlus".into(),
+        _ => parsed.access_type.clone(),
+    };
     parsed
+}
+
+fn split_short_name(tag: &str) -> (&str, &str) {
+    const SHORT_NAME_QUALIFIER: &str = "&shortName=";
+    match tag.find(SHORT_NAME_QUALIFIER) {
+        Some(index) => (&tag[..index], &tag[index + SHORT_NAME_QUALIFIER.len()..]),
+        None => (tag, ""),
+    }
+}
+
+pub fn is_concrete_instance(location: &str) -> bool {
+    let location = location.trim();
+    is_real_instance(location)
+        && matches!(
+            Location::parse(split_short_name(location).0),
+            Ok(Location::Instance(_))
+        )
 }
 
 pub fn is_real_instance(location: &str) -> bool {
@@ -219,36 +223,6 @@ pub fn world_id_from_location(tag: &str) -> String {
         .next()
         .unwrap_or_default()
         .to_string()
-}
-
-struct LocationSegment<'a> {
-    qualifier: &'a str,
-    qualifier_value: &'a str,
-}
-
-impl<'a> LocationSegment<'a> {
-    fn without_value(qualifier: &'a str) -> Self {
-        Self {
-            qualifier,
-            qualifier_value: "",
-        }
-    }
-}
-
-fn parse_location_segment(segment: &str) -> LocationSegment<'_> {
-    let Some(open) = segment.find('(') else {
-        return LocationSegment::without_value(segment);
-    };
-    let Some(close) = segment.rfind(')') else {
-        return LocationSegment::without_value(segment);
-    };
-    if open >= close {
-        return LocationSegment::without_value(segment);
-    }
-    LocationSegment {
-        qualifier: &segment[..open],
-        qualifier_value: &segment[open + 1..close],
-    }
 }
 
 pub fn normalize_instance_type(parsed: &ParsedLocation) -> String {
