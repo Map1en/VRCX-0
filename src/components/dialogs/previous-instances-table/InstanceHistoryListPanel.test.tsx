@@ -19,7 +19,11 @@ vi.mock('@/components/location/StaticLocation', () => ({
 vi.mock('./PreviousInstancesViewParts', () => ({
     DialogEmptyState: () => null,
     PreviousInstanceDetailsPanel: () => null,
-    PreviousInstanceWorldLocation: () => null,
+    PreviousInstanceWorldLocation: ({ showOwner }: { showOwner?: boolean }) => (
+        <span>
+            {showOwner === false ? 'location only' : 'location with owner'}
+        </span>
+    ),
     InstanceCreatorCell: ({ row }: { row: { location: string } }) => (
         <span>owner:{row.location}</span>
     )
@@ -119,7 +123,7 @@ describe('InstanceHistoryListPanel', () => {
         }
     });
 
-    it('labels the world history columns without a creator column', () => {
+    it('gives world history rows the same creator column as user history', () => {
         render(
             <InstanceHistoryListPanel instances={instances} variant="world" />
         );
@@ -128,15 +132,12 @@ describe('InstanceHistoryListPanel', () => {
             screen.getByText('table.previous_instances.instance_name')
         ).toBeTruthy();
         expect(
-            screen.queryByText('table.previous_instances.instance_creator')
-        ).toBeNull();
-    });
-
-    it('leaves the owner to the location summary for world history rows', () => {
-        render(
-            <InstanceHistoryListPanel instances={instances} variant="world" />
-        );
-
-        expect(screen.queryByText(/^owner:/)).toBeNull();
+            screen.getByText('table.previous_instances.instance_creator')
+        ).toBeTruthy();
+        expect(
+            screen.getByText('owner:wrld_1:123~private(usr_owner)')
+        ).toBeTruthy();
+        expect(screen.getAllByText('location only')).toHaveLength(2);
+        expect(screen.queryByText('location with owner')).toBeNull();
     });
 });

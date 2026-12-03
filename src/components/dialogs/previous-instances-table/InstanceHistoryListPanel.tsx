@@ -58,10 +58,6 @@ export type InstanceHistoryListVariant = 'user' | 'world';
 
 const ENTER_FORWARD =
     'animate-in fade-in-0 slide-in-from-right-1 duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:slide-in-from-right-0';
-const LIST_COLUMNS: Record<InstanceHistoryListVariant, string> = {
-    user: 'grid-cols-[9rem_minmax(0,1fr)_8rem_auto_auto]',
-    world: 'grid-cols-[9rem_minmax(0,1fr)_auto_auto]'
-};
 
 const ROW_DATE_FORMAT: Intl.DateTimeFormatOptions = {
     year: 'numeric',
@@ -118,6 +114,7 @@ function InstanceHistoryRowLocation({
                 row={row}
                 currentUserId={currentUserId}
                 showWorldName={false}
+                showOwner={false}
             />
         );
     }
@@ -168,11 +165,9 @@ function InstanceHistoryListRow<TRow extends PreviousInstanceRow>({
             <div className="pointer-events-none relative min-w-0">
                 <InstanceHistoryRowLocation row={row} variant={variant} />
             </div>
-            {variant === 'user' ? (
-                <div className="pointer-events-none relative flex min-w-0 *:pointer-events-auto">
-                    <InstanceCreatorCell row={row} />
-                </div>
-            ) : null}
+            <div className="pointer-events-none relative flex min-w-0 *:pointer-events-auto">
+                <InstanceCreatorCell row={row} />
+            </div>
             <span className="pointer-events-none relative min-w-14 text-right whitespace-nowrap tabular-nums">
                 {rowDuration(row)}
             </span>
@@ -428,12 +423,7 @@ export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
                 ) : null}
             </div>
             {visibleRows.length ? (
-                <div
-                    className={cn(
-                        'grid max-h-[33rem] min-h-0 flex-1 content-start gap-x-3 overflow-auto rounded-md border px-1 pb-1',
-                        LIST_COLUMNS[variant]
-                    )}
-                >
+                <div className="grid max-h-[33rem] min-h-0 flex-1 grid-cols-[9rem_minmax(0,1fr)_8rem_auto_auto] content-start gap-x-3 overflow-auto rounded-md border px-1 pb-1">
                     <div className="text-muted-foreground sticky top-0 z-10 col-span-full grid h-8 grid-cols-subgrid items-center bg-(--entity-dialog-ground) px-2 text-xs font-medium">
                         <span className="truncate">
                             {t('table.previous_instances.date')}
@@ -443,11 +433,9 @@ export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
                                 ? t('table.previous_instances.world')
                                 : t('table.previous_instances.instance_name')}
                         </span>
-                        {variant === 'user' ? (
-                            <span className="truncate">
-                                {t('table.previous_instances.instance_creator')}
-                            </span>
-                        ) : null}
+                        <span className="truncate">
+                            {t('table.previous_instances.instance_creator')}
+                        </span>
                         <span className="text-right whitespace-nowrap">
                             {t('table.previous_instances.time')}
                         </span>

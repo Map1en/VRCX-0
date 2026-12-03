@@ -268,22 +268,28 @@ export function PreviousInstanceWorldLocation({
     row,
     currentUserId,
     endpoint = '',
-    showWorldName = true
+    showWorldName = true,
+    showOwner = true
 }: {
     row: PreviousInstanceRow;
     currentUserId?: string | null;
     endpoint?: string;
     showWorldName?: boolean;
+    showOwner?: boolean;
 }) {
     const locationObject = rowLocationObject(row);
-    const ownerUserId = normalizeLocationText(
-        locationObject.ownerUserId || locationObject.userId
-    );
-    const recordedOwnerName = normalizeLocationText(
-        locationObject.ownerDisplayName ||
-            row?.ownerDisplayName ||
-            row?.ownerName
-    );
+    const ownerUserId = showOwner
+        ? normalizeLocationText(
+              locationObject.ownerUserId || locationObject.userId
+          )
+        : '';
+    const recordedOwnerName = showOwner
+        ? normalizeLocationText(
+              locationObject.ownerDisplayName ||
+                  row?.ownerDisplayName ||
+                  row?.ownerName
+          )
+        : '';
     const owner = useInstanceOwnerProfile(
         recordedOwnerName ? '' : ownerUserId,
         endpoint
@@ -308,12 +314,16 @@ export function PreviousInstanceWorldLocation({
 
 export function InstanceOwnerCell({
     userId,
+    recordedName = '',
     endpoint = ''
 }: {
     userId: string;
+    recordedName?: string;
     endpoint?: string;
 }) {
-    const { displayName, seedData } = useInstanceOwnerProfile(userId, endpoint);
+    const owner = useInstanceOwnerProfile(recordedName ? '' : userId, endpoint);
+    const displayName = recordedName || owner.displayName;
+    const seedData = owner.seedData;
 
     if (!userId) {
         return (
@@ -393,7 +403,15 @@ export function InstanceCreatorCell({
             />
         );
     }
-    return <InstanceOwnerCell userId={ownerUserId} endpoint={endpoint} />;
+    return (
+        <InstanceOwnerCell
+            userId={ownerUserId}
+            recordedName={normalizeLocationText(
+                rowLocationObject(row).ownerDisplayName
+            )}
+            endpoint={endpoint}
+        />
+    );
 }
 
 function PreviousInstancePlayerNameButton({

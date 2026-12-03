@@ -239,6 +239,18 @@ describe('PreviousInstanceWorldLocation', () => {
         });
         expect(screen.getByText('creator:Resolved owner')).toBeTruthy();
     });
+
+    it('leaves the creator out when a separate column shows it', () => {
+        render(
+            <PreviousInstanceWorldLocation
+                row={{ location: 'wrld_test:12345~friends(usr_owner)' }}
+                showOwner={false}
+            />
+        );
+
+        expect(screen.getByText('creator:')).toBeTruthy();
+        expect(mocks.getUserProfile).not.toHaveBeenCalled();
+    });
 });
 
 describe('InstanceCreatorCell', () => {
@@ -276,6 +288,20 @@ describe('InstanceCreatorCell', () => {
             groupId: 'grp_owner',
             title: 'Resolved group'
         });
+    });
+
+    it('uses the recorded creator name without fetching the user', () => {
+        render(
+            <InstanceCreatorCell
+                row={{
+                    location: 'wrld_test:12345~friends(usr_owner)',
+                    ownerDisplayName: 'Recorded owner'
+                }}
+            />
+        );
+
+        expect(screen.getByText('Recorded owner')).toBeTruthy();
+        expect(mocks.getUserProfile).not.toHaveBeenCalled();
     });
 
     it('uses the recorded group name without fetching the group', () => {
