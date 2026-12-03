@@ -285,6 +285,28 @@ describe('userDialogViewData', () => {
         expect(groupSummary.remainingGroupCountText).toBe('2/10');
     });
 
+    it('shows only plain group counts on another user profile', () => {
+        const groupSummary = buildUserDialogGroupSummary({
+            profile: { id: 'usr_other' },
+            sortedProfileGroups: [
+                { id: 'grp_owned', name: 'Owned', ownerId: 'usr_other' },
+                { id: 'grp_regular', name: 'Regular' }
+            ],
+            isCurrentUser: false,
+            vrchatConfigConstants: {
+                GROUPS: {
+                    MAX_OWNED: 5,
+                    MAX_JOINED: 100,
+                    MAX_JOINED_PLUS: 200
+                }
+            },
+            currentUserSnapshot: null
+        });
+
+        expect(groupSummary.ownGroupCountText).toBe('1');
+        expect(groupSummary.remainingGroupCountText).toBe('1');
+    });
+
     it('merges current-user API history with locally observed names', () => {
         const summary = buildUserDialogProfileSummary({
             profile: {

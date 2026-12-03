@@ -340,7 +340,7 @@ export function buildUserDialogGroupSummary({
     );
     const ownGroupCountText = formatCountText(
         userGroupSections.ownGroups.length,
-        groupLimits.MAX_OWNED
+        isCurrentUser ? groupLimits.MAX_OWNED : 0
     );
     const remainingGroupCountText = formatCountText(
         userGroupSections.remainingGroups.length,
