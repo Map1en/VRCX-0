@@ -36,7 +36,7 @@ import {
     EntityInfoGrid,
     EntityRawJson
 } from '../EntityDialogScaffold';
-import { PreviousInstancesPanel } from '../PreviousInstancesTableDialog';
+import { InstanceHistoryListPanel } from '../previous-instances-table/InstanceHistoryListPanel';
 import { GroupEventsTab, GroupEventSummary } from './GroupDialogEvents';
 import { GroupDialogInstancesTab } from './GroupDialogInstancesTab';
 import type {
@@ -588,13 +588,11 @@ export function GroupDialogTabPanels({
                 className="flex min-h-0 flex-col"
             >
                 <FreezeWhenHidden active={activeTab === 'instance-history'}>
-                    <PreviousInstancesPanel
-                        title={t('dialog.previous_instances.header')}
+                    <InstanceHistoryListPanel
                         instances={previousInstances}
                         variant="group"
                         onRowsChange={onPreviousInstancesChange}
-                        showHeader={false}
-                        className="flex-1 pt-3"
+                        className="flex-1"
                     />
                 </FreezeWhenHidden>
             </EntityDialogTabContent>

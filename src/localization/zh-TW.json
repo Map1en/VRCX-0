@@ -6618,8 +6618,7 @@
             "description": {
                 "select_an_instance_row_to_view_its_details": "選擇一筆造訪紀錄以查看詳細資訊",
                 "instance_details": "房間詳細資訊",
-                "open_instance_details": "開啟房間詳細資訊",
-                "details": "詳細資訊"
+                "open_instance_details": "開啟房間詳細資訊"
             },
             "loading": {
                 "loading_instance_details": "正在載入房間詳細資訊"
@@ -6635,9 +6634,7 @@
                 "players_count": "{count} 名用戶",
                 "recorded_instance_visits": "筆房間造訪紀錄",
                 "recorded_instance_visits_count": "{count} 筆房間造訪紀錄",
-                "rows": "每頁列數",
                 "location": "位置",
-                "page": "頁",
                 "sort_by": "排序依據",
                 "sort_descending": "遞減排序"
             },
@@ -7575,7 +7572,6 @@
             "instance_creator": "房間建立者",
             "avatars": "角色",
             "time": "時間",
-            "action": "動作",
             "joined": "已加入",
             "left": "離開"
         },

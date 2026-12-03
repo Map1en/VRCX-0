@@ -6617,8 +6617,7 @@
             "description": {
                 "select_an_instance_row_to_view_its_details": "Vyberte návštěvu a zobrazte její podrobnosti",
                 "instance_details": "Podrobnosti instance",
-                "open_instance_details": "Otevřít podrobnosti instance",
-                "details": "Podrobnosti"
+                "open_instance_details": "Otevřít podrobnosti instance"
             },
             "loading": {
                 "loading_instance_details": "Načítání podrobností instance"
@@ -6634,9 +6633,7 @@
                 "players_count": "{count} hráčů",
                 "recorded_instance_visits": "zaznamenaných návštěv instance",
                 "recorded_instance_visits_count": "{count} zaznamenaných návštěv instance.",
-                "rows": "Řádky",
                 "location": "Lokace",
-                "page": "Stránka",
                 "sort_by": "Seřadit podle",
                 "sort_descending": "Seřadit sestupně"
             },
@@ -7545,7 +7542,6 @@
             "instance_creator": "Tvůrce instance",
             "avatars": "Avatary",
             "time": "Čas",
-            "action": "Akce",
             "joined": "Připojen(a)",
             "left": "Odešel(odešla)"
         },

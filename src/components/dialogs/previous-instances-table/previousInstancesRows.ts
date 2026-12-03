@@ -21,8 +21,6 @@ type PreviousInstanceLocation = Record<string, unknown> & {
     worldName?: string;
 };
 
-export type PreviousInstanceVariant = 'group' | 'world';
-
 export type PreviousInstanceSortKey =
     | ''
     | 'creator'

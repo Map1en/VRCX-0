@@ -6582,8 +6582,7 @@
             "description": {
                 "select_an_instance_row_to_view_its_details": "Selecione uma visita para ver os detalhes",
                 "instance_details": "Detalhes da instância",
-                "open_instance_details": "Abrir detalhes da instância",
-                "details": "Detalhes"
+                "open_instance_details": "Abrir detalhes da instância"
             },
             "loading": {
                 "loading_instance_details": "Carregando detalhes da instância"
@@ -6599,9 +6598,7 @@
                 "players_count": "{count} jogadores",
                 "recorded_instance_visits": "visitas de instância registradas",
                 "recorded_instance_visits_count": "{count} visitas de instância registradas.",
-                "rows": "Linhas",
                 "location": "Localização",
-                "page": "Página",
                 "sort_by": "Ordenar por",
                 "sort_descending": "Ordenar decrescente"
             },
@@ -7510,7 +7507,6 @@
             "instance_creator": "Criador da Instância",
             "avatars": "Avatares",
             "time": "Tempo",
-            "action": "Ação",
             "joined": "Entrou",
             "left": "Saiu"
         },

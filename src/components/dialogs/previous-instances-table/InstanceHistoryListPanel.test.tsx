@@ -123,6 +123,16 @@ describe('InstanceHistoryListPanel', () => {
         }
     });
 
+    it('shows the world of each instance in group history', () => {
+        render(
+            <InstanceHistoryListPanel instances={instances} variant="group" />
+        );
+
+        expect(screen.getByText('table.previous_instances.world')).toBeTruthy();
+        expect(screen.getByText('World One')).toBeTruthy();
+        expect(screen.queryByText('location only')).toBeNull();
+    });
+
     it('gives world history rows the same creator column as user history', () => {
         render(
             <InstanceHistoryListPanel instances={instances} variant="world" />

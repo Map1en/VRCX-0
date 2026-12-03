@@ -6640,8 +6640,7 @@
             "description": {
                 "select_an_instance_row_to_view_its_details": "Select a visit to view its details",
                 "instance_details": "Instance details",
-                "open_instance_details": "Open instance details",
-                "details": "Details"
+                "open_instance_details": "Open instance details"
             },
             "loading": {
                 "loading_instance_details": "Loading instance details"
@@ -6657,9 +6656,7 @@
                 "players_count": "{count} players",
                 "recorded_instance_visits": "recorded instance visits",
                 "recorded_instance_visits_count": "{count} recorded instance visits.",
-                "rows": "Rows",
                 "location": "Location",
-                "page": "Page",
                 "sort_by": "Sort by",
                 "sort_descending": "Sort descending"
             },
@@ -7597,7 +7594,6 @@
             "instance_creator": "Instance Creator",
             "avatars": "Avatars",
             "time": "Time",
-            "action": "Action",
             "joined": "Joined",
             "left": "Left"
         },

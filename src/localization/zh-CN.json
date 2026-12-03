@@ -6627,8 +6627,7 @@
             "description": {
                 "select_an_instance_row_to_view_its_details": "选择一条房间记录以查看详情",
                 "instance_details": "房间详情",
-                "open_instance_details": "打开房间详情",
-                "details": "详情"
+                "open_instance_details": "打开房间详情"
             },
             "loading": {
                 "loading_instance_details": "正在加载房间详情"
@@ -6644,9 +6643,7 @@
                 "players_count": "{count} 名玩家",
                 "recorded_instance_visits": "条房间访问记录",
                 "recorded_instance_visits_count": "{count} 条房间访问记录",
-                "rows": "行",
                 "location": "位置变动",
-                "page": "页",
                 "sort_by": "排序方式",
                 "sort_descending": "降序"
             },
@@ -7584,7 +7581,6 @@
             "instance_creator": "房间创建者",
             "avatars": "虚拟形象",
             "time": "停留时间",
-            "action": "操作",
             "joined": "加入",
             "left": "离开"
         },

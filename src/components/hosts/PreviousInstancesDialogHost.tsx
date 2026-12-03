@@ -20,7 +20,6 @@ export function PreviousInstancesDialogHost() {
             onOpenChange={setOpen}
             title={dialog.title}
             instances={dialog.rows}
-            variant="world"
             onRowsChange={setRows}
             detailsOnly={dialog.detailsOnly}
         />

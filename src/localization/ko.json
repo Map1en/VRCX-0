@@ -6539,8 +6539,7 @@
             "description": {
                 "select_an_instance_row_to_view_its_details": "자세히 볼 방문 기록을 선택하세요.",
                 "instance_details": "인스턴스 세부정보",
-                "open_instance_details": "인스턴스 세부정보 열기",
-                "details": "세부정보"
+                "open_instance_details": "인스턴스 세부정보 열기"
             },
             "loading": {
                 "loading_instance_details": "인스턴스 세부정보 불러오는 중"
@@ -6556,9 +6555,7 @@
                 "players_count": "플레이어 {count}명",
                 "recorded_instance_visits": "기록된 인스턴스 방문",
                 "recorded_instance_visits_count": "인스턴스 방문 기록 {count}건.",
-                "rows": "행",
                 "location": "위치",
-                "page": "페이지",
                 "sort_by": "정렬 기준",
                 "sort_descending": "내림차순 정렬"
             },
@@ -7496,7 +7493,6 @@
             "instance_creator": "인스턴스 생성자",
             "avatars": "아바타",
             "time": "시간",
-            "action": "작업",
             "joined": "입장",
             "left": "퇴장"
         },

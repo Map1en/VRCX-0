@@ -6630,8 +6630,7 @@
             "description": {
                 "select_an_instance_row_to_view_its_details": "Selecciona una visita para ver sus detalles",
                 "instance_details": "Detalles de la instancia",
-                "open_instance_details": "Abrir detalles de la instancia",
-                "details": "Detalles"
+                "open_instance_details": "Abrir detalles de la instancia"
             },
             "loading": {
                 "loading_instance_details": "Cargando detalles de la instancia"
@@ -6647,9 +6646,7 @@
                 "players_count": "{count} jugadores",
                 "recorded_instance_visits": "visitas de instancia registradas",
                 "recorded_instance_visits_count": "{count} visitas de instancia registradas.",
-                "rows": "Filas",
                 "location": "Ubicación",
-                "page": "Página",
                 "sort_by": "Ordenar por",
                 "sort_descending": "Orden descendente"
             },
@@ -7566,7 +7563,6 @@
             "instance_creator": "Creador de la instancia",
             "avatars": "Avatares",
             "time": "Hora",
-            "action": "Acción",
             "joined": "Entró",
             "left": "Salió"
         },

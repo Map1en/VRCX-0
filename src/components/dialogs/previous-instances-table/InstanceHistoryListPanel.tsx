@@ -54,7 +54,7 @@ import {
     PreviousInstanceWorldLocation
 } from './PreviousInstancesViewParts';
 
-export type InstanceHistoryListVariant = 'user' | 'world';
+export type InstanceHistoryListVariant = 'user' | 'world' | 'group';
 
 const ENTER_FORWARD =
     'animate-in fade-in-0 slide-in-from-right-1 duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:slide-in-from-right-0';
@@ -424,14 +424,14 @@ export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
             </div>
             {visibleRows.length ? (
                 <div className="grid max-h-[33rem] min-h-0 flex-1 grid-cols-[9rem_minmax(0,1fr)_8rem_auto_auto] content-start gap-x-3 overflow-auto rounded-md border px-1 pb-1">
-                    <div className="text-muted-foreground sticky top-0 z-10 col-span-full grid h-8 grid-cols-subgrid items-center bg-(--entity-dialog-ground) px-2 text-xs font-medium">
+                    <div className="text-muted-foreground sticky top-0 z-10 col-span-full grid h-8 grid-cols-subgrid items-center bg-[var(--entity-dialog-ground,var(--popover))] px-2 text-xs font-medium">
                         <span className="truncate">
                             {t('table.previous_instances.date')}
                         </span>
                         <span className="truncate">
-                            {variant === 'user'
-                                ? t('table.previous_instances.world')
-                                : t('table.previous_instances.instance_name')}
+                            {variant === 'world'
+                                ? t('table.previous_instances.instance_name')
+                                : t('table.previous_instances.world')}
                         </span>
                         <span className="truncate">
                             {t('table.previous_instances.instance_creator')}

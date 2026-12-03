@@ -42,8 +42,8 @@ vi.mock('./GroupInstanceRows', () => ({
     GroupInstanceRows: () => null
 }));
 
-vi.mock('../PreviousInstancesTableDialog', () => ({
-    PreviousInstancesPanel: () => null
+vi.mock('../previous-instances-table/InstanceHistoryListPanel', () => ({
+    InstanceHistoryListPanel: () => null
 }));
 
 import type { GroupProfileRecord } from '@/domain/entities/group';

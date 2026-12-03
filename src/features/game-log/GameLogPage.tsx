@@ -271,7 +271,6 @@ export function GameLogPage({ embedded = false }: { embedded?: boolean } = {}) {
                 onOpenChange={previousInstancesDialog.setOpen}
                 title={previousInstancesDialog.title}
                 instances={previousInstancesDialog.rows}
-                variant="world"
                 onRowsChange={previousInstancesDialog.setRows}
             />
         </PageScaffold>

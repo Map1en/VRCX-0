@@ -6612,8 +6612,7 @@
             "description": {
                 "select_an_instance_row_to_view_its_details": "Выберите посещение, чтобы просмотреть сведения",
                 "instance_details": "Сведения об инстансе",
-                "open_instance_details": "Подробности открытых дел",
-                "details": "Подробности"
+                "open_instance_details": "Подробности открытых дел"
             },
             "loading": {
                 "loading_instance_details": "Загрузка"
@@ -6629,9 +6628,7 @@
                 "players_count": "{count} игроки",
                 "recorded_instance_visits": "зарегистрированных посещений инстансов",
                 "recorded_instance_visits_count": "Зарегистрировано посещений инстансов: {count}.",
-                "rows": "Строки",
                 "location": "Место проведения",
-                "page": "Стр.",
                 "sort_by": "Сортировка по",
                 "sort_descending": "Сортировка"
             },
@@ -7540,7 +7537,6 @@
             "instance_creator": "Создатель инстанса",
             "avatars": "Аватары",
             "time": "Время",
-            "action": "Действие",
             "joined": "Присоединился",
             "left": "Вышел"
         },

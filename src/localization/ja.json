@@ -6597,8 +6597,7 @@
             "description": {
                 "select_an_instance_row_to_view_its_details": "詳細を表示する訪問記録を選択してください",
                 "instance_details": "インスタンス詳細",
-                "open_instance_details": "インスタンス詳細を開く",
-                "details": "詳細"
+                "open_instance_details": "インスタンス詳細を開く"
             },
             "loading": {
                 "loading_instance_details": "インスタンス詳細を読み込み中"
@@ -6614,9 +6613,7 @@
                 "players_count": "{count} 人",
                 "recorded_instance_visits": "件のインスタンス訪問記録",
                 "recorded_instance_visits_count": "{count} 件のインスタンス訪問記録",
-                "rows": "表示件数",
                 "location": "場所",
-                "page": "ページ",
                 "sort_by": "並べ替え",
                 "sort_descending": "降順で並べ替え"
             },
@@ -7554,7 +7551,6 @@
             "instance_creator": "インスタンス作成者",
             "avatars": "アバター",
             "time": "時間",
-            "action": "アクション",
             "joined": "参加",
             "left": "退出"
         },
