@@ -583,10 +583,6 @@ export function BackgroundImageSection() {
                             }
                             items={[
                                 {
-                                    value: 'daily',
-                                    label: t('view.background_image.mode.daily')
-                                },
-                                {
                                     value: 'custom',
                                     label: t(
                                         'view.background_image.mode.custom'
@@ -597,6 +593,10 @@ export function BackgroundImageSection() {
                                     label: t(
                                         'view.background_image.mode.decoration'
                                     )
+                                },
+                                {
+                                    value: 'daily',
+                                    label: t('view.background_image.mode.daily')
                                 }
                             ]}
                             onValueChange={(value) => {
@@ -610,9 +610,6 @@ export function BackgroundImageSection() {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectGroup>
-                                    <SelectItem value="daily">
-                                        {t('view.background_image.mode.daily')}
-                                    </SelectItem>
                                     <SelectItem value="custom">
                                         {t('view.background_image.mode.custom')}
                                     </SelectItem>
@@ -620,6 +617,9 @@ export function BackgroundImageSection() {
                                         {t(
                                             'view.background_image.mode.decoration'
                                         )}
+                                    </SelectItem>
+                                    <SelectItem value="daily">
+                                        {t('view.background_image.mode.daily')}
                                     </SelectItem>
                                 </SelectGroup>
                             </SelectContent>

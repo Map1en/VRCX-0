@@ -4409,8 +4409,8 @@
                 "custom_css_on": "カスタム CSS オン"
             },
             "source": {
-                "built_in": "既定テーマ",
-                "built_in_description": "VRCX-0 既定のライト/ダークテーマを使用します。",
+                "built_in": "デフォルトテーマ",
+                "built_in_description": "VRCX-0 標準のライト/ダークテーマを使用します。",
                 "background": "背景画像",
                 "community": "コミュニティテーマ"
             },
@@ -4441,7 +4441,7 @@
                 "header": "テーマ"
             },
             "toast": {
-                "built_in_enabled": "既定テーマを有効化しました。",
+                "built_in_enabled": "デフォルトテーマを有効化しました。",
                 "source_failed": "テーマソースの更新に失敗しました。"
             }
         },
