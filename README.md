@@ -23,60 +23,21 @@ Windows · macOS · Linux
 
 </div>
 
-A desktop companion for VRChat: see where your friends are, keep a history of the people you've met and the worlds you've visited, manage your favorites, and more.
+A desktop companion for VRChat and a [sibling project](https://github.com/vrcx-team/VRCX/releases/tag/v2026.05.03) of [VRCX](https://github.com/vrcx-team/VRCX), rewritten from the ground up by one of VRCX's former maintainers. It brings over your VRCX data and settings, does nearly everything VRCX does, and stays fast and light even with years of history.
 
-VRCX-0 is a ground-up rewrite of [VRCX](https://github.com/vrcx-team/VRCX) by one of its former maintainers. Rebuilt in Rust, it's faster and lighter, and years of history stay smooth.
+On top of that: Social AI that answers questions about your VRChat social life through the AI service you already use, an Activity timeline of every visit, Sidebar Mode, built-in chatbox features, and more.
 
 ## Highlights
 
-- **Years of history stay smooth** — data that makes VRCX sluggish runs
-  smoothly in VRCX-0, even on low-end PCs and home servers
-- **About 50%–70% less memory than VRCX**
-- **Background mode needs just tens of MB of memory**, with all core features
-  still running
-- **Smaller than a single avatar bundle** — just over 10 MB to download, just
-  over 30 MB installed; less than a tenth the size of VRCX
 - **Seamless migration** — imports your VRCX database and settings
   automatically; VRCX's own database is never modified, so you can switch back
   at any time
-
-### Only in VRCX-0
-
-- **Social AI** — insights into your VRChat social life: who you play with
-  most, who you're drifting away from, when friends are most likely online;
-  just connect the AI service you already use
-- **Activity** — look back on each visit on a timeline, with the world, who was
-  there, and your screenshots; see the non-friends you keep running into
-- **Sidebar Mode** — keep an eye on friends from a narrow sidebar; docks to the
-  screen edge and auto-hides on Windows and macOS
-- **Desktop Overlay** — a small desktop window of recent notifications for
-  desktop-mode players, in place of system notifications; Windows only
-- **Pinned worlds** — pin a world to the sidebar to see its public instances
-  and which friends are there, and join from right there
-- **Keyboard shortcuts** — common actions without the mouse; global hotkey on
-  Windows
-- **Lock** — lock the interface with a code to protect your privacy
-- **Sharing** — share links for world collections, worlds, avatars, and
-  instances
-- **Game Log import** — fill in the Game Log from VRChat's own logs for times
-  VRCX-0 wasn't running
-- **Chatbox** — built-in chatbox features like those in [VRCOSC](https://github.com/VolcanicArts/VRCOSC), with no extra
-  app to run: rotate your status and the song that's playing, show your heart
-  rate straight from a band or chest strap over your PC's Bluetooth, and
-  translate the messages you send automatically
-
-### For advanced users
-
-- **MCP server** — ask Claude, ChatGPT, Cursor and other AI tools about your
-  VRChat history: who you play with most, where you met someone, when friends
-  are usually online; see [guides/mcp.md](guides/mcp.md)
-- **Integration API** — real-time in-game data for third-party apps; see
-  [guides/integration-api.md](guides/integration-api.md)
-- **Self-hosted Recorder (experimental)** — runs on your own server and keeps
-  your Feed recording while VRCX-0 is closed; the gap fills in the next time
-  you open it; see [guides/recorder.md](guides/recorder.md)
-- **Headless mode** — run without a UI; see
-  [guides/headless.md](guides/headless.md)
+- **Years of history stay smooth** — data that makes VRCX sluggish runs
+  smoothly in VRCX-0, even on low-end PCs and home servers
+- **About 50%–70% less memory than VRCX** — just tens of MB in background
+  mode, with all core features still running
+- **Smaller than a single avatar bundle** — just over 10 MB to download, just
+  over 30 MB installed; less than a tenth the size of VRCX
 
 ### Compared with VRCX
 
@@ -94,6 +55,55 @@ VRCX-0 is a ground-up rewrite of [VRCX](https://github.com/vrcx-team/VRCX) by on
 | Multiple accounts     | Game logs from all accounts mixed together                             | Game log kept per account; play VRChat on another account without affecting this one      |
 
 Nearly everything else VRCX does, VRCX-0 does too.
+
+### Only in VRCX-0
+
+#### Social
+
+- **Social AI** — insights into your VRChat social life: who you play with
+  most, who you're drifting away from, when friends are most likely online;
+  just connect the AI service you already use
+- **Activity** — look back on each visit on a timeline, with the world, who was
+  there, and your screenshots; see the non-friends you keep running into
+- **Sharing** — share links for world collections, worlds, avatars, and
+  instances
+
+#### While you play
+
+- **Chatbox** — built-in chatbox features like those in [VRCOSC](https://github.com/VolcanicArts/VRCOSC), with no extra
+  app to run: rotate your status and the song that's playing, show your heart
+  rate straight from a band or chest strap over your PC's Bluetooth, and
+  translate the messages you send automatically
+- **Pinned worlds** — pin a world to the sidebar to see its public instances
+  and which friends are there, and join from right there
+
+#### On your desktop
+
+- **Sidebar Mode** — keep an eye on friends from a narrow sidebar; docks to the
+  screen edge and auto-hides on Windows and macOS
+- **Desktop Overlay** — a small desktop window of recent notifications for
+  desktop-mode players, in place of system notifications; Windows only
+- **Keyboard shortcuts** — common actions without the mouse; global hotkey on
+  Windows
+
+#### Data and privacy
+
+- **Game Log import** — fill in the Game Log from VRChat's own logs for times
+  VRCX-0 wasn't running
+- **Lock** — lock the interface with a code to protect your privacy
+
+### For advanced users
+
+- **MCP server** — ask Claude, ChatGPT, Cursor and other AI tools about your
+  VRChat history: who you play with most, where you met someone, when friends
+  are usually online; see [guides/mcp.md](guides/mcp.md)
+- **Integration API** — real-time in-game data for third-party apps; see
+  [guides/integration-api.md](guides/integration-api.md)
+- **Self-hosted Recorder (experimental)** — runs on your own server and keeps
+  your Feed recording while VRCX-0 is closed; the gap fills in the next time
+  you open it; see [guides/recorder.md](guides/recorder.md)
+- **Headless mode** — run without a UI; see
+  [guides/headless.md](guides/headless.md)
 
 ## Install
 
