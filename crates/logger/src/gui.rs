@@ -101,6 +101,8 @@ slint::slint! {
 const APP_DIR: &str = "VRCX-0 Logger";
 const SETTINGS_FILE: &str = "logger.env";
 const TRAY_ICON_PNG: &[u8] = include_bytes!("../../../src-tauri/icons/32x32.png");
+const WINDOWS_DOWNLOAD_URL: &str =
+    "https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_windows_x86_64.exe";
 const POLL_INTERVAL: Duration = Duration::from_secs(2);
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
 const PASSWORD_LENGTH: usize = 20;
@@ -345,6 +347,19 @@ fn status_rows(status: &StatusResponse) -> Vec<Row> {
     if let Some(available) = status.available_bytes {
         rows.push(row("Free space", format_bytes(available)));
     }
+    if let Some(check) = &status.update_check {
+        rows.push(row(
+            "Updates",
+            if check.update_available {
+                format!(
+                    "Version {} is available. Download it from {WINDOWS_DOWNLOAD_URL}",
+                    check.latest_version
+                )
+            } else {
+                "Up to date".into()
+            },
+        ));
+    }
     rows
 }
 
@@ -558,7 +573,8 @@ mod tests {
             String::new(),
             String::new(),
         ];
-        let config = config_from(&values).unwrap();
+        let mut config = config_from(&values).unwrap();
+        config.update_check = false;
 
         Running::start(&config).unwrap().stop();
         Running::start(&config).unwrap().stop();

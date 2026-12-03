@@ -562,6 +562,38 @@ describe('recorder status', () => {
         ).toBeTruthy();
     });
 
+    it('shows a newer recorder release with how to update a Docker install', async () => {
+        recorderReports(
+            connectedRecorder({
+                loggerVersion: '2.36.0',
+                distribution: 'docker',
+                updateCheck: {
+                    latestVersion: '2.40.0',
+                    updateAvailable: true,
+                    checkedAt: 100
+                }
+            })
+        );
+        openDialog();
+
+        expect(
+            await screen.findByText('offline_record.update.available')
+        ).toBeTruthy();
+        expect(
+            screen.getByText('docker compose pull && docker compose up -d')
+        ).toBeTruthy();
+        expect(button('offline_record.sync_now')).toBeTruthy();
+    });
+
+    it('asks once for an update when the recorder is too old to check for one', async () => {
+        recorderReports(connectedRecorder());
+        openDialog();
+
+        expect(
+            await screen.findByText('offline_record.update.legacy')
+        ).toBeTruthy();
+    });
+
     it('shows only the account ID and warns when the recorder follows another VRChat account', async () => {
         recorderReports(connectedRecorder({ accountId: 'usr_other' }));
         openDialog();
@@ -699,7 +731,8 @@ describe('webhook alerts', () => {
             'offline_record.webhook_events.two_factor',
             'offline_record.webhook_events.storage_failed',
             'offline_record.webhook_events.recovered',
-            'offline_record.webhook_events.records_dropped'
+            'offline_record.webhook_events.records_dropped',
+            'offline_record.webhook_events.update_available'
         ]);
     });
 });

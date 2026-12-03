@@ -4638,6 +4638,8 @@ export type FeedLoggerDeviceLogin =
     | { state: 'expired' }
     | { state: 'failed'; reason: string };
 
+export type FeedLoggerDistribution = 'docker' | 'windows' | string;
+
 export type FeedLoggerErrorCode =
     | 'notConfigured'
     | 'notSignedIn'
@@ -4711,6 +4713,8 @@ export type FeedLoggerStatus = {
     lastWebhookAt: number | null;
     lastWebhookOk: boolean | null;
     deviceLogin?: FeedLoggerDeviceLogin | null;
+    updateCheck?: FeedLoggerUpdateCheck | null;
+    distribution?: FeedLoggerDistribution | null;
 };
 
 export type FeedLoggerSyncEvent =
@@ -4728,6 +4732,12 @@ export type FeedLoggerSyncReport =
           inserted: number;
           framesWithoutBaseline: number;
       };
+
+export type FeedLoggerUpdateCheck = {
+    latestVersion: string;
+    updateAvailable: boolean;
+    checkedAt: number;
+};
 
 export type FeedLoggerWebhookFormat = 'discord' | 'text';
 

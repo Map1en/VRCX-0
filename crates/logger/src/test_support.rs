@@ -13,9 +13,9 @@ use vrcx_0_logger_protocol::envelope::{
     open_response, seal_request, EnvelopeError, Nonce, SecretKey, PROTOCOL_HEADER, TIMESTAMP_HEADER,
 };
 use vrcx_0_logger_protocol::wire::{
-    AckRequest, FrameKind, FramesRequest, FramesResponse, OkResponse, PresenceRequest,
-    PresenceResponse, StatusResponse, WebhookFormat, WebhookRequest, WireFrame, MAX_FRAMES_PAGE,
-    PROTOCOL_VERSION,
+    AckRequest, Distribution, FrameKind, FramesRequest, FramesResponse, OkResponse,
+    PresenceRequest, PresenceResponse, StatusResponse, WebhookFormat, WebhookRequest, WireFrame,
+    MAX_FRAMES_PAGE, PROTOCOL_VERSION,
 };
 
 use crate::app::{now_unix, App};
@@ -54,6 +54,7 @@ pub fn start_with(
             store,
             retention_days,
             retention_bytes,
+            Distribution::Binary,
         )
         .unwrap(),
     )

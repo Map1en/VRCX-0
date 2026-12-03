@@ -11,6 +11,11 @@ on:
                 options:
                     - stable
                     - beta
+            force_logger_build:
+                description: Build the recorder even if its inputs match the last stable release
+                required: false
+                type: boolean
+                default: false
 
 concurrency:
     group: ${{ github.ref }}-package
@@ -295,9 +300,69 @@ jobs:
                   path: ${{ matrix.artifact_path }}
                   if-no-files-found: error
 
+    logger-plan:
+        name: Plan Logger Release
+        needs: prepare
+        if: needs.prepare.outputs.channel == 'stable'
+        runs-on: ubuntu-24.04
+        outputs:
+            build: ${{ steps.plan.outputs.build }}
+            note: ${{ steps.plan.outputs.note }}
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 24.x
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - id: previous
+              name: Download the last stable recorder manifest
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  mkdir -p logger-previous
+                  previous_tag="$(gh release view --json tagName --jq .tagName || true)"
+                  if [[ -n "$previous_tag" ]]; then
+                      gh release download "$previous_tag" --pattern vrcx-0-logger.json --dir logger-previous || true
+                  fi
+                  echo "tag=$previous_tag" >> "$GITHUB_OUTPUT"
+
+            - id: plan
+              name: Decide whether to build the recorder
+              run: |
+                  node scripts/logger-release.ts plan \
+                      --version "${{ needs.prepare.outputs.build_version }}" \
+                      --tag "${{ needs.prepare.outputs.tag }}" \
+                      --force "${{ inputs.force_logger_build }}" \
+                      --previous logger-previous/vrcx-0-logger.json \
+                      --out logger-assets/vrcx-0-logger.json
+
+            - name: Copy the unchanged recorder from the last stable release
+              if: steps.plan.outputs.build == 'false'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  for asset in \
+                      vrcx-0-logger_linux_x86_64 \
+                      vrcx-0-logger_linux_aarch64 \
+                      vrcx-0-logger_windows_x86_64.exe \
+                      vrcx-0-logger_linux_THIRD_PARTY_NOTICES.txt \
+                      vrcx-0-logger_windows_x86_64_THIRD_PARTY_NOTICES.txt; do
+                      gh release download "${{ steps.previous.outputs.tag }}" --pattern "$asset" --dir logger-assets
+                  done
+
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: release-logger-manifest
+                  path: logger-assets/*
+                  if-no-files-found: error
+
     logger:
         name: Logger (${{ matrix.platform }} ${{ matrix.arch }})
-        needs: prepare
+        needs: logger-plan
+        if: needs.logger-plan.outputs.build == 'true'
         runs-on: ${{ matrix.os }}
         defaults:
             run:
@@ -311,22 +376,19 @@ jobs:
                       os: ubuntu-24.04
                       rust_target: x86_64-unknown-linux-musl
                       exe_suffix: ''
-                      notices: true
-                      notices_suffix: ''
+                      notices: vrcx-0-logger_linux_THIRD_PARTY_NOTICES.txt
                     - platform: linux
                       arch: aarch64
                       os: ubuntu-24.04-arm
                       rust_target: aarch64-unknown-linux-musl
                       exe_suffix: ''
-                      notices: false
-                      notices_suffix: ''
+                      notices: ''
                     - platform: windows
                       arch: x86_64
                       os: windows-latest
                       rust_target: x86_64-pc-windows-msvc
                       exe_suffix: .exe
-                      notices: true
-                      notices_suffix: _windows_x86_64
+                      notices: vrcx-0-logger_windows_x86_64_THIRD_PARTY_NOTICES.txt
         env:
             CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
         steps:
@@ -346,16 +408,16 @@ jobs:
             - name: Prepare logger asset
               run: |
                   mkdir -p logger-assets
-                  cp "target/${{ matrix.rust_target }}/release/vrcx-0-logger${{ matrix.exe_suffix }}" "logger-assets/vrcx-0-logger_${{ needs.prepare.outputs.build_version }}_${{ matrix.platform }}_${{ matrix.arch }}${{ matrix.exe_suffix }}"
+                  cp "target/${{ matrix.rust_target }}/release/vrcx-0-logger${{ matrix.exe_suffix }}" "logger-assets/vrcx-0-logger_${{ matrix.platform }}_${{ matrix.arch }}${{ matrix.exe_suffix }}"
 
             - uses: actions/setup-node@v6
-              if: matrix.notices
+              if: matrix.notices != ''
               with:
                   node-version: 24.x
 
             - name: Generate logger third-party notices
-              if: matrix.notices
-              run: node scripts/generate-third-party-licenses.ts --logger "logger-assets/vrcx-0-logger_${{ needs.prepare.outputs.build_version }}${{ matrix.notices_suffix }}_THIRD_PARTY_NOTICES.txt" --target "${{ matrix.rust_target }}"
+              if: matrix.notices != ''
+              run: node scripts/generate-third-party-licenses.ts --logger "logger-assets/${{ matrix.notices }}" --target "${{ matrix.rust_target }}"
 
             - uses: actions/upload-artifact@v7
               with:
@@ -368,7 +430,14 @@ jobs:
         needs:
             - prepare
             - package
+            - logger-plan
             - logger
+        if: >-
+            ${{ !cancelled()
+            && needs.prepare.result == 'success'
+            && needs.package.result == 'success'
+            && (needs.prepare.outputs.channel != 'stable' || needs.logger-plan.result == 'success')
+            && (needs.logger-plan.outputs.build != 'true' || needs.logger.result == 'success') }}
         runs-on: ubuntu-24.04
         permissions:
             contents: write
@@ -440,7 +509,10 @@ jobs:
               with:
                   tag_name: ${{ needs.prepare.outputs.tag }}
                   name: ${{ needs.prepare.outputs.display_version }}
-                  body: Draft release for ${{ needs.prepare.outputs.display_version }}.
+                  body: |
+                      Draft release for ${{ needs.prepare.outputs.display_version }}.
+
+                      ${{ needs.logger-plan.outputs.note }}
                   draft: true
                   prerelease: ${{ needs.prepare.outputs.prerelease }}
                   files: release-assets/*

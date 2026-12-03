@@ -1,9 +1,10 @@
 use std::collections::HashMap;
+use std::future::Future;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use vrcx_0_logger_protocol::envelope::{Nonce, SecretKey, MAX_CLOCK_SKEW_SECS};
-use vrcx_0_logger_protocol::wire::{StatusResponse, PROTOCOL_VERSION};
+use vrcx_0_logger_protocol::wire::{Distribution, StatusResponse, PROTOCOL_VERSION};
 
 use crate::credentials::CredentialVault;
 use crate::profile_scan::ProfileScan;
@@ -12,6 +13,7 @@ use crate::session::{self, SessionHandle};
 use crate::store::{
     FrameStats, Store, StoreError, DROPPED_AFTER_PASSWORD_CHANGE, DROPPED_UNSYNCED,
 };
+use crate::update::UpdateChecker;
 use crate::webhook::Notifier;
 
 pub const LOGGER_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -26,6 +28,8 @@ pub struct App {
     pub notifier: Arc<Notifier>,
     pub profile_scan: Arc<ProfileScan>,
     pub shared: Arc<Shared>,
+    update: Arc<UpdateChecker>,
+    distribution: Distribution,
     last_pull_at: Mutex<Option<i64>>,
     retention_days: Option<u32>,
     retention_bytes: Option<u64>,
@@ -39,6 +43,7 @@ impl App {
         store: Store,
         retention_days: Option<u32>,
         retention_bytes: Option<u64>,
+        distribution: Distribution,
     ) -> Result<Self, String> {
         let store = Arc::new(store);
         let vault = Arc::new(CredentialVault::new(store.clone()));
@@ -62,6 +67,8 @@ impl App {
             notifier,
             profile_scan,
             shared,
+            update: Arc::new(UpdateChecker::new(LOGGER_VERSION)),
+            distribution,
             last_pull_at: Mutex::new(None),
             retention_days,
             retention_bytes,
@@ -101,6 +108,19 @@ impl App {
                 let _ = tokio::task::spawn_blocking(move || app.prune()).await;
             }
         });
+    }
+
+    pub fn spawn_update_check<F, Fut>(&self, enabled: bool, fetch: F)
+    where
+        F: Fn() -> Fut + Send + 'static,
+        Fut: Future<Output = Result<String, String>> + Send,
+    {
+        if !enabled {
+            return;
+        }
+        let notifier = self.notifier.clone();
+        self.update
+            .spawn(fetch, move |version| notifier.update_available(version));
     }
 
     fn prune(&self) {
@@ -163,6 +183,8 @@ impl App {
             account_id: info.account_id,
             session: info.state,
             device_login: info.device_login,
+            update_check: self.update.latest(),
+            distribution: Some(self.distribution),
         })
     }
 }

@@ -101,6 +101,37 @@ pub struct StatusResponse {
     pub last_webhook_ok: Option<bool>,
     #[serde(default)]
     pub device_login: Option<DeviceLoginState>,
+    #[serde(default)]
+    pub update_check: Option<UpdateCheck>,
+    #[serde(default)]
+    pub distribution: Option<Distribution>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "specta",
+    derive(specta::Type),
+    serde(rename = "FeedLoggerUpdateCheck")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateCheck {
+    pub latest_version: String,
+    pub update_available: bool,
+    pub checked_at: i64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "specta",
+    derive(specta::Type),
+    serde(rename = "FeedLoggerDistribution")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum Distribution {
+    Docker,
+    Windows,
+    #[serde(other)]
+    Binary,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -235,7 +266,83 @@ pub struct SnapshotPayload {
 mod tests {
     use serde_json::json;
 
-    use super::SnapshotPayload;
+    use super::{Distribution, SnapshotPayload, StatusResponse, UpdateCheck};
+
+    fn status_json(extra: serde_json::Value) -> serde_json::Value {
+        let mut status = json!({
+            "loggerVersion": "2.36.0",
+            "protocolVersion": 2,
+            "startedAt": 0,
+            "serverTime": 0,
+            "session": { "state": "recording" },
+            "accountId": null,
+            "passwordSaved": false,
+            "lastLoginAt": null,
+            "lastError": null,
+            "storageError": null,
+            "reloginAttempts": 0,
+            "connectedSince": null,
+            "lastSnapshotAt": null,
+            "unsyncedFrames": 0,
+            "oldestUnsyncedAt": null,
+            "newestUnsyncedAt": null,
+            "lastPullAt": null,
+            "desktopPresent": false,
+            "databaseBytes": 0,
+            "availableBytes": null,
+            "retentionBytes": null,
+            "retentionDays": null,
+            "droppedUnsyncedFrames": 0,
+            "droppedAfterPasswordChange": 0,
+            "webhookConfigured": false,
+            "webhookTarget": null,
+            "webhookFormat": null,
+            "lastWebhookAt": null,
+            "lastWebhookOk": null,
+        });
+        if let (Some(status), Some(extra)) = (status.as_object_mut(), extra.as_object()) {
+            status.extend(extra.clone());
+        }
+        status
+    }
+
+    #[test]
+    fn a_status_from_a_recorder_that_predates_update_checks_has_no_distribution() {
+        let status: StatusResponse = serde_json::from_value(status_json(json!({}))).unwrap();
+
+        assert_eq!(status.distribution, None);
+        assert_eq!(status.update_check, None);
+    }
+
+    #[test]
+    fn an_unknown_distribution_from_a_newer_recorder_reads_as_a_binary() {
+        let status: StatusResponse =
+            serde_json::from_value(status_json(json!({ "distribution": "flatpak" }))).unwrap();
+
+        assert_eq!(status.distribution, Some(Distribution::Binary));
+    }
+
+    #[test]
+    fn the_update_check_and_distribution_travel_under_their_wire_keys() {
+        let status: StatusResponse = serde_json::from_value(status_json(json!({
+            "distribution": "docker",
+            "updateCheck": { "latestVersion": "2.40.0", "updateAvailable": true, "checkedAt": 9 },
+        })))
+        .unwrap();
+
+        assert_eq!(status.distribution, Some(Distribution::Docker));
+        assert_eq!(
+            status.update_check,
+            Some(UpdateCheck {
+                latest_version: "2.40.0".into(),
+                update_available: true,
+                checked_at: 9,
+            })
+        );
+        let written = serde_json::to_value(&status).unwrap();
+        assert_eq!(written["distribution"], "docker");
+        assert_eq!(written["updateCheck"]["latestVersion"], "2.40.0");
+    }
 
     #[test]
     fn a_snapshot_frame_carries_the_baseline_under_its_wire_keys() {

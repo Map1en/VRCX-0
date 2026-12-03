@@ -628,7 +628,8 @@
             "two_factor": "重新登入時需要兩步驟驗證碼",
             "storage_failed": "無法儲存紀錄，例如磁碟已滿",
             "recovered": "發生問題後恢復記錄",
-            "records_dropped": "因儲存上限刪除了尚未補回的紀錄"
+            "records_dropped": "因儲存上限刪除了尚未補回的紀錄",
+            "update_available": "記錄端發布了新版本"
         },
         "webhook_format_text": "純文字",
         "webhook_url": "Webhook 網址",
@@ -655,6 +656,13 @@
             "totp": "驗證器 App",
             "otp": "復原碼",
             "emailOtp": "電子郵件驗證碼"
+        },
+        "update": {
+            "available": "記錄端有新版本 {version}",
+            "up_to_date": "已是最新版本",
+            "legacy": "此記錄端版本較舊，不支援檢查更新，建議更新一次",
+            "docker": "在安裝目錄重新執行安裝腳本，或在該目錄執行下方指令；NAS 使用者請在容器管理介面重新拉取映像。",
+            "download": "下載新版本並取代現有檔案："
         },
         "health": {
             "unreachable": "無法連線到記錄端",

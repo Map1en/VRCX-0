@@ -629,7 +629,8 @@
             "two_factor": "Volver a iniciar sesión requiere un código de dos pasos",
             "storage_failed": "No puede guardar registros, por ejemplo porque el disco está lleno",
             "recovered": "Vuelve a registrar tras un problema",
-            "records_dropped": "Se borraron registros aún no completados para respetar el límite de almacenamiento"
+            "records_dropped": "Se borraron registros aún no completados para respetar el límite de almacenamiento",
+            "update_available": "Hay una versión más reciente del grabador"
         },
         "webhook_format_text": "Texto plano",
         "webhook_url": "URL del webhook",
@@ -656,6 +657,13 @@
             "totp": "App de autenticación",
             "otp": "Código de recuperación",
             "emailOtp": "Código por correo"
+        },
+        "update": {
+            "available": "Grabador {version} disponible",
+            "up_to_date": "Actualizado",
+            "legacy": "Este grabador es demasiado antiguo para buscar actualizaciones. Actualízalo una vez",
+            "docker": "Vuelve a ejecutar el script de instalación en la carpeta de instalación o ejecuta allí el comando de abajo. En un NAS, vuelve a descargar la imagen desde su gestor de contenedores.",
+            "download": "Descarga la nueva versión y reemplaza el archivo actual:"
         },
         "health": {
             "unreachable": "No se puede conectar con el grabador",

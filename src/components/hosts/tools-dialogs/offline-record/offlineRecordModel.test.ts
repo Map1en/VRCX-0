@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type { FeedLoggerSession } from '@/platform/tauri/bindings';
 import { recorderStatus } from '@/test/offlineRecordFixtures';
 
-import { isAutomaticBackupReady, resolveSetupStep } from './offlineRecordModel';
+import {
+    isAutomaticBackupReady,
+    resolveRecorderUpdate,
+    resolveSetupStep
+} from './offlineRecordModel';
 
 const noRecorder = { address: null, savedCredentialsAvailable: false };
 const savedRecorder = {
@@ -73,4 +77,81 @@ describe('setup step to show', () => {
     it('leaves setup while a saved recorder cannot report its status', () => {
         expect(resolveSetupStep(savedRecorder, false, null)).toBeNull();
     });
+});
+
+describe('recorder update notice', () => {
+    const newer = {
+        latestVersion: '2.40.0',
+        updateAvailable: true,
+        checkedAt: 100
+    };
+
+    it('asks for one update when the recorder predates update checks', () => {
+        expect(resolveRecorderUpdate(recorderStatus())).toEqual({
+            state: 'legacy'
+        });
+    });
+
+    it('shows nothing while the recorder has not managed to check', () => {
+        expect(
+            resolveRecorderUpdate(
+                recorderStatus({ distribution: 'docker', updateCheck: null })
+            )
+        ).toBeNull();
+    });
+
+    it('says the recorder is up to date when no newer release exists', () => {
+        expect(
+            resolveRecorderUpdate(
+                recorderStatus({
+                    distribution: 'binary',
+                    updateCheck: { ...newer, updateAvailable: false }
+                })
+            )
+        ).toEqual({ state: 'upToDate' });
+    });
+
+    it('tells Docker users to pull the image again', () => {
+        expect(
+            resolveRecorderUpdate(
+                recorderStatus({ distribution: 'docker', updateCheck: newer })
+            )
+        ).toEqual({ state: 'available', version: '2.40.0', method: 'docker' });
+    });
+
+    it('links Windows users to the permanent download of the exe', () => {
+        expect(
+            resolveRecorderUpdate(
+                recorderStatus({ distribution: 'windows', updateCheck: newer })
+            )
+        ).toEqual({
+            state: 'available',
+            version: '2.40.0',
+            method: 'download',
+            downloads: [
+                {
+                    file: 'vrcx-0-logger_windows_x86_64.exe',
+                    url: 'https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_windows_x86_64.exe'
+                }
+            ]
+        });
+    });
+
+    it.each(['binary', 'snap'])(
+        'links a %s recorder to both Linux downloads',
+        (distribution) => {
+            const update = resolveRecorderUpdate(
+                recorderStatus({ distribution, updateCheck: newer })
+            );
+
+            expect(
+                update?.state === 'available' && update.method === 'download'
+                    ? update.downloads.map((download) => download.url)
+                    : []
+            ).toEqual([
+                'https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_linux_x86_64',
+                'https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_linux_aarch64'
+            ]);
+        }
+    );
 });

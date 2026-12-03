@@ -6,10 +6,12 @@ import { cn } from '@/lib/utils';
 import { commands, type FeedLoggerStatus } from '@/platform/tauri/bindings';
 import { formatDataDirMigrationBytes } from '@/services/dataDirMigrationI18n';
 import {
+    offlineRecordErrorMessage,
     resolveOfflineRecordHealth,
     syncRecorderBeforeLeaving,
     type OfflineRecordHealthLevel
 } from '@/services/offlineRecordService';
+import { openExternalLink } from '@/services/shellIntegrationService';
 import { toast } from '@/services/toastService';
 import { useModalStore } from '@/state/modalStore';
 import { useOfflineRecordStore } from '@/state/offlineRecordStore';
@@ -19,7 +21,9 @@ import { Separator } from '@/ui/shadcn/separator';
 
 import {
     formatUnixTime,
+    resolveRecorderUpdate,
     runThenRefreshStatus,
+    type RecorderUpdate,
     type RunAction
 } from './offlineRecordModel';
 import { SectionTitle } from './SectionTitle';
@@ -57,6 +61,67 @@ function StatRow({
     );
 }
 
+function RecorderUpdateNotice({
+    update
+}: {
+    update: Exclude<RecorderUpdate, { state: 'upToDate' }>;
+}) {
+    const { t } = useTranslation();
+    if (update.state === 'legacy') {
+        return (
+            <span className="text-xs text-[var(--status-askme)]">
+                {t('offline_record.update.legacy')}
+            </span>
+        );
+    }
+    return (
+        <div className="flex flex-col gap-1 text-xs">
+            <span className="text-[var(--status-askme)]">
+                {t('offline_record.update.available', {
+                    version: update.version
+                })}
+            </span>
+            {update.method === 'docker' ? (
+                <>
+                    <span className="text-muted-foreground">
+                        {t('offline_record.update.docker')}
+                    </span>
+                    <code className="bg-muted block rounded px-2 py-1.5 font-mono text-xs break-all select-all">
+                        docker compose pull && docker compose up -d
+                    </code>
+                </>
+            ) : (
+                <>
+                    <span className="text-muted-foreground">
+                        {t('offline_record.update.download')}
+                    </span>
+                    {update.downloads.map((download) => (
+                        <button
+                            key={download.file}
+                            type="button"
+                            className="text-muted-foreground hover:text-foreground w-fit font-mono text-xs"
+                            onClick={() => {
+                                openExternalLink(download.url).catch(
+                                    (error: unknown) => {
+                                        toast.add({
+                                            type: 'error',
+                                            title: offlineRecordErrorMessage(
+                                                error
+                                            )
+                                        });
+                                    }
+                                );
+                            }}
+                        >
+                            {download.file}
+                        </button>
+                    ))}
+                </>
+            )}
+        </div>
+    );
+}
+
 function ConnectionHeader({
     address,
     busy,
@@ -70,6 +135,10 @@ function ConnectionHeader({
     const currentUserId = useRuntimeStore((state) => state.auth.currentUserId);
     const probe = useOfflineRecordStore((state) => state.health);
     const health = resolveOfflineRecordHealth(probe, currentUserId);
+    const update =
+        probe?.state === 'connected'
+            ? resolveRecorderUpdate(probe.status)
+            : null;
     return (
         <section className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1">
@@ -80,6 +149,11 @@ function ConnectionHeader({
                     {probe?.state === 'connected' ? (
                         <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                             v{probe.status.loggerVersion}
+                        </span>
+                    ) : null}
+                    {update?.state === 'upToDate' ? (
+                        <span className="text-muted-foreground shrink-0 text-xs">
+                            {t('offline_record.update.up_to_date')}
                         </span>
                     ) : null}
                 </span>
@@ -96,6 +170,9 @@ function ConnectionHeader({
                             {t(health.messageKey)}
                         </span>
                     </span>
+                ) : null}
+                {update && update.state !== 'upToDate' ? (
+                    <RecorderUpdateNotice update={update} />
                 ) : null}
                 {probe?.state === 'unreachable' ||
                 probe?.state === 'badResponse' ? (

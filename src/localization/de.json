@@ -629,7 +629,8 @@
             "two_factor": "die erneute Anmeldung einen Zwei-Faktor-Code braucht",
             "storage_failed": "Er kann keine Aufzeichnungen speichern, etwa weil der Datenträger voll ist",
             "recovered": "er nach einem Problem wieder aufzeichnet",
-            "records_dropped": "noch nicht ergänzte Aufzeichnungen wegen des Speicherlimits gelöscht wurden"
+            "records_dropped": "noch nicht ergänzte Aufzeichnungen wegen des Speicherlimits gelöscht wurden",
+            "update_available": "eine neuere Rekorder-Version verfügbar ist"
         },
         "webhook_format_text": "Klartext",
         "webhook_url": "Webhook-URL",
@@ -656,6 +657,13 @@
             "totp": "Authenticator-App",
             "otp": "Wiederherstellungscode",
             "emailOtp": "E-Mail-Code"
+        },
+        "update": {
+            "available": "Rekorder {version} ist verfügbar",
+            "up_to_date": "Aktuell",
+            "legacy": "Dieser Rekorder ist zu alt, um nach Updates zu suchen. Aktualisiere ihn einmal",
+            "docker": "Führe das Installationsskript im Installationsordner erneut aus oder dort den Befehl unten. Auf einem NAS lädst du das Image in dessen Containerverwaltung neu.",
+            "download": "Lade die neue Version herunter und ersetze die aktuelle Datei:"
         },
         "health": {
             "unreachable": "Rekorder nicht erreichbar",

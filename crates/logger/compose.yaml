@@ -8,6 +8,7 @@ services:
             VRCX0_LOGGER_PASSWORD_FILE: /run/secrets/vrcx0_logger_password
             VRCX0_LOGGER_RETENTION_DAYS: ${VRCX0_LOGGER_RETENTION_DAYS:-}
             VRCX0_LOGGER_MAX_STORAGE_MB: ${VRCX0_LOGGER_MAX_STORAGE_MB:-}
+            VRCX0_LOGGER_UPDATE_CHECK: ${VRCX0_LOGGER_UPDATE_CHECK:-}
         secrets:
             - vrcx0_logger_password
         volumes:

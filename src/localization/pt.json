@@ -629,7 +629,8 @@
             "two_factor": "Entrar de novo exige um código de dois fatores",
             "storage_failed": "Não consegue salvar registros, por exemplo porque o disco está cheio",
             "recovered": "Volta a registrar depois de um problema",
-            "records_dropped": "Registros ainda não preenchidos foram apagados por causa do limite de armazenamento"
+            "records_dropped": "Registros ainda não preenchidos foram apagados por causa do limite de armazenamento",
+            "update_available": "Há uma versão mais nova do gravador"
         },
         "webhook_format_text": "Texto simples",
         "webhook_url": "URL do webhook",
@@ -656,6 +657,13 @@
             "totp": "App autenticador",
             "otp": "Código de recuperação",
             "emailOtp": "Código por e-mail"
+        },
+        "update": {
+            "available": "Gravador {version} disponível",
+            "up_to_date": "Atualizado",
+            "legacy": "Este gravador é antigo demais para verificar atualizações. Atualize-o uma vez",
+            "docker": "Execute o script de instalação de novo na pasta de instalação ou rode lá o comando abaixo. Em um NAS, baixe a imagem de novo no gerenciador de contêineres.",
+            "download": "Baixe a nova versão e substitua o arquivo atual:"
         },
         "health": {
             "unreachable": "Não foi possível conectar ao gravador",

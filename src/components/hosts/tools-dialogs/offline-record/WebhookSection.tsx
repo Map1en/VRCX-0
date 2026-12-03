@@ -34,7 +34,8 @@ function WebhookEventsInfo() {
         'offline_record.webhook_events.two_factor',
         'offline_record.webhook_events.storage_failed',
         'offline_record.webhook_events.recovered',
-        'offline_record.webhook_events.records_dropped'
+        'offline_record.webhook_events.records_dropped',
+        'offline_record.webhook_events.update_available'
     ];
     return (
         <Tooltip>

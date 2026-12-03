@@ -1,6 +1,8 @@
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 
+use vrcx_0_logger_protocol::wire::Distribution;
+
 pub const PASSWORD_ENV: &str = "VRCX0_LOGGER_PASSWORD";
 const PASSWORD_FILE_ENV: &str = "VRCX0_LOGGER_PASSWORD_FILE";
 pub const HOST_ENV: &str = "VRCX0_LOGGER_HOST";
@@ -8,6 +10,8 @@ pub const PORT_ENV: &str = "VRCX0_LOGGER_PORT";
 pub const DATA_DIR_ENV: &str = "VRCX0_LOGGER_DATA_DIR";
 pub const RETENTION_DAYS_ENV: &str = "VRCX0_LOGGER_RETENTION_DAYS";
 pub const MAX_STORAGE_MB_ENV: &str = "VRCX0_LOGGER_MAX_STORAGE_MB";
+const UPDATE_CHECK_ENV: &str = "VRCX0_LOGGER_UPDATE_CHECK";
+const DISTRIBUTION_ENV: &str = "VRCX0_LOGGER_DISTRIBUTION";
 
 pub const DEFAULT_HOST: &str = "0.0.0.0";
 pub const DEFAULT_PORT: u16 = 8787;
@@ -20,6 +24,8 @@ pub struct Config {
     pub data_dir: PathBuf,
     pub retention_days: Option<u32>,
     pub retention_bytes: Option<u64>,
+    pub update_check: bool,
+    pub distribution: Distribution,
 }
 
 impl Config {
@@ -64,6 +70,14 @@ impl Config {
             Some(0) => None,
             Some(limit) => Some(limit),
         };
+        let update_check = match env(UPDATE_CHECK_ENV)
+            .map(|value| value.trim().to_ascii_lowercase())
+            .as_deref()
+        {
+            None | Some("true" | "1") => true,
+            Some("false" | "0") => false,
+            Some(value) => return Err(format!("invalid {UPDATE_CHECK_ENV}: {value}")),
+        };
 
         Ok(Self {
             password,
@@ -71,7 +85,19 @@ impl Config {
             data_dir,
             retention_days,
             retention_bytes: max_storage_mb.map(|mb| mb.saturating_mul(1024 * 1024)),
+            update_check,
+            distribution: distribution(cfg!(windows), env(DISTRIBUTION_ENV).as_deref()),
         })
+    }
+}
+
+fn distribution(windows: bool, declared: Option<&str>) -> Distribution {
+    if windows {
+        Distribution::Windows
+    } else if declared.map(str::trim) == Some("docker") {
+        Distribution::Docker
+    } else {
+        Distribution::Binary
     }
 }
 
@@ -229,6 +255,30 @@ mod tests {
         ] {
             assert!(config(&[PASSWORD, limit], None).is_err(), "{limit:?}");
         }
+    }
+
+    #[test]
+    fn update_checks_are_on_unless_turned_off() {
+        assert!(config(&[PASSWORD], None).unwrap().update_check);
+        assert!(
+            config(&[PASSWORD, (UPDATE_CHECK_ENV, "")], None)
+                .unwrap()
+                .update_check
+        );
+        assert!(
+            !config(&[PASSWORD, (UPDATE_CHECK_ENV, " False ")], None)
+                .unwrap()
+                .update_check
+        );
+        assert!(config(&[PASSWORD, (UPDATE_CHECK_ENV, "never")], None).is_err());
+    }
+
+    #[test]
+    fn the_distribution_follows_the_build_target_then_the_docker_image() {
+        assert_eq!(distribution(true, Some("docker")), Distribution::Windows);
+        assert_eq!(distribution(false, Some("docker")), Distribution::Docker);
+        assert_eq!(distribution(false, Some("snap")), Distribution::Binary);
+        assert_eq!(distribution(false, None), Distribution::Binary);
     }
 
     #[test]

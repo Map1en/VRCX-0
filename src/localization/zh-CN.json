@@ -628,7 +628,8 @@
             "two_factor": "重新登录时需要双重认证验证码",
             "storage_failed": "无法保存记录，例如磁盘已满",
             "recovered": "出问题后恢复记录",
-            "records_dropped": "因存储上限删除了尚未补回的记录"
+            "records_dropped": "因存储上限删除了尚未补回的记录",
+            "update_available": "记录端发布了新版本"
         },
         "webhook_format_text": "纯文本",
         "webhook_url": "Webhook 地址",
@@ -655,6 +656,13 @@
             "totp": "身份验证器",
             "otp": "恢复码",
             "emailOtp": "邮箱验证码"
+        },
+        "update": {
+            "available": "记录端有新版本 {version}",
+            "up_to_date": "已是最新",
+            "legacy": "此记录端版本较旧，不支持检查更新，建议更新一次",
+            "docker": "在安装目录重新运行安装脚本，或在该目录执行下面的命令；NAS 用户请在容器管理界面重新拉取镜像。",
+            "download": "下载新版本并替换现有文件："
         },
         "health": {
             "unreachable": "无法连接记录端",

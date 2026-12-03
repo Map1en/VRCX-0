@@ -629,7 +629,8 @@
             "two_factor": "Logging in again needs a two-factor code",
             "storage_failed": "It can't save records, for example because the disk is full",
             "recovered": "It is recording again after a problem",
-            "records_dropped": "Records not yet filled in were deleted to stay within the storage limit"
+            "records_dropped": "Records not yet filled in were deleted to stay within the storage limit",
+            "update_available": "A newer recorder version is available"
         },
         "webhook_format_text": "Plain text",
         "webhook_url": "Webhook URL",
@@ -656,6 +657,13 @@
             "totp": "Authenticator app",
             "otp": "Recovery code",
             "emailOtp": "Email code"
+        },
+        "update": {
+            "available": "Recorder {version} is available",
+            "up_to_date": "Up to date",
+            "legacy": "This recorder is too old to check for updates. Update it once to get update notices.",
+            "docker": "Run the install script again in the install directory, or run the command below there. On a NAS, pull the image again in its container manager.",
+            "download": "Download the new version and replace the current file:"
         },
         "health": {
             "unreachable": "Can't reach the recorder",

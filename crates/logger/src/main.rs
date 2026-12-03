@@ -13,6 +13,7 @@ mod session;
 mod store;
 #[cfg(test)]
 mod test_support;
+mod update;
 mod vrchat;
 mod webhook;
 
@@ -104,8 +105,13 @@ async fn start(config: &Config) -> Result<(Arc<App>, tokio::net::TcpListener), S
         store,
         config.retention_days,
         config.retention_bytes,
+        config.distribution,
     )?);
     app.spawn_maintenance();
+    let client = update::manifest_client()?;
+    app.spawn_update_check(config.update_check, move || {
+        update::fetch_manifest(client.clone())
+    });
     let listener = tokio::net::TcpListener::bind(config.bind)
         .await
         .map_err(|error| format!("bind {}: {error}", config.bind))?;

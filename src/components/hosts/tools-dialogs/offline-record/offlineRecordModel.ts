@@ -12,6 +12,62 @@ export type SetupStep = 1 | 2 | 3 | 4;
 
 export const SETUP_STEPS = 4;
 
+const RECORDER_DOWNLOAD_URL =
+    'https://github.com/Map1en/VRCX-0/releases/latest/download/';
+const WINDOWS_RECORDER_FILES = ['vrcx-0-logger_windows_x86_64.exe'];
+const LINUX_RECORDER_FILES = [
+    'vrcx-0-logger_linux_x86_64',
+    'vrcx-0-logger_linux_aarch64'
+];
+
+export type RecorderDownload = { file: string; url: string };
+
+export type RecorderUpdate =
+    | { state: 'legacy' }
+    | { state: 'upToDate' }
+    | { state: 'available'; version: string; method: 'docker' }
+    | {
+          state: 'available';
+          version: string;
+          method: 'download';
+          downloads: RecorderDownload[];
+      };
+
+export function resolveRecorderUpdate(
+    status: FeedLoggerStatus
+): RecorderUpdate | null {
+    if (status.distribution === undefined || status.distribution === null) {
+        return { state: 'legacy' };
+    }
+    const check = status.updateCheck;
+    if (!check) {
+        return null;
+    }
+    if (!check.updateAvailable) {
+        return { state: 'upToDate' };
+    }
+    if (status.distribution === 'docker') {
+        return {
+            state: 'available',
+            version: check.latestVersion,
+            method: 'docker'
+        };
+    }
+    const files =
+        status.distribution === 'windows'
+            ? WINDOWS_RECORDER_FILES
+            : LINUX_RECORDER_FILES;
+    return {
+        state: 'available',
+        version: check.latestVersion,
+        method: 'download',
+        downloads: files.map((file) => ({
+            file,
+            url: `${RECORDER_DOWNLOAD_URL}${file}`
+        }))
+    };
+}
+
 export function runThenRefreshStatus(
     run: RunAction,
     action: () => Promise<unknown>

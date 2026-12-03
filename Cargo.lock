@@ -9688,6 +9688,7 @@ dependencies = [
  "png",
  "reqwest",
  "rusqlite",
+ "semver",
  "serde",
  "serde_json",
  "slint",

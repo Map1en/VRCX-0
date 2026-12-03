@@ -16,6 +16,7 @@ enum AlertKind {
     Login,
     Storage,
     Recovered,
+    Update,
     Test,
 }
 
@@ -25,6 +26,7 @@ impl AlertKind {
             Self::Login => "login",
             Self::Storage => "storage",
             Self::Recovered => "recovered",
+            Self::Update => "update",
             Self::Test => "test",
         }
     }
@@ -200,6 +202,14 @@ impl Notifier {
             kind: AlertKind::Storage,
             summary: "Storage limit reached; records VRCX-0 has not filled in yet were deleted.",
             detail: Some(format!("deleted records: {count}")),
+        });
+    }
+
+    pub fn update_available(self: &Arc<Self>, version: &str) {
+        self.send(Alert {
+            kind: AlertKind::Update,
+            summary: "A newer recorder version is available. VRCX-0 shows how to update it.",
+            detail: Some(format!("version: {version}")),
         });
     }
 

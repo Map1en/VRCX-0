@@ -631,7 +631,8 @@
             "two_factor": "Opětovné přihlášení vyžaduje kód dvoufázového ověření",
             "storage_failed": "Nemůže ukládat záznamy, například kvůli plnému disku",
             "recovered": "Po problému znovu zaznamenává",
-            "records_dropped": "Kvůli limitu úložiště byly smazány dosud nedoplněné záznamy"
+            "records_dropped": "Kvůli limitu úložiště byly smazány dosud nedoplněné záznamy",
+            "update_available": "Vyšla novější verze záznamníku"
         },
         "webhook_format_text": "Prostý text",
         "webhook_url": "URL webhooku",
@@ -658,6 +659,13 @@
             "totp": "Ověřovací aplikace",
             "otp": "Záložní kód",
             "emailOtp": "Kód z e-mailu"
+        },
+        "update": {
+            "available": "Je k dispozici záznamník {version}",
+            "up_to_date": "Aktuální",
+            "legacy": "Tento záznamník je příliš starý na kontrolu aktualizací. Jednou ho aktualizujte",
+            "docker": "Znovu spusťte instalační skript ve složce instalace, nebo tam spusťte příkaz níže. Na NAS znovu stáhněte image ve správci kontejnerů.",
+            "download": "Stáhněte novou verzi a nahraďte jí současný soubor:"
         },
         "health": {
             "unreachable": "Záznamník je nedostupný",
