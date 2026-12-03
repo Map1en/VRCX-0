@@ -50,6 +50,34 @@ describe('InstanceHistoryListPanel', () => {
         ).toBeTruthy();
     });
 
+    it('labels the user history columns', () => {
+        render(
+            <InstanceHistoryListPanel instances={instances} variant="user" />
+        );
+
+        for (const key of [
+            'table.previous_instances.date',
+            'table.previous_instances.world',
+            'table.previous_instances.instance_creator',
+            'table.previous_instances.time'
+        ]) {
+            expect(screen.getByText(key)).toBeTruthy();
+        }
+    });
+
+    it('labels the world history columns without a creator column', () => {
+        render(
+            <InstanceHistoryListPanel instances={instances} variant="world" />
+        );
+
+        expect(
+            screen.getByText('table.previous_instances.instance_name')
+        ).toBeTruthy();
+        expect(
+            screen.queryByText('table.previous_instances.instance_creator')
+        ).toBeNull();
+    });
+
     it('leaves the owner to the location summary for world history rows', () => {
         render(
             <InstanceHistoryListPanel instances={instances} variant="world" />

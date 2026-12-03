@@ -50,6 +50,11 @@ export type InstanceHistoryListVariant = 'user' | 'world';
 
 const ENTER_FORWARD =
     'animate-in fade-in-0 slide-in-from-right-1 duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:slide-in-from-right-0';
+const LIST_COLUMNS: Record<InstanceHistoryListVariant, string> = {
+    user: 'grid-cols-[9rem_minmax(0,1fr)_8rem_auto_auto]',
+    world: 'grid-cols-[9rem_minmax(0,1fr)_auto_auto]'
+};
+
 const ENTER_BACK =
     'animate-in fade-in-0 slide-in-from-left-1 duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:slide-in-from-left-0';
 
@@ -103,7 +108,7 @@ function InstanceHistoryListRow<TRow extends PreviousInstanceRow>({
     const moreActionsLabel = t('dialog.previous_instances.action.more_actions');
 
     return (
-        <div className="relative flex min-h-9 items-center gap-3 rounded-md px-2 text-xs">
+        <div className="relative col-span-full grid min-h-9 grid-cols-subgrid items-center rounded-md px-2 text-xs">
             <button
                 type="button"
                 onClick={() => onOpenDetails(row)}
@@ -113,7 +118,7 @@ function InstanceHistoryListRow<TRow extends PreviousInstanceRow>({
                 className="focus-visible:ring-ring/50 absolute inset-0 rounded-md transition-colors duration-[120ms] outline-none hover:bg-(--state-hover-surface) focus-visible:ring-2 motion-reduce:transition-none"
             />
             <span
-                className="text-muted-foreground pointer-events-none relative w-36 shrink-0 tabular-nums"
+                className="text-muted-foreground pointer-events-none relative tabular-nums"
                 title={formatDateFilterOrFallback(createdAt, 'long')}
             >
                 {formatDateTime(createdAt, {
@@ -124,18 +129,18 @@ function InstanceHistoryListRow<TRow extends PreviousInstanceRow>({
                     minute: '2-digit'
                 }) || '-'}
             </span>
-            <div className="pointer-events-none relative min-w-0 flex-1">
+            <div className="pointer-events-none relative min-w-0">
                 <InstanceHistoryRowLocation row={row} variant={variant} />
             </div>
             {variant === 'user' ? (
-                <div className="pointer-events-none relative flex w-32 min-w-0 shrink-0 *:pointer-events-auto">
+                <div className="pointer-events-none relative flex min-w-0 *:pointer-events-auto">
                     <InstanceCreatorCell row={row} />
                 </div>
             ) : null}
-            <span className="pointer-events-none relative min-w-14 shrink-0 text-right whitespace-nowrap tabular-nums">
+            <span className="pointer-events-none relative min-w-14 text-right whitespace-nowrap tabular-nums">
                 {rowDuration(row)}
             </span>
-            <div className="relative flex shrink-0 items-center gap-0.5">
+            <div className="relative flex items-center gap-0.5">
                 <InstanceActionBar
                     target={{
                         location,
@@ -363,7 +368,31 @@ export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
                 ) : null}
             </div>
             {visibleRows.length ? (
-                <div className="max-h-[33rem] min-h-0 flex-1 overflow-auto rounded-md border p-1">
+                <div
+                    className={cn(
+                        'grid max-h-[33rem] min-h-0 flex-1 content-start gap-x-3 overflow-auto rounded-md border px-1 pb-1',
+                        LIST_COLUMNS[variant]
+                    )}
+                >
+                    <div className="text-muted-foreground sticky top-0 z-10 col-span-full grid h-8 grid-cols-subgrid items-center bg-(--entity-dialog-ground) px-2 text-xs font-medium">
+                        <span className="truncate">
+                            {t('table.previous_instances.date')}
+                        </span>
+                        <span className="truncate">
+                            {variant === 'user'
+                                ? t('table.previous_instances.world')
+                                : t('table.previous_instances.instance_name')}
+                        </span>
+                        {variant === 'user' ? (
+                            <span className="truncate">
+                                {t('table.previous_instances.instance_creator')}
+                            </span>
+                        ) : null}
+                        <span className="text-right whitespace-nowrap">
+                            {t('table.previous_instances.time')}
+                        </span>
+                        <span />
+                    </div>
                     {visibleRows.map((row, index) => (
                         <InstanceHistoryListRow
                             key={`${rowLocation(row)}:${row?.id || row?.created_at || row?.createdAt || index}`}
