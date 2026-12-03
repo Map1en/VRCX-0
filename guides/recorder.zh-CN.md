@@ -49,21 +49,20 @@ NAS 图形界面（群晖 Container Manager、Unraid 等）：镜像填 `ghcr.io
 
 ### 发布通道
 
-| 标签     | 适用                         |
-| -------- | ---------------------------- |
-| `latest` | 正式版 VRCX-0                |
-| `beta`   | 测试版 VRCX-0                |
-| `x.y.z`  | 固定版本，如 `2.32.0-beta.1` |
+| 标签     | 适用                  |
+| -------- | --------------------- |
+| `latest` | 最新版本              |
+| `x.y.z`  | 固定版本，如 `2.36.0` |
 
-正式版 VRCX-0 只能连接正式版记录端。
+只有记录端有更新的版本才有对应的版本号标签，其余版本沿用上一个记录端。
 
 ### 独立可执行文件
 
-从 [Releases](https://github.com/Map1en/VRCX-0/releases) 下载 `vrcx-0-logger_<版本>_linux_<架构>`，设置密码环境变量后运行。需要常驻时，可交给 systemd 等服务管理器。
+下载 [`vrcx-0-logger_linux_x86_64`](https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_linux_x86_64) 或 [`vrcx-0-logger_linux_aarch64`](https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_linux_aarch64)，设置密码环境变量后运行。需要常驻时，可交给 systemd 等服务管理器。
 
 ### Windows
 
-从 [Releases](https://github.com/Map1en/VRCX-0/releases) 下载 `vrcx-0-logger_<版本>_windows_x86_64.exe` 并运行。窗口中会显示要填入 VRCX-0 的地址和自动生成的密码，以及监听地址、端口、数据文件夹、保留天数和存储上限。设置保存在 `%LOCALAPPDATA%\VRCX-0 Logger\logger.env`，记录默认存放在同目录的 `data` 文件夹。窗口开着时记录端就在运行，VRChat 连不上等连接问题会列在状态下方。
+下载 [`vrcx-0-logger_windows_x86_64.exe`](https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_windows_x86_64.exe) 并运行。窗口中会显示要填入 VRCX-0 的地址和自动生成的密码，以及监听地址、端口、数据文件夹、保留天数和存储上限。设置保存在 `%LOCALAPPDATA%\VRCX-0 Logger\logger.env`，记录默认存放在同目录的 `data` 文件夹。窗口开着时记录端就在运行，VRChat 连不上等连接问题会列在状态下方。
 
 不需要窗口时（例如交给任务计划程序启动），用 `--headless` 参数运行，并按「配置项」设置环境变量。
 
@@ -78,6 +77,7 @@ NAS 图形界面（群晖 Container Manager、Unraid 等）：镜像填 `ghcr.io
 | `VRCX0_LOGGER_BIND`           | `0.0.0.0` | 宿主机监听地址。                                     |
 | `VRCX0_LOGGER_RETENTION_DAYS` | 不限      | 删除早于该天数的记录。                               |
 | `VRCX0_LOGGER_MAX_STORAGE_MB` | `1024`    | 超过该容量（MB）时从最旧的记录开始删除；`0` 为不限。 |
+| `VRCX0_LOGGER_UPDATE_CHECK`   | `true`    | 每天检查一次记录端新版本；设为 `false` 关闭。        |
 
 独立可执行文件读取以下环境变量；在 NAS 图形界面中，把它们设置在容器上：
 
@@ -90,6 +90,7 @@ NAS 图形界面（群晖 Container Manager、Unraid 等）：镜像填 `ghcr.io
 | `VRCX0_LOGGER_DATA_DIR`       | `data`（Docker 中为 `/data`） | 数据目录。                                           |
 | `VRCX0_LOGGER_RETENTION_DAYS` | 不限                          | 删除早于该天数的记录。                               |
 | `VRCX0_LOGGER_MAX_STORAGE_MB` | `1024`                        | 超过该容量（MB）时从最旧的记录开始删除；`0` 为不限。 |
+| `VRCX0_LOGGER_UPDATE_CHECK`   | `true`                        | 每天检查一次记录端新版本；设为 `false` 关闭。        |
 
 在容器中不要设置 `VRCX0_LOGGER_HOST`、`VRCX0_LOGGER_PORT` 和 `VRCX0_LOGGER_DATA_DIR`，需要换端口时改端口映射。
 
@@ -108,7 +109,7 @@ VRCX-0 与记录端之间的通信用密码加密。不要把端口暴露到公�
 
 - **状态栏**：代理图标旁的图标显示记录端状态。橙色：登录中、重连中、账号不一致或响应异常。红色：无法连接、密码错误、版本不兼容，或 VRChat 需要登录、需要双重认证验证码。
 - **补回**：VRCX-0 连上后自动进行，也可以点“立即补回”。正常关闭 VRCX-0 会立即交给记录端。
-- **Webhook**：支持 Discord 或任意接收 POST 的地址。在登录停止、需要双重认证、无法保存记录、未补回的记录因容量上限被删除，以及恢复记录时发送。每条消息开头标明类型（`login`、`storage`、`recovered`、`test`），出错时附带原始错误信息。
+- **Webhook**：支持 Discord 或任意接收 POST 的地址。在登录停止、需要双重认证、无法保存记录、未补回的记录因容量上限被删除、恢复记录时发送，记录端每有一个新版本也发送一次。每条消息开头标明类型（`login`、`storage`、`recovered`、`update`、`test`），出错时附带原始错误信息。
 - **健康检查**：`GET /health` 在记录端能读取数据库时返回 200。镜像中没有 shell，请从容器外部监控。
 
 ## 升级
@@ -117,13 +118,12 @@ VRCX-0 与记录端之间的通信用密码加密。不要把端口暴露到公�
 
 ## 常见问题
 
-| 问题                | 检查                                                                                                             |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| 无法连接记录端      | 容器是否运行、防火墙是否放行端口、地址是否正确。macOS 需在 **本地网络** 中允许 VRCX-0。                          |
-| 密码错误            | VRCX-0 中的密码须与记录端密码一致。                                                                              |
-| 账号不一致          | 用 VRCX-0 当前的账号重新登录记录端。                                                                             |
-| 正式版/测试版不匹配 | 正式版 VRCX-0 使用 `latest`，测试版使用 `beta`。                                                                 |
-| 查看日志            | 在安装目录执行 `docker compose logs`。Windows 上错误会列在记录端窗口中；用 `--headless` 运行时日志输出到控制台。 |
+| 问题           | 检查                                                                                                             |
+| -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| 无法连接记录端 | 容器是否运行、防火墙是否放行端口、地址是否正确。macOS 需在 **本地网络** 中允许 VRCX-0。                          |
+| 密码错误       | VRCX-0 中的密码须与记录端密码一致。                                                                              |
+| 账号不一致     | 用 VRCX-0 当前的账号重新登录记录端。                                                                             |
+| 查看日志       | 在安装目录执行 `docker compose logs`。Windows 上错误会列在记录端窗口中；用 `--headless` 运行时日志输出到控制台。 |
 
 ## 数据与安全
 
@@ -138,4 +138,4 @@ VRCX-0 与记录端之间的通信用密码加密。不要把端口暴露到公�
 
 ## 许可证
 
-每个 Release 附带第三方许可证声明，镜像中位于 `/usr/share/licenses/vrcx-0-logger/`。如需自行构建镜像，把 Release 中的可执行文件放到 `crates/logger/dist/vrcx-0-logger-amd64` 和 `crates/logger/dist/vrcx-0-logger-arm64`，将 `LICENSE` 与 Release 中的 `THIRD_PARTY_NOTICES.txt` 复制到 `crates/logger/dist/`，然后执行 `docker build crates/logger`。
+每个 Release 附带第三方许可证声明，镜像中位于 `/usr/share/licenses/vrcx-0-logger/`。如需自行构建镜像，把 Release 中的可执行文件放到 `crates/logger/dist/vrcx-0-logger-amd64` 和 `crates/logger/dist/vrcx-0-logger-arm64`，将 `LICENSE` 复制到 `crates/logger/dist/`，把 Release 中的 `vrcx-0-logger_linux_THIRD_PARTY_NOTICES.txt` 复制为 `crates/logger/dist/THIRD_PARTY_NOTICES.txt`，然后执行 `docker build crates/logger`。

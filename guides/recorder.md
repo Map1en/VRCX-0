@@ -49,21 +49,20 @@ NAS interfaces (Synology Container Manager, Unraid and others): use the image `g
 
 ### Release channels
 
-| Tag      | Use with                                      |
-| -------- | --------------------------------------------- |
-| `latest` | stable VRCX-0                                 |
-| `beta`   | beta VRCX-0                                   |
-| `x.y.z`  | a pinned version, for example `2.32.0-beta.1` |
+| Tag      | Use with                               |
+| -------- | -------------------------------------- |
+| `latest` | the latest release                     |
+| `x.y.z`  | a pinned version, for example `2.36.0` |
 
-A stable VRCX-0 only connects to a stable recorder.
+A version tag exists only for releases that changed the recorder; other releases keep the previous recorder.
 
 ### Standalone binary
 
-Download `vrcx-0-logger_<version>_linux_<arch>` from [Releases](https://github.com/Map1en/VRCX-0/releases), set the password variable and run it. Use a service manager such as systemd to keep it running.
+Download [`vrcx-0-logger_linux_x86_64`](https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_linux_x86_64) or [`vrcx-0-logger_linux_aarch64`](https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_linux_aarch64), set the password variable and run it. Use a service manager such as systemd to keep it running.
 
 ### Windows
 
-Download `vrcx-0-logger_<version>_windows_x86_64.exe` from [Releases](https://github.com/Map1en/VRCX-0/releases) and run it. The window shows the address and a generated password to enter in VRCX-0, along with the listen address, port, data folder, retention and storage limit. Settings are saved in `%LOCALAPPDATA%\VRCX-0 Logger\logger.env`, and records go to the `data` folder next to it by default. The recorder runs while the window is open, and connection problems such as VRChat being unreachable are listed below the status.
+Download [`vrcx-0-logger_windows_x86_64.exe`](https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_windows_x86_64.exe) and run it. The window shows the address and a generated password to enter in VRCX-0, along with the listen address, port, data folder, retention and storage limit. Settings are saved in `%LOCALAPPDATA%\VRCX-0 Logger\logger.env`, and records go to the `data` folder next to it by default. The recorder runs while the window is open, and connection problems such as VRChat being unreachable are listed below the status.
 
 To run it without a window, for example from Task Scheduler, start it with `--headless` and set the environment variables listed under Configuration.
 
@@ -78,6 +77,7 @@ With the install script or Docker Compose, edit `.env` in the install directory 
 | `VRCX0_LOGGER_BIND`           | `0.0.0.0` | Host address to listen on.                                   |
 | `VRCX0_LOGGER_RETENTION_DAYS` | unlimited | Delete records older than this many days.                    |
 | `VRCX0_LOGGER_MAX_STORAGE_MB` | `1024`    | Delete the oldest records above this size; `0` for no limit. |
+| `VRCX0_LOGGER_UPDATE_CHECK`   | `true`    | Check once a day for a newer recorder; `false` turns it off. |
 
 The standalone binary reads these environment variables; on NAS interfaces, set them on the container:
 
@@ -90,6 +90,7 @@ The standalone binary reads these environment variables; on NAS interfaces, set 
 | `VRCX0_LOGGER_DATA_DIR`       | `data` (`/data` in Docker) | Data directory.                                              |
 | `VRCX0_LOGGER_RETENTION_DAYS` | unlimited                  | Delete records older than this many days.                    |
 | `VRCX0_LOGGER_MAX_STORAGE_MB` | `1024`                     | Delete the oldest records above this size; `0` for no limit. |
+| `VRCX0_LOGGER_UPDATE_CHECK`   | `true`                     | Check once a day for a newer recorder; `false` turns it off. |
 
 In a container, leave `VRCX0_LOGGER_HOST`, `VRCX0_LOGGER_PORT` and `VRCX0_LOGGER_DATA_DIR` unset and change the port mapping instead.
 
@@ -108,7 +109,7 @@ Traffic between VRCX-0 and the recorder is encrypted with the password. Do not e
 
 - **Status bar**: an icon next to the proxy icon shows the recorder state. Orange: logging in, reconnecting, a different account or an unexpected response. Red: unreachable, wrong password, version mismatch, or VRChat needs a login or two-factor code.
 - **Filling in**: runs automatically when VRCX-0 connects; **Fill in now** starts it manually. Closing VRCX-0 normally hands over to the recorder immediately.
-- **Webhook**: Discord or any URL accepting POST. Sent when login stops, two-factor verification is needed, records cannot be saved, unsynced records are deleted by the storage limit, and when recording recovers. Each message starts with a type (`login`, `storage`, `recovered`, `test`) and includes the original error when there is one.
+- **Webhook**: Discord or any URL accepting POST. Sent when login stops, two-factor verification is needed, records cannot be saved, unsynced records are deleted by the storage limit, when recording recovers, and once for each newer recorder version. Each message starts with a type (`login`, `storage`, `recovered`, `update`, `test`) and includes the original error when there is one.
 - **Health check**: `GET /health` returns 200 while the recorder can read its database. The image has no shell, so monitor it from outside the container.
 
 ## Upgrade
@@ -122,7 +123,6 @@ Run the install script again, or `docker compose pull && docker compose up -d`. 
 | Recorder unreachable | Container running, firewall allows the port, address correct. macOS: allow VRCX-0 under **Local Network**.                                            |
 | Wrong password       | The password in VRCX-0 must match the recorder password.                                                                                              |
 | Different account    | Log the recorder in with the account used in VRCX-0.                                                                                                  |
-| Stable/beta mismatch | Use `latest` with stable VRCX-0 and `beta` with beta VRCX-0.                                                                                          |
 | Logs                 | `docker compose logs` in the install directory. On Windows, errors are listed in the recorder window; with `--headless`, the log goes to the console. |
 
 ## Data and security
@@ -138,4 +138,4 @@ In VRCX-0, choose **Disconnect**: it fills in, logs the recorder out of VRChat a
 
 ## License
 
-Third-party license notices are attached to each release and included in the image under `/usr/share/licenses/vrcx-0-logger/`. To build the image yourself, place the release binaries at `crates/logger/dist/vrcx-0-logger-amd64` and `crates/logger/dist/vrcx-0-logger-arm64`, copy `LICENSE` and the release `THIRD_PARTY_NOTICES.txt` into `crates/logger/dist/`, then run `docker build crates/logger`.
+Third-party license notices are attached to each release and included in the image under `/usr/share/licenses/vrcx-0-logger/`. To build the image yourself, place the release binaries at `crates/logger/dist/vrcx-0-logger-amd64` and `crates/logger/dist/vrcx-0-logger-arm64`, copy `LICENSE` into `crates/logger/dist/` and the release `vrcx-0-logger_linux_THIRD_PARTY_NOTICES.txt` to `crates/logger/dist/THIRD_PARTY_NOTICES.txt`, then run `docker build crates/logger`.

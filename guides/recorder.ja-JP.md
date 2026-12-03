@@ -49,21 +49,20 @@ NAS の管理画面（Synology Container Manager、Unraid など）：イメー�
 
 ### リリースチャンネル
 
-| タグ     | 対象                                  |
-| -------- | ------------------------------------- |
-| `latest` | 正式版の VRCX-0                       |
-| `beta`   | ベータ版の VRCX-0                     |
-| `x.y.z`  | 固定バージョン（例：`2.32.0-beta.1`） |
+| タグ     | 対象                           |
+| -------- | ------------------------------ |
+| `latest` | 最新のリリース                 |
+| `x.y.z`  | 固定バージョン（例：`2.36.0`） |
 
-正式版の VRCX-0 は正式版のレコーダーにのみ接続します。
+バージョンタグが付くのは、レコーダーに変更があったリリースだけです。それ以外のリリースでは、直前のレコーダーをそのまま使います。
 
 ### 単体の実行ファイル
 
-[Releases](https://github.com/Map1en/VRCX-0/releases) から `vrcx-0-logger_<バージョン>_linux_<アーキテクチャ>` をダウンロードし、パスワードの環境変数を設定して実行します。常駐させる場合は systemd などのサービス管理を使ってください。
+[`vrcx-0-logger_linux_x86_64`](https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_linux_x86_64) または [`vrcx-0-logger_linux_aarch64`](https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_linux_aarch64) をダウンロードし、パスワードの環境変数を設定して実行します。常駐させる場合は systemd などのサービス管理を使ってください。
 
 ### Windows
 
-[Releases](https://github.com/Map1en/VRCX-0/releases) から `vrcx-0-logger_<バージョン>_windows_x86_64.exe` をダウンロードして起動します。VRCX-0 に入力するアドレスと自動生成されたパスワードがウィンドウに表示され、待ち受けアドレス、ポート、データフォルダー、保存期間、容量上限もここで変更できます。設定は `%LOCALAPPDATA%\VRCX-0 Logger\logger.env` に保存され、記録は既定で同じ場所の `data` フォルダーに置かれます。ウィンドウを開いている間はレコーダーが動作し、VRChat に接続できないといった接続の問題はステータスの下に表示されます。
+[`vrcx-0-logger_windows_x86_64.exe`](https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_windows_x86_64.exe) をダウンロードして起動します。VRCX-0 に入力するアドレスと自動生成されたパスワードがウィンドウに表示され、待ち受けアドレス、ポート、データフォルダー、保存期間、容量上限もここで変更できます。設定は `%LOCALAPPDATA%\VRCX-0 Logger\logger.env` に保存され、記録は既定で同じ場所の `data` フォルダーに置かれます。ウィンドウを開いている間はレコーダーが動作し、VRChat に接続できないといった接続の問題はステータスの下に表示されます。
 
 ウィンドウなしで動かしたい場合（タスク スケジューラから起動するなど）は `--headless` を付けて起動し、「設定項目」の環境変数を設定してください。
 
@@ -71,25 +70,27 @@ NAS の管理画面（Synology Container Manager、Unraid など）：イメー�
 
 インストールスクリプトや Docker Compose で導入した場合は、インストール先の `.env` を編集して `docker compose up -d` を実行します。パスワードは `password` ファイルにあります。
 
-| `.env` のキー                 | 既定値    | 説明                                                           |
-| ----------------------------- | --------- | -------------------------------------------------------------- |
-| `VRCX0_LOGGER_TAG`            | `latest`  | リリースチャンネル。                                           |
-| `VRCX0_LOGGER_PORT`           | `8787`    | ホスト側のポート。                                             |
-| `VRCX0_LOGGER_BIND`           | `0.0.0.0` | ホスト側の待ち受けアドレス。                                   |
-| `VRCX0_LOGGER_RETENTION_DAYS` | 無制限    | この日数より古い記録を削除します。                             |
-| `VRCX0_LOGGER_MAX_STORAGE_MB` | `1024`    | この容量（MB）を超えると古い記録から削除します。`0` で無制限。 |
+| `.env` のキー                 | 既定値    | 説明                                                                 |
+| ----------------------------- | --------- | -------------------------------------------------------------------- |
+| `VRCX0_LOGGER_TAG`            | `latest`  | リリースチャンネル。                                                 |
+| `VRCX0_LOGGER_PORT`           | `8787`    | ホスト側のポート。                                                   |
+| `VRCX0_LOGGER_BIND`           | `0.0.0.0` | ホスト側の待ち受けアドレス。                                         |
+| `VRCX0_LOGGER_RETENTION_DAYS` | 無制限    | この日数より古い記録を削除します。                                   |
+| `VRCX0_LOGGER_MAX_STORAGE_MB` | `1024`    | この容量（MB）を超えると古い記録から削除します。`0` で無制限。       |
+| `VRCX0_LOGGER_UPDATE_CHECK`   | `true`    | レコーダーの新しいバージョンを 1 日 1 回確認します。`false` で無効。 |
 
 単体の実行ファイルは次の環境変数を読み込みます。NAS の管理画面ではコンテナに設定します。
 
-| 変数                          | 既定値                        | 説明                                                           |
-| ----------------------------- | ----------------------------- | -------------------------------------------------------------- |
-| `VRCX0_LOGGER_PASSWORD`       | 必須                          | 8 文字以上。通信とデータの暗号化に使います。                   |
-| `VRCX0_LOGGER_PASSWORD_FILE`  |                               | パスワードをファイルから読み込みます。                         |
-| `VRCX0_LOGGER_HOST`           | `0.0.0.0`                     | 待ち受けアドレス。                                             |
-| `VRCX0_LOGGER_PORT`           | `8787`                        | 待ち受けポート。                                               |
-| `VRCX0_LOGGER_DATA_DIR`       | `data`（Docker では `/data`） | データの保存先。                                               |
-| `VRCX0_LOGGER_RETENTION_DAYS` | 無制限                        | この日数より古い記録を削除します。                             |
-| `VRCX0_LOGGER_MAX_STORAGE_MB` | `1024`                        | この容量（MB）を超えると古い記録から削除します。`0` で無制限。 |
+| 変数                          | 既定値                        | 説明                                                                 |
+| ----------------------------- | ----------------------------- | -------------------------------------------------------------------- |
+| `VRCX0_LOGGER_PASSWORD`       | 必須                          | 8 文字以上。通信とデータの暗号化に使います。                         |
+| `VRCX0_LOGGER_PASSWORD_FILE`  |                               | パスワードをファイルから読み込みます。                               |
+| `VRCX0_LOGGER_HOST`           | `0.0.0.0`                     | 待ち受けアドレス。                                                   |
+| `VRCX0_LOGGER_PORT`           | `8787`                        | 待ち受けポート。                                                     |
+| `VRCX0_LOGGER_DATA_DIR`       | `data`（Docker では `/data`） | データの保存先。                                                     |
+| `VRCX0_LOGGER_RETENTION_DAYS` | 無制限                        | この日数より古い記録を削除します。                                   |
+| `VRCX0_LOGGER_MAX_STORAGE_MB` | `1024`                        | この容量（MB）を超えると古い記録から削除します。`0` で無制限。       |
+| `VRCX0_LOGGER_UPDATE_CHECK`   | `true`                        | レコーダーの新しいバージョンを 1 日 1 回確認します。`false` で無効。 |
 
 コンテナでは `VRCX0_LOGGER_HOST`、`VRCX0_LOGGER_PORT`、`VRCX0_LOGGER_DATA_DIR` を設定せず、ポートを変えるときはポートの割り当てを変更してください。
 
@@ -108,7 +109,7 @@ VRCX-0 とレコーダー間の通信はパスワードで暗号化されます�
 
 - **ステータスバー**：プロキシのアイコンの隣にレコーダーの状態が表示されます。オレンジ：ログイン中、再接続中、別のアカウント、応答が異常。赤：接続できない、パスワードが違う、バージョンが合わない、VRChat へのログインや二要素認証のコードが必要。
 - **補完**：VRCX-0 の接続後に自動で行われます。「今すぐ補完」で手動でも実行できます。VRCX-0 を通常終了すると、すぐにレコーダーへ引き継がれます。
-- **Webhook**：Discord または POST を受け付ける任意の URL。ログインの停止、二要素認証が必要なとき、記録を保存できないとき、未補完の記録が容量の上限で削除されたとき、記録が再開したときに送信します。各メッセージの先頭に種類（`login`、`storage`、`recovered`、`test`）を示し、エラー時は元のエラー内容を添えます。
+- **Webhook**：Discord または POST を受け付ける任意の URL。ログインの停止、二要素認証が必要なとき、記録を保存できないとき、未補完の記録が容量の上限で削除されたとき、記録が再開したとき、レコーダーの新しいバージョンが出たとき（バージョンごとに 1 回）に送信します。各メッセージの先頭に種類（`login`、`storage`、`recovered`、`update`、`test`）を示し、エラー時は元のエラー内容を添えます。
 - **ヘルスチェック**：`GET /health` はレコーダーがデータベースを読み込めるときに 200 を返します。イメージに shell はないため、コンテナの外から監視してください。
 
 ## アップデート
@@ -122,7 +123,6 @@ VRCX-0 とレコーダー間の通信はパスワードで暗号化されます�
 | レコーダーに接続できない | コンテナが動いているか、ファイアウォールでポートが開いているか、アドレスが正しいか。macOS では **ローカルネットワーク** で VRCX-0 を許可します。                   |
 | パスワードが違う         | VRCX-0 のパスワードをレコーダーのパスワードと一致させます。                                                                                                        |
 | 別のアカウント           | VRCX-0 で使っているアカウントでレコーダーにログインし直します。                                                                                                    |
-| 正式版とベータ版の不一致 | 正式版の VRCX-0 には `latest`、ベータ版には `beta` を使います。                                                                                                    |
 | ログ                     | インストール先で `docker compose logs` を実行します。Windows ではレコーダーのウィンドウにエラーが表示され、`--headless` で起動した場合はコンソールにログが出ます。 |
 
 ## データとセキュリティ
@@ -138,4 +138,4 @@ VRCX-0 で「接続を解除」を選ぶと、補完した後にレコーダー�
 
 ## ライセンス
 
-サードパーティのライセンス表記は各リリースに添付され、イメージ内の `/usr/share/licenses/vrcx-0-logger/` にも含まれています。イメージを自分でビルドする場合は、リリースの実行ファイルを `crates/logger/dist/vrcx-0-logger-amd64` と `crates/logger/dist/vrcx-0-logger-arm64` に置き、`LICENSE` とリリースの `THIRD_PARTY_NOTICES.txt` を `crates/logger/dist/` にコピーしてから `docker build crates/logger` を実行します。
+サードパーティのライセンス表記は各リリースに添付され、イメージ内の `/usr/share/licenses/vrcx-0-logger/` にも含まれています。イメージを自分でビルドする場合は、リリースの実行ファイルを `crates/logger/dist/vrcx-0-logger-amd64` と `crates/logger/dist/vrcx-0-logger-arm64` に置き、`LICENSE` を `crates/logger/dist/` に、リリースの `vrcx-0-logger_linux_THIRD_PARTY_NOTICES.txt` を `crates/logger/dist/THIRD_PARTY_NOTICES.txt` としてコピーしてから `docker build crates/logger` を実行します。

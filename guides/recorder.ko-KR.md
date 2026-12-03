@@ -49,21 +49,20 @@ NAS 관리 화면(Synology Container Manager, Unraid 등): 이미지에 `ghcr.io
 
 ### 릴리스 채널
 
-| 태그     | 대상                           |
-| -------- | ------------------------------ |
-| `latest` | 정식 버전 VRCX-0               |
-| `beta`   | 베타 버전 VRCX-0               |
-| `x.y.z`  | 고정 버전(예: `2.32.0-beta.1`) |
+| 태그     | 대상                    |
+| -------- | ----------------------- |
+| `latest` | 최신 릴리스             |
+| `x.y.z`  | 고정 버전(예: `2.36.0`) |
 
-정식 버전 VRCX-0은 정식 버전 기록기에만 연결합니다.
+버전 태그는 기록기가 변경된 릴리스에만 있습니다. 그 밖의 릴리스에서는 이전 기록기를 그대로 사용합니다.
 
 ### 단독 실행 파일
 
-[Releases](https://github.com/Map1en/VRCX-0/releases)에서 `vrcx-0-logger_<버전>_linux_<아키텍처>`를 내려받아 비밀번호 환경 변수를 설정하고 실행합니다. 계속 실행하려면 systemd 같은 서비스 관리자를 사용하세요.
+[`vrcx-0-logger_linux_x86_64`](https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_linux_x86_64) 또는 [`vrcx-0-logger_linux_aarch64`](https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_linux_aarch64)를 내려받아 비밀번호 환경 변수를 설정하고 실행합니다. 계속 실행하려면 systemd 같은 서비스 관리자를 사용하세요.
 
 ### Windows
 
-[Releases](https://github.com/Map1en/VRCX-0/releases)에서 `vrcx-0-logger_<버전>_windows_x86_64.exe`를 내려받아 실행합니다. 창에 VRCX-0에 입력할 주소와 자동으로 만들어진 비밀번호가 표시되며, 수신 주소, 포트, 데이터 폴더, 보관 기간, 저장 용량 한도도 여기서 바꿀 수 있습니다. 설정은 `%LOCALAPPDATA%\VRCX-0 Logger\logger.env`에 저장되고, 기록은 기본적으로 같은 위치의 `data` 폴더에 쌓입니다. 창이 열려 있는 동안 기록기가 동작하며, VRChat에 연결할 수 없는 등의 연결 문제는 상태 아래에 표시됩니다.
+[`vrcx-0-logger_windows_x86_64.exe`](https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger_windows_x86_64.exe)를 내려받아 실행합니다. 창에 VRCX-0에 입력할 주소와 자동으로 만들어진 비밀번호가 표시되며, 수신 주소, 포트, 데이터 폴더, 보관 기간, 저장 용량 한도도 여기서 바꿀 수 있습니다. 설정은 `%LOCALAPPDATA%\VRCX-0 Logger\logger.env`에 저장되고, 기록은 기본적으로 같은 위치의 `data` 폴더에 쌓입니다. 창이 열려 있는 동안 기록기가 동작하며, VRChat에 연결할 수 없는 등의 연결 문제는 상태 아래에 표시됩니다.
 
 창 없이 실행하려면(작업 스케줄러에서 시작하는 경우 등) `--headless`를 붙여 실행하고 「설정 항목」의 환경 변수를 설정하세요.
 
@@ -78,6 +77,7 @@ NAS 관리 화면(Synology Container Manager, Unraid 등): 이미지에 `ghcr.io
 | `VRCX0_LOGGER_BIND`           | `0.0.0.0` | 호스트 수신 주소.                                              |
 | `VRCX0_LOGGER_RETENTION_DAYS` | 무제한    | 이 일수보다 오래된 기록을 삭제합니다.                          |
 | `VRCX0_LOGGER_MAX_STORAGE_MB` | `1024`    | 이 용량(MB)을 넘으면 오래된 기록부터 삭제합니다. `0`은 무제한. |
+| `VRCX0_LOGGER_UPDATE_CHECK`   | `true`    | 기록기 새 버전을 하루에 한 번 확인합니다. `false`면 끕니다.    |
 
 단독 실행 파일은 다음 환경 변수를 읽습니다. NAS 관리 화면에서는 컨테이너에 설정합니다.
 
@@ -90,6 +90,7 @@ NAS 관리 화면(Synology Container Manager, Unraid 등): 이미지에 `ghcr.io
 | `VRCX0_LOGGER_DATA_DIR`       | `data` (Docker에서는 `/data`) | 데이터 디렉터리.                                               |
 | `VRCX0_LOGGER_RETENTION_DAYS` | 무제한                        | 이 일수보다 오래된 기록을 삭제합니다.                          |
 | `VRCX0_LOGGER_MAX_STORAGE_MB` | `1024`                        | 이 용량(MB)을 넘으면 오래된 기록부터 삭제합니다. `0`은 무제한. |
+| `VRCX0_LOGGER_UPDATE_CHECK`   | `true`                        | 기록기 새 버전을 하루에 한 번 확인합니다. `false`면 끕니다.    |
 
 컨테이너에서는 `VRCX0_LOGGER_HOST`, `VRCX0_LOGGER_PORT`, `VRCX0_LOGGER_DATA_DIR`를 설정하지 말고, 포트를 바꿀 때는 포트 매핑을 변경하세요.
 
@@ -108,7 +109,7 @@ VRCX-0과 기록기 사이의 통신은 비밀번호로 암호화됩니다. 포�
 
 - **상태 표시줄**: 프록시 아이콘 옆 아이콘이 기록기 상태를 보여 줍니다. 주황색: 로그인 중, 다시 연결 중, 다른 계정, 응답 이상. 빨간색: 연결 불가, 비밀번호 오류, 버전 불일치, VRChat 재로그인 또는 2단계 인증 코드 필요.
 - **채우기**: VRCX-0이 연결되면 자동으로 진행되며, '지금 채우기'로 직접 실행할 수도 있습니다. VRCX-0을 정상 종료하면 즉시 기록기로 넘어갑니다.
-- **Webhook**: Discord 또는 POST를 받는 URL. 로그인 중지, 2단계 인증 필요, 기록 저장 실패, 채우지 않은 기록이 용량 한도로 삭제됨, 기록 재개 시 전송합니다. 각 메시지 앞에 유형(`login`, `storage`, `recovered`, `test`)을 표시하고, 오류가 있으면 원래 오류 내용을 붙입니다.
+- **Webhook**: Discord 또는 POST를 받는 URL. 로그인 중지, 2단계 인증 필요, 기록 저장 실패, 채우지 않은 기록이 용량 한도로 삭제됨, 기록 재개 시, 그리고 기록기 새 버전이 나올 때마다 한 번 전송합니다. 각 메시지 앞에 유형(`login`, `storage`, `recovered`, `update`, `test`)을 표시하고, 오류가 있으면 원래 오류 내용을 붙입니다.
 - **상태 확인**: `GET /health`는 기록기가 데이터베이스를 읽을 수 있으면 200을 반환합니다. 이미지에 셸이 없으므로 컨테이너 밖에서 모니터링하세요.
 
 ## 업데이트
@@ -122,7 +123,6 @@ VRCX-0과 기록기 사이의 통신은 비밀번호로 암호화됩니다. 포�
 | 기록기에 연결 불가 | 컨테이너 실행 여부, 방화벽 포트 허용, 주소. macOS에서는 **로컬 네트워크**에서 VRCX-0을 허용합니다.                                                 |
 | 비밀번호 오류      | VRCX-0의 비밀번호가 기록기 비밀번호와 같아야 합니다.                                                                                               |
 | 다른 계정          | VRCX-0에서 쓰는 계정으로 기록기에 다시 로그인합니다.                                                                                               |
-| 정식/베타 불일치   | 정식 버전 VRCX-0은 `latest`, 베타 버전은 `beta`를 사용합니다.                                                                                      |
 | 로그               | 설치 디렉터리에서 `docker compose logs`를 실행합니다. Windows에서는 기록기 창에 오류가 표시되고, `--headless`로 실행하면 콘솔에 로그가 출력됩니다. |
 
 ## 데이터와 보안
@@ -138,4 +138,4 @@ VRCX-0에서 '연결 해제'를 선택하면 먼저 채운 뒤 기록기를 VRCh
 
 ## 라이선스
 
-서드파티 라이선스 고지는 각 릴리스에 첨부되며 이미지의 `/usr/share/licenses/vrcx-0-logger/`에도 포함됩니다. 이미지를 직접 빌드하려면 릴리스 실행 파일을 `crates/logger/dist/vrcx-0-logger-amd64`와 `crates/logger/dist/vrcx-0-logger-arm64`에 두고, `LICENSE`와 릴리스의 `THIRD_PARTY_NOTICES.txt`를 `crates/logger/dist/`에 복사한 뒤 `docker build crates/logger`를 실행합니다.
+서드파티 라이선스 고지는 각 릴리스에 첨부되며 이미지의 `/usr/share/licenses/vrcx-0-logger/`에도 포함됩니다. 이미지를 직접 빌드하려면 릴리스 실행 파일을 `crates/logger/dist/vrcx-0-logger-amd64`와 `crates/logger/dist/vrcx-0-logger-arm64`에 두고, `LICENSE`는 `crates/logger/dist/`에, 릴리스의 `vrcx-0-logger_linux_THIRD_PARTY_NOTICES.txt`는 `crates/logger/dist/THIRD_PARTY_NOTICES.txt`로 복사한 뒤 `docker build crates/logger`를 실행합니다.
