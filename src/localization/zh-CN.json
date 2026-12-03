@@ -6639,6 +6639,7 @@
             },
             "label": {
                 "showing_recent_only": "仅显示最近 {count} 次访问 — 打开完整历史",
+                "showing_recent_count": "仅显示最近 {count} 次访问",
                 "search_limited_to_recent": "仅搜索最近 {count} 次访问 — 在完整历史中搜索",
                 "players_count": "{count} 名玩家",
                 "recorded_instance_visits": "条房间访问记录",

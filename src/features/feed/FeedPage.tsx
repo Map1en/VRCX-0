@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { PreviousInstancesTableDialog } from '@/components/dialogs/PreviousInstancesTableDialog';
+import { InstanceHistoryDialog } from '@/components/dialogs/InstanceHistoryDialog';
 import { PageBody, PageScaffold } from '@/components/layout/PageScaffold';
 import {
     readFeedRouteUserIds,
@@ -306,7 +306,7 @@ function FeedTableMode({
                     />
                 )}
             </PageBody>
-            <PreviousInstancesTableDialog
+            <InstanceHistoryDialog
                 open={previousInstancesDialog.open}
                 onOpenChange={previousInstancesDialog.setOpen}
                 title={previousInstancesDialog.title}

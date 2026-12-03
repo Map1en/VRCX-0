@@ -6551,6 +6551,7 @@
             },
             "label": {
                 "showing_recent_only": "최근 {count}건만 표시 중 — 전체 기록 열기",
+                "showing_recent_count": "최근 {count}건만 표시 중",
                 "search_limited_to_recent": "최근 {count}건에서 검색 중 — 전체 기록에서 검색",
                 "players_count": "플레이어 {count}명",
                 "recorded_instance_visits": "기록된 인스턴스 방문",

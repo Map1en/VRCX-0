@@ -6589,6 +6589,7 @@
             },
             "label": {
                 "showing_recent_only": "Es werden die letzten {count} Besuche angezeigt — vollständigen Verlauf öffnen",
+                "showing_recent_count": "Es werden die letzten {count} Besuche angezeigt",
                 "search_limited_to_recent": "Es werden die letzten {count} Besuche durchsucht — vollständigen Verlauf durchsuchen",
                 "players_count": "{count} Spieler",
                 "recorded_instance_visits": "aufgezeichnete Instanzbesuche",

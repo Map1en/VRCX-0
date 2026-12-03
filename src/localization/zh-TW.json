@@ -6630,6 +6630,7 @@
             },
             "label": {
                 "showing_recent_only": "僅顯示最近 {count} 次造訪 — 開啟完整歷史",
+                "showing_recent_count": "僅顯示最近 {count} 次造訪",
                 "search_limited_to_recent": "僅搜尋最近 {count} 次造訪 — 在完整歷史中搜尋",
                 "players_count": "{count} 名用戶",
                 "recorded_instance_visits": "筆房間造訪紀錄",

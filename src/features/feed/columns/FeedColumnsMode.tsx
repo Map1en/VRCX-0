@@ -18,7 +18,7 @@ import { ListPlusIcon } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { PreviousInstancesTableDialog } from '@/components/dialogs/PreviousInstancesTableDialog';
+import { InstanceHistoryDialog } from '@/components/dialogs/InstanceHistoryDialog';
 import { FeedPersistenceDisabledIndicator } from '@/components/feed/FeedPersistenceDisabledIndicator';
 import { PageToolbar, PageToolbarRow } from '@/components/layout/PageScaffold';
 import {
@@ -354,7 +354,7 @@ export function FeedColumnsMode({
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-            <PreviousInstancesTableDialog
+            <InstanceHistoryDialog
                 open={previousInstancesDialog.open}
                 onOpenChange={previousInstancesDialog.setOpen}
                 title={previousInstancesDialog.title}

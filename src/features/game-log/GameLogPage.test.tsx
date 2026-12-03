@@ -70,8 +70,8 @@ function renderPage() {
     return render(pageTree());
 }
 
-vi.mock('@/components/dialogs/PreviousInstancesTableDialog', () => ({
-    PreviousInstancesTableDialog: () => null
+vi.mock('@/components/dialogs/InstanceHistoryDialog', () => ({
+    InstanceHistoryDialog: () => null
 }));
 
 vi.mock('./components/GameLogToolbar', () => ({

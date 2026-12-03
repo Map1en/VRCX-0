@@ -6629,6 +6629,7 @@
             },
             "label": {
                 "showing_recent_only": "Zobrazeno posledních {count} návštěv — otevřít celou historii",
+                "showing_recent_count": "Zobrazeno posledních {count} návštěv",
                 "search_limited_to_recent": "Prohledává se posledních {count} návštěv — hledat v celé historii",
                 "players_count": "{count} hráčů",
                 "recorded_instance_visits": "zaznamenaných návštěv instance",

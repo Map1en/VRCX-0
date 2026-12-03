@@ -8,7 +8,7 @@ import {
     DialogTitle
 } from '@/ui/shadcn/dialog';
 
-import { InstanceHistoryListPanel } from './previous-instances-table/InstanceHistoryListPanel';
+import { DialogInstanceHistoryList } from './previous-instances-table/DialogInstanceHistoryList';
 import {
     formatPreviousInstanceCount,
     type PreviousInstanceRow
@@ -18,7 +18,7 @@ import {
     PreviousInstanceDetailsPanel
 } from './previous-instances-table/PreviousInstancesViewParts';
 
-type PreviousInstancesTableDialogProps<TRow extends PreviousInstanceRow> = {
+type InstanceHistoryDialogProps<TRow extends PreviousInstanceRow> = {
     detailsOnly?: boolean;
     instances?: TRow[];
     onOpenChange: (open: boolean) => void;
@@ -27,14 +27,14 @@ type PreviousInstancesTableDialogProps<TRow extends PreviousInstanceRow> = {
     title?: string;
 };
 
-function PreviousInstancesTableDialog<TRow extends PreviousInstanceRow>({
+function InstanceHistoryDialog<TRow extends PreviousInstanceRow>({
     open,
     onOpenChange,
     title = 'Instance History',
     instances = [],
     onRowsChange = null,
     detailsOnly = false
-}: PreviousInstancesTableDialogProps<TRow>) {
+}: InstanceHistoryDialogProps<TRow>) {
     const { t } = useTranslation();
     const detailRow = detailsOnly ? instances[0] || null : null;
     const dialogTitle = detailsOnly
@@ -60,7 +60,7 @@ function PreviousInstancesTableDialog<TRow extends PreviousInstanceRow>({
                         className="flex-1"
                     />
                 ) : (
-                    <InstanceHistoryListPanel
+                    <DialogInstanceHistoryList
                         instances={instances}
                         variant="world"
                         onRowsChange={onRowsChange}
@@ -72,4 +72,4 @@ function PreviousInstancesTableDialog<TRow extends PreviousInstanceRow>({
     );
 }
 
-export { PreviousInstancesTableDialog };
+export { InstanceHistoryDialog };

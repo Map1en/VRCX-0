@@ -6594,6 +6594,7 @@
             },
             "label": {
                 "showing_recent_only": "Mostrando as {count} visitas mais recentes — abrir histórico completo",
+                "showing_recent_count": "Mostrando as {count} visitas mais recentes",
                 "search_limited_to_recent": "Pesquisando nas {count} visitas mais recentes — pesquisar no histórico completo",
                 "players_count": "{count} jogadores",
                 "recorded_instance_visits": "visitas de instância registradas",

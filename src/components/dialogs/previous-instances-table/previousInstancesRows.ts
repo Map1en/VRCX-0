@@ -21,6 +21,8 @@ type PreviousInstanceLocation = Record<string, unknown> & {
     worldName?: string;
 };
 
+export const DIALOG_INSTANCE_HISTORY_LIMIT = 50;
+
 export type PreviousInstanceSortKey =
     | ''
     | 'creator'

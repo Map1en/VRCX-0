@@ -26,7 +26,7 @@ import {
     EntityDialogTabs,
     EntityRawJson
 } from '../EntityDialogScaffold';
-import { InstanceHistoryListPanel } from '../previous-instances-table/InstanceHistoryListPanel';
+import { DialogInstanceHistoryList } from '../previous-instances-table/DialogInstanceHistoryList';
 import { WorldInfoSections } from './WorldDialogInfoSections';
 import { WorldDialogInstancesPanel } from './WorldDialogInstancesPanel';
 import type {
@@ -224,7 +224,7 @@ export function WorldDialogTabPanels({
                 value="visit-history"
                 className="flex min-h-0 flex-col"
             >
-                <InstanceHistoryListPanel
+                <DialogInstanceHistoryList
                     instances={previousInstances}
                     variant="world"
                     onRowsChange={onPreviousInstancesChange}

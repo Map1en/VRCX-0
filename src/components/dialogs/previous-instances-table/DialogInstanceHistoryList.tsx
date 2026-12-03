@@ -39,6 +39,7 @@ import {
 } from '@/ui/shadcn/dropdown-menu';
 
 import {
+    DIALOG_INSTANCE_HISTORY_LIMIT,
     type PreviousInstanceRow,
     rowDuration,
     rowLocation,
@@ -54,7 +55,7 @@ import {
     PreviousInstanceWorldLocation
 } from './PreviousInstancesViewParts';
 
-export type InstanceHistoryListVariant = 'user' | 'world' | 'group';
+export type DialogInstanceHistoryVariant = 'user' | 'world' | 'group';
 
 const ENTER_FORWARD =
     'animate-in fade-in-0 slide-in-from-right-1 duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:slide-in-from-right-0';
@@ -101,7 +102,7 @@ function InstanceHistoryRowLocation({
     variant
 }: {
     row: PreviousInstanceRow;
-    variant: InstanceHistoryListVariant;
+    variant: DialogInstanceHistoryVariant;
 }) {
     const currentUserId = useRuntimeStore((state) => state.auth.currentUserId);
     const location = rowLocation(row);
@@ -136,7 +137,7 @@ function InstanceHistoryListRow<TRow extends PreviousInstanceRow>({
     onDelete
 }: {
     row: TRow;
-    variant: InstanceHistoryListVariant;
+    variant: DialogInstanceHistoryVariant;
     onOpenDetails: (row: TRow) => void;
     onCopyLocation: (row: TRow) => void;
     onDelete: (row: TRow) => void;
@@ -220,7 +221,7 @@ function InstanceHistoryListRow<TRow extends PreviousInstanceRow>({
     );
 }
 
-export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
+export function DialogInstanceHistoryList<TRow extends PreviousInstanceRow>({
     instances = [],
     variant,
     truncatedLimit = null,
@@ -235,7 +236,7 @@ export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
     onOpenFullHistory?: ((search: string) => void) | null;
     onRowsChange?: ((rows: TRow[]) => void) | null;
     truncatedLimit?: number | null;
-    variant: InstanceHistoryListVariant;
+    variant: DialogInstanceHistoryVariant;
 }) {
     const { t } = useTranslation();
     const confirm = useModalStore((state) => state.confirm);
@@ -257,7 +258,7 @@ export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
         [rows]
     );
     const knownOwners = useKnownUserFacts(ownerUserIds);
-    const visibleRows = useMemo(() => {
+    const matchedRows = useMemo(() => {
         const nextRows = query
             ? rows.filter((row) =>
                   rowMatchesSearch(
@@ -269,9 +270,11 @@ export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
             : rows;
         return sortPreviousInstanceRows(nextRows, 'date', true);
     }, [rows, query, knownOwners]);
+    const visibleRows = matchedRows.slice(0, DIALOG_INSTANCE_HISTORY_LIMIT);
 
     const isTruncated =
         truncatedLimit !== null && rows.length >= truncatedLimit;
+    const isCapped = matchedRows.length > DIALOG_INSTANCE_HISTORY_LIMIT;
     const openFullLabel = t('view.instance_history.action.open_full');
 
     function openDetails(row: TRow) {
@@ -403,7 +406,7 @@ export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
                     </>
                 ) : null}
                 <ToolbarStatus className="mr-auto tabular-nums">
-                    {query ? `${visibleRows.length}/${rows.length}` : null}
+                    {query ? `${matchedRows.length}/${rows.length}` : null}
                 </ToolbarStatus>
                 <ToolbarSearch
                     value={search}
@@ -479,6 +482,12 @@ export function InstanceHistoryListPanel<TRow extends PreviousInstanceRow>({
                               { count: rows.length }
                           )}
                 </button>
+            ) : isCapped ? (
+                <span className="text-muted-foreground text-center text-xs">
+                    {t('dialog.previous_instances.label.showing_recent_count', {
+                        count: DIALOG_INSTANCE_HISTORY_LIMIT
+                    })}
+                </span>
             ) : null}
         </div>
     );

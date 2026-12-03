@@ -6652,6 +6652,7 @@
             },
             "label": {
                 "showing_recent_only": "Showing the {count} most recent visits — open full history",
+                "showing_recent_count": "Showing the {count} most recent visits",
                 "search_limited_to_recent": "Searching the {count} most recent visits — search full history",
                 "players_count": "{count} players",
                 "recorded_instance_visits": "recorded instance visits",

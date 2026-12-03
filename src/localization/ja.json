@@ -6609,6 +6609,7 @@
             },
             "label": {
                 "showing_recent_only": "直近 {count} 件のみ表示中 — 全履歴を開く",
+                "showing_recent_count": "直近 {count} 件のみ表示中",
                 "search_limited_to_recent": "直近 {count} 件から検索中 — 全履歴から検索",
                 "players_count": "{count} 人",
                 "recorded_instance_visits": "件のインスタンス訪問記録",

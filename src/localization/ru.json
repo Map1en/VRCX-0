@@ -6624,6 +6624,7 @@
             },
             "label": {
                 "showing_recent_only": "Показаны последние {count} посещений — открыть полную историю",
+                "showing_recent_count": "Показаны последние {count} посещений",
                 "search_limited_to_recent": "Поиск по последним {count} посещениям — искать во всей истории",
                 "players_count": "{count} игроки",
                 "recorded_instance_visits": "зарегистрированных посещений инстансов",

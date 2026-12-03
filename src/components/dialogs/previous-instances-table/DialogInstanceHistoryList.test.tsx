@@ -35,7 +35,7 @@ vi.mock('@/lib/useKnownUser', () => ({
     })
 }));
 
-import { InstanceHistoryListPanel } from './InstanceHistoryListPanel';
+import { DialogInstanceHistoryList } from './DialogInstanceHistoryList';
 
 const instances = [
     {
@@ -61,12 +61,12 @@ function search(value: string) {
     );
 }
 
-describe('InstanceHistoryListPanel', () => {
+describe('DialogInstanceHistoryList', () => {
     afterEach(() => cleanup());
 
     it('shows the year and the instance owner for user history rows', () => {
         render(
-            <InstanceHistoryListPanel instances={instances} variant="user" />
+            <DialogInstanceHistoryList instances={instances} variant="user" />
         );
 
         expect(screen.getByText(/2025/)).toBeTruthy();
@@ -78,7 +78,7 @@ describe('InstanceHistoryListPanel', () => {
     it('offers a way back when opened from another tab', () => {
         const onBack = vi.fn();
         render(
-            <InstanceHistoryListPanel
+            <DialogInstanceHistoryList
                 instances={instances}
                 variant="user"
                 onBack={onBack}
@@ -95,7 +95,7 @@ describe('InstanceHistoryListPanel', () => {
 
     it('finds rows by the date and creator name shown in the row', () => {
         render(
-            <InstanceHistoryListPanel instances={instances} variant="user" />
+            <DialogInstanceHistoryList instances={instances} variant="user" />
         );
         const shownDate = screen.getByText(/2025/).textContent ?? '';
 
@@ -110,7 +110,7 @@ describe('InstanceHistoryListPanel', () => {
 
     it('labels the user history columns', () => {
         render(
-            <InstanceHistoryListPanel instances={instances} variant="user" />
+            <DialogInstanceHistoryList instances={instances} variant="user" />
         );
 
         for (const key of [
@@ -123,9 +123,30 @@ describe('InstanceHistoryListPanel', () => {
         }
     });
 
+    it('renders only the 50 most recent rows and says so', () => {
+        const manyRows = Array.from({ length: 60 }, (_, index) => ({
+            created_at: new Date(Date.UTC(2025, 0, 1, 0, index)).toISOString(),
+            location: `wrld_${index}:1~private(usr_owner)`,
+            worldName: `Visit ${index}`,
+            time: 60000
+        }));
+        render(
+            <DialogInstanceHistoryList instances={manyRows} variant="group" />
+        );
+
+        expect(screen.getByText('Visit 59')).toBeTruthy();
+        expect(screen.getByText('Visit 10')).toBeTruthy();
+        expect(screen.queryByText('Visit 9')).toBeNull();
+        expect(
+            screen.getByText(
+                'dialog.previous_instances.label.showing_recent_count'
+            )
+        ).toBeTruthy();
+    });
+
     it('shows the world of each instance in group history', () => {
         render(
-            <InstanceHistoryListPanel instances={instances} variant="group" />
+            <DialogInstanceHistoryList instances={instances} variant="group" />
         );
 
         expect(screen.getByText('table.previous_instances.world')).toBeTruthy();
@@ -135,7 +156,7 @@ describe('InstanceHistoryListPanel', () => {
 
     it('gives world history rows the same creator column as user history', () => {
         render(
-            <InstanceHistoryListPanel instances={instances} variant="world" />
+            <DialogInstanceHistoryList instances={instances} variant="world" />
         );
 
         expect(
