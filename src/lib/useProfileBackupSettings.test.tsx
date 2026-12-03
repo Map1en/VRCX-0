@@ -159,6 +159,29 @@ describe('useProfileBackupSettings', () => {
         expect(mocks.selectFolder).not.toHaveBeenCalled();
     });
 
+    it('keeps up to 30 automatic backups', async () => {
+        render(<HookHarness onValue={(value) => (current = value)} />);
+
+        await waitFor(() => {
+            expect(current?.settings).toEqual(initialSettings);
+        });
+        await act(async () => {
+            await current?.commitNumericDraft('autoRetainExtra', '30');
+        });
+        await act(async () => {
+            await current?.commitNumericDraft('autoRetainExtra', '31');
+        });
+
+        expect(mocks.setSettings).toHaveBeenNthCalledWith(1, {
+            ...initialSettings,
+            autoRetainExtra: 29
+        });
+        expect(mocks.setSettings).toHaveBeenNthCalledWith(2, {
+            ...initialSettings,
+            autoRetainExtra: 29
+        });
+    });
+
     it('allows only one manual flow while the save dialog is pending', async () => {
         const saveSelection = deferred<string>();
         mocks.selectSaveFile.mockReturnValue(saveSelection.promise);

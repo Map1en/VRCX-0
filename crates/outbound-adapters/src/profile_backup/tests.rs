@@ -743,3 +743,26 @@ fn dismiss_error_does_not_change_or_emit_a_running_status() {
     assert_eq!(dismissed, before);
     assert!(runtime.inner.event_bus.take_events_for_test().is_empty());
 }
+
+#[test]
+fn auto_backup_retention_allows_up_to_thirty_backups() {
+    let dir = TestDir::new("retention-limit");
+    let runtime = test_runtime(&dir);
+    let requested = vrcx_0_application::profile::ProfileBackupSettings {
+        auto_enabled: false,
+        auto_interval_days: 7,
+        auto_retain_extra: 29,
+        auto_target_dir: String::new(),
+        last_auto_at: None,
+    };
+
+    assert_eq!(
+        runtime.set_settings(requested.clone()).auto_retain_extra,
+        29
+    );
+    let oversized = vrcx_0_application::profile::ProfileBackupSettings {
+        auto_retain_extra: 30,
+        ..requested
+    };
+    assert_eq!(runtime.set_settings(oversized).auto_retain_extra, 29);
+}

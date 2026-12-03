@@ -35,7 +35,7 @@ impl LocalProfileBackupPort {
         let normalized = ProfileBackupSettings {
             auto_enabled: settings.auto_enabled && !target_dir.is_empty(),
             auto_interval_days: settings.auto_interval_days.clamp(1, 30),
-            auto_retain_extra: settings.auto_retain_extra.clamp(1, 5),
+            auto_retain_extra: settings.auto_retain_extra.clamp(1, 29),
             auto_target_dir: target_dir,
             last_auto_at: previous.last_auto_at.clone(),
         };
@@ -141,7 +141,7 @@ fn read_settings(storage: &StorageService) -> ProfileBackupSettings {
             .get(AUTO_ENABLED_KEY)
             .is_some_and(|value| value == "true"),
         auto_interval_days: parse_clamped_u8(storage.get(AUTO_INTERVAL_DAYS_KEY), 7, 1, 30),
-        auto_retain_extra: parse_clamped_u8(storage.get(AUTO_RETAIN_EXTRA_KEY), 2, 1, 5),
+        auto_retain_extra: parse_clamped_u8(storage.get(AUTO_RETAIN_EXTRA_KEY), 2, 1, 29),
         auto_target_dir: storage.get(AUTO_TARGET_DIR_KEY).unwrap_or_default(),
         last_auto_at: storage
             .get(LAST_AUTO_AT_KEY)

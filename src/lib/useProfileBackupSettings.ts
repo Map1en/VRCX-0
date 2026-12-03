@@ -212,7 +212,7 @@ export function useProfileBackupSettings(enabled: boolean) {
                 ? { ...settings, autoIntervalDays: clampInteger(draft, 1, 30) }
                 : {
                       ...settings,
-                      autoRetainExtra: clampInteger(draft, 2, 6) - 1
+                      autoRetainExtra: clampInteger(draft, 2, 30) - 1
                   };
         await persistSettings(next);
     }

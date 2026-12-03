@@ -477,7 +477,7 @@ export function ProfileBackupDialog({
                                     <NumberField
                                         id="profile-backup-keep-count"
                                         min={2}
-                                        max={6}
+                                        max={30}
                                         allowOutOfRange
                                         disabled={disabled}
                                         value={
