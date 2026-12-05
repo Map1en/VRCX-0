@@ -2,9 +2,10 @@ use std::sync::Arc;
 
 use chrono::Utc;
 use vrcx_0_application::social::{
-    scan_next_profile_bio, ProfileBioOutcome, ProfileBioScanDeps, ProfileBioScanOutcome,
-    ProfileBioScanPacer, BACKGROUND_PROFILE_BIO_SCAN_JOB, PROFILE_BIO_SCAN_CONFIG_KEY,
-    PROFILE_BIO_SCAN_INTERVAL, PROFILE_BIO_SCAN_PAUSE,
+    profile_bio_min_age_from_minutes, scan_next_profile_bio, ProfileBioOutcome, ProfileBioScanDeps,
+    ProfileBioScanOutcome, ProfileBioScanPacer, BACKGROUND_PROFILE_BIO_SCAN_JOB,
+    PROFILE_BIO_SCAN_CONFIG_KEY, PROFILE_BIO_SCAN_INTERVAL, PROFILE_BIO_SCAN_MIN_AGE_CONFIG_KEY,
+    PROFILE_BIO_SCAN_PAUSE,
 };
 use vrcx_0_core::OwnerId;
 
@@ -20,6 +21,17 @@ pub(in crate::state) async fn run_background_profile_bio_scan(
         .config_store()
         .get_bool(PROFILE_BIO_SCAN_CONFIG_KEY, false)
         .unwrap_or(false);
+    // Staleness threshold is user-tunable: the compiled-in default only applies
+    // until someone sets `profileBioScanMinAgeMinutes`.
+    let min_age = profile_bio_min_age_from_minutes(
+        context
+            .runtime_context
+            .config_store()
+            .get_raw(PROFILE_BIO_SCAN_MIN_AGE_CONFIG_KEY)
+            .ok()
+            .flatten()
+            .as_deref(),
+    );
     let Some(session) =
         background_capability_session_identity(context.session_slot).filter(|_| enabled)
     else {
@@ -44,6 +56,7 @@ pub(in crate::state) async fn run_background_profile_bio_scan(
         pacer,
         owner: OwnerId::new(session.current_user_id),
         endpoint: session.endpoint,
+        min_age,
     };
     match scan_next_profile_bio(&deps, now).await {
         Ok(outcome) => {

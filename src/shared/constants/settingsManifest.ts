@@ -498,6 +498,12 @@ defineCard('social', 'friend-bios', 'view.settings.social.friend_bios.header', [
         labelKey: 'view.settings.social.friend_bios.keep_up_to_date',
         descriptionKey: 'view.settings.social.friend_bios.description',
         prefKey: 'profileBioScanEnabled'
+    },
+    {
+        key: 'min-age',
+        labelKey: 'view.settings.social.friend_bios.min_age',
+        descriptionKey: 'view.settings.social.friend_bios.min_age_description',
+        prefKey: 'profileBioScanMinAgeMinutes'
     }
 ]);
 

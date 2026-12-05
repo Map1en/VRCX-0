@@ -2661,7 +2661,10 @@
                 "friend_bios": {
                     "header": "Biographies d'amis",
                     "keep_up_to_date": "Maintenir les biographies d'amis à jour",
-                    "description": "Récupère périodiquement les biographies publiques des amis et affiche les changements dans le flux. Les mises à jour peuvent être retardées et certaines modifications non comptabilisées."
+                    "description": "Récupère périodiquement les biographies publiques des amis et affiche les changements dans le flux. Les mises à jour peuvent être retardées et certaines modifications non comptabilisées.",
+                    "min_age": "Intervalle de vérification",
+                    "min_age_description": "Délai minimal avant de revérifier la biographie d'un même ami. Ne s'applique que si la mise à jour automatique est active.",
+                    "min_age_unit": "min"
                 },
                 "hidden_feed": {
                     "header": "Amis masqués du flux",

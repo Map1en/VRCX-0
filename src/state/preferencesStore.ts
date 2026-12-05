@@ -343,6 +343,7 @@ export const DEFAULT_PREFERENCES = Object.freeze({
     friendLogNotificationDot: true,
     hideUnfriends: false,
     profileBioScanEnabled: false,
+    profileBioScanMinAgeMinutes: 720,
     randomUserColours: false,
     randomUserColourStyle: 'classic',
     notificationIconDot: true,
@@ -560,6 +561,10 @@ export function normalizePreferenceSnapshot(snapshot: unknown = {}) {
         friendLogNotificationDot: normalizeBool(next.friendLogNotificationDot),
         hideUnfriends: normalizeBool(next.hideUnfriends),
         profileBioScanEnabled: normalizeBool(next.profileBioScanEnabled),
+        profileBioScanMinAgeMinutes: normalizeBoundedInt(
+            next.profileBioScanMinAgeMinutes,
+            { min: 5, max: MINUTES_PER_DAY, fallback: 720 }
+        ),
         randomUserColours: normalizeBool(next.randomUserColours),
         randomUserColourStyle: normalizeUserNameColourStyle(
             next.randomUserColourStyle

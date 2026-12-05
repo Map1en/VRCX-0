@@ -3177,7 +3177,10 @@
                 "friend_bios": {
                     "header": "Biografías de amigos",
                     "keep_up_to_date": "Mantener actualizadas las biografías de amigos",
-                    "description": "Obtiene periódicamente las biografías públicas de tus amigos y muestra los cambios en el feed. Las actualizaciones pueden retrasarse y algunos cambios pueden pasar inadvertidos."
+                    "description": "Obtiene periódicamente las biografías públicas de tus amigos y muestra los cambios en el feed. Las actualizaciones pueden retrasarse y algunos cambios pueden pasar inadvertidos.",
+                    "min_age": "Intervalo de comprobación",
+                    "min_age_description": "Tiempo mínimo antes de volver a comprobar la biografía de un mismo amigo. Solo se aplica con la actualización automática activada.",
+                    "min_age_unit": "min"
                 },
                 "hidden_feed": {
                     "header": "Amigos ocultos en el feed",

@@ -12,11 +12,13 @@ type SocialSectionInput = SettingsSectionInput<
     | 'removeFeedHiddenUser'
     | 'setRecentActionCooldownEnabledPreference'
     | 'setRecentActionCooldownMinutesPreference'
+    | 'setProfileBioScanMinAgeMinutesPreference'
     | 'toggleLocalFavoriteFriendsGroup'
     | 'setPrefs'
     | 'saveBoolPreference'
     | 'savePreferenceValue'
     | 'normalizeRecentActionCooldownMinutes'
+    | 'normalizeProfileBioScanMinAgeMinutes'
 >;
 
 export function buildSocialSection({
@@ -31,11 +33,13 @@ export function buildSocialSection({
     removeFeedHiddenUser,
     setRecentActionCooldownEnabledPreference,
     setRecentActionCooldownMinutesPreference,
+    setProfileBioScanMinAgeMinutesPreference,
     toggleLocalFavoriteFriendsGroup,
     setPrefs,
     saveBoolPreference,
     savePreferenceValue,
-    normalizeRecentActionCooldownMinutes
+    normalizeRecentActionCooldownMinutes,
+    normalizeProfileBioScanMinAgeMinutes
 }: SocialSectionInput) {
     return {
         selectedFavoriteFriendGroupLabel,
@@ -87,6 +91,18 @@ export function buildSocialSection({
                 'profileBioScanEnabled',
                 'profileBioScanEnabled',
                 checked
+            );
+        },
+        onProfileBioScanMinAgeChange: (value: string) => {
+            setPrefs((current) => ({
+                ...current,
+                profileBioScanMinAgeMinutes: value
+            }));
+        },
+        onProfileBioScanMinAgeBlur: (value: string) => {
+            const nextValue = normalizeProfileBioScanMinAgeMinutes(value);
+            savePreferenceValue('profileBioScanMinAgeMinutes', nextValue, () =>
+                setProfileBioScanMinAgeMinutesPreference(nextValue)
             );
         },
         onRecentActionCooldownEnabledChange: (checked: boolean) => {

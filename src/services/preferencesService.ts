@@ -20,6 +20,7 @@ export {
     setNotificationLayoutPreference,
     setProxyEnabledPreference,
     setProxyServerPreference,
+    setProfileBioScanMinAgeMinutesPreference,
     setRecentActionCooldownEnabledPreference,
     setRecentActionCooldownMinutesPreference,
     setRightSidebarOpenPreference,

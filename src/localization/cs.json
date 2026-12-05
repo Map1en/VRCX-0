@@ -3201,7 +3201,10 @@
                 "friend_bios": {
                     "header": "Bio přátel",
                     "keep_up_to_date": "Udržovat bio přátel aktuální",
-                    "description": "Pravidelně načítá veřejná bio přátel a změny zobrazuje ve Feedu. Aktualizace se mohou zpozdit a některé změny mohou být vynechány."
+                    "description": "Pravidelně načítá veřejná bio přátel a změny zobrazuje ve Feedu. Aktualizace se mohou zpozdit a některé změny mohou být vynechány.",
+                    "min_age": "Interval kontroly",
+                    "min_age_description": "Jak dlouho čekat, než se znovu zkontroluje bio stejného přítele. Platí při zapnuté automatické aktualizaci.",
+                    "min_age_unit": "min"
                 },
                 "hidden_feed": {
                     "header": "Přátelé skrytí ve Feedu",
