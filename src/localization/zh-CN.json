@@ -3169,7 +3169,10 @@
                 "friend_bios": {
                     "header": "好友简介",
                     "keep_up_to_date": "自动更新好友简介",
-                    "description": "定期获取好友的公开简介，变化会显示在好友动态中。更新可能延迟，部分变化可能漏记。"
+                    "description": "定期获取好友的公开简介，变化会显示在好友动态中。更新可能延迟，部分变化可能漏记。",
+                    "min_age": "检查间隔",
+                    "min_age_description": "同一好友的简介最少间隔多久再检查一次，仅在自动更新开启时生效。",
+                    "min_age_unit": "分钟"
                 },
                 "hidden_feed": {
                     "header": "在动态中隐藏的好友",

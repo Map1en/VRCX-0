@@ -128,6 +128,7 @@ export async function loadPreferenceSnapshot() {
         friendLogNotificationDot,
         hideUnfriends,
         profileBioScanEnabled,
+        profileBioScanMinAgeMinutes,
         randomUserColours,
         randomUserColourStyle,
         notificationIconDot,
@@ -292,6 +293,7 @@ export async function loadPreferenceSnapshot() {
         configRepository.getBool('friendLogNotificationDot', true),
         configRepository.getBool('hideUnfriends', false),
         configRepository.getBool('profileBioScanEnabled', false),
+        configRepository.getInt('profileBioScanMinAgeMinutes', 720),
         configRepository.getBool('randomUserColours', false),
         configRepository.getString('randomUserColourStyle', 'classic'),
         configRepository.getBool('notificationIconDot', true),
@@ -526,6 +528,14 @@ export async function loadPreferenceSnapshot() {
         friendLogNotificationDot: Boolean(friendLogNotificationDot),
         hideUnfriends: Boolean(hideUnfriends),
         profileBioScanEnabled: Boolean(profileBioScanEnabled),
+        profileBioScanMinAgeMinutes: Number.isFinite(
+            profileBioScanMinAgeMinutes
+        )
+            ? Math.min(
+                  MINUTES_PER_DAY,
+                  Math.max(5, profileBioScanMinAgeMinutes)
+              )
+            : 720,
         randomUserColours: Boolean(randomUserColours),
         randomUserColourStyle: normalizeUserNameColourStyle(
             randomUserColourStyle

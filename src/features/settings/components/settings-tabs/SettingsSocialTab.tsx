@@ -65,6 +65,7 @@ export function SettingsSocialTab() {
             autoDeclineFriendRequests: state.autoDeclineFriendRequests,
             hideUnfriends: state.hideUnfriends,
             profileBioScanEnabled: state.profileBioScanEnabled,
+            profileBioScanMinAgeMinutes: state.profileBioScanMinAgeMinutes,
             feedHiddenUsersHideNotifications:
                 state.feedHiddenUsersHideNotifications,
             feedHiddenUsersHideAll: state.feedHiddenUsersHideAll,
@@ -85,6 +86,8 @@ export function SettingsSocialTab() {
         onHidePrivateFromFeedChange,
         onHideUnfriendsChange,
         onProfileBioScanEnabledChange,
+        onProfileBioScanMinAgeChange,
+        onProfileBioScanMinAgeBlur,
         onRemoveFeedHiddenUser,
         onRecentActionCooldownEnabledChange,
         onRecentActionCooldownMinutesChange,
@@ -266,6 +269,37 @@ export function SettingsSocialTab() {
                         checked={prefs.profileBioScanEnabled}
                         onCheckedChange={onProfileBioScanEnabledChange}
                     />
+                </Field>
+                <Field
+                    settingId="social.friend-bios.min-age"
+                    onReset={() =>
+                        onProfileBioScanMinAgeBlur(
+                            String(
+                                SETTINGS_DEFAULT_VALUES.profileBioScanMinAgeMinutes
+                            )
+                        )
+                    }
+                    label={t('view.settings.social.friend_bios.min_age')}
+                    description={t(
+                        'view.settings.social.friend_bios.min_age_description'
+                    )}
+                >
+                    <div className="flex items-center justify-end gap-2">
+                        <Input
+                            value={prefs.profileBioScanMinAgeMinutes}
+                            onChange={(event) =>
+                                onProfileBioScanMinAgeChange(event.target.value)
+                            }
+                            onBlur={(event) =>
+                                onProfileBioScanMinAgeBlur(event.target.value)
+                            }
+                            inputMode="numeric"
+                            className="w-20"
+                        />
+                        <span className="text-muted-foreground text-sm">
+                            {t('view.settings.social.friend_bios.min_age_unit')}
+                        </span>
+                    </div>
                 </Field>
             </SettingsCard>
             <SettingsCard

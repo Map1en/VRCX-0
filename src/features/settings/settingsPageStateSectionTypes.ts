@@ -130,6 +130,7 @@ export type BuildSettingsPageStateSectionsInput = DialogSectionInput &
         integrationPrefs: SettingsIntegrationPrefs;
         locale: string;
         migrateLegacyVrcxData: SettingsVoidAction;
+        normalizeProfileBioScanMinAgeMinutes: (value: string) => number;
         normalizeRecentActionCooldownMinutes: (value: string) => number;
         notificationTtsTest: string;
         notificationTtsTestVisible: boolean;
@@ -187,6 +188,7 @@ export type BuildSettingsPageStateSectionsInput = DialogSectionInput &
         setPrefs: SetSettingsPrefs;
         setPurgeDialogOpen: SettingsCallback<[boolean]>;
         setProxyEnabledPreference: SettingsCallback<[boolean]>;
+        setProfileBioScanMinAgeMinutesPreference: SettingsCallback<[number]>;
         setRecentActionCooldownEnabledPreference: SettingsCallback<[boolean]>;
         setRecentActionCooldownMinutesPreference: SettingsCallback<[number]>;
         setSaveInstanceEmojiPreference: SettingsCallback<[boolean]>;

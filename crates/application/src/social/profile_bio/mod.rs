@@ -1,12 +1,15 @@
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use vrcx_0_application_core::Result;
 use vrcx_0_application_realtime::RealtimeHostRuntime;
 use vrcx_0_contracts::feed_live::FeedLiveEntry;
 pub use vrcx_0_contracts::profile_bio::{
-    ProfileBioObservation, ProfileBioRecord, PROFILE_BIO_SCAN_INTERVAL, PROFILE_BIO_SCAN_MIN_AGE,
-    PROFILE_BIO_SCAN_PAUSE,
+    profile_bio_min_age_from_minutes, ProfileBioObservation, ProfileBioRecord,
+    PROFILE_BIO_SCAN_INTERVAL, PROFILE_BIO_SCAN_MIN_AGE, PROFILE_BIO_SCAN_MIN_AGE_CONFIG_KEY,
+    PROFILE_BIO_SCAN_MIN_AGE_MINUTES_DEFAULT, PROFILE_BIO_SCAN_MIN_AGE_MINUTES_MAX,
+    PROFILE_BIO_SCAN_MIN_AGE_MINUTES_MIN, PROFILE_BIO_SCAN_PAUSE,
 };
 use vrcx_0_contracts::vrchat_api::{
     classify_vrchat_response, VrchatJsonResponse, VrchatResponse, VrchatResponseClass, VrchatScope,
@@ -138,6 +141,8 @@ pub struct ProfileBioScanDeps<'a> {
     pub pacer: &'a ProfileBioScanPacer,
     pub owner: OwnerId,
     pub endpoint: String,
+    /// How stale a friend's last check must be before re-checking that friend.
+    pub min_age: Duration,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -164,7 +169,7 @@ pub async fn scan_next_profile_bio(
     if deps.pacer.is_paused(now) {
         return Ok(ProfileBioScanOutcome::Paused);
     }
-    let checked_before = iso_millis(now - PROFILE_BIO_SCAN_MIN_AGE);
+    let checked_before = iso_millis(now - deps.min_age);
     let Some(user_id) = deps.store.next_stale_friend(&deps.owner, &checked_before)? else {
         deps.pacer.pause(now);
         return Ok(ProfileBioScanOutcome::Idle);

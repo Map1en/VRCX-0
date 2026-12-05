@@ -147,10 +147,13 @@ pub use prints::{
     PrintRemote, PrintRemoteFuture, DEFAULT_AUTO_DELETE_PRINTS_LIMIT,
 };
 pub use profile_bio::{
-    observe_profile_bio, observe_profile_response, scan_next_profile_bio, ProfileBioObservation,
-    ProfileBioOutcome, ProfileBioRecord, ProfileBioScanDeps, ProfileBioScanOutcome,
-    ProfileBioScanPacer, ProfileBioStore, PROFILE_BIO_SCAN_CONFIG_KEY, PROFILE_BIO_SCAN_INTERVAL,
-    PROFILE_BIO_SCAN_MIN_AGE, PROFILE_BIO_SCAN_PAUSE,
+    observe_profile_bio, observe_profile_response, profile_bio_min_age_from_minutes,
+    scan_next_profile_bio, ProfileBioObservation, ProfileBioOutcome, ProfileBioRecord,
+    ProfileBioScanDeps, ProfileBioScanOutcome, ProfileBioScanPacer, ProfileBioStore,
+    PROFILE_BIO_SCAN_CONFIG_KEY, PROFILE_BIO_SCAN_INTERVAL, PROFILE_BIO_SCAN_MIN_AGE,
+    PROFILE_BIO_SCAN_MIN_AGE_CONFIG_KEY, PROFILE_BIO_SCAN_MIN_AGE_MINUTES_DEFAULT,
+    PROFILE_BIO_SCAN_MIN_AGE_MINUTES_MAX, PROFILE_BIO_SCAN_MIN_AGE_MINUTES_MIN,
+    PROFILE_BIO_SCAN_PAUSE,
 };
 pub use quick_search_catalog::{
     QuickSearchDetailStore, QuickSearchEntityType, QuickSearchMatchedField, QuickSearchQueryInput,

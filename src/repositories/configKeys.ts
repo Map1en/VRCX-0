@@ -252,6 +252,7 @@ export const ConfigKeys = defineConfigKeys({
     friendLogNotificationDot: { type: 'bool', default: true },
     hideUnfriends: { type: 'bool', default: false },
     profileBioScanEnabled: { type: 'bool', default: false },
+    profileBioScanMinAgeMinutes: { type: 'int', default: 720 },
     recentActionCooldownEnabled: { type: 'bool', default: false },
     recentActionCooldownMinutes: { type: 'int', default: 60 },
 

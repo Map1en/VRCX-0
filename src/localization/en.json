@@ -3177,7 +3177,10 @@
                 "friend_bios": {
                     "header": "Friend bios",
                     "keep_up_to_date": "Keep friend bios up to date",
-                    "description": "Periodically fetches friends' public bios and shows changes in the feed. Updates may be delayed, and some changes may go unrecorded."
+                    "description": "Periodically fetches friends' public bios and shows changes in the feed. Updates may be delayed, and some changes may go unrecorded.",
+                    "min_age": "Re-check interval",
+                    "min_age_description": "How long to wait before checking the same friend's bio again. Only applies while automatic updates are on.",
+                    "min_age_unit": "min"
                 },
                 "hidden_feed": {
                     "header": "Friends hidden from the feed",

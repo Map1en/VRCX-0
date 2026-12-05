@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
+use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use serde_json::json;
@@ -21,6 +22,7 @@ struct MemoryProfileBioStore {
     records: Mutex<HashMap<(String, String), ProfileBioRecord>>,
     candidates: Mutex<Vec<String>>,
     self_bios: Mutex<Vec<(String, String, String)>>,
+    checked_before: Mutex<Option<String>>,
 }
 
 impl ProfileBioStore for MemoryProfileBioStore {
@@ -51,7 +53,8 @@ impl ProfileBioStore for MemoryProfileBioStore {
         Ok(())
     }
 
-    fn next_stale_friend(&self, _owner: &OwnerId, _checked_before: &str) -> Result<Option<String>> {
+    fn next_stale_friend(&self, _owner: &OwnerId, checked_before: &str) -> Result<Option<String>> {
+        *self.checked_before.lock().unwrap() = Some(checked_before.to_string());
         Ok(self.candidates.lock().unwrap().first().cloned())
     }
 
@@ -346,6 +349,7 @@ async fn scan_checks_the_next_stale_friend_and_pauses_when_vrchat_pushes_back() 
         pacer: &pacer,
         owner: owner.clone(),
         endpoint: "https://api.vrchat.cloud/api/1".into(),
+        min_age: PROFILE_BIO_SCAN_MIN_AGE,
     };
     let now = at("2026-09-18T12:00:00Z");
 
@@ -408,5 +412,47 @@ async fn scan_checks_the_next_stale_friend_and_pauses_when_vrchat_pushes_back() 
         })
     );
     assert!(!pacer.is_paused(later + PROFILE_BIO_SCAN_INTERVAL));
+    Ok(())
+}
+
+#[tokio::test]
+async fn scan_uses_the_configured_staleness_threshold() -> Result<()> {
+    let (_dir, runtime, owner) = runtime_with_friend("profile-bio-min-age")?;
+    let store = MemoryProfileBioStore::default();
+    let remote = ScriptedRequestPort {
+        responses: ScriptedResults::new([]),
+        requests: CallRecorder::default(),
+    };
+    let now = at("2026-09-18T12:00:00Z");
+    let endpoint = "https://api.vrchat.cloud/api/1".to_string();
+
+    for (min_age, expected_minutes) in [
+        (Duration::from_secs(30 * 60), 30),
+        (PROFILE_BIO_SCAN_MIN_AGE, 12 * 60),
+        (Duration::from_secs(24 * 60 * 60), 24 * 60),
+    ] {
+        let pacer = ProfileBioScanPacer::default();
+        let deps = ProfileBioScanDeps {
+            store: &store,
+            remote: &remote,
+            realtime: runtime.runtime(),
+            pacer: &pacer,
+            owner: owner.clone(),
+            endpoint: endpoint.clone(),
+            min_age,
+        };
+        // No candidates: the scan is idle, but it still asked the store for
+        // friends older than `min_age`.
+        assert_eq!(
+            scan_next_profile_bio(&deps, now).await?,
+            ProfileBioScanOutcome::Idle
+        );
+        let expected = iso_millis(now - chrono::Duration::minutes(expected_minutes));
+        assert_eq!(
+            store.checked_before.lock().unwrap().as_deref(),
+            Some(expected.as_str()),
+            "staleness threshold must follow the configured min_age"
+        );
+    }
     Ok(())
 }

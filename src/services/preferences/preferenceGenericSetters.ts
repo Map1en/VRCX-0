@@ -209,6 +209,26 @@ export async function setRecentActionCooldownMinutesPreference(
     return minutes;
 }
 
+/**
+ * Staleness threshold of the friend-bio scanner, in minutes.
+ *
+ * Mirrors the Rust clamp (`PROFILE_BIO_SCAN_MIN_AGE_MINUTES_MIN/MAX`): below 5
+ * the scanner would hammer VRChat, above one day the setting stops making
+ * sense.
+ */
+export async function setProfileBioScanMinAgeMinutesPreference(
+    value: string | number
+) {
+    const parsed = Number.parseInt(String(value), 10);
+    const minutes = Number.isNaN(parsed)
+        ? 720
+        : Math.min(MINUTES_PER_DAY, Math.max(5, parsed));
+    await configRepository.setInt('profileBioScanMinAgeMinutes', minutes);
+    patchPreferences({ profileBioScanMinAgeMinutes: minutes });
+    publishPreferenceChanged('profileBioScanMinAgeMinutes', minutes);
+    return minutes;
+}
+
 export async function setScreenshotHelperPreference(value: boolean) {
     const enabled = value;
     await configRepository.setBool('VRCX_screenshotHelper', enabled);
