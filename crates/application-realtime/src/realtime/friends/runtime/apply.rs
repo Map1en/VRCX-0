@@ -158,15 +158,10 @@ fn apply_change(
     record_profile_identity_change(output, &user_id, &patch, &previous.record, now);
     output.persistence.feed_entries.extend(feeds);
     output.joining.extend(joining);
-    if event_kind == FriendEventKind::Update && source == Source::Ws {
-        add_profile_diff_feed_entries(
-            output,
-            &user_id,
-            &patch,
-            &previous.record,
-            previous.presence.is_online_section(),
-            &now.iso,
-        );
+    if event_kind == FriendEventKind::Update {
+        // REST refetches also arrive as `Update`; the status-light rule itself
+        // ignores everything except websocket observations.
+        add_profile_diff_feed_entries(output, &user_id, &patch, &previous.record, source, &now.iso);
     }
     if source == Source::Ws {
         if let Some(change) =

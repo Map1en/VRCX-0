@@ -10,6 +10,7 @@ use vrcx_0_core::json::JsonExt;
 use vrcx_0_core::text::first_owned;
 
 use super::apply::record_string;
+use crate::realtime::friends::presence::Source;
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum FriendRelationshipFeedKind {
@@ -113,22 +114,32 @@ pub(crate) fn trust_level_feed_entry(
     }
 }
 
+/// Status-light changes (`join me` / `active` / `ask me` / `busy`) the websocket
+/// reported.
+///
+/// Only websocket observations count. A REST profile refetch returns a default
+/// status for offline users, so recording it would fabricate a change on every
+/// refresh — see the `refetched_*_without_status_feed` tests. Presence is
+/// deliberately **not** part of the test: VRChat delivers real status-light edits
+/// for friends who are not in game, and gating on "was online" dropped them
+/// (30 days against VRCX-Luo: 19 of 604 status rows missing). The bar for this
+/// feed is "nothing VRCX-Luo recorded is missing here", scenario aside.
 pub(super) fn add_profile_diff_feed_entries(
     output: &mut RealtimeFriendOutput,
     user_id: &str,
     patch: &Value,
     previous: &FriendRecord,
-    previous_online: bool,
+    source: Source,
     created_at: &str,
 ) {
-    if !previous_online {
+    if source != Source::Ws {
         return;
     }
     let status_changed = patch_field_changed(patch, previous, "status");
     let status_description_changed = patch_field_changed(patch, previous, "statusDescription");
     let next_status = string_or_previous(patch, previous, "status");
     if (status_changed || status_description_changed)
-        && next_status != "offline"
+        && is_status_light(&next_status)
         && previous.status != "offline"
     {
         output.persistence.feed_entries.push(FeedLiveEntry::Status {
@@ -142,6 +153,12 @@ pub(super) fn add_profile_diff_feed_entries(
             owner_user_id: String::new(),
         });
     }
+}
+
+/// The four status lights a user can pick. `offline` (and anything VRChat adds
+/// later) is not feed-worthy.
+fn is_status_light(status: &str) -> bool {
+    matches!(status.trim(), "join me" | "active" | "ask me" | "busy")
 }
 
 pub(super) fn friend_relationship_feed_entry(
