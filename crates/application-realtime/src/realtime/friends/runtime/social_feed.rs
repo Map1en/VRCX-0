@@ -118,17 +118,13 @@ pub(super) fn add_profile_diff_feed_entries(
     user_id: &str,
     patch: &Value,
     previous: &FriendRecord,
-    previous_online: bool,
     created_at: &str,
 ) {
-    if !previous_online {
-        return;
-    }
     let status_changed = patch_field_changed(patch, previous, "status");
     let status_description_changed = patch_field_changed(patch, previous, "statusDescription");
     let next_status = string_or_previous(patch, previous, "status");
     if (status_changed || status_description_changed)
-        && next_status != "offline"
+        && is_status_light(&next_status)
         && previous.status != "offline"
     {
         output.persistence.feed_entries.push(FeedLiveEntry::Status {
@@ -142,6 +138,10 @@ pub(super) fn add_profile_diff_feed_entries(
             owner_user_id: String::new(),
         });
     }
+}
+
+fn is_status_light(status: &str) -> bool {
+    matches!(status.trim(), "join me" | "active" | "ask me" | "busy")
 }
 
 pub(super) fn friend_relationship_feed_entry(

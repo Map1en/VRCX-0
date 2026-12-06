@@ -159,14 +159,7 @@ fn apply_change(
     output.persistence.feed_entries.extend(feeds);
     output.joining.extend(joining);
     if event_kind == FriendEventKind::Update && source == Source::Ws {
-        add_profile_diff_feed_entries(
-            output,
-            &user_id,
-            &patch,
-            &previous.record,
-            previous.presence.is_online_section(),
-            &now.iso,
-        );
+        add_profile_diff_feed_entries(output, &user_id, &patch, &previous.record, &now.iso);
     }
     if source == Source::Ws {
         if let Some(change) =
