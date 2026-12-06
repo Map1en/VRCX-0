@@ -79,10 +79,17 @@ struct ExpectedFriendScope<'a> {
     endpoint: &'a str,
 }
 
+#[derive(Clone, Debug)]
+pub(super) struct ObservedStatus {
+    pub(super) status: String,
+    pub(super) description: String,
+}
+
 #[derive(Debug, Default)]
 pub(super) struct RealtimeFriendState {
     pub(super) friend_rev: u64,
     pub(super) friend_rev_by_user: HashMap<String, u64>,
+    pub(super) ws_status_by_user: HashMap<String, ObservedStatus>,
     pub(super) roster: Option<Roster>,
     pub(super) friend_user_ids_snapshot: Option<Arc<HashSet<String>>>,
     pub(super) instance_dwell: Arc<InstanceDwellRegistry>,
@@ -355,6 +362,7 @@ impl RealtimeFriendsRuntime {
         state.roster = None;
         state.invalidate_friend_user_ids_snapshot();
         state.friend_rev_by_user.clear();
+        state.ws_status_by_user.clear();
         state.instance_dwell.clear();
     }
 

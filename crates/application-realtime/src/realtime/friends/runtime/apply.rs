@@ -15,12 +15,13 @@ use crate::realtime::friends::presence::{
 use crate::realtime::{FriendIconChange, FriendWake, RealtimeFriendOutput};
 
 use super::social_feed::{
-    add_profile_diff_feed_entries, display_name, display_name_feed_entry, friend_log_upsert,
-    friend_relationship_feed_entry, meaningful_name, meaningful_record_name,
+    display_name, display_name_feed_entry, friend_log_upsert, friend_relationship_feed_entry,
+    meaningful_name, meaningful_record_name, observed_status, status_feed_entry,
     trust_level_feed_entry, FriendRelationshipFeedKind,
 };
-use super::state::{FriendEntry, RealtimeFriendState};
+use super::state::{FriendEntry, ObservedStatus, RealtimeFriendState};
 use crate::realtime::event_time::EventTime;
+use vrcx_0_contracts::feed_live::FeedLiveEntry;
 use vrcx_0_core::json::JsonExt;
 use vrcx_0_core::text::first_owned;
 
@@ -124,6 +125,9 @@ fn apply_change(
         return None;
     }
     normalize_patch_trust(&mut patch, previous.as_ref().map(|entry| &entry.record));
+    let status_feed = (source == Source::Ws)
+        .then(|| observe_ws_status(state, &user_id, &patch, previous.as_ref(), &now.iso))
+        .flatten();
     let Some(previous) = previous else {
         return create_entry(state, output, event_kind, &user_id, &patch, &evidence, now);
     };
@@ -145,6 +149,7 @@ fn apply_change(
         && !step.refetch
         && feeds.is_empty()
         && joining.is_none()
+        && status_feed.is_none()
     {
         if let Some(entry) = state
             .roster
@@ -158,9 +163,7 @@ fn apply_change(
     record_profile_identity_change(output, &user_id, &patch, &previous.record, now);
     output.persistence.feed_entries.extend(feeds);
     output.joining.extend(joining);
-    if event_kind == FriendEventKind::Update && source == Source::Ws {
-        add_profile_diff_feed_entries(output, &user_id, &patch, &previous.record, &now.iso);
-    }
+    output.persistence.feed_entries.extend(status_feed);
     if source == Source::Ws {
         if let Some(change) =
             friend_icon_change(&user_id, &patch, &previous.record, &record, &now.iso)
@@ -184,6 +187,35 @@ fn apply_change(
         },
     );
     Some(())
+}
+
+fn observe_ws_status(
+    state: &mut RealtimeFriendState,
+    user_id: &str,
+    patch: &Value,
+    previous: Option<&FriendEntry>,
+    created_at: &str,
+) -> Option<FeedLiveEntry> {
+    let reference = state.ws_status_by_user.get(user_id).cloned().or_else(|| {
+        previous
+            .filter(|entry| !matches!(entry.presence, Phase::Offline { .. }))
+            .map(|entry| ObservedStatus {
+                status: entry.record.status.to_string(),
+                description: entry.record.status_description.to_string(),
+            })
+    });
+    let next = observed_status(patch, reference.as_ref())?;
+    state
+        .ws_status_by_user
+        .insert(user_id.to_string(), next.clone());
+    status_feed_entry(
+        user_id,
+        patch,
+        &previous?.record,
+        &reference?,
+        &next,
+        created_at,
+    )
 }
 
 fn create_entry(
@@ -235,6 +267,7 @@ fn apply_delete(
     now: &EventTime,
 ) -> Option<()> {
     let user_id = event_user_id(content)?;
+    state.ws_status_by_user.remove(&user_id);
     let removed = state
         .roster
         .as_mut()
