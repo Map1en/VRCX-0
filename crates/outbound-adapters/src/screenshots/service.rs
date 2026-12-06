@@ -12,8 +12,9 @@ use vrcx_0_media::png;
 use vrcx_0_media::screenshot_metadata as media_metadata;
 use vrcx_0_media::screenshot_metadata::PngDimensions;
 use vrcx_0_media::screenshot_thumbnail::{
-    encode_screenshot_thumbnail_webp, screenshot_thumbnail_cache_key,
-    screenshot_thumbnail_cache_size, screenshot_thumbnail_files, screenshot_thumbnail_source_state,
+    encode_screenshot_preview_webp, encode_screenshot_thumbnail_webp, screenshot_preview_cache_key,
+    screenshot_thumbnail_cache_key, screenshot_thumbnail_cache_size, screenshot_thumbnail_files,
+    screenshot_thumbnail_source_state,
     validate_screenshot_thumbnail_source as validate_thumbnail_media_source,
     write_thumbnail_atomically,
 };
@@ -34,13 +35,13 @@ pub use favorites::{LocalScreenshotFavoriteStore, LocalScreenshotLibraryAdapter}
 pub use library::{
     forget_screenshot_file, list_screenshot_folder_images, list_screenshots_in_windows,
     list_world_screenshots, random_screenshot_path_in_folder_tree, screenshot_folder_tree,
-    start_screenshot_library_scan,
+    start_screenshot_library_scan, top_screenshot_world,
 };
 pub use metadata::{
     add_screenshot_metadata, delete_all_screenshot_metadata, extra_screenshot_data,
     last_screenshot, screenshot_metadata_json,
 };
-pub use thumbnail::ensure_screenshot_thumbnail;
+pub use thumbnail::{ensure_screenshot_preview, ensure_screenshot_thumbnail};
 
 pub fn can_decode_image(path: &Path) -> bool {
     media_metadata::can_decode_image(path)

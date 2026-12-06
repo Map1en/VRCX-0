@@ -330,6 +330,26 @@ pub fn run() {
                 });
             },
         )
+        .register_asynchronous_uri_scheme_protocol(
+            "vrcx-0-recap-audio",
+            move |ctx, request, responder| {
+                let app_handle = ctx.app_handle().clone();
+                tauri::async_runtime::spawn_blocking(move || {
+                    let response = match app_handle
+                        .try_state::<vrcx_0_runtime_host_desktop::RecapAudioRuntime>()
+                    {
+                        Some(recap_audio) => {
+                            bootstrap::recap_audio_protocol_response(&request, &recap_audio)
+                        }
+                        None => tauri::http::Response::builder()
+                            .status(tauri::http::StatusCode::SERVICE_UNAVAILABLE)
+                            .body(Vec::new().into())
+                            .unwrap(),
+                    };
+                    responder.respond(response);
+                });
+            },
+        )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_notification::init())

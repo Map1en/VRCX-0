@@ -1,5 +1,6 @@
 pub mod activity_page;
 mod activity_warmup;
+pub mod annual_recap;
 pub mod notification;
 mod router;
 mod sink_registry;

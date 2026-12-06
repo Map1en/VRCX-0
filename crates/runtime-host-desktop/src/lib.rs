@@ -1,4 +1,6 @@
 mod ancillary_snapshot;
+mod annual_recap;
+mod annual_recap_preparation;
 mod app_launcher;
 mod assistant_adapters;
 #[cfg(test)]
@@ -39,6 +41,7 @@ mod privacy_lock;
 mod process_monitor;
 mod profile_backup;
 mod proxy_connectivity;
+mod recap_audio;
 mod registry_backup;
 mod screenshot;
 pub mod sidebar_auto_hide;
@@ -50,6 +53,13 @@ pub mod tray_shortcut;
 pub mod vr_overlay;
 
 pub use ancillary_snapshot::AncillaryRuntimeSnapshot;
+pub use annual_recap::{
+    annual_recap_mark_notified, annual_recap_snapshot_exists, annual_recap_view,
+};
+pub use annual_recap_preparation::{
+    AnnualRecapCancellation, AnnualRecapPreparation, AnnualRecapReadiness, AnnualRecapTurn,
+    ScreenshotIndex,
+};
 pub use app_launcher::AppLauncherSnapshotEvent;
 pub use autostart::{set_autostart_preference, AutostartPlatform};
 pub use avatar::DesktopAvatarRuntime;
@@ -84,6 +94,7 @@ pub use profile_backup::{
     DesktopProfileBackupRuntime, DesktopProfileRestoreRequest, ProfileBackupSettingsError,
 };
 pub use proxy_connectivity::test_proxy_connectivity;
+pub use recap_audio::RecapAudioRuntime;
 pub use registry_backup::HostRegistryBackupActions;
 pub use screenshot::DesktopScreenshotRuntime;
 pub use social::DesktopSocialRuntime;

@@ -1,0 +1,250 @@
+{
+    "title_bar_label": "연말 결산",
+    "prompt": {
+        "title": "{year}년 결산이 준비되었습니다",
+        "meta": "약 2분 소요",
+        "loading": "올해 기록을 정리하고 있어요. 처음에는 사진부터 정리해서 몇 분 걸릴 수 있어요. 준비되면 알려 드릴게요.",
+        "empty": "올해는 아직 기록이 없습니다.",
+        "error": "결산을 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "window_hint": "창을 크게 하면 더 보기 좋습니다.",
+        "maximize_and_watch": "최대화하고 보기",
+        "watch": "보기",
+        "watch_anyway": "이대로 보기",
+        "later": "나중에",
+        "footnote": "활동 페이지에서 언제든지 열 수 있습니다."
+    },
+    "nav": {
+        "keys": "← → 페이지 넘기기 · P 일시정지 · Esc 닫기",
+        "prev": "이전",
+        "next": "다음",
+        "close": "닫기",
+        "pause": "일시정지",
+        "play": "재생",
+        "progress": "{current} / {total}",
+        "preparing": "준비하고 있어요…",
+        "go_to": "{page}페이지로 이동",
+        "mute": "음악 끄기",
+        "unmute": "음악 켜기"
+    },
+    "intro": {
+        "greeting": "{name} 님의 한 해",
+        "greeting_anonymous": "당신의 한 해",
+        "kicker": "VRChat · 연말 결산",
+        "ready": "{year}년을 돌아볼 준비 되셨나요?",
+        "start": "시작하기"
+    },
+    "hours": {
+        "title": "올해 VRChat에서 보낸 시간",
+        "unit": "시간",
+        "until": "모두 이으면 새해 첫날부터 <b>{date}</b>까지 쭉 있었던 셈이에요",
+        "since": "{date}부터 기록된 데이터예요",
+        "days": "올해 <b>{days}</b>일 접속했어요",
+        "days_streak": "올해 <b>{days}</b>일 접속했고, 최장 <b>{streak}</b>일 연속이었어요",
+        "last_year": "작년 같은 기간에는 <b>{hours}</b>시간",
+        "start_hour": "보통 <b>{hour}</b>쯤 온라인이 됐어요",
+        "share": "1년의 {percent}%"
+    },
+    "quarters": {
+        "kicker": "{year}년, 나의 리듬",
+        "quiet": "온라인이 가장 적었던 때는 <b>{first}</b>",
+        "busiest": "가장 많이 플레이한 때는 <b>{first}</b>",
+        "start_shift": "{first}에는 주로 <b>{from}</b>쯤 온라인, {second}에는 <b>{to}</b>쯤으로 바뀌었어요",
+        "end_shift": "{first}에는 주로 <b>{from}</b>쯤 오프라인, {second}에는 <b>{to}</b>쯤으로 바뀌었어요",
+        "per_day": "{quarter}에는 하루 평균 <b>{hours}</b>시간",
+        "bar_hours": "하루 {hours}시간"
+    },
+    "bridge": {
+        "travel": "먼저, <b>다녀온 곳들</b>부터",
+        "people": "다음은 <b>함께한 사람들</b>",
+        "photos": "마지막으로, <b>남겨 둔 순간들</b>"
+    },
+    "new_year": {
+        "kicker": "{year}년을 맞이한 순간, 여기에 있었어요",
+        "first_day": "{date}, {year}년 첫 접속에서 찾은 곳은 여기였어요"
+    },
+    "worlds": {
+        "distinct": "다녀온 월드 <b>{count}</b>곳 중에서 가장 오래 머문 곳",
+        "rank": "{rank}위",
+        "hours": "{hours}시간",
+        "visits": "{count}회",
+        "author": "제작: {author}",
+        "discovered": "올해 {date}에 처음 방문한 월드",
+        "shift": "연초에는 <b>{early}</b>, 연말에는 <b>{late}</b>에 자주 있었어요",
+        "explorer": "정말 탐험가시네요"
+    },
+    "discovery": {
+        "kicker": "{year}년에 찾아내 계속 찾아간 월드",
+        "detail": "{date}에 처음 방문한 뒤 모두 <b>{visits}</b>번, {hours}시간"
+    },
+    "world_day": {
+        "kicker": "가장 많이 돌아다닌 날",
+        "title": "{date}, 하루에 <b>{count}</b>개의 월드를 돌아다녔어요"
+    },
+    "stay": {
+        "kicker": "한 곳에 가장 오래 머문 기록",
+        "unit": "시간",
+        "detail": "{date}, <b>{world}</b>에서 {hours}시간 {minutes}분 동안 머물렀어요",
+        "late": "가장 늦은 밤: {date} <b>{time}</b>, 그 시간에도 <b>{world}</b>에 들어갔어요",
+        "late_kicker": "가장 늦은 밤",
+        "late_only": "{date}, 이 시간에도 <b>{world}</b>에 들어갔어요",
+        "with": "이날은 거의 <b>{name}</b> 님과 함께였어요"
+    },
+    "comeback": {
+        "kicker": "가장 길었던 휴식",
+        "unit": "일 동안 오프라인",
+        "back": "{date}에 돌아왔어요",
+        "back_at": "{date}에 돌아와 처음 간 곳은 <b>{world}</b>"
+    },
+    "world_return": {
+        "kicker": "오랜만에 다시 찾은 곳",
+        "unit": "일 만에",
+        "detail": "{left}에 떠났다가 {date}에 <b>{world}</b>(으)로 돌아왔어요",
+        "memory": "여기서 있었던 일, 아직 기억나나요?"
+    },
+    "videos": {
+        "kicker": "{year}년, 당신이 있던 방에서",
+        "total": "재생된 영상은 <b>{count}</b>개",
+        "lead": "가장 자주 재생된 영상",
+        "days": "{days}일 동안 재생됐어요"
+    },
+    "people": {
+        "kicker": "{year}년에 같은 인스턴스에 있었던 플레이어",
+        "unit": "명",
+        "new_faces": "그중 {count}명은 처음 만났어요",
+        "crowded": "가장 북적였던 날은 {date}, 하루에 <b>{count}</b>명을 만났어요",
+        "outgoing": "새로운 만남을 즐기는 사람이네요",
+        "social": "사람들과의 인연을 넓혀 가는 타고난 사교가네요"
+    },
+    "rooms": {
+        "kicker": "{year}년, 자주 머문 인스턴스",
+        "title": {
+            "public": "시간의 <b>{percent}%</b>를 공개 인스턴스에서 보냈어요",
+            "friends": "시간의 <b>{percent}%</b>를 친구 인스턴스에서 보냈어요",
+            "invite": "시간의 <b>{percent}%</b>를 초대 인스턴스에서 보냈어요"
+        },
+        "closing": {
+            "public": "북적이는 곳을 좋아하는군요",
+            "friends": "친구들과 함께 있는 시간이 가장 편한가 봐요",
+            "invite": "우리만의 공간을 소중히 여기는군요"
+        },
+        "label": {
+            "public": "공개",
+            "friends": "친구",
+            "invite": "초대",
+            "group": "그룹"
+        }
+    },
+    "friend_day": {
+        "kicker": "친구가 가장 많이 생긴 날",
+        "title": "{date}, 하루에 친구 <b>{count}</b>명",
+        "met": "그중 {count}명은 <b>{world}</b>에서 만났어요",
+        "worlds": "이날 월드 {count}곳을 다녀왔어요"
+    },
+    "companions": {
+        "kicker": "{year}년, 가장 오래 함께한 사람들",
+        "title": "늘 함께한 친구들",
+        "hours": "함께 {hours}시간",
+        "met": "처음 만난 날은 {date}",
+        "met_at": "처음 만난 날은 {date}, {world}에서",
+        "days_label": "가장 자주 만난 친구",
+        "time_label": "가장 오래 함께한 친구",
+        "both_label": "가장 자주 만나고, 가장 오래 함께한 친구",
+        "days": "올해 <b>{days}</b>일이나 만났어요",
+        "time": "함께 <b>{hours}</b>시간",
+        "others": "늘 곁에 있던 친구들"
+    },
+    "companion_day": {
+        "title": "이날 <b>{name}</b> 님과 <b>{hours}</b>시간을 함께했어요",
+        "world": "주로 <b>{world}</b>에서",
+        "added": "{date}에 친구가 됐어요",
+        "important": "분명 소중한 하루였겠죠"
+    },
+    "reunion": {
+        "title": "<b>{days}</b>일 만에 <b>{name}</b> 님과 다시 만났어요",
+        "world": "<b>{world}</b>에서",
+        "missed": "오랜만이에요. 정말 보고 싶었어요"
+    },
+    "gathering": {
+        "kicker": "가장 자주 간 그룹 모임",
+        "title": "<b>{group}</b> 방에 가장 자주 갔어요",
+        "detail": "{visits}번, 모두 <b>{hours}</b>시간",
+        "world": "주로 {world}에서",
+        "weekly": "주로 <b>{weekday}</b>에 왔어요",
+        "hours": "{hours}시간"
+    },
+    "friends": {
+        "kicker": "{year}년에 새로 생긴 친구",
+        "unit": "명",
+        "total": "친구가 <b>{from}</b>명에서 <b>{to}</b>명이 됐어요",
+        "closing": "분명 재미있는 사람들을 많이 만났겠죠"
+    },
+    "months": {
+        "kicker": "{year}년의 12개월",
+        "total": "올해 찍은 사진은 <b>{count}</b>장",
+        "foot": "한 장 한 장이 올해의 조각이에요",
+        "first": "{date}, 올해의 첫 사진",
+        "first_at": "{date}, <b>{world}</b>에서 찍은 올해의 첫 사진"
+    },
+    "summary": {
+        "title": "수고했어요, 멋진 한 해였네요",
+        "option": {
+            "photo": "사진",
+            "show": "표시"
+        },
+        "stat": {
+            "hours": "시간",
+            "days": "일 접속",
+            "worlds": "곳의 월드",
+            "streak": "일 연속",
+            "people": "명과 만남"
+        },
+        "top_worlds": "자주 간 월드",
+        "copy": "복사",
+        "save": "저장",
+        "post_x": "X에 게시",
+        "replay": "다시 보기",
+        "screenshots": "올해 사진 보기",
+        "card_kicker": "VRChat 올해의 기록",
+        "show": {
+            "name": "이름",
+            "hours": "시간",
+            "worlds": "자주 간 월드"
+        },
+        "notice": {
+            "saved": "저장했어요",
+            "failed": "내보내지 못했어요. 다시 시도해 주세요"
+        },
+        "post_text": "나의 VRChat {year}년 기록 #VRChat #VRCX0",
+        "template": {
+            "avatar": "아바타",
+            "photo": "사진",
+            "days": "모든 날"
+        },
+        "pick_file": "파일에서 선택…",
+        "image_files": "이미지",
+        "flash": {
+            "copied": "카드를 클립보드에 복사했어요",
+            "paste_hint": "X가 열리면 게시물 입력란에서 {key}를 눌러 붙여 넣으세요"
+        }
+    },
+    "open": "열기",
+    "photo_stats": {
+        "kicker": "{year}년의 사진",
+        "world": "사진을 가장 많이 찍은 월드는 <b>{world}</b>",
+        "world_count": "여기서만 <b>{count}</b>장을 찍었어요",
+        "month": "<b>{month}</b>에 가장 많이 찍었어요. 모두 <b>{count}</b>장",
+        "stamp_at": "{date}, <b>{world}</b>에서"
+    },
+    "calendar": {
+        "kicker": "{year}년의 모든 날",
+        "peak": "가장 오래 머문 날은 <b>{date}</b>, <b>{hours}</b>시간이었어요",
+        "clock": "주로 <b>{from}~{to}</b>에 접속했어요",
+        "mood": {
+            "night": "밤이 깊어야 당신의 시간이 시작돼요",
+            "evening": "하루를 마치고 여기서 쉬어 갔어요",
+            "afternoon": "오후 시간을 자주 여기서 보냈어요",
+            "morning": "아침 일찍 접속하는 부지런한 사람"
+        },
+        "dot_hours": "{hours}시간"
+    }
+}

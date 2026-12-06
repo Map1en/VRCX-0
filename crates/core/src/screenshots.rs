@@ -303,6 +303,13 @@ pub struct ScreenshotTimeWindow {
     pub to_ms: i64,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ScreenshotWorldCount {
+    pub world_id: String,
+    pub world_name: String,
+    pub count: i64,
+}
+
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ScreenshotWindowImages {

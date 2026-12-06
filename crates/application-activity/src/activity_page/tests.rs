@@ -12,6 +12,7 @@ use vrcx_0_core::OwnerId;
 #[derive(Default)]
 struct Store {
     locked: Cell<bool>,
+    lock_taken: Cell<bool>,
     calls: RefCell<Vec<&'static str>>,
     cached: RefCell<Option<CachedActivityPage>>,
     fail_source: Cell<bool>,
@@ -19,7 +20,10 @@ struct Store {
 }
 impl Store {
     fn called(&self, name: &'static str) {
-        assert!(self.locked.get(), "query outside build lock");
+        assert!(
+            self.locked.get() || !name.starts_with("cache"),
+            "cache touched outside build lock"
+        );
         self.calls.borrow_mut().push(name);
     }
 }
@@ -31,6 +35,7 @@ impl ActivityPageStore for Store {
     ) -> Result<T> {
         assert_eq!(owner.as_str(), "usr_page");
         assert!(!self.locked.replace(true));
+        self.lock_taken.set(true);
         let result = operation();
         self.locked.set(false);
         result
@@ -230,7 +235,7 @@ fn timezone_order_and_payload_version_changes_invalidate_cache() {
 }
 
 #[test]
-fn paged_window_ends_on_a_local_day_boundary_and_skips_the_cache() {
+fn paged_window_ends_on_a_local_day_boundary_and_skips_the_cache_and_its_lock() {
     let store = Store::default();
     let day_ms = 86_400_000;
     let mut query = input();
@@ -244,6 +249,7 @@ fn paged_window_ends_on_a_local_day_boundary_and_skips_the_cache() {
     assert!(!store.calls.borrow().contains(&"cache_read"));
     assert!(!store.calls.borrow().contains(&"cache_write"));
     assert!(store.cached.borrow().is_none());
+    assert!(!store.lock_taken.get());
 }
 
 #[test]

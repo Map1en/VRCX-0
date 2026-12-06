@@ -920,6 +920,19 @@ export const commands = {
         __TAURI_INVOKE<ActivityViewOutput>('app__activity_view', { input }),
     appActivityPageView: (input: ActivityPageBuildInput) =>
         __TAURI_INVOKE<ActivityPageView>('app__activity_page_view', { input }),
+    appAnnualRecapView: (input: AnnualRecapInput) =>
+        __TAURI_INVOKE<AnnualRecapView | null>('app__annual_recap_view', {
+            input
+        }),
+    appAnnualRecapMarkNotified: (ownerUserId: OwnerId, year: number) =>
+        __TAURI_INVOKE<null>('app__annual_recap_mark_notified', {
+            ownerUserId,
+            year
+        }),
+    appAnnualRecapPhoto: (path: string) =>
+        __TAURI_INVOKE<string>('app__annual_recap_photo', { path }),
+    appAnnualRecapAudioPrepare: () =>
+        __TAURI_INVOKE<AnnualRecapAudio>('app__annual_recap_audio_prepare'),
     appActivityJourneyVisits: (input: ActivityJourneyDayInput) =>
         __TAURI_INVOKE<ActivityJourneyVisit[]>('app__activity_journey_visits', {
             input
@@ -2844,6 +2857,339 @@ export type AncillaryRuntimeSnapshot = {
     gameIsolationState: GameIsolationSnapshot;
     privacyLockState: PrivacyLockSnapshot;
     desktopWidgetState: DesktopWidgetSnapshot;
+};
+
+export type AnnualRecapAudio = {
+    tracks: AnnualRecapAudioTrack[];
+    complete: boolean;
+};
+
+export type AnnualRecapAudioTrack = {
+    section: string;
+    loops: boolean;
+};
+
+export type AnnualRecapClock = {
+    slotMinutes: number[];
+    peakStartHour: number;
+    peakHours: number;
+};
+
+export type AnnualRecapComeback = {
+    days: number;
+    returnMs: number;
+    world: AnnualRecapPlace | null;
+};
+
+export type AnnualRecapCompanion = {
+    userId: string;
+    displayName: string;
+    minutes: number;
+    coDays: number;
+};
+
+export type AnnualRecapCompanionDay = {
+    userId: string;
+    displayName: string;
+    startMs: number;
+    minutes: number;
+    world: AnnualRecapPlace | null;
+    addedMs: number | null;
+};
+
+export type AnnualRecapCrowdedDay = {
+    startMs: number;
+    count: number;
+};
+
+export type AnnualRecapDay = {
+    startMs: number;
+    minutes: number;
+    screenshotCount: number;
+};
+
+export type AnnualRecapDiscovery = {
+    world: AnnualRecapPlace;
+    firstMs: number;
+    visits: number;
+    minutes: number;
+};
+
+export type AnnualRecapDuoDay = {
+    startMs: number;
+    person: AnnualRecapPerson;
+    minutes: number;
+    onlineMinutes: number;
+    world: AnnualRecapPlace | null;
+};
+
+export type AnnualRecapFirstMet = {
+    userId: string;
+    atMs: number;
+    world: AnnualRecapPlace | null;
+};
+
+export type AnnualRecapFirstVisit = {
+    world: AnnualRecapPlace;
+    startMs: number;
+};
+
+export type AnnualRecapFriendBurst = {
+    startMs: number;
+    count: number;
+    metCount: number;
+    metWorld: AnnualRecapPlace | null;
+    people: AnnualRecapPerson[];
+    worldCount: number;
+};
+
+export type AnnualRecapFriendCount = {
+    yearStart: number | null;
+    yearEnd: number;
+};
+
+export type AnnualRecapGathering = {
+    groupName: string;
+    minutes: number;
+    visits: number;
+    world: AnnualRecapPlace | null;
+    weekday: number | null;
+};
+
+export type AnnualRecapHighlightDay = {
+    startMs: number;
+    photos: AnnualRecapPhoto[];
+};
+
+export type AnnualRecapInput = {
+    ownerUserId: OwnerId;
+    utcOffsetMinutes: number;
+    nowMs: number;
+};
+
+export type AnnualRecapLateNight = {
+    atMs: number;
+    world: AnnualRecapPlace;
+};
+
+export type AnnualRecapMoments = {
+    worldDay: AnnualRecapWorldDay | null;
+    crowdedDay: AnnualRecapCrowdedDay | null;
+    longestStay: AnnualRecapStay | null;
+    lateNight: AnnualRecapLateNight | null;
+    duoDay: AnnualRecapDuoDay | null;
+    friendBurst: AnnualRecapFriendBurst | null;
+    gatherings: AnnualRecapGathering[];
+    photoWorld: AnnualRecapPhotoWorld | null;
+    discovery: AnnualRecapDiscovery | null;
+    comeback: AnnualRecapComeback | null;
+    companionDay: AnnualRecapCompanionDay | null;
+    worldReturn: AnnualRecapWorldReturn | null;
+    reunion: AnnualRecapReunion | null;
+};
+
+export type AnnualRecapMonthPhoto = {
+    month: number;
+    path: string;
+    playerIds: string[];
+    takenMs: number;
+    world: AnnualRecapPlace | null;
+};
+
+export type AnnualRecapPage =
+    | 'intro'
+    | 'hours'
+    | 'calendar'
+    | 'quarters'
+    | 'bridgeTravel'
+    | 'newYear'
+    | 'worlds'
+    | 'discovery'
+    | 'worldDay'
+    | 'stay'
+    | 'comeback'
+    | 'worldReturn'
+    | 'videos'
+    | 'bridgePeople'
+    | 'people'
+    | 'rooms'
+    | 'friendDay'
+    | 'companions'
+    | 'companionDay'
+    | 'reunion'
+    | 'gathering'
+    | 'friends'
+    | 'bridgePhotos'
+    | 'reel'
+    | 'photoStats'
+    | 'summary';
+
+export type AnnualRecapPeople = {
+    encountered: number;
+    newFaces: number | null;
+    newFriends: number;
+    newFriendPeople: AnnualRecapPerson[];
+    companions: AnnualRecapCompanion[];
+    frequent: AnnualRecapCompanion[];
+    regulars: AnnualRecapPerson[];
+    firstMet: AnnualRecapFirstMet | null;
+    friendCount: AnnualRecapFriendCount;
+};
+
+export type AnnualRecapPerson = {
+    userId: string;
+    displayName: string;
+};
+
+export type AnnualRecapPhoto = {
+    path: string;
+    playerIds: string[];
+    takenMs: number;
+    world: AnnualRecapPlace | null;
+};
+
+export type AnnualRecapPhotoMonths = {
+    counts: number[];
+    busiest: number;
+    photos: AnnualRecapPhoto[];
+};
+
+export type AnnualRecapPhotoWorld = {
+    world: AnnualRecapPlace;
+    count: number;
+};
+
+export type AnnualRecapPlace = {
+    worldId: string;
+    worldName: string;
+};
+
+export type AnnualRecapQuarter = {
+    coveredDays: number;
+    minutes: number;
+    sessions: number;
+    startHour: number | null;
+    endHour: number | null;
+};
+
+export type AnnualRecapQuarterHeadline = {
+    kind: AnnualRecapQuarterKind;
+    first: number;
+    second: number;
+};
+
+export type AnnualRecapQuarterKind =
+    | 'quiet'
+    | 'busiest'
+    | 'startShift'
+    | 'endShift';
+
+export type AnnualRecapQuarters = {
+    quarters: AnnualRecapQuarter[];
+    headline: AnnualRecapQuarterHeadline;
+};
+
+export type AnnualRecapReunion = {
+    userId: string;
+    displayName: string;
+    days: number;
+    returnMs: number;
+    world: AnnualRecapPlace | null;
+};
+
+export type AnnualRecapRooms = {
+    publicMinutes: number;
+    friendsMinutes: number;
+    inviteMinutes: number;
+    groupMinutes: number;
+};
+
+export type AnnualRecapStay = {
+    startMs: number;
+    minutes: number;
+    world: AnnualRecapPlace;
+};
+
+export type AnnualRecapStreak = {
+    days: number;
+    startMs: number;
+    endMs: number;
+};
+
+export type AnnualRecapVideo = {
+    title: string;
+    days: number;
+    plays: number;
+};
+
+export type AnnualRecapVideos = {
+    distinctCount: number;
+    top: AnnualRecapVideo[];
+};
+
+export type AnnualRecapView = {
+    year: number;
+    fromMs: number;
+    toMs: number;
+    coverageStartMs: number | null;
+    coversWholeYear: boolean;
+    totalMinutes: number;
+    activeDays: number;
+    clock: AnnualRecapClock | null;
+    untilMs: number;
+    pages: AnnualRecapPage[];
+    days: AnnualRecapDay[];
+    longestStreak: AnnualRecapStreak | null;
+    worlds: AnnualRecapWorlds;
+    people: AnnualRecapPeople;
+    highlightDay: AnnualRecapHighlightDay | null;
+    newYear: AnnualRecapFirstVisit | null;
+    rooms: AnnualRecapRooms | null;
+    lastYearMinutes: number | null;
+    startHour: number | null;
+    quarters: AnnualRecapQuarters | null;
+    firstPhoto: AnnualRecapPhoto | null;
+    totalScreenshots: number;
+    photoMonths: AnnualRecapPhotoMonths | null;
+    photoReel: AnnualRecapMonthPhoto[];
+    favoritePhotos: AnnualRecapPhoto[];
+    videos: AnnualRecapVideos | null;
+    moments: AnnualRecapMoments;
+    builtAt: string;
+    notified: boolean;
+    announce: boolean;
+};
+
+export type AnnualRecapWorld = {
+    worldId: string;
+    worldName: string;
+    minutes: number;
+    visitCount: number;
+};
+
+export type AnnualRecapWorldDay = {
+    startMs: number;
+    count: number;
+    worlds: string[];
+};
+
+export type AnnualRecapWorldReturn = {
+    world: AnnualRecapPlace;
+    days: number;
+    leftMs: number;
+    returnMs: number;
+};
+
+export type AnnualRecapWorldShift = {
+    early: AnnualRecapPlace;
+    late: AnnualRecapPlace;
+};
+
+export type AnnualRecapWorlds = {
+    distinctCount: number;
+    top: AnnualRecapWorld[];
+    wall: string[];
+    shift: AnnualRecapWorldShift | null;
 };
 
 export type AppDataDirSource = 'cli' | 'persisted' | 'default';

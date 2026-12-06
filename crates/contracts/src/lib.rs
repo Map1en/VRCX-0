@@ -1,6 +1,7 @@
 pub mod activity;
 pub mod activity_page;
 pub mod activity_view;
+pub mod annual_recap;
 mod avatar;
 pub mod background_image;
 pub mod browse_history;

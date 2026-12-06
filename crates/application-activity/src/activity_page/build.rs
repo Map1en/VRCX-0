@@ -28,7 +28,7 @@ pub fn activity_page_view_build(
     }
     let range_days = input.range_days;
     let cacheable = input.window_to_ms.is_none();
-    store.with_build_lock(&input.owner_user_id, || {
+    let build = || {
         let cursor = store.source_cursor(&input.owner_user_id)?;
         let cached = if cacheable {
             store.read_cached_page(&input.owner_user_id, range_days)?
@@ -73,7 +73,12 @@ pub fn activity_page_view_build(
                 None => Err(error),
             },
         }
-    })
+    };
+    if cacheable {
+        store.with_build_lock(&input.owner_user_id, build)
+    } else {
+        build()
+    }
 }
 
 fn is_reusable(

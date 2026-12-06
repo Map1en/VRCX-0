@@ -6,6 +6,8 @@ license.workspace = true
 description = "External service clients"
 
 [dependencies]
+base64 = { workspace = true }
+chacha20poly1305 = { workspace = true }
 futures-util = "0.3"
 reqwest = { workspace = true, features = ["json", "socks", "stream"] }
 serde = { workspace = true, features = ["derive"] }

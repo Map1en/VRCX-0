@@ -7,14 +7,15 @@ import { useFriendRosterStore } from '@/state/friendRosterStore';
 import { resolveMissingEntities } from './resolveMissingEntities';
 
 export function useActivityUserAvatars(
-    userIds: string[]
+    userIds: string[],
+    resolution = 128
 ): (userId: string) => string {
     const friendsById = useFriendRosterStore((state) => state.friendsById);
     const [fetched, setFetched] = useState<Map<string, string>>(new Map());
     const resolvedRef = useRef(new Set<string>());
     const pendingRef = useRef(new Map<string, Promise<string | null>>());
     const userIdsKey = userIds
-        .filter((userId) => !userImage(friendsById[userId], 128))
+        .filter((userId) => !userImage(friendsById[userId], resolution))
         .join(',');
 
     useEffect(() => {
@@ -34,7 +35,9 @@ export function useActivityUserAvatars(
                 if (!pending) {
                     pending = userProfileRepository
                         .getUserProfile({ userId })
-                        .then((profile) => userImage(profile, 128) || null)
+                        .then(
+                            (profile) => userImage(profile, resolution) || null
+                        )
                         .finally(() => pendingRef.current.delete(userId));
                     pendingRef.current.set(userId, pending);
                 }
@@ -49,12 +52,12 @@ export function useActivityUserAvatars(
         return () => {
             active = false;
         };
-    }, [userIdsKey]);
+    }, [resolution, userIdsKey]);
 
     return (userId: string) => {
         const friend = friendsById[userId];
         if (friend) {
-            const image = userImage(friend, 128);
+            const image = userImage(friend, resolution);
             if (image) {
                 return image;
             }

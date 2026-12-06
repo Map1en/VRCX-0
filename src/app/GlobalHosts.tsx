@@ -10,6 +10,7 @@ import { PostUpdateChangelogToastHost } from '@/components/hosts/PostUpdateChang
 import { PreviousInstancesDialogHost } from '@/components/hosts/PreviousInstancesDialogHost';
 import { SystemDialogsHost } from '@/components/hosts/SystemDialogsHost';
 import { ToolsDialogsHost } from '@/components/hosts/ToolsDialogsHost';
+import { AnnualRecapHost } from '@/features/annual-recap/AnnualRecapHost';
 import { AssistantDialogHost } from '@/features/assistant/AssistantDialogHost';
 import { VrcNotificationCenterHost } from '@/features/notifications/VrcNotificationCenterHost';
 import { PrivacyLockDialogHost } from '@/features/privacy-lock/PrivacyLockDialogHost';
@@ -34,6 +35,7 @@ export function GlobalHosts() {
             <SystemDialogsHost />
             <ToolsDialogsHost />
             <AssistantDialogHost />
+            <AnnualRecapHost />
             <PrivacyLockDialogHost />
             <PrivacyLockOverlay />
         </>

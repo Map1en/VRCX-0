@@ -9595,6 +9595,7 @@ dependencies = [
  "futures-util",
  "hex",
  "image",
+ "libc",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-avf-audio",
@@ -9651,6 +9652,8 @@ dependencies = [
 name = "vrcx-0-integrations"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
+ "chacha20poly1305",
  "futures-util",
  "reqwest",
  "serde",

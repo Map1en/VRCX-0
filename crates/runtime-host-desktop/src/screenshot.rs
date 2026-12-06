@@ -36,6 +36,7 @@ pub struct ScreenshotExportPlan {
 }
 
 const EXPORT_PROGRESS_THROTTLE: Duration = Duration::from_millis(120);
+const ANNUAL_RECAP_PHOTO_DIR: &str = "AnnualRecap";
 
 fn export_timestamp() -> String {
     chrono::Local::now().format("%Y%m%d-%H%M").to_string()
@@ -356,11 +357,50 @@ impl DesktopScreenshotRuntime {
         &self,
         windows: &[ScreenshotTimeWindow],
         limit_per_window: i64,
+        vrchat_only: bool,
+        author_id: &str,
     ) -> Result<Vec<ScreenshotWindowImages>> {
         Ok(screenshot::list_screenshots_in_windows(
             &self.cache,
             windows,
             limit_per_window,
+            vrchat_only,
+            &self.photos_root,
+            author_id,
+        )?)
+    }
+
+    pub fn photos_folder_missing(&self) -> Result<bool> {
+        if std::path::Path::new(&self.photos_root).is_dir() {
+            return Ok(false);
+        }
+        let everything = ScreenshotTimeWindow {
+            from_ms: i64::MIN,
+            to_ms: i64::MAX,
+        };
+        Ok(self
+            .screenshots_in_windows(&[everything], 0, false, "")?
+            .first()
+            .is_some_and(|window| window.total > 0))
+    }
+
+    pub fn top_screenshot_world(
+        &self,
+        window: ScreenshotTimeWindow,
+        author_id: &str,
+    ) -> Result<Option<vrcx_0_core::screenshots::ScreenshotWorldCount>> {
+        Ok(screenshot::top_screenshot_world(
+            &self.cache,
+            window,
+            &self.photos_root,
+            author_id,
+        )?)
+    }
+
+    pub fn ensure_recap_photo(&self, path: &str) -> Result<String> {
+        Ok(screenshot::ensure_screenshot_preview(
+            path,
+            &self.paths.screenshot_thumbs.join(ANNUAL_RECAP_PHOTO_DIR),
             &self.photos_root,
         )?)
     }

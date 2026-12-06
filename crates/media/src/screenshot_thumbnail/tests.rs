@@ -188,3 +188,17 @@ fn concurrent_atomic_thumbnail_writes_leave_one_complete_file_and_no_temps() {
     assert!(candidates.contains(&written));
     assert_eq!(std::fs::read_dir(&dir.path).unwrap().count(), 1);
 }
+
+#[test]
+fn preview_fits_inside_the_box_and_keeps_the_aspect_ratio() {
+    let dir = TestDir::new("preview");
+    let source = dir.path.join("wide.png");
+    write_png(&source, 3840, 2160);
+
+    let bytes = encode_screenshot_preview_webp(&source).unwrap();
+    let preview = image::load_from_memory_with_format(&bytes, ImageFormat::WebP).unwrap();
+
+    assert_eq!(preview.dimensions(), (1280, 720));
+    assert_eq!(preview_size(1000, 2000), (480, 960));
+    assert_eq!(preview_size(800, 600), (800, 600));
+}

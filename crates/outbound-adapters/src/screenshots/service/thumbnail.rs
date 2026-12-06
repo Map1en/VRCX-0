@@ -6,10 +6,11 @@ use super::paths::{
     SCREENSHOT_THUMBNAIL_TARGET_BYTES,
 };
 use super::{
-    encode_screenshot_thumbnail_webp, is_path_inside_directory, is_png_file,
-    screenshot_thumbnail_cache_key, screenshot_thumbnail_cache_size, screenshot_thumbnail_files,
-    screenshot_thumbnail_source_state, validate_thumbnail_media_source, write_thumbnail_atomically,
-    Error, HashSet, MetadataCacheDb, Ordering, Path, PathBuf, Result,
+    encode_screenshot_preview_webp, encode_screenshot_thumbnail_webp, is_path_inside_directory,
+    is_png_file, screenshot_preview_cache_key, screenshot_thumbnail_cache_key,
+    screenshot_thumbnail_cache_size, screenshot_thumbnail_files, screenshot_thumbnail_source_state,
+    validate_thumbnail_media_source, write_thumbnail_atomically, Error, HashSet, MetadataCacheDb,
+    Ordering, Path, PathBuf, Result,
 };
 
 #[cfg(test)]
@@ -236,6 +237,31 @@ fn ensure_screenshot_thumbnail_in_root(
     cleanup_screenshot_thumbnail_cache_if_due(cache_dir, cache);
 
     Ok(thumb_path_string)
+}
+
+pub fn ensure_screenshot_preview(
+    path: &str,
+    cache_dir: &Path,
+    source_root: &str,
+) -> Result<String> {
+    let source_path = PathBuf::from(path);
+    if !source_path.is_file() || !is_png_file(path) {
+        return Err(Error::Custom("Screenshot file is not a PNG.".into()));
+    }
+    let (size_bytes, modified_at) =
+        screenshot_thumbnail_source_state(&source_path).map_err(map_thumbnail_media_error)?;
+    validate_screenshot_thumbnail_source(&source_path, Path::new(source_root), size_bytes)?;
+
+    let cache_key = screenshot_preview_cache_key(path, size_bytes, modified_at);
+    let preview_path = cache_dir.join(format!("{cache_key}.webp"));
+    if !preview_path.is_file() {
+        std::fs::create_dir_all(cache_dir)?;
+        let encoded_bytes =
+            encode_screenshot_preview_webp(&source_path).map_err(map_thumbnail_media_error)?;
+        write_thumbnail_atomically(&preview_path, &encoded_bytes)
+            .map_err(map_thumbnail_media_error)?;
+    }
+    Ok(path_string(&preview_path))
 }
 
 #[cfg(test)]

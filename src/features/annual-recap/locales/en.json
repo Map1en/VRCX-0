@@ -1,0 +1,250 @@
+{
+    "title_bar_label": "Year in review",
+    "prompt": {
+        "title": "Your {year} in review is ready",
+        "meta": "Takes about two minutes",
+        "loading": "Getting your year ready. The first time also sorts your screenshots, so it can take a few minutes. We'll let you know when it's ready.",
+        "empty": "Nothing has been recorded this year yet.",
+        "error": "Your year in review couldn't be prepared. Try again later.",
+        "window_hint": "It looks best in a bigger window.",
+        "maximize_and_watch": "Maximize and watch",
+        "watch": "Watch",
+        "watch_anyway": "Watch anyway",
+        "later": "Later",
+        "footnote": "You can open it any time from the Activity page."
+    },
+    "nav": {
+        "keys": "← → to move · P to pause · Esc to close",
+        "prev": "Previous",
+        "next": "Next",
+        "close": "Close",
+        "pause": "Pause",
+        "play": "Play",
+        "progress": "{current} / {total}",
+        "preparing": "Getting your year ready…",
+        "go_to": "Go to page {page}",
+        "mute": "Mute music",
+        "unmute": "Unmute music"
+    },
+    "intro": {
+        "greeting": "{name}, this was your year",
+        "greeting_anonymous": "This was your year",
+        "kicker": "VRChat · Year in review",
+        "ready": "Ready to look back on your {year}?",
+        "start": "Start"
+    },
+    "hours": {
+        "title": "Your time in VRChat this year",
+        "unit": "hours",
+        "until": "Back to back, that's every moment from New Year's Day to <b>{date}</b>",
+        "since": "Records start on {date}",
+        "days": "You were online on <b>{days}</b> days this year",
+        "days_streak": "You were online on <b>{days}</b> days, with a longest streak of <b>{streak}</b> days in a row",
+        "last_year": "Same stretch last year: <b>{hours}</b> hours",
+        "start_hour": "You usually came online around <b>{hour}</b>",
+        "share": "{percent}% of the year"
+    },
+    "quarters": {
+        "kicker": "Your rhythm in {year}",
+        "quiet": "<b>{first}</b> was when you were online the least",
+        "busiest": "<b>{first}</b> was when you played the most",
+        "start_shift": "In {first} you usually came online around <b>{from}</b>. By {second}, around <b>{to}</b>",
+        "end_shift": "In {first} you usually went offline around <b>{from}</b>. By {second}, around <b>{to}</b>",
+        "per_day": "{quarter}: <b>{hours}</b> hours a day on average",
+        "bar_hours": "{hours} h/day"
+    },
+    "bridge": {
+        "travel": "First, <b>the places</b> you went",
+        "people": "Next, <b>the people</b> you were with",
+        "photos": "And finally, <b>the moments</b> you kept"
+    },
+    "new_year": {
+        "kicker": "When {year} began, you were here",
+        "first_day": "Your first time online in {year} was {date}, and this is where you went"
+    },
+    "worlds": {
+        "distinct": "Of the <b>{count}</b> worlds you visited, this is where you spent the most time",
+        "rank": "#{rank}",
+        "hours": "{hours} hours",
+        "visits": "{count} visits",
+        "author": "By {author}",
+        "discovered": "First visited on {date} this year",
+        "shift": "Early in the year you were often in <b>{early}</b>; by the end, <b>{late}</b>",
+        "explorer": "A true explorer"
+    },
+    "discovery": {
+        "kicker": "Found in {year}, and you kept going back",
+        "detail": "First visit on {date}, then <b>{visits}</b> visits and {hours} hours in all"
+    },
+    "world_day": {
+        "kicker": "Your biggest day of world-hopping",
+        "title": "On {date}, you hopped through <b>{count}</b> worlds"
+    },
+    "stay": {
+        "kicker": "Your longest stay in one place",
+        "unit": "hours",
+        "detail": "On {date}, you stayed in <b>{world}</b> for {hours}h {minutes}m without leaving",
+        "late": "Your latest night: at <b>{time}</b> on {date}, you were still heading into <b>{world}</b>",
+        "late_kicker": "Your latest night",
+        "late_only": "On {date}, you were still heading into <b>{world}</b>",
+        "with": "You spent most of that day with <b>{name}</b>"
+    },
+    "comeback": {
+        "kicker": "Your longest break",
+        "unit": "days offline",
+        "back": "You came back on {date}",
+        "back_at": "You came back on {date}, first stop <b>{world}</b>"
+    },
+    "world_return": {
+        "kicker": "Back after a long time away",
+        "unit": "days away",
+        "detail": "You left on {left} and came back to <b>{world}</b> on {date}",
+        "memory": "Do you still remember what happened here?"
+    },
+    "videos": {
+        "kicker": "What played around you in {year}",
+        "total": "<b>{count}</b> different videos played",
+        "lead": "The ones that played the most",
+        "days": "Played on {days} days"
+    },
+    "people": {
+        "kicker": "Players who shared an instance with you in {year}",
+        "unit": "people",
+        "new_faces": "{count} of them you met for the first time",
+        "crowded": "Your busiest day was {date}: <b>{count}</b> people in a single day",
+        "outgoing": "You're always open to meeting someone new",
+        "social": "You're a true social explorer"
+    },
+    "rooms": {
+        "kicker": "The rooms you spent {year} in",
+        "title": {
+            "public": "<b>{percent}%</b> of your time was in Public rooms",
+            "friends": "<b>{percent}%</b> of your time was in Friends rooms",
+            "invite": "<b>{percent}%</b> of your time was in Invite rooms"
+        },
+        "closing": {
+            "public": "You must love meeting new people",
+            "friends": "You like it best when your friends are around",
+            "invite": "You treasure the quiet spaces that are just yours"
+        },
+        "label": {
+            "public": "Public",
+            "friends": "Friends",
+            "invite": "Invite",
+            "group": "Group"
+        }
+    },
+    "friend_day": {
+        "kicker": "The day you made the most friends",
+        "title": "On {date}, you added <b>{count}</b> friends",
+        "met": "{count} of them you met in <b>{world}</b>",
+        "worlds": "You visited {count} worlds that day"
+    },
+    "companions": {
+        "kicker": "The people you spent {year} with",
+        "title": "Your closest friends",
+        "hours": "{hours} hours together",
+        "met": "You first met on {date}",
+        "met_at": "You first met on {date}, in {world}",
+        "days_label": "Most days together",
+        "time_label": "Most hours together",
+        "both_label": "Most days and most hours together",
+        "days": "You met on <b>{days}</b> days this year",
+        "time": "<b>{hours}</b> hours together",
+        "others": "Also by your side"
+    },
+    "companion_day": {
+        "title": "That day, you spent <b>{hours}</b> hours with <b>{name}</b>",
+        "world": "Mostly in <b>{world}</b>",
+        "added": "You became friends on {date}",
+        "important": "That day must have meant a lot to you"
+    },
+    "reunion": {
+        "title": "After <b>{days}</b> days, you and <b>{name}</b> met again",
+        "world": "In <b>{world}</b>",
+        "missed": "Long time no see. You were missed."
+    },
+    "gathering": {
+        "kicker": "Your regular gathering",
+        "title": "You spent the most time in <b>{group}</b> rooms",
+        "detail": "{visits} visits, <b>{hours}</b> hours in all",
+        "world": "Mostly in {world}",
+        "weekly": "You kept coming back on <b>{weekday}s</b>",
+        "hours": "{hours} hours"
+    },
+    "friends": {
+        "kicker": "New friends in {year}",
+        "unit": "new friends",
+        "total": "Your friend list went from <b>{from}</b> to <b>{to}</b>",
+        "closing": "You must have met so many interesting people"
+    },
+    "months": {
+        "kicker": "{year}, month by month",
+        "total": "You took <b>{count}</b> photos this year",
+        "foot": "Every one of them, a piece of your year",
+        "first": "{date}, your first photo of the year",
+        "first_at": "{date}, your first photo of the year, in <b>{world}</b>"
+    },
+    "summary": {
+        "title": "What a year",
+        "option": {
+            "photo": "Photo",
+            "show": "Show"
+        },
+        "stat": {
+            "hours": "hours",
+            "days": "days online",
+            "worlds": "worlds",
+            "streak": "day streak",
+            "people": "players met"
+        },
+        "top_worlds": "Top worlds",
+        "copy": "Copy",
+        "save": "Save",
+        "post_x": "Post to X",
+        "replay": "Watch again",
+        "screenshots": "See this year's photos",
+        "card_kicker": "VRChat Year in Review",
+        "show": {
+            "name": "Name",
+            "hours": "Hours",
+            "worlds": "Top worlds"
+        },
+        "notice": {
+            "saved": "Saved",
+            "failed": "Couldn't export the image. Please try again"
+        },
+        "post_text": "My VRChat {year} in review #VRChat #VRCX0",
+        "template": {
+            "avatar": "Avatar",
+            "photo": "Photo",
+            "days": "Every day"
+        },
+        "pick_file": "Choose a file…",
+        "image_files": "Images",
+        "flash": {
+            "copied": "Card copied to clipboard",
+            "paste_hint": "When X opens, press {key} in the post box to paste it"
+        }
+    },
+    "open": "Open",
+    "photo_stats": {
+        "kicker": "Your {year} in photos",
+        "world": "You took the most photos in <b>{world}</b>",
+        "world_count": "<b>{count}</b> of them, all in that one place",
+        "month": "<b>{month}</b> was your busiest month, with <b>{count}</b> photos",
+        "stamp_at": "{date}, in <b>{world}</b>"
+    },
+    "calendar": {
+        "kicker": "Every day of your {year}",
+        "peak": "<b>{date}</b> was your longest day, with <b>{hours}</b> hours online",
+        "clock": "You were most often online <b>{from} – {to}</b>",
+        "mood": {
+            "night": "The night is when you come alive",
+            "evening": "After a long day, this is where you unwind",
+            "afternoon": "Your afternoons often ended up here",
+            "morning": "An early riser, online first thing"
+        },
+        "dot_hours": "{hours} h"
+    }
+}

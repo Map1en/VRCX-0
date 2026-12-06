@@ -1,5 +1,6 @@
 pub mod asset_bundle_cache;
 pub mod auto_launch;
+pub mod background_thread;
 pub mod calendar;
 pub mod clipboard;
 #[cfg(windows)]

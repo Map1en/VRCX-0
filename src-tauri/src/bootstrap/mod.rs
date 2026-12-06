@@ -18,8 +18,8 @@ pub(crate) use notification::{
     show_background_mode_started_notification, tray_realtime_reconnecting_label,
 };
 pub use protocol::{
-    background_image_protocol_response, screenshot_protocol_response,
-    screenshot_thumbnail_protocol_response,
+    background_image_protocol_response, recap_audio_protocol_response,
+    screenshot_protocol_response, screenshot_thumbnail_protocol_response,
 };
 pub use setup::{
     app_update_build_badge, app_update_build_label, app_update_check_disabled,

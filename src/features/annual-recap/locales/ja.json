@@ -1,0 +1,250 @@
+{
+    "title_bar_label": "年間まとめ",
+    "prompt": {
+        "title": "{year}年のまとめができました",
+        "meta": "所要時間は2分ほど",
+        "loading": "1年分の記録をまとめています。初回は写真の整理もあるので、数分かかることがあります。できあがったらお知らせします。",
+        "empty": "今年の記録はまだありません。",
+        "error": "まとめを準備できませんでした。しばらくしてからもう一度お試しください。",
+        "window_hint": "ウィンドウを大きくすると見やすくなります。",
+        "maximize_and_watch": "最大化して見る",
+        "watch": "見る",
+        "watch_anyway": "このまま見る",
+        "later": "あとで",
+        "footnote": "「アクティビティ」ページからいつでも開けます。"
+    },
+    "nav": {
+        "keys": "← → でページ送り・P で一時停止・Esc で閉じる",
+        "prev": "前へ",
+        "next": "次へ",
+        "close": "閉じる",
+        "pause": "一時停止",
+        "play": "再生",
+        "progress": "{current} / {total}",
+        "preparing": "準備しています…",
+        "go_to": "{page} ページ目へ",
+        "mute": "音楽をミュート",
+        "unmute": "音楽のミュートを解除"
+    },
+    "intro": {
+        "greeting": "{name} さんの一年",
+        "greeting_anonymous": "あなたの一年",
+        "kicker": "VRChat・年間まとめ",
+        "ready": "{year}年のまとめ、はじめましょうか",
+        "start": "はじめる"
+    },
+    "hours": {
+        "title": "この1年、VRChat で過ごした時間",
+        "unit": "時間",
+        "until": "ぜんぶつなげると、元日から <b>{date}</b> までずっといた計算です",
+        "since": "{date} からの記録です",
+        "days": "今年は <b>{days}</b> 日ログインしました",
+        "days_streak": "今年は <b>{days}</b> 日ログイン、最長で <b>{streak}</b> 日連続でした",
+        "last_year": "去年の同じ時期は <b>{hours}</b> 時間",
+        "start_hour": "オンラインになるのは、たいてい <b>{hour}</b> ごろ",
+        "share": "1年のうち {percent}%"
+    },
+    "quarters": {
+        "kicker": "{year}年のリズム",
+        "quiet": "オンラインがいちばん少なかったのは <b>{first}</b>",
+        "busiest": "いちばん遊んだのは <b>{first}</b>",
+        "start_shift": "{first} は <b>{from}</b> ごろにオンライン。{second} には <b>{to}</b> ごろになりました",
+        "end_shift": "{first} は <b>{from}</b> ごろにオフライン。{second} には <b>{to}</b> ごろになりました",
+        "per_day": "{quarter} は1日平均 <b>{hours}</b> 時間",
+        "bar_hours": "1日 {hours} 時間"
+    },
+    "bridge": {
+        "travel": "まずは、<b>旅した場所</b>から",
+        "people": "つぎは、<b>一緒にいた人たち</b>",
+        "photos": "さいごは、<b>残してきた瞬間</b>"
+    },
+    "new_year": {
+        "kicker": "{year}年を迎えた瞬間、あなたはここにいました",
+        "first_day": "{date}、{year}年はじめてのログインで訪れたのはここ"
+    },
+    "worlds": {
+        "distinct": "<b>{count}</b> か所のワールドをめぐった中で、いちばん長く過ごしたのはここ",
+        "rank": "{rank}位",
+        "hours": "{hours} 時間",
+        "visits": "{count} 回",
+        "author": "制作：{author}",
+        "discovered": "今年 {date} に初めて訪れたワールド",
+        "shift": "年のはじめは <b>{early}</b>、年の終わりは <b>{late}</b> によくいました",
+        "explorer": "まさに探検家ですね"
+    },
+    "discovery": {
+        "kicker": "{year}年に見つけて、通い続けたワールド",
+        "detail": "{date} に初めて訪れてから <b>{visits}</b> 回、{hours} 時間"
+    },
+    "world_day": {
+        "kicker": "いちばんあちこち巡った日",
+        "title": "{date}、1日で <b>{count}</b> か所のワールドをめぐりました"
+    },
+    "stay": {
+        "kicker": "いちばん長く居つづけた場所",
+        "unit": "時間",
+        "detail": "{date}、<b>{world}</b> に {hours} 時間 {minutes} 分いつづけました",
+        "late": "いちばんの夜ふかしは {date}。<b>{time}</b> に <b>{world}</b> へ向かいました",
+        "late_kicker": "いちばんの夜ふかし",
+        "late_only": "{date}、こんな時間に <b>{world}</b> へ向かいました",
+        "with": "この日は、ほとんど <b>{name}</b> さんと一緒でした"
+    },
+    "comeback": {
+        "kicker": "いちばん長いお休み",
+        "unit": "日間オフライン",
+        "back": "{date} に戻ってきました",
+        "back_at": "{date} に戻ってきて、最初に向かったのは <b>{world}</b>"
+    },
+    "world_return": {
+        "kicker": "ひさしぶりに戻ってきた場所",
+        "unit": "日ぶり",
+        "detail": "{left} に離れて、{date} に <b>{world}</b> へ戻ってきました",
+        "memory": "ここで過ごした日のこと、まだ覚えていますか？"
+    },
+    "videos": {
+        "kicker": "{year}年、過ごしたインスタンスで",
+        "total": "流れた動画は <b>{count}</b> 本",
+        "lead": "よく流れていたのはこのあたり",
+        "days": "{days} 日流れていました"
+    },
+    "people": {
+        "kicker": "{year}年、同じインスタンスにいたプレイヤー",
+        "unit": "人",
+        "new_faces": "そのうち {count} 人とは初対面でした",
+        "crowded": "いちばんにぎやかだった日は {date}。1日で <b>{count}</b> 人に会いました",
+        "outgoing": "新しい出会いを楽しめる人なんですね",
+        "social": "人とのつながりをどんどん広げていく、根っからの社交家ですね"
+    },
+    "rooms": {
+        "kicker": "{year}年、よくいたインスタンス",
+        "title": {
+            "public": "<b>{percent}%</b> の時間をパブリックで過ごしました",
+            "friends": "<b>{percent}%</b> の時間をフレンドインスタンスで過ごしました",
+            "invite": "<b>{percent}%</b> の時間をインバイトで過ごしました"
+        },
+        "closing": {
+            "public": "にぎやかな場所が好きなんですね",
+            "friends": "フレンドと過ごす時間が、いちばん落ち着くみたい",
+            "invite": "自分たちだけの場所を大切にしているんですね"
+        },
+        "label": {
+            "public": "パブリック",
+            "friends": "フレンド",
+            "invite": "インバイト",
+            "group": "グループ"
+        }
+    },
+    "friend_day": {
+        "kicker": "いちばんフレンドが増えた日",
+        "title": "{date}、1日で <b>{count}</b> 人とフレンドに",
+        "met": "そのうち {count} 人とは <b>{world}</b> で出会いました",
+        "worlds": "この日は {count} か所のワールドをめぐりました"
+    },
+    "companions": {
+        "kicker": "{year}年、いちばん一緒にいた人たち",
+        "title": "いつものフレンド",
+        "hours": "一緒に {hours} 時間",
+        "met": "初めて会ったのは {date}",
+        "met_at": "初めて会ったのは {date}、{world} で",
+        "days_label": "いちばんよく会った人",
+        "time_label": "いちばん長く一緒にいた人",
+        "both_label": "いちばんよく会って、いちばん長く一緒にいた人",
+        "days": "この1年で <b>{days}</b> 日も会いました",
+        "time": "一緒に <b>{hours}</b> 時間",
+        "others": "いつもそばにいた人たち"
+    },
+    "companion_day": {
+        "title": "この日は <b>{name}</b> さんと <b>{hours}</b> 時間一緒でした",
+        "world": "おもに <b>{world}</b> で",
+        "added": "{date} にフレンドになりました",
+        "important": "きっと、大切な一日だったんですね"
+    },
+    "reunion": {
+        "title": "<b>{days}</b> 日ぶりに <b>{name}</b> さんと再会",
+        "world": "<b>{world}</b> で",
+        "missed": "ひさしぶり。ずっと会いたかったね"
+    },
+    "gathering": {
+        "kicker": "いちばん通った集会",
+        "title": "<b>{group}</b> のインスタンスに、いちばん通いました",
+        "detail": "{visits} 回、あわせて <b>{hours}</b> 時間",
+        "world": "おもに {world} で",
+        "weekly": "よく <b>{weekday}</b> に来ていました",
+        "hours": "{hours} 時間"
+    },
+    "friends": {
+        "kicker": "{year}年に増えたフレンド",
+        "unit": "人",
+        "total": "フレンドは <b>{from}</b> 人から <b>{to}</b> 人に",
+        "closing": "きっと、おもしろい人にたくさん出会えたんですね"
+    },
+    "months": {
+        "kicker": "{year}年の12か月",
+        "total": "今年撮った写真は <b>{count}</b> 枚",
+        "foot": "どれも、この一年のかけら",
+        "first": "{date}、今年最初の一枚",
+        "first_at": "{date}、<b>{world}</b> で撮った今年最初の一枚"
+    },
+    "summary": {
+        "title": "おつかれさま。いい一年でしたね",
+        "option": {
+            "photo": "写真",
+            "show": "表示"
+        },
+        "stat": {
+            "hours": "時間",
+            "days": "日オンライン",
+            "worlds": "ワールド",
+            "streak": "日連続",
+            "people": "人と出会った"
+        },
+        "top_worlds": "よく行ったワールド",
+        "copy": "コピー",
+        "save": "保存",
+        "post_x": "X にポスト",
+        "replay": "もう一度見る",
+        "screenshots": "今年の写真を見る",
+        "card_kicker": "VRChat 年間まとめ",
+        "show": {
+            "name": "名前",
+            "hours": "時間",
+            "worlds": "よく行ったワールド"
+        },
+        "notice": {
+            "saved": "保存しました",
+            "failed": "書き出せませんでした。もう一度お試しください"
+        },
+        "post_text": "わたしの VRChat {year}年まとめ #VRChat #VRCX0",
+        "template": {
+            "avatar": "アバター",
+            "photo": "写真",
+            "days": "毎日"
+        },
+        "pick_file": "ファイルから選ぶ…",
+        "image_files": "画像",
+        "flash": {
+            "copied": "カードをクリップボードにコピーしました",
+            "paste_hint": "X が開いたら、投稿欄で {key} を押して貼り付けてください"
+        }
+    },
+    "open": "開く",
+    "photo_stats": {
+        "kicker": "{year}年の写真",
+        "world": "いちばん写真を撮ったのは <b>{world}</b>",
+        "world_count": "ここだけで <b>{count}</b> 枚",
+        "month": "いちばん撮ったのは <b>{month}</b>、<b>{count}</b> 枚でした",
+        "stamp_at": "{date}、<b>{world}</b> で"
+    },
+    "calendar": {
+        "kicker": "{year}年の毎日",
+        "peak": "いちばん長くいたのは <b>{date}</b>、<b>{hours}</b> 時間でした",
+        "clock": "よくオンラインだったのは <b>{from}〜{to}</b>",
+        "mood": {
+            "night": "夜が更けてからが、あなたの時間",
+            "evening": "一日の終わりは、ここでひと息",
+            "afternoon": "午後のひとときを、ここで過ごすことが多かった",
+            "morning": "朝早くからオンライン、早起きさんですね"
+        },
+        "dot_hours": "{hours} 時間"
+    }
+}

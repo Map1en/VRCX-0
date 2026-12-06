@@ -986,6 +986,12 @@ fn ipc_commands_that_take_paths_declare_where_the_path_is_checked() {
             "ensure_screenshot_write_allowed",
         ),
         (
+            "app__annual_recap_photo",
+            "src-tauri/src/commands/local/activity.rs",
+            "app__annual_recap_photo",
+            "ensure_screenshot_read_allowed",
+        ),
+        (
             "app__community_theme_debug_load_local_theme",
             "src-tauri/src/commands/host/theme_debug.rs",
             "app__community_theme_debug_load_local_theme",
@@ -1295,6 +1301,7 @@ fn desktop_runtime_host_reaches_infrastructure_only_through_listed_modules() {
     const SOURCE_ROOT: &str = "crates/runtime-host-desktop/src";
     const PERSISTENCE_HANDLES: &[&str] = &["DatabaseService", "screenshot_cache::MetadataCacheDb"];
     const PERSISTENCE_QUERY_MODULES: &[&str] = &[
+        "annual_recap.rs",
         "assistant_adapters.rs",
         "data_dir.rs",
         "feed_logger.rs",

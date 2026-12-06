@@ -32,6 +32,7 @@ import {
     ToolbarViews,
     type ToolbarSegmentOption
 } from '@/components/layout/ToolbarControls';
+import { AnnualRecapActivityButton } from '@/features/annual-recap/AnnualRecapActivityButton';
 import {
     STORAGE_KEYS,
     readStoredText,
@@ -465,6 +466,7 @@ export function ActivityPageImpl() {
                                     iconOnly
                                 />
                             ) : null}
+                            <AnnualRecapActivityButton />
                             <ToolbarRefreshButton
                                 onRefresh={
                                     mode === 'journey'

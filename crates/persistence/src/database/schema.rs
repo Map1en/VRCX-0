@@ -147,6 +147,17 @@ fn ensure_user_store_statements(db: &DatabaseService, user_prefix: &str) -> Resu
             )"
         ),
         format!(
+            "CREATE TABLE IF NOT EXISTS {user_prefix}_annual_recap (
+                user_id TEXT NOT NULL,
+                year INTEGER NOT NULL,
+                payload_version INTEGER NOT NULL DEFAULT 1,
+                payload_json TEXT NOT NULL DEFAULT '{{}}',
+                built_at TEXT NOT NULL DEFAULT '',
+                notified INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (user_id, year)
+            )"
+        ),
+        format!(
             "CREATE TABLE IF NOT EXISTS {user_prefix}_moderation (user_id TEXT PRIMARY KEY, updated_at TEXT, display_name TEXT, block INTEGER, mute INTEGER)"
         ),
         format!(

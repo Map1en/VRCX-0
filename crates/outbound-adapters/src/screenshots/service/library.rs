@@ -289,9 +289,26 @@ pub fn list_screenshots_in_windows(
     cache: &MetadataCacheDb,
     windows: &[ScreenshotTimeWindow],
     limit_per_window: i64,
+    vrchat_only: bool,
     root_path: &str,
+    author_id: &str,
 ) -> Result<Vec<ScreenshotWindowImages>> {
-    Ok(cache.list_screenshots_in_windows_for_root(root_path, windows, limit_per_window)?)
+    Ok(cache.list_screenshots_in_windows_for_root(
+        root_path,
+        windows,
+        limit_per_window,
+        vrchat_only,
+        author_id,
+    )?)
+}
+
+pub fn top_screenshot_world(
+    cache: &MetadataCacheDb,
+    window: ScreenshotTimeWindow,
+    root_path: &str,
+    author_id: &str,
+) -> Result<Option<vrcx_0_core::screenshots::ScreenshotWorldCount>> {
+    Ok(cache.top_screenshot_world_for_root(root_path, window, author_id)?)
 }
 
 pub fn forget_screenshot_file(

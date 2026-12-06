@@ -19,6 +19,10 @@ const THUMBNAIL_SHARPEN_THRESHOLD: i32 = 8;
 const THUMBNAIL_WEBP_QUALITY: f32 = 90.0;
 const THUMBNAIL_MAX_SOURCE_BYTES: i64 = 128 * 1024 * 1024;
 const THUMBNAIL_MAX_SOURCE_PIXELS: u64 = 100_000_000;
+const PREVIEW_MAX_WIDTH: u32 = 1280;
+const PREVIEW_MAX_HEIGHT: u32 = 960;
+const PREVIEW_DIMENSION_KEY: &str = "fit_inside";
+const PREVIEW_WEBP_QUALITY: f32 = 85.0;
 static THUMBNAIL_TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone, Debug)]
@@ -46,6 +50,21 @@ pub fn screenshot_thumbnail_cache_key(path: &str, size_bytes: i64, modified_at: 
     hasher.update(THUMBNAIL_RESIZE_FILTER_KEY.as_bytes());
     hasher.update(THUMBNAIL_SHARPEN_KEY.as_bytes());
     hasher.update(THUMBNAIL_WEBP_QUALITY.to_le_bytes());
+    hasher.update(b"webp");
+    hex::encode(hasher.finalize())
+}
+
+pub fn screenshot_preview_cache_key(path: &str, size_bytes: i64, modified_at: i64) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(path.as_bytes());
+    hasher.update(b"\0");
+    hasher.update(size_bytes.to_le_bytes());
+    hasher.update(modified_at.to_le_bytes());
+    hasher.update(PREVIEW_DIMENSION_KEY.as_bytes());
+    hasher.update(PREVIEW_MAX_WIDTH.to_le_bytes());
+    hasher.update(PREVIEW_MAX_HEIGHT.to_le_bytes());
+    hasher.update(THUMBNAIL_RESIZE_FILTER_KEY.as_bytes());
+    hasher.update(PREVIEW_WEBP_QUALITY.to_le_bytes());
     hasher.update(b"webp");
     hex::encode(hasher.finalize())
 }
@@ -127,6 +146,37 @@ pub fn encode_screenshot_thumbnail_webp(source_path: &Path) -> Result<Vec<u8>, E
     let encoder = webp::Encoder::from_image(&thumbnail)
         .map_err(|error| Error::Custom(format!("prepare WebP thumbnail: {error}")))?;
     Ok(encoder.encode(THUMBNAIL_WEBP_QUALITY).as_ref().to_vec())
+}
+
+pub fn encode_screenshot_preview_webp(source_path: &Path) -> Result<Vec<u8>, Error> {
+    let image = image::open(source_path)
+        .map_err(|error| Error::Custom(format!("decode screenshot preview: {error}")))?;
+    let (width, height) = preview_size(image.width(), image.height());
+    let preview = match image {
+        DynamicImage::ImageRgb8(source) => {
+            let mut preview = RgbImage::new(width, height);
+            resize_screenshot_pixels(&source, &mut preview, false)?;
+            DynamicImage::ImageRgb8(preview)
+        }
+        source => {
+            let source = source.into_rgba8();
+            let use_alpha = rgba_has_transparency(&source);
+            let mut preview = RgbaImage::new(width, height);
+            resize_screenshot_pixels(&source, &mut preview, use_alpha)?;
+            DynamicImage::ImageRgba8(preview)
+        }
+    };
+    let encoder = webp::Encoder::from_image(&preview)
+        .map_err(|error| Error::Custom(format!("prepare WebP preview: {error}")))?;
+    Ok(encoder.encode(PREVIEW_WEBP_QUALITY).as_ref().to_vec())
+}
+
+fn preview_size(width: u32, height: u32) -> (u32, u32) {
+    let scale = (f64::from(PREVIEW_MAX_WIDTH) / f64::from(width.max(1)))
+        .min(f64::from(PREVIEW_MAX_HEIGHT) / f64::from(height.max(1)))
+        .min(1.0);
+    let fit = |value: u32| ((f64::from(value) * scale).round() as u32).max(1);
+    (fit(width), fit(height))
 }
 
 fn resize_screenshot_thumbnail(image: DynamicImage) -> Result<DynamicImage, Error> {

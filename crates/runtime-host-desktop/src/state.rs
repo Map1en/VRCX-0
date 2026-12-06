@@ -55,6 +55,7 @@ use vrcx_0_host_desktop::host_capabilities::{
 use vrcx_0_persistence::screenshot_cache::MetadataCacheDb;
 use vrcx_0_platform::app_paths::AppDataDirResolution;
 
+mod annual_recap;
 mod app_update;
 mod appearance;
 mod assembly;
@@ -384,6 +385,29 @@ impl DesktopRuntimeHostState {
 
     pub fn local_data(&self) -> &LocalDataRuntime {
         &self.local_data
+    }
+
+    pub fn current_friend_ids(
+        &self,
+        owner: &vrcx_0_core::OwnerId,
+    ) -> Option<std::collections::HashSet<String>> {
+        let realtime = self.runtime.realtime_runtime();
+        let snapshot = realtime.current_user_snapshot()?;
+        if snapshot.get("id").and_then(serde_json::Value::as_str) != Some(owner.as_str()) {
+            return None;
+        }
+        realtime.friend_roster_snapshot()?;
+        Some(realtime.friend_user_ids_snapshot().as_ref().clone())
+    }
+
+    pub fn home_world_id(&self, owner: &vrcx_0_core::OwnerId) -> Option<String> {
+        let snapshot = self.runtime.realtime_runtime().current_user_snapshot()?;
+        if snapshot.get("id").and_then(serde_json::Value::as_str) != Some(owner.as_str()) {
+            return None;
+        }
+        let home = snapshot.get("homeLocation")?.as_str()?;
+        let world_id = vrcx_0_core::location::world_id_from_location(home);
+        (!world_id.is_empty()).then_some(world_id)
     }
 
     pub fn data_dir(&self) -> &DesktopDataDirRuntime {

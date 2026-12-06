@@ -460,6 +460,8 @@ fn list_screenshots_in_windows_counts_and_limits_each_window() -> Result<()> {
             },
         ],
         2,
+        false,
+        "",
     )?;
 
     assert_eq!(windows[0].total, 3);
@@ -473,6 +475,78 @@ fn list_screenshots_in_windows_counts_and_limits_each_window() -> Result<()> {
     );
     assert_eq!(windows[1].total, 0);
     assert!(windows[1].images.is_empty());
+    Ok(())
+}
+
+#[test]
+fn vrchat_only_windows_skip_saved_stickers() -> Result<()> {
+    let dir = TestDir::new("window-vrchat-only");
+    let cache = open_cache(&dir);
+    let root_str = path_string(&dir.path.join("Screenshots"));
+    let entries = [
+        (100, "VRChat_2026-01-01_10-00-00.000_1920x1080.png"),
+        (200, "Someone_2026-01-01_10-00-00.000_inv_1234.png"),
+    ]
+    .into_iter()
+    .map(|(captured_at_ms, name)| {
+        let mut entry = library_entry(&root_str, name, &root_str, name);
+        entry.captured_at_ms = captured_at_ms;
+        entry
+    })
+    .collect::<Vec<_>>();
+    store_entries(&cache, &root_str, &entries)?;
+    let window = [ScreenshotTimeWindow {
+        from_ms: 0,
+        to_ms: 1_000,
+    }];
+
+    let all = cache.list_screenshots_in_windows_for_root(&root_str, &window, 5, false, "")?;
+    let shots = cache.list_screenshots_in_windows_for_root(&root_str, &window, 5, true, "")?;
+
+    assert_eq!(all[0].total, 2);
+    assert_eq!(shots[0].total, 1);
+    assert_eq!(
+        shots[0].images[0].file_name,
+        "VRChat_2026-01-01_10-00-00.000_1920x1080.png"
+    );
+    Ok(())
+}
+
+#[test]
+fn windows_keep_the_owner_and_unknown_authors_but_not_other_accounts() -> Result<()> {
+    let dir = TestDir::new("window-author");
+    let cache = open_cache(&dir);
+    let root_str = path_string(&dir.path.join("Screenshots"));
+    let entries = [
+        ("VRChat_mine.png", Some(r#"{"author":{"id":"usr_me"}}"#)),
+        ("VRChat_alt.png", Some(r#"{"author":{"id":"usr_alt"}}"#)),
+        ("VRChat_plain.png", None),
+        ("VRChat_broken.png", Some("not json")),
+    ]
+    .into_iter()
+    .map(|(name, metadata_json)| {
+        let mut entry = library_entry(&root_str, name, &root_str, name);
+        entry.world_id = Some("wrld_a".into());
+        entry.metadata_json = metadata_json.map(str::to_string);
+        entry
+    })
+    .collect::<Vec<_>>();
+    store_entries(&cache, &root_str, &entries)?;
+    let window = ScreenshotTimeWindow {
+        from_ms: 0,
+        to_ms: 10_000,
+    };
+
+    let mine =
+        cache.list_screenshots_in_windows_for_root(&root_str, &[window], 10, true, "usr_me")?;
+    let top = cache.top_screenshot_world_for_root(&root_str, window, "usr_me")?;
+
+    assert_eq!(mine[0].total, 3);
+    assert!(mine[0]
+        .images
+        .iter()
+        .all(|image| image.file_name != "VRChat_alt.png"));
+    assert_eq!(top.map(|world| world.count), Some(3));
     Ok(())
 }
 

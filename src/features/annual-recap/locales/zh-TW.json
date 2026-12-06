@@ -1,0 +1,250 @@
+{
+    "title_bar_label": "年度回顧",
+    "prompt": {
+        "title": "{year} 年度回顧已準備好",
+        "meta": "大約 2 分鐘",
+        "loading": "正在整理你的這一年。第一次要先整理截圖，可能需要幾分鐘，準備好後會通知你。",
+        "empty": "今年還沒有任何紀錄。",
+        "error": "年度回顧沒能準備好，請稍後再試。",
+        "window_hint": "視窗大一點，效果更好。",
+        "maximize_and_watch": "最大化並觀看",
+        "watch": "觀看",
+        "watch_anyway": "直接觀看",
+        "later": "之後再看",
+        "footnote": "之後也可以在「活動」頁隨時開啟。"
+    },
+    "nav": {
+        "keys": "← → 翻頁・P 暫停・Esc 關閉",
+        "prev": "上一頁",
+        "next": "下一頁",
+        "close": "關閉",
+        "pause": "暫停",
+        "play": "繼續播放",
+        "progress": "{current} / {total}",
+        "preparing": "正在準備…",
+        "go_to": "跳到第 {page} 頁",
+        "mute": "靜音",
+        "unmute": "開啟音樂"
+    },
+    "intro": {
+        "greeting": "{name}，這是你的一年",
+        "greeting_anonymous": "這是你的一年",
+        "kicker": "VRChat · 年度回顧",
+        "ready": "準備好回顧你的 {year} 年了嗎？",
+        "start": "開始"
+    },
+    "hours": {
+        "title": "這一年，你在 VRChat 度過的時間",
+        "unit": "小時",
+        "until": "連起來算，相當於從元旦一直待到 <b>{date}</b>",
+        "since": "資料從 {date} 開始記錄",
+        "days": "這一年你有 <b>{days}</b> 天上線",
+        "days_streak": "這一年你有 <b>{days}</b> 天上線，最長連續 <b>{streak}</b> 天",
+        "last_year": "去年同一段時間是 <b>{hours}</b> 小時",
+        "start_hour": "你通常在 <b>{hour}</b> 左右上線",
+        "share": "佔全年 {percent}%"
+    },
+    "quarters": {
+        "kicker": "{year} 年，你的節奏",
+        "quiet": "<b>{first}</b> 是你上線最少的三個月",
+        "busiest": "<b>{first}</b> 是你玩最多的三個月",
+        "start_shift": "{first} 你多在 <b>{from}</b> 上線，到了 {second} 變成 <b>{to}</b>",
+        "end_shift": "{first} 你多在 <b>{from}</b> 下線，到了 {second} 變成 <b>{to}</b>",
+        "per_day": "{quarter} 平均每天 <b>{hours}</b> 小時",
+        "bar_hours": "{hours} 小時/天"
+    },
+    "bridge": {
+        "travel": "先從<b>你去過的地方</b>說起",
+        "people": "接下來，是<b>陪你的人</b>",
+        "photos": "最後，是<b>你留下的瞬間</b>"
+    },
+    "new_year": {
+        "kicker": "{year} 年的第一秒，你在這裡",
+        "first_day": "{date}，你今年第一次上線，去的是這裡"
+    },
+    "worlds": {
+        "distinct": "造訪過 <b>{count}</b> 個世界的你，待最久的是這裡",
+        "rank": "第 {rank} 名",
+        "hours": "{hours} 小時",
+        "visits": "{count} 次",
+        "author": "作者：{author}",
+        "discovered": "今年 {date} 才第一次造訪",
+        "shift": "年初你常在 <b>{early}</b>，到了年底是 <b>{late}</b>",
+        "explorer": "真是個探險家"
+    },
+    "discovery": {
+        "kicker": "{year} 年新發現，後來常去的世界",
+        "detail": "{date} 第一次造訪，之後一共來了 <b>{visits}</b> 次、{hours} 小時"
+    },
+    "world_day": {
+        "kicker": "跑得最遠的一天",
+        "title": "{date}，你一天逛了 <b>{count}</b> 個世界"
+    },
+    "stay": {
+        "kicker": "待得最久的一次",
+        "unit": "小時",
+        "detail": "{date}，你在 <b>{world}</b> 連續待了 {hours} 小時 {minutes} 分鐘",
+        "late": "最晚的一次是 {date} <b>{time}</b>，你還去了 <b>{world}</b>",
+        "late_kicker": "最晚的一次",
+        "late_only": "{date} 這麼晚了，你還去了 <b>{world}</b>",
+        "with": "這一天幾乎都和 <b>{name}</b> 在一起"
+    },
+    "comeback": {
+        "kicker": "離開最久的一次",
+        "unit": "天沒有上線",
+        "back": "{date}，你回來了",
+        "back_at": "{date} 你回來了，第一站是 <b>{world}</b>"
+    },
+    "world_return": {
+        "kicker": "隔了很久，又回到這裡",
+        "unit": "天沒來",
+        "detail": "{left} 之後，你在 {date} 又回到了 <b>{world}</b>",
+        "memory": "還記得以前在這裡發生過什麼嗎？"
+    },
+    "videos": {
+        "kicker": "{year} 年，你待過的房間裡",
+        "total": "一共播過 <b>{count}</b> 部不同的影片",
+        "lead": "播最多的是這幾部",
+        "days": "有 {days} 天都播過"
+    },
+    "people": {
+        "kicker": "{year} 年和你同房間過的玩家",
+        "unit": "人",
+        "new_faces": "其中 {count} 人是第一次遇見",
+        "crowded": "最熱鬧的一天是 {date}，一天就遇見了 <b>{count}</b> 人",
+        "outgoing": "你總願意去認識新朋友",
+        "social": "你真是個社交達人"
+    },
+    "rooms": {
+        "kicker": "{year} 年，你常待的房間",
+        "title": {
+            "public": "<b>{percent}%</b> 的時間，你待在公開房間",
+            "friends": "<b>{percent}%</b> 的時間，你待在好友房間",
+            "invite": "<b>{percent}%</b> 的時間，你待在邀請房間"
+        },
+        "closing": {
+            "public": "人多熱鬧的地方，你最自在",
+            "friends": "和好友們待在一起，才是你最自在的時候",
+            "invite": "你更喜歡只屬於你們的小天地"
+        },
+        "label": {
+            "public": "公開",
+            "friends": "好友",
+            "invite": "邀請",
+            "group": "群組"
+        }
+    },
+    "friend_day": {
+        "kicker": "加好友最多的一天",
+        "title": "{date}，你一天加了 <b>{count}</b> 位好友",
+        "met": "其中 {count} 位是在 <b>{world}</b> 遇到的",
+        "worlds": "這一天你去了 {count} 個世界"
+    },
+    "companions": {
+        "kicker": "{year} 年和你待最久的人",
+        "title": "總在一起的朋友們",
+        "hours": "一起 {hours} 小時",
+        "met": "你們第一次相遇是在 {date}",
+        "met_at": "你們第一次相遇是在 {date}，{world}",
+        "days_label": "見得最多",
+        "time_label": "待得最久",
+        "both_label": "見得最多，也待得最久",
+        "days": "這一年裡有 <b>{days}</b> 天都見了面",
+        "time": "一起待了 <b>{hours}</b> 小時",
+        "others": "也常在身邊"
+    },
+    "companion_day": {
+        "title": "這一天，你和 <b>{name}</b> 待了 <b>{hours}</b> 小時",
+        "world": "大多在 <b>{world}</b>",
+        "added": "你們在 {date} 成為好友",
+        "important": "這一天，對你來說很特別"
+    },
+    "reunion": {
+        "title": "隔了 <b>{days}</b> 天，你和 <b>{name}</b> 又見面了",
+        "world": "在 <b>{world}</b>",
+        "missed": "好久不見，甚是想念"
+    },
+    "gathering": {
+        "kicker": "最常去的群組房間",
+        "title": "你最常待在 <b>{group}</b> 的房間",
+        "detail": "去了 {visits} 次，一共待了 <b>{hours}</b> 小時",
+        "world": "大多在 {world}",
+        "weekly": "你常在<b>{weekday}</b>來",
+        "hours": "{hours} 小時"
+    },
+    "friends": {
+        "kicker": "{year} 年的新好友",
+        "unit": "位新好友",
+        "total": "好友從 <b>{from}</b> 位變成了 <b>{to}</b> 位",
+        "closing": "這一年，又認識了很多有趣的人"
+    },
+    "months": {
+        "kicker": "{year} 年的 12 個月",
+        "total": "今年你拍了 <b>{count}</b> 張照片",
+        "foot": "每一張，都是這一年的一小塊",
+        "first": "{date}，今年的第一張照片",
+        "first_at": "{date}，在 <b>{world}</b> 拍下今年的第一張照片"
+    },
+    "summary": {
+        "title": "這一年的回憶，都在這裡了",
+        "option": {
+            "photo": "截圖",
+            "show": "顯示"
+        },
+        "stat": {
+            "hours": "小時",
+            "days": "天上線",
+            "worlds": "個世界",
+            "streak": "天連續上線",
+            "people": "位遇見的玩家"
+        },
+        "top_worlds": "最常去的世界",
+        "copy": "複製",
+        "save": "儲存",
+        "post_x": "發到 X",
+        "replay": "再看一遍",
+        "screenshots": "看看今年的照片",
+        "card_kicker": "VRChat 年度回顧",
+        "show": {
+            "name": "名字",
+            "hours": "時長",
+            "worlds": "常去世界"
+        },
+        "notice": {
+            "saved": "已儲存",
+            "failed": "沒能匯出，請再試一次"
+        },
+        "post_text": "我的 VRChat {year} 年度回顧 #VRChat #VRCX0",
+        "template": {
+            "avatar": "頭像",
+            "photo": "截圖",
+            "days": "每一天"
+        },
+        "pick_file": "從檔案選擇…",
+        "image_files": "圖片",
+        "flash": {
+            "copied": "卡片已複製到剪貼簿",
+            "paste_hint": "X 開啟後，在發文框裡按 {key} 貼上"
+        }
+    },
+    "open": "開啟",
+    "photo_stats": {
+        "kicker": "{year} 年的照片",
+        "world": "你拍照最多的世界是 <b>{world}</b>",
+        "world_count": "在這裡拍了 <b>{count}</b> 張",
+        "month": "<b>{month}</b>拍得最多，一共 <b>{count}</b> 張",
+        "stamp_at": "{date}，在 <b>{world}</b>"
+    },
+    "calendar": {
+        "kicker": "{year} 年的每一天",
+        "peak": "<b>{date}</b>，你在線了 <b>{hours}</b> 小時，是這一年最長的一天",
+        "clock": "你最常在 <b>{from} – {to}</b> 上線",
+        "mood": {
+            "night": "夜深了，才是你的時間",
+            "evening": "忙完一天，就來這裡放鬆",
+            "afternoon": "午後的時光，你常在這裡度過",
+            "morning": "一大早就上線，你是早起的人"
+        },
+        "dot_hours": "{hours} 小時"
+    }
+}
