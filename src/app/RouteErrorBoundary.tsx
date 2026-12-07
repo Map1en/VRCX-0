@@ -52,11 +52,7 @@ export class RouteErrorBoundary extends Component<
     }
 
     componentDidCatch(error: unknown, info: ErrorInfo): void {
-        recordRouteError(
-            classifyRouteError(error),
-            error,
-            info.componentStack
-        );
+        recordRouteError(classifyRouteError(error), error, info.componentStack);
     }
 
     render(): ReactNode {
