@@ -202,7 +202,11 @@ impl TelemetryRuntime {
         if !self.usage_enabled() {
             return;
         }
-        let detail = avatar_search_failure_detail(provider_url, status, &self.inner.app_version);
+        let Some(detail) =
+            avatar_search_failure_detail(provider_url, status, &self.inner.app_version)
+        else {
+            return;
+        };
         match self.inner.state.lock() {
             Ok(mut state) => state.acc.record_client_error(detail),
             Err(error) => tracing::debug!("failed to lock telemetry accumulator: {error}"),
