@@ -60,7 +60,8 @@ describe('RouteErrorBoundary', () => {
         expect(screen.queryByText('content')).toBeNull();
         expect(telemetryMocks.recordRouteError).toHaveBeenCalledWith(
             'render_crash',
-            expect.any(TypeError)
+            expect.any(TypeError),
+            expect.stringContaining('ThrowingRoute')
         );
     });
 

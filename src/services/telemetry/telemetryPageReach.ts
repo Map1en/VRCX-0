@@ -103,17 +103,48 @@ export function recordRouteEnter(pathname: string): void {
     recordTelemetryEvent({ type: 'pageVisit', route, landing });
 }
 
+const COMPONENT_STACK_FRAME_LIMIT = 5;
+const STACK_MESSAGE_LIMIT = 200;
+const V8_STACK_FRAME = /^at (?:(.+?) \()?(.+):(\d+):(\d+)\)?$/;
+const JSC_STACK_FRAME = /^(.*?)@(.+):(\d+):(\d+)$/;
+const URL_ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/]*\//i;
+
+function componentStackFrames(componentStack: string): string[] {
+    const frames: string[] = [];
+    for (const rawLine of componentStack.split('\n')) {
+        const line = rawLine.trim();
+        const match = V8_STACK_FRAME.exec(line) ?? JSC_STACK_FRAME.exec(line);
+        if (!match) {
+            continue;
+        }
+        const [, name, location, row, column] = match;
+        const file = location.replace(URL_ORIGIN, '').split('?')[0];
+        frames.push(`${name || '?'}@${file}:${row}:${column}`);
+        if (frames.length === COMPONENT_STACK_FRAME_LIMIT) {
+            break;
+        }
+    }
+    return frames;
+}
+
 export function recordRouteError(
     errorClass: TelemetryRouteErrorClass,
-    error?: unknown
+    error?: unknown,
+    componentStack?: string | null
 ): void {
     if (!currentRoute) {
         return;
     }
+    const message =
+        error instanceof Error ? error.message : String(error ?? '');
+    const frames = componentStack ? componentStackFrames(componentStack) : [];
     recordTelemetryEvent({
         type: 'routeError',
         error_class: errorClass,
         name: error instanceof Error ? error.name : typeof error,
-        summary: error instanceof Error ? error.message : String(error ?? '')
+        summary:
+            frames.length > 0
+                ? `${message.slice(0, STACK_MESSAGE_LIMIT)} | stack: ${frames.join(' > ')}`
+                : message
     });
 }

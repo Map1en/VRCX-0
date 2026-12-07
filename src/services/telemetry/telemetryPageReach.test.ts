@@ -181,4 +181,61 @@ describe('page reach telemetry', () => {
             summary: 'failed for usr_123 at https://example.com'
         });
     });
+
+    it('appends the top component stack frames without the page origin', async () => {
+        const { queueTelemetryEvent } = mockTelemetryQueue();
+        const mod = await import('./telemetryPageReach');
+
+        mod.recordRouteEnter('/feed');
+        mod.recordRouteError(
+            'render_crash',
+            new Error('Minified React error #185'),
+            [
+                '',
+                '    at Qe (http://tauri.localhost/assets/FeedPage-ab12.js:1:48213)',
+                '    at div',
+                '    at http://tauri.localhost/assets/index-ff09.js:3:120',
+                '    at Xy (http://tauri.localhost/assets/index-ff09.js?v=1:2:77)'
+            ].join('\n')
+        );
+        mod.recordRouteError(
+            'render_crash',
+            new Error('Minified React error #185'),
+            '\nQe@tauri://localhost/assets/FeedPage-ab12.js:1:48213\ndiv\n@tauri://localhost/assets/index-ff09.js:3:120'
+        );
+
+        expect(queueTelemetryEvent).toHaveBeenNthCalledWith(2, {
+            type: 'routeError',
+            error_class: 'render_crash',
+            name: 'Error',
+            summary:
+                'Minified React error #185 | stack: Qe@assets/FeedPage-ab12.js:1:48213 > ?@assets/index-ff09.js:3:120 > Xy@assets/index-ff09.js:2:77'
+        });
+        expect(queueTelemetryEvent).toHaveBeenNthCalledWith(3, {
+            type: 'routeError',
+            error_class: 'render_crash',
+            name: 'Error',
+            summary:
+                'Minified React error #185 | stack: Qe@assets/FeedPage-ab12.js:1:48213 > ?@assets/index-ff09.js:3:120'
+        });
+    });
+
+    it('shortens long messages so the component stack keeps its room', async () => {
+        const { queueTelemetryEvent } = mockTelemetryQueue();
+        const mod = await import('./telemetryPageReach');
+
+        mod.recordRouteEnter('/tools');
+        mod.recordRouteError(
+            'render_crash',
+            new Error('x'.repeat(400)),
+            '\n    at Qe (http://tauri.localhost/assets/ToolsPage-ab12.js:1:10)'
+        );
+
+        expect(queueTelemetryEvent).toHaveBeenNthCalledWith(2, {
+            type: 'routeError',
+            error_class: 'render_crash',
+            name: 'Error',
+            summary: `${'x'.repeat(200)} | stack: Qe@assets/ToolsPage-ab12.js:1:10`
+        });
+    });
 });

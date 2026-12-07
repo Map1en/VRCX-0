@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 import { recordRouteError } from '@/services/telemetry/telemetryPageReach';
 import type { TelemetryRouteErrorClass } from '@/services/telemetry/telemetryTypes';
@@ -51,8 +51,12 @@ export class RouteErrorBoundary extends Component<
         return null;
     }
 
-    componentDidCatch(error: unknown): void {
-        recordRouteError(classifyRouteError(error), error);
+    componentDidCatch(error: unknown, info: ErrorInfo): void {
+        recordRouteError(
+            classifyRouteError(error),
+            error,
+            info.componentStack
+        );
     }
 
     render(): ReactNode {
