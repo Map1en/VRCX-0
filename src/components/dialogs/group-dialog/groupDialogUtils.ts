@@ -247,8 +247,8 @@ const GROUP_MODERATION_TAB_PERMISSIONS: Record<
     ],
     bans: ['group-bans-manage'],
     invites: ['group-invites-manage'],
-    requests: ['group-members-manage'],
-    blocked: ['group-bans-manage'],
+    requests: ['group-invites-manage'],
+    blocked: ['group-invites-manage'],
     logs: ['group-audit-view']
 });
 

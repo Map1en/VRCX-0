@@ -66,6 +66,26 @@ describe('groupModerationRows', () => {
         ]);
     });
 
+    it('gates invites and join request tabs on the invite permission', () => {
+        const toggles = (permissions: string[]) =>
+            getGroupModerationTabs(t, { myMember: { permissions } })
+                .filter((tab) =>
+                    ['invites', 'requests', 'blocked'].includes(tab.value)
+                )
+                .map((tab) => ({ value: tab.value, disabled: tab.disabled }));
+
+        expect(toggles(['group-invites-manage'])).toEqual([
+            { value: 'invites', disabled: false },
+            { value: 'requests', disabled: false },
+            { value: 'blocked', disabled: false }
+        ]);
+        expect(toggles(['group-members-manage', 'group-bans-manage'])).toEqual([
+            { value: 'invites', disabled: true },
+            { value: 'requests', disabled: true },
+            { value: 'blocked', disabled: true }
+        ]);
+    });
+
     it('keeps the active tab only when it is enabled', () => {
         const tabs = getGroupModerationTabs(t, {
             myMember: {
