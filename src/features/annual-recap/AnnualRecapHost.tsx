@@ -17,12 +17,12 @@ import {
 
 import { formatRecapFullDate } from './annualRecapFormat';
 import { ANNUAL_RECAP_NS } from './annualRecapI18n';
-import { releaseWarmedImages } from './annualRecapImages';
 import { isWindowSmallForRecap } from './annualRecapStage';
 import { useAnnualRecapStore } from './annualRecapStore';
 import {
     openAnnualRecapPrompt,
     regenerateAnnualRecap,
+    releaseRecapAssets,
     startAnnualRecapWarmup
 } from './annualRecapWarmup';
 
@@ -96,7 +96,7 @@ function AnnualRecapPrompt() {
     const regenerate = () => {
         const recapYear = year;
         setPromptOpen(false);
-        releaseWarmedImages();
+        releaseRecapAssets();
         regenerateAnnualRecap().then(
             (applied) => {
                 if (!applied) {
@@ -128,7 +128,7 @@ function AnnualRecapPrompt() {
             onOpenChange={(next) => {
                 setPromptOpen(next);
                 if (!next) {
-                    releaseWarmedImages();
+                    releaseRecapAssets();
                 }
             }}
         >
@@ -185,7 +185,7 @@ function AnnualRecapPrompt() {
                         variant="ghost"
                         onClick={() => {
                             setPromptOpen(false);
-                            releaseWarmedImages();
+                            releaseRecapAssets();
                         }}
                     >
                         {t('prompt.later')}
@@ -252,7 +252,7 @@ function useReadyToast(ownerUserId: string) {
                     const { overlayOpen, promptOpen } =
                         useAnnualRecapStore.getState();
                     if (!overlayOpen && !promptOpen) {
-                        releaseWarmedImages();
+                        releaseRecapAssets();
                     }
                 }, 0);
                 commands

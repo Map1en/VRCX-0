@@ -10,6 +10,7 @@ import { useRecapAssets } from './useRecapAssets';
 const SOURCE_WAIT_MAX_MS = 60_000;
 const ASSET_WARM_MAX_MS = 3 * 60_000;
 const USER_WAIT_MAX_MS = 5_000;
+const MUSIC_WARM_MAX_MS = 60_000;
 
 export function AnnualRecapPreloader({
     data,
@@ -57,9 +58,11 @@ export function AnnualRecapPreloader({
                 setMusicSettled(true);
             }
         };
+        const timer = globalThis.setTimeout(settle, MUSIC_WARM_MAX_MS);
         void warmRecapMusic(() => active, settle).then(settle);
         return () => {
             active = false;
+            globalThis.clearTimeout(timer);
         };
     }, []);
 

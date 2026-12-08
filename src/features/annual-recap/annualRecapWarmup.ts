@@ -1,5 +1,6 @@
 import { buildAnnualRecap } from './annualRecapData';
 import { releaseWarmedImages } from './annualRecapImages';
+import { releaseWarmedRecapMusic } from './AnnualRecapMusic';
 import { useAnnualRecapStore } from './annualRecapStore';
 
 export const ANNUAL_RECAP_START_DELAY_MS = 4_000;
@@ -53,6 +54,11 @@ function runAttempt(): void {
     );
 }
 
+export function releaseRecapAssets(): void {
+    releaseWarmedImages();
+    releaseWarmedRecapMusic();
+}
+
 export function startAnnualRecapWarmup(owner: string): void {
     if (owner === ownerUserId) {
         return;
@@ -70,7 +76,7 @@ export function stopAnnualRecapWarmup(): void {
     failures = 0;
     ownerUserId = '';
     useAnnualRecapStore.getState().reset();
-    releaseWarmedImages();
+    releaseRecapAssets();
 }
 
 export function openAnnualRecapPrompt(): void {
@@ -98,7 +104,7 @@ export async function regenerateAnnualRecap(): Promise<boolean> {
             return false;
         }
         failures = 0;
-        releaseWarmedImages();
+        releaseRecapAssets();
         useAnnualRecapStore.getState().finishLoading(data);
         return true;
     } catch (error) {

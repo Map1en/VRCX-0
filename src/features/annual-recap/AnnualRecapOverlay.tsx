@@ -18,7 +18,7 @@ import { Dialog, DialogPortal } from '@/ui/shadcn/dialog';
 import './annualRecap.css';
 import { RecapCalendarPage } from './AnnualRecapCalendarPage';
 import { ANNUAL_RECAP_NS } from './annualRecapI18n';
-import { releaseWarmedImages, useImagesSettled } from './annualRecapImages';
+import { useImagesSettled } from './annualRecapImages';
 import {
     RECAP_SHAPE_SPOTS,
     RECAP_THEMES,
@@ -62,6 +62,7 @@ import { STAGE_WIDTH, stageScaleFor } from './annualRecapStage';
 import { useAnnualRecapStore } from './annualRecapStore';
 import { RecapSummaryPage } from './AnnualRecapSummaryPage';
 import { recapPageDurationMs } from './annualRecapTiming';
+import { releaseRecapAssets } from './annualRecapWarmup';
 import { useRecapAssets } from './useRecapAssets';
 
 const PAGE_EXIT_MS = 220;
@@ -534,7 +535,7 @@ export function AnnualRecapOverlay() {
     const setOverlayOpen = useAnnualRecapStore((state) => state.setOverlayOpen);
     const close = useCallback(() => {
         setOverlayOpen(false);
-        releaseWarmedImages();
+        releaseRecapAssets();
     }, [setOverlayOpen]);
 
     return (
