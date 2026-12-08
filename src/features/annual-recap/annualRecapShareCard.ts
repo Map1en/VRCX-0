@@ -53,6 +53,7 @@ const TINT = '#e4f6aa';
 const ACCENT = 'rgba(181, 227, 74, 0.2)';
 const VIOLET = 'rgba(124, 108, 255, 0.3)';
 const WORLD_LIMIT = 3;
+const STAT_VALUE_SIZE = 72;
 
 type Context = CanvasRenderingContext2D;
 type Font = (weight: number, size: number) => string;
@@ -200,6 +201,16 @@ function drawStatRow(
     width: number
 ) {
     const column = width / Math.max(1, stats.length);
+    const maxWidth = column - 24;
+    context.font = font(900, STAT_VALUE_SIZE);
+    const widest = Math.max(
+        0,
+        ...stats.map((stat) => context.measureText(stat.value).width)
+    );
+    const valueSize =
+        widest > maxWidth
+            ? Math.floor((STAT_VALUE_SIZE * maxWidth) / widest)
+            : STAT_VALUE_SIZE;
     stats.forEach((stat, index) => {
         const left = x + index * column;
         drawText(
@@ -207,9 +218,9 @@ function drawStatRow(
             stat.value,
             left,
             y,
-            font(900, 72),
+            font(900, valueSize),
             TINT,
-            column - 24
+            maxWidth
         );
         drawText(
             context,

@@ -23,6 +23,7 @@ import { readFileAsBase64 } from '@/shared/utils/imageUpload';
 import { useRuntimeStore } from '@/state/runtimeStore';
 
 import {
+    formatRecapCount,
     formatRecapHours,
     formatRecapNumber,
     formatRecapTenths
@@ -236,19 +237,19 @@ export function RecapSummaryPage({
           };
     const worldsStat = {
         label: t('summary.stat.worlds'),
-        value: formatRecapNumber(data.worlds.distinctCount)
+        value: formatRecapCount(data.worlds.distinctCount)
     };
     const streakStat = {
         label: t('summary.stat.streak'),
-        value: formatRecapNumber(data.longestStreak?.days ?? 0)
+        value: formatRecapCount(data.longestStreak?.days ?? 0)
     };
     const peopleStat = {
         label: t('summary.stat.people'),
-        value: formatRecapNumber(data.people.encountered)
+        value: formatRecapCount(data.people.encountered)
     };
     const daysStat = {
         label: t('summary.stat.days'),
-        value: formatRecapNumber(data.activeDays)
+        value: formatRecapCount(data.activeDays)
     };
     const stats: ShareCardStat[] = showHours
         ? [worldsStat, streakStat, peopleStat]

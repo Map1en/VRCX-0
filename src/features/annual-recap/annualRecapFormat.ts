@@ -9,6 +9,12 @@ export function formatRecapNumber(value: number): string {
     );
 }
 
+export function formatRecapCount(value: number): string {
+    return new Intl.NumberFormat(i18n.resolvedLanguage || i18n.language, {
+        useGrouping: false
+    }).format(Math.round(value));
+}
+
 export function formatRecapTenths(value: number): string {
     return new Intl.NumberFormat(i18n.resolvedLanguage || i18n.language, {
         maximumFractionDigits: 1
