@@ -23,7 +23,7 @@ Windows · macOS · Linux
 
 </div>
 
-VRChat 데스크톱 도우미이자 [VRCX](https://github.com/vrcx-team/VRCX)의 [자매 프로젝트](https://github.com/vrcx-team/VRCX/releases/tag/v2026.05.03)로, VRCX의 이전 유지보수 담당자 중 한 명이 처음부터 새로 만들었습니다. VRCX 데이터와 설정을 그대로 가져올 수 있고, VRCX의 기능도 대부분 갖추었으며, 더 빠르고 가벼워 몇 년치 기록이 쌓여도 쾌적합니다.
+VRChat 데스크톱 도구 모음입니다. 친구와 인스턴스, 월드와 아바타, 스크린샷, 그룹, 알림, 채팅박스, VR 오버레이, 백업까지 한곳에서 다룰 수 있습니다. [VRCX](https://github.com/vrcx-team/VRCX)의 [자매 프로젝트](https://github.com/vrcx-team/VRCX/releases/tag/v2026.05.03)로, VRCX의 이전 유지보수 담당자 중 한 명이 처음부터 새로 만들었습니다. VRCX 데이터와 설정을 그대로 가져올 수 있고, VRCX의 기능도 대부분 갖추었으며, 더 빠르고 가벼워 몇 년치 기록이 쌓여도 쾌적합니다.
 
 그 밖에도 사용 중인 AI 서비스를 연결해 VRChat 소셜 생활에 관한 질문에 답해 주는 소셜 AI, 방문 기록을 타임라인으로 돌아보는 활동, 사이드바 모드, 내장 채팅박스 등이 있습니다.
 

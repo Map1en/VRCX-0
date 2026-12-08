@@ -23,7 +23,7 @@ Windows · macOS · Linux
 
 </div>
 
-VRChat のためのデスクトップツールで、[VRCX](https://github.com/vrcx-team/VRCX) の[姉妹プロジェクト](https://github.com/vrcx-team/VRCX/releases/tag/v2026.05.03)。元 VRCX メンテナーの一人がゼロから書き直しました。VRCX のデータと設定はそのまま引き継げて、VRCX の機能もほぼ揃っています。そのうえ、より速く、より軽く。何年分の記録があっても快適なままです。
+VRChat のための多機能デスクトップツール。フレンドとインスタンス、ワールドとアバター、スクリーンショット、グループ、通知、チャットボックス、VR オーバーレイ、バックアップまで、これひとつで。[VRCX](https://github.com/vrcx-team/VRCX) の[姉妹プロジェクト](https://github.com/vrcx-team/VRCX/releases/tag/v2026.05.03)。元 VRCX メンテナーの一人がゼロから書き直しました。VRCX のデータと設定はそのまま引き継げて、VRCX の機能もほぼ揃っています。そのうえ、より速く、より軽く。何年分の記録があっても快適なままです。
 
 さらに、普段使いの AI サービスをつなぐだけで VRChat での交流をひも解くソーシャル AI、訪れた場所をタイムラインで振り返るアクティビティ、サイドバーモード、内蔵チャットボックスなども。
 

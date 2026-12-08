@@ -23,7 +23,7 @@ Windows · macOS · Linux
 
 </div>
 
-VRChat 桌面辅助工具，[VRCX](https://github.com/vrcx-team/VRCX) 的[姐妹项目](https://github.com/vrcx-team/VRCX/releases/tag/v2026.05.03)，由 VRCX 前维护者之一从头重写而来。可直接导入 VRCX 的数据和设置，VRCX 的功能基本都有，而且更快、更轻，多年积累的数据依然流畅。
+VRChat 桌面工具箱：好友与房间、世界与模型、截图、群组、通知、Chatbox、VR 悬浮层、备份，一个应用全都有。它是 [VRCX](https://github.com/vrcx-team/VRCX) 的[姐妹项目](https://github.com/vrcx-team/VRCX/releases/tag/v2026.05.03)，由 VRCX 前维护者之一从头重写而来。可直接导入 VRCX 的数据和设置，VRCX 的功能基本都有，而且更快、更轻，多年积累的数据依然流畅。
 
 此外还有：AI 助手（接入你常用的 AI 服务，回答关于你 VRChat 社交的问题）、按时间线回看每次出行的活动、侧边栏模式、内置 Chatbox 等等。
 

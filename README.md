@@ -23,7 +23,7 @@ Windows · macOS · Linux
 
 </div>
 
-A desktop companion for VRChat and a [sibling project](https://github.com/vrcx-team/VRCX/releases/tag/v2026.05.03) of [VRCX](https://github.com/vrcx-team/VRCX), rewritten from the ground up by one of VRCX's former maintainers. It brings over your VRCX data and settings, does nearly everything VRCX does, and stays fast and light even with years of history.
+A desktop toolbox for VRChat — friends and instances, worlds and avatars, screenshots, groups, notifications, chatbox, VR overlay and backups, all in one app. It's a [sibling project](https://github.com/vrcx-team/VRCX/releases/tag/v2026.05.03) of [VRCX](https://github.com/vrcx-team/VRCX), rewritten from the ground up by one of VRCX's former maintainers. It brings over your VRCX data and settings, does nearly everything VRCX does, and stays fast and light even with years of history.
 
 On top of that: Social AI that answers questions about your VRChat social life through the AI service you already use, an Activity timeline of every visit, Sidebar Mode, built-in chatbox features, and more.
 
