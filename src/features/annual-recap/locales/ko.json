@@ -33,7 +33,7 @@
     },
     "intro": {
         "greeting": "{name} 님의 한 해",
-        "greeting_anonymous": "당신의 한 해",
+        "greeting_anonymous": "나의 한 해",
         "kicker": "VRChat · 연말 결산",
         "ready": "{year}년을 돌아볼 준비 되셨나요?",
         "start": "시작하기"
@@ -46,15 +46,15 @@
         "days": "올해 <b>{days}</b>일 접속했어요",
         "days_streak": "올해 <b>{days}</b>일 접속했고, 최장 <b>{streak}</b>일 연속이었어요",
         "last_year": "작년 같은 기간에는 <b>{hours}</b>시간",
-        "start_hour": "보통 <b>{hour}</b>쯤 온라인이 됐어요",
+        "start_hour": "보통 <b>{hour}</b>쯤 접속했어요",
         "share": "1년의 {percent}%"
     },
     "quarters": {
         "kicker": "{year}년, 나의 리듬",
         "quiet": "온라인이 가장 적었던 때는 <b>{first}</b>",
         "busiest": "가장 많이 플레이한 때는 <b>{first}</b>",
-        "start_shift": "{first}에는 주로 <b>{from}</b>쯤 온라인, {second}에는 <b>{to}</b>쯤으로 바뀌었어요",
-        "end_shift": "{first}에는 주로 <b>{from}</b>쯤 오프라인, {second}에는 <b>{to}</b>쯤으로 바뀌었어요",
+        "start_shift": "{first}에는 주로 <b>{from}</b>쯤 접속했는데, {second}에는 <b>{to}</b>쯤으로 바뀌었어요",
+        "end_shift": "{first}에는 주로 <b>{from}</b>쯤 접속을 마쳤는데, {second}에는 <b>{to}</b>쯤으로 바뀌었어요",
         "per_day": "{quarter}에는 하루 평균 <b>{hours}</b>시간",
         "bar_hours": "하루 {hours}시간"
     },
@@ -78,7 +78,7 @@
         "explorer": "정말 탐험가시네요"
     },
     "discovery": {
-        "kicker": "{year}년에 찾아내 계속 찾아간 월드",
+        "kicker": "{year}년에 발견하고 계속 다시 찾은 월드",
         "detail": "{date}에 처음 방문한 뒤 모두 <b>{visits}</b>번, {hours}시간"
     },
     "world_day": {
@@ -89,7 +89,7 @@
         "kicker": "한 곳에 가장 오래 머문 기록",
         "unit": "시간",
         "detail": "{date}, <b>{world}</b>에서 {hours}시간 {minutes}분 동안 머물렀어요",
-        "late": "가장 늦은 밤: {date} <b>{time}</b>, 그 시간에도 <b>{world}</b>에 들어갔어요",
+        "late": "가장 늦은 밤은 {date}. <b>{time}</b>에도 <b>{world}</b>에 들어갔어요",
         "late_kicker": "가장 늦은 밤",
         "late_only": "{date}, 이 시간에도 <b>{world}</b>에 들어갔어요",
         "with": "이날은 거의 <b>{name}</b> 님과 함께였어요"
@@ -103,11 +103,11 @@
     "world_return": {
         "kicker": "오랜만에 다시 찾은 곳",
         "unit": "일 만에",
-        "detail": "{left}에 떠났다가 {date}에 <b>{world}</b>(으)로 돌아왔어요",
+        "detail": "{left}에 떠났다가 {date}에 <b>{world}</b>에 돌아왔어요",
         "memory": "여기서 있었던 일, 아직 기억나나요?"
     },
     "videos": {
-        "kicker": "{year}년, 당신이 있던 방에서",
+        "kicker": "{year}년, 머물렀던 인스턴스에서",
         "total": "재생된 영상은 <b>{count}</b>개",
         "lead": "가장 자주 재생된 영상",
         "days": "{days}일 동안 재생됐어요"
@@ -199,7 +199,7 @@
         "stat": {
             "hours": "시간",
             "days": "일 접속",
-            "worlds": "곳의 월드",
+            "worlds": "월드",
             "streak": "일 연속",
             "people": "명과 만남"
         },
@@ -245,7 +245,7 @@
         "peak": "가장 오래 머문 날은 <b>{date}</b>, <b>{hours}</b>시간이었어요",
         "clock": "주로 <b>{from}~{to}</b>에 접속했어요",
         "mood": {
-            "night": "밤이 깊어야 당신의 시간이 시작돼요",
+            "night": "밤이 깊어야 본격적으로 시작하는 타입이네요",
             "evening": "하루를 마치고 여기서 쉬어 갔어요",
             "afternoon": "오후 시간을 자주 여기서 보냈어요",
             "morning": "아침 일찍 접속하는 부지런한 사람"

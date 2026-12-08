@@ -64,7 +64,7 @@
         "photos": "さいごは、<b>残してきた瞬間</b>"
     },
     "new_year": {
-        "kicker": "{year}年を迎えた瞬間、あなたはここにいました",
+        "kicker": "{year}年は、ここで迎えました",
         "first_day": "{date}、{year}年はじめてのログインで訪れたのはここ"
     },
     "worlds": {

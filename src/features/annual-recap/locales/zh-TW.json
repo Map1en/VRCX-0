@@ -113,7 +113,7 @@
         "days": "有 {days} 天都播過"
     },
     "people": {
-        "kicker": "{year} 年和你同房間過的玩家",
+        "kicker": "{year} 年和你在同一個房間待過的玩家",
         "unit": "人",
         "new_faces": "其中 {count} 人是第一次遇見",
         "crowded": "最熱鬧的一天是 {date}，一天就遇見了 <b>{count}</b> 人",
@@ -150,7 +150,7 @@
         "title": "總在一起的朋友們",
         "hours": "一起 {hours} 小時",
         "met": "你們第一次相遇是在 {date}",
-        "met_at": "你們第一次相遇是在 {date}，{world}",
+        "met_at": "你們第一次相遇是在 {date}，地點是 {world}",
         "days_label": "見得最多",
         "time_label": "待得最久",
         "both_label": "見得最多，也待得最久",
@@ -186,7 +186,7 @@
     "months": {
         "kicker": "{year} 年的 12 個月",
         "total": "今年你拍了 <b>{count}</b> 張照片",
-        "foot": "每一張，都是這一年的一小塊",
+        "foot": "每一張，都是這一年的一個片段",
         "first": "{date}，今年的第一張照片",
         "first_at": "{date}，在 <b>{world}</b> 拍下今年的第一張照片"
     },
