@@ -185,6 +185,63 @@ fn read_uses_an_idle_reader_while_another_reader_is_busy() -> Result<(), Error> 
 }
 
 #[test]
+fn blocked_read_takes_whichever_reader_frees_first() -> Result<(), Error> {
+    let dir = TestDir::new("sqlite-any-free-reader");
+    let db = Arc::new(DatabaseService::new(&dir.path.join("VRCX-0.sqlite3"))?);
+    let (ready_tx, ready_rx) = std::sync::mpsc::channel();
+    let (keep_tx, keep_rx) = std::sync::mpsc::channel::<usize>();
+    let (release_tx, release_rx) = std::sync::mpsc::channel();
+    let held_db = Arc::clone(&db);
+    let holder = std::thread::spawn(move || {
+        let inner = held_db.inner.read().unwrap();
+        let DatabaseMode::Main(main) = &*inner else {
+            panic!("expected main database");
+        };
+        let mut held: Vec<_> = main
+            .readers
+            .iter()
+            .map(|reader| Some(reader.lock().unwrap()))
+            .collect();
+        ready_tx.send(()).unwrap();
+        let keep = keep_rx.recv().unwrap();
+        for (index, guard) in held.iter_mut().enumerate() {
+            if index != keep {
+                guard.take();
+            }
+        }
+        release_rx.recv().unwrap();
+    });
+    ready_rx.recv().unwrap();
+
+    let first_choice = {
+        let inner = db.inner.read().unwrap();
+        let DatabaseMode::Main(main) = &*inner else {
+            panic!("expected main database");
+        };
+        main.next_reader.load(Ordering::Relaxed) % main.readers.len()
+    };
+    let (done_tx, done_rx) = std::sync::mpsc::channel();
+    let reader_db = Arc::clone(&db);
+    let reader = std::thread::spawn(move || {
+        done_tx
+            .send(reader_db.execute("SELECT 1", &HashMap::new()))
+            .unwrap();
+    });
+    std::thread::sleep(Duration::from_millis(20));
+    keep_tx.send(first_choice).unwrap();
+
+    let rows = done_rx.recv_timeout(Duration::from_secs(1));
+    release_tx.send(()).unwrap();
+    holder.join().unwrap();
+    reader.join().unwrap();
+    assert_eq!(
+        rows.ok().and_then(Result::ok),
+        Some(vec![vec![serde_json::json!(1)]])
+    );
+    Ok(())
+}
+
+#[test]
 fn configured_writer_trades_secure_delete_and_full_sync_for_write_throughput() -> Result<(), Error>
 {
     let conn = Connection::open_in_memory().map_err(|e| Error::Database(e.to_string()))?;
