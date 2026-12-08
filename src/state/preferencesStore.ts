@@ -353,6 +353,7 @@ export const DEFAULT_PREFERENCES = Object.freeze({
     afkDesktopToast: false,
     overlayToast: 'Game Running',
     desktopNotificationSound: false,
+    queueReadySoundFollowsNotificationSound: true,
     desktopNotificationAvatars: true,
     notificationDoNotDisturbEndOnGameStart: true,
     busyStatusDoNotDisturb: true,
@@ -576,6 +577,9 @@ export function normalizePreferenceSnapshot(snapshot: unknown = {}) {
         afkDesktopToast: normalizeBool(next.afkDesktopToast),
         overlayToast: String(next.overlayToast || 'Game Running'),
         desktopNotificationSound: normalizeBool(next.desktopNotificationSound),
+        queueReadySoundFollowsNotificationSound: normalizeBool(
+            next.queueReadySoundFollowsNotificationSound
+        ),
         desktopNotificationAvatars: normalizeBool(
             next.desktopNotificationAvatars
         ),

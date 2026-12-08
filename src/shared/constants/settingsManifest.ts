@@ -633,6 +633,12 @@ defineCard(
             prefKey: 'desktopNotificationSound'
         },
         {
+            key: 'queue-ready-sound',
+            labelKey:
+                'view.settings.notifications.notifications.desktop_notifications.queue_ready_sound_follows_notification_sound',
+            prefKey: 'queueReadySoundFollowsNotificationSound'
+        },
+        {
             key: 'friend-icons',
             labelKey:
                 'view.settings.notifications.notifications.desktop_notifications.friend_icons',

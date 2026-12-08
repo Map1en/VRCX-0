@@ -39,6 +39,7 @@ type SettingsNotificationsPrefs = Pick<
     | 'taskbarIconDot'
     | 'friendLogNotificationDot'
     | 'desktopNotificationSound'
+    | 'queueReadySoundFollowsNotificationSound'
     | 'desktopNotificationAvatars'
     | 'desktopToast'
     | 'notificationDoNotDisturbEndOnGameStart'
@@ -69,6 +70,7 @@ type SettingsNotificationsTabContentProps = {
     notificationTtsTestVisible: boolean;
     onAfkDesktopToastChange: (checked: boolean) => void;
     onDesktopNotificationSoundChange: (checked: boolean) => void;
+    onQueueReadySoundFollowsNotificationSoundChange: (checked: boolean) => void;
     onDesktopNotificationAvatarsChange: (checked: boolean) => void;
     onDesktopToastChange: (value: string) => void;
     onNotificationTtsModeChange: (value: string) => void;
@@ -125,6 +127,7 @@ export function SettingsNotificationsTabContent({
     onDesktopToastChange,
     onAfkDesktopToastChange,
     onDesktopNotificationSoundChange,
+    onQueueReadySoundFollowsNotificationSoundChange,
     onDesktopNotificationAvatarsChange,
     onNotificationTtsModeChange,
     onNotificationDoNotDisturbEndOnGameStartChange,
@@ -332,6 +335,28 @@ export function SettingsNotificationsTabContent({
                     <Switch
                         checked={prefs.desktopNotificationSound}
                         onCheckedChange={onDesktopNotificationSoundChange}
+                    />
+                </Field>
+
+                <Field
+                    settingId="notifications.desktop.queue-ready-sound"
+                    onReset={() =>
+                        onQueueReadySoundFollowsNotificationSoundChange(
+                            SETTINGS_DEFAULT_VALUES.queueReadySoundFollowsNotificationSound
+                        )
+                    }
+                    label={t(
+                        'view.settings.notifications.notifications.desktop_notifications.queue_ready_sound_follows_notification_sound'
+                    )}
+                    description={t(
+                        'view.settings.notifications.notifications.desktop_notifications.queue_ready_sound_follows_notification_sound_description'
+                    )}
+                >
+                    <Switch
+                        checked={prefs.queueReadySoundFollowsNotificationSound}
+                        onCheckedChange={
+                            onQueueReadySoundFollowsNotificationSoundChange
+                        }
                     />
                 </Field>
 

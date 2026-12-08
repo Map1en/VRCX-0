@@ -19,6 +19,8 @@ export function useSettingsNotificationsTabState() {
             desktopToast: state.desktopToast,
             afkDesktopToast: state.afkDesktopToast,
             desktopNotificationSound: state.desktopNotificationSound,
+            queueReadySoundFollowsNotificationSound:
+                state.queueReadySoundFollowsNotificationSound,
             desktopNotificationAvatars: state.desktopNotificationAvatars,
             notificationDoNotDisturbEndOnGameStart:
                 state.notificationDoNotDisturbEndOnGameStart,
@@ -113,6 +115,13 @@ export function useSettingsNotificationsTabState() {
             saveBoolPreference(
                 'desktopNotificationSound',
                 'desktopNotificationSound',
+                enabled
+            );
+        },
+        onQueueReadySoundFollowsNotificationSoundChange: (enabled: boolean) => {
+            saveBoolPreference(
+                'queueReadySoundFollowsNotificationSound',
+                'queueReadySoundFollowsNotificationSound',
                 enabled
             );
         },

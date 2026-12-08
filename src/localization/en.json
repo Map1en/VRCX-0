@@ -3611,6 +3611,8 @@
                         "notification_filters": "Desktop Notification Filters",
                         "desktop_notification_while_afk": "Show Notifications While AFK",
                         "notification_sound": "Notification Sound",
+                        "queue_ready_sound_follows_notification_sound": "Instance Queue Ready Sound Follows Notification Sound",
+                        "queue_ready_sound_follows_notification_sound_description": "When off, Instance Queue Ready notifications always play their own sound.",
                         "friend_icons": "Show Friend Icons"
                     },
                     "desktop_widget": {

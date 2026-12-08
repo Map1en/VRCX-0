@@ -72,8 +72,19 @@ impl DesktopNotifier for TauriDesktopNotifier {
         body: Option<&str>,
         image: Option<&str>,
         play_sound: bool,
+        attention: bool,
         action: Option<&DesktopNotificationAction>,
     ) -> Result<(), String> {
+        if attention {
+            if let Some(window) = self.app_handle.get_webview_window("main") {
+                if let Err(error) =
+                    window.request_user_attention(Some(tauri::UserAttentionType::Informational))
+                {
+                    tracing::debug!("[Desktop] taskbar flash failed: {error}");
+                }
+            }
+        }
+
         #[cfg(windows)]
         if let Some(action) = action {
             return show_actionable_windows_notification(
@@ -82,6 +93,7 @@ impl DesktopNotifier for TauriDesktopNotifier {
                 body,
                 image,
                 play_sound,
+                attention,
                 action.clone(),
             );
         }
@@ -97,8 +109,14 @@ impl DesktopNotifier for TauriDesktopNotifier {
             notification = notification.icon(icon);
         }
         if play_sound {
-            notification = notification
-                .sound(crate::commands::host::window::default_desktop_notification_sound());
+            use crate::commands::host::window::{
+                default_desktop_notification_sound, queue_ready_notification_sound,
+            };
+            notification = notification.sound(if attention {
+                queue_ready_notification_sound()
+            } else {
+                default_desktop_notification_sound()
+            });
         }
         notification
             .show()
@@ -113,6 +131,7 @@ fn show_actionable_windows_notification(
     body: Option<&str>,
     image: Option<&str>,
     play_sound: bool,
+    attention: bool,
     action: DesktopNotificationAction,
 ) -> Result<(), String> {
     use tauri_winrt_notification::{IconCrop, Sound, Toast};
@@ -121,7 +140,11 @@ fn show_actionable_windows_notification(
     let app_handle = app.clone();
     let mut notification = Toast::new(&app_id)
         .title(title)
-        .sound(play_sound.then_some(Sound::Default))
+        .sound(play_sound.then_some(if attention {
+            Sound::Reminder
+        } else {
+            Sound::Default
+        }))
         .on_activated(move |_| {
             crate::desktop_notification_activation::queue_desktop_notification_activation(
                 &app_handle,
