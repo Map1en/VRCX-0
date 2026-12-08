@@ -96,6 +96,7 @@ export function useGameLogRows({
     const [detail, setDetail] = useState('');
     const [liveReloadToken, setLiveReloadToken] = useState(0);
     const fullLoadRunningRef = useRef(false);
+    const liveReloadQueuedRef = useRef(false);
     const liveSessionQueryRef = useRef<GameLogSessionQuery | null>(null);
     const headRefreshQueuedRef = useRef(false);
     const headRefreshRunningRef = useRef(false);
@@ -153,6 +154,10 @@ export function useGameLogRows({
             drainSessionHeadRefresh();
             return;
         }
+        if (fullLoadRunningRef.current) {
+            liveReloadQueuedRef.current = true;
+            return;
+        }
         setLiveReloadToken((current) => current + 1);
     });
 
@@ -168,6 +173,7 @@ export function useGameLogRows({
         const requestId = requestIdRef.current + 1;
         requestIdRef.current = requestId;
         fullLoadRunningRef.current = false;
+        liveReloadQueuedRef.current = false;
         liveSessionQueryRef.current = null;
         if (!preferencesReady || !currentUserId) {
             if (!currentUserId) {
@@ -247,6 +253,11 @@ export function useGameLogRows({
                     return;
                 }
                 fullLoadRunningRef.current = false;
+                if (liveReloadQueuedRef.current) {
+                    liveReloadQueuedRef.current = false;
+                    setLiveReloadToken((current) => current + 1);
+                    return;
+                }
                 drainSessionHeadRefresh();
             });
     }, [

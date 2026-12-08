@@ -218,4 +218,32 @@ describe('useGameLogRows', () => {
         );
         expect(mocks.queryLatestSessions).not.toHaveBeenCalled();
     });
+
+    it('coalesces table live reloads that arrive while a load is running', async () => {
+        const tableOptions = { ...sessionOptions, viewMode: 'table' as const };
+        const running = deferred<unknown[]>();
+        mocks.queryGameLog.mockReturnValueOnce(running.promise);
+        const { rerender } = renderHook((options) => useGameLogRows(options), {
+            initialProps: tableOptions
+        });
+        await waitFor(() =>
+            expect(mocks.queryGameLog).toHaveBeenCalledTimes(1)
+        );
+
+        for (let count = 1; count <= 3; count += 1) {
+            mocks.liveEventCount = count;
+            rerender(tableOptions);
+        }
+        expect(mocks.queryGameLog).toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            running.resolve([]);
+        });
+
+        await waitFor(() =>
+            expect(mocks.queryGameLog).toHaveBeenCalledTimes(2)
+        );
+        await act(async () => {});
+        expect(mocks.queryGameLog).toHaveBeenCalledTimes(2);
+    });
 });
