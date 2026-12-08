@@ -32,6 +32,7 @@ describe('modalStore', () => {
             mode: 'alert',
             title: '',
             description: '',
+            details: '',
             confirmText: '',
             alternativeText: '',
             cancelText: '',
