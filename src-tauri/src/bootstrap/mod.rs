@@ -8,6 +8,7 @@ mod setup;
 mod shared;
 pub(crate) mod sidebar_auto_hide;
 pub(crate) mod tray_shortcut;
+mod webview_crash;
 mod window;
 
 pub(crate) use adapters::block_on_runtime_task;

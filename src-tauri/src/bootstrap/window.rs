@@ -325,6 +325,7 @@ pub(super) fn create_main_window(
     let main_window = builder.build()?;
     restore_main_window_state(&main_window);
     super::sidebar_auto_hide::attach(&main_window);
+    super::webview_crash::attach(&main_window);
     #[cfg(target_os = "windows")]
     if let Ok(handle) = main_window.hwnd() {
         vrcx_0_host_desktop::window_icon::apply_window_icon(handle.0 as isize);

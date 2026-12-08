@@ -9386,6 +9386,7 @@ dependencies = [
  "vrcx-0-runtime-host-desktop",
  "webkit2gtk",
  "webkit2gtk-nvidia-quirk",
+ "webview2-com",
  "windows-sys 0.61.2",
 ]
 
