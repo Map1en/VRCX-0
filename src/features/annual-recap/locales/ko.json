@@ -11,7 +11,12 @@
         "watch": "보기",
         "watch_anyway": "이대로 보기",
         "later": "나중에",
-        "footnote": "활동 페이지에서 언제든지 열 수 있습니다."
+        "footnote": "활동 페이지에서 언제든지 열 수 있습니다.",
+        "regenerate_hint": "{date}까지의 기록으로 만든 결산입니다. 이후에 새 기록이나 사진이 생겼다면 다시 만들 수 있습니다.",
+        "regenerate": "다시 만들기",
+        "regenerating": "다시 만드는 중…",
+        "regenerate_done": "{year}년 결산을 업데이트했습니다",
+        "regenerate_failed": "{year}년 결산을 다시 만들지 못했습니다. 잠시 후 다시 시도해 주세요."
     },
     "nav": {
         "keys": "← → 페이지 넘기기 · P 일시정지 · Esc 닫기",

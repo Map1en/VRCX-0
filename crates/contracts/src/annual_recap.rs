@@ -8,6 +8,7 @@ pub struct AnnualRecapInput {
     pub owner_user_id: OwnerId,
     pub utc_offset_minutes: i64,
     pub now_ms: i64,
+    pub regenerate: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq, specta::Type)]

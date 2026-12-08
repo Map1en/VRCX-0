@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use vrcx_0_application_activity::annual_recap::{
-    annual_recap_payload_is_current, annual_recap_view_build, annual_recap_year, AnnualRecapStore,
+    annual_recap_reuses_snapshot, annual_recap_view_build, annual_recap_year, AnnualRecapStore,
 };
 use vrcx_0_contracts::annual_recap::{
     AnnualRecapFirstMet, AnnualRecapFriendAdd, AnnualRecapFriendLog, AnnualRecapGroupVisit,
@@ -350,6 +350,6 @@ pub fn annual_recap_snapshot_exists(
     };
     Ok(
         annual_recap::read_cached_recap(local_data.db.as_ref(), &input.owner_user_id, year)?
-            .is_some_and(|cached| annual_recap_payload_is_current(year, cached.payload_version)),
+            .is_some_and(|cached| annual_recap_reuses_snapshot(input, year, &cached)),
     )
 }

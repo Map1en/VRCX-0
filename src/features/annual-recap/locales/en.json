@@ -11,7 +11,12 @@
         "watch": "Watch",
         "watch_anyway": "Watch anyway",
         "later": "Later",
-        "footnote": "You can open it any time from the Activity page."
+        "footnote": "You can open it any time from the Activity page.",
+        "regenerate_hint": "This covers up to {date}. If you've had new activity or taken new screenshots since then, you can regenerate it.",
+        "regenerate": "Regenerate",
+        "regenerating": "Regenerating…",
+        "regenerate_done": "Your {year} in review has been updated",
+        "regenerate_failed": "Your {year} in review couldn't be regenerated. Try again later."
     },
     "nav": {
         "keys": "← → to move · P to pause · Esc to close",

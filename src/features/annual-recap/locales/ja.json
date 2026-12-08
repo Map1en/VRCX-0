@@ -11,7 +11,12 @@
         "watch": "見る",
         "watch_anyway": "このまま見る",
         "later": "あとで",
-        "footnote": "「アクティビティ」ページからいつでも開けます。"
+        "footnote": "「アクティビティ」ページからいつでも開けます。",
+        "regenerate_hint": "{date}までの記録のまとめです。その後に新しい記録や写真が増えたら、作り直せます。",
+        "regenerate": "作り直す",
+        "regenerating": "作り直しています…",
+        "regenerate_done": "{year}年のまとめを更新しました",
+        "regenerate_failed": "{year}年のまとめを作り直せませんでした。しばらくしてからもう一度お試しください。"
     },
     "nav": {
         "keys": "← → でページ送り・P で一時停止・Esc で閉じる",

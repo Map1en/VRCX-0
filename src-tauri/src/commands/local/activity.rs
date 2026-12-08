@@ -20,7 +20,7 @@ use vrcx_0_core::OwnerId;
 use vrcx_0_host_desktop::host_capabilities::{require_host_capability, HostCapability};
 use vrcx_0_runtime_host_desktop::{
     annual_recap_mark_notified, annual_recap_snapshot_exists, annual_recap_view,
-    AnnualRecapPreparation, RecapAudioRuntime,
+    AnnualRecapPreparation, AnnualRecapReadiness, RecapAudioRuntime,
 };
 
 #[tauri::command]
@@ -96,6 +96,9 @@ pub async fn app__annual_recap_view(
     input: AnnualRecapInput,
 ) -> Result<Option<AnnualRecapView>, AppError> {
     let host = state.runtime_host();
+    if input.regenerate {
+        host.rescan_screenshots();
+    }
     let snapshot_data = host.local_data().clone();
     let snapshot_input = input.clone();
     let turn = preparation

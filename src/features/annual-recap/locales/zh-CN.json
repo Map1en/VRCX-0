@@ -11,7 +11,12 @@
         "watch": "观看",
         "watch_anyway": "直接观看",
         "later": "以后再看",
-        "footnote": "以后也可以在“活动”页随时打开。"
+        "footnote": "以后也可以在“活动”页随时打开。",
+        "regenerate_hint": "这份回顾统计到 {date}。如果之后有新的活动记录或截图，可以重新生成 {year} 年度回顾。",
+        "regenerate": "重新生成",
+        "regenerating": "正在重新生成…",
+        "regenerate_done": "{year} 年度回顾已更新",
+        "regenerate_failed": "{year} 年度回顾没能重新生成，请稍后再试。"
     },
     "nav": {
         "keys": "← → 翻页・P 暂停・Esc 关闭",

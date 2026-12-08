@@ -3,11 +3,13 @@ import { commands, type AnnualRecapView } from '@/platform/tauri/bindings';
 
 export function buildAnnualRecap(
     ownerUserId: string,
-    nowMs: number
+    nowMs: number,
+    regenerate: boolean
 ): Promise<AnnualRecapView | null> {
     return commands.appAnnualRecapView({
         ownerUserId,
         utcOffsetMinutes: utcOffsetMinutes(),
-        nowMs
+        nowMs,
+        regenerate
     });
 }

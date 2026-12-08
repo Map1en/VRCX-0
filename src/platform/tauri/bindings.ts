@@ -2965,6 +2965,7 @@ export type AnnualRecapInput = {
     ownerUserId: OwnerId;
     utcOffsetMinutes: number;
     nowMs: number;
+    regenerate: boolean;
 };
 
 export type AnnualRecapLateNight = {

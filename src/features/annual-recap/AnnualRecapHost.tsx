@@ -15,12 +15,14 @@ import {
     DialogTitle
 } from '@/ui/shadcn/dialog';
 
+import { formatRecapFullDate } from './annualRecapFormat';
 import { ANNUAL_RECAP_NS } from './annualRecapI18n';
 import { releaseWarmedImages } from './annualRecapImages';
 import { isWindowSmallForRecap } from './annualRecapStage';
 import { useAnnualRecapStore } from './annualRecapStore';
 import {
     openAnnualRecapPrompt,
+    regenerateAnnualRecap,
     startAnnualRecapWarmup
 } from './annualRecapWarmup';
 
@@ -68,6 +70,7 @@ function AnnualRecapPrompt() {
         (state) => state.status === 'ready' && state.assetsReady
     );
     const data = useAnnualRecapStore((state) => state.data);
+    const regenerating = useAnnualRecapStore((state) => state.regenerating);
     const setPromptOpen = useAnnualRecapStore((state) => state.setPromptOpen);
     const setOverlayOpen = useAnnualRecapStore((state) => state.setOverlayOpen);
     const [small, setSmall] = useState(false);
@@ -90,6 +93,35 @@ function AnnualRecapPrompt() {
     };
 
     const year = data?.year ?? '';
+    const regenerate = () => {
+        const recapYear = year;
+        setPromptOpen(false);
+        releaseWarmedImages();
+        regenerateAnnualRecap().then(
+            (applied) => {
+                if (!applied) {
+                    return;
+                }
+                toast.add({
+                    type: 'success',
+                    title: t('prompt.regenerate_done', { year: recapYear }),
+                    position: 'bottom-right',
+                    actionProps: {
+                        children: t('open'),
+                        onClick: openAnnualRecapPrompt
+                    }
+                });
+            },
+            (error: unknown) => {
+                console.warn('Annual recap regeneration failed:', error);
+                toast.add({
+                    type: 'error',
+                    title: t('prompt.regenerate_failed', { year: recapYear })
+                });
+            }
+        );
+    };
+
     return (
         <Dialog
             open={open}
@@ -126,6 +158,27 @@ function AnnualRecapPrompt() {
                     <p className="text-muted-foreground text-xs">
                         {t('prompt.footnote')}
                     </p>
+                ) : null}
+                {ready && data ? (
+                    <div className="flex items-center justify-between gap-3">
+                        <p className="text-muted-foreground text-xs">
+                            {t('prompt.regenerate_hint', {
+                                date: formatRecapFullDate(data.toMs - 1),
+                                year
+                            })}
+                        </p>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="shrink-0"
+                            disabled={regenerating}
+                            onClick={regenerate}
+                        >
+                            {regenerating
+                                ? t('prompt.regenerating')
+                                : t('prompt.regenerate')}
+                        </Button>
+                    </div>
                 ) : null}
                 <DialogFooter>
                     <Button

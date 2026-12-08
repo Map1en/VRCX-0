@@ -110,6 +110,14 @@ pub fn annual_recap_payload_is_current(year: i32, payload_version: i64) -> bool 
     self::payload_version(year) == Some(payload_version)
 }
 
+pub fn annual_recap_reuses_snapshot(
+    input: &AnnualRecapInput,
+    year: i32,
+    cached: &CachedAnnualRecap,
+) -> bool {
+    !input.regenerate && annual_recap_payload_is_current(year, cached.payload_version)
+}
+
 pub fn annual_recap_year(input: &AnnualRecapInput) -> Option<i32> {
     let offset_ms = input.utc_offset_minutes * MINUTE_MS;
     RECAP_YEARS
@@ -146,8 +154,7 @@ pub fn annual_recap_view_build(
     let owner = &input.owner_user_id;
     let cached = recap_store.read_cached_recap(owner, year)?;
     let notified = cached.as_ref().is_some_and(|cached| cached.view.notified);
-    let cached =
-        cached.filter(|cached| annual_recap_payload_is_current(year, cached.payload_version));
+    let cached = cached.filter(|cached| annual_recap_reuses_snapshot(&input, year, cached));
     let view = match cached {
         Some(cached) => Some(cached.view),
         None => {
