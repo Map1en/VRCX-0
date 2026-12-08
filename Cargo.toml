@@ -127,10 +127,10 @@ zstd = { version = "0.14", features = ["zstdmt"] }
 [profile.dev]
 incremental = true
 debug = "line-tables-only"
+opt-level = 1
 
 [profile.dev.package."*"]
 debug = false
-opt-level = 1
 
 [profile.test]
 debug = false
@@ -138,7 +138,7 @@ opt-level = 0
 
 [profile.release]
 codegen-units = 1
-lto = true
+lto = "thin"
 opt-level = "s"
 panic = "abort"
 strip = true
