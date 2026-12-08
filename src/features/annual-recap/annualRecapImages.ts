@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
 
+import { createConcurrencyLimiter } from '@/shared/utils/concurrency';
+
+export const RECAP_IMAGE_WARM_CONCURRENCY = 20;
+
 const warmed = new Map<string, Promise<void>>();
 const held = new Set<HTMLImageElement>();
+const warmLimit = createConcurrencyLimiter(RECAP_IMAGE_WARM_CONCURRENCY);
 
-function warmImage(url: string): Promise<void> {
-    const existing = warmed.get(url);
-    if (existing) {
-        return existing;
+function loadImage(url: string, settled: Promise<void>): Promise<void> {
+    if (warmed.get(url) !== settled) {
+        return Promise.resolve();
     }
     const image = new Image();
     image.decoding = 'async';
-    const settled = new Promise<void>((resolve) => {
+    const loaded = new Promise<void>((resolve) => {
         image.onload = () => {
             void image
                 .decode()
@@ -19,13 +23,26 @@ function warmImage(url: string): Promise<void> {
         };
         image.onerror = () => {
             held.delete(image);
-            warmed.delete(url);
+            if (warmed.get(url) === settled) {
+                warmed.delete(url);
+            }
             resolve();
         };
     });
     held.add(image);
-    warmed.set(url, settled);
     image.src = url;
+    return loaded;
+}
+
+export function warmImage(url: string): Promise<void> {
+    const existing = warmed.get(url);
+    if (existing) {
+        return existing;
+    }
+    const settled: Promise<void> = Promise.resolve().then(() =>
+        warmLimit(() => loadImage(url, settled))
+    );
+    warmed.set(url, settled);
     return settled;
 }
 
