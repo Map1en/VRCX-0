@@ -77,7 +77,7 @@
         "detail": "{date} 第一次造訪，之後一共來了 <b>{visits}</b> 次、{hours} 小時"
     },
     "world_day": {
-        "kicker": "跑得最遠的一天",
+        "kicker": "逛得最多的一天",
         "title": "{date}，你一天逛了 <b>{count}</b> 個世界"
     },
     "stay": {

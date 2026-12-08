@@ -33,7 +33,7 @@ use model::{
     reel_picks, room_split, world_at, world_wall, DAY_MS, MINUTE_MS,
 };
 
-const RECAP_YEARS: &[(i32, i64)] = &[(2026, 1)];
+const RECAP_YEARS: &[(i32, i64)] = &[(2026, 2)];
 const COMPANION_LIMIT: usize = 5;
 const NEW_FRIEND_LIMIT: usize = 40;
 const TOP_WORLD_LIMIT: usize = 5;

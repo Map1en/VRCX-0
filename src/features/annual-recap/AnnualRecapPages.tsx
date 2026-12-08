@@ -79,7 +79,9 @@ const GRID_RIGHT = 1184;
 const GRID_TOP = 160;
 const GRID_BOTTOM = 680;
 const GRID_GAP = 20;
+const GRID_DENSE_GAP = 8;
 const GRID_LABEL = 30;
+const GRID_LABELED_MAX = 24;
 const GRID_MAX_CARD = 260;
 
 export function RecapIntroPage({
@@ -514,32 +516,34 @@ function pileOffset(index: number): CSSProperties {
 type GridSlot = { x: number; y: number; width: number; height: number };
 
 function gridSlots(count: number): GridSlot[] {
+    const labeled = count <= GRID_LABELED_MAX;
+    const gap = labeled ? GRID_GAP : GRID_DENSE_GAP;
+    const label = labeled ? GRID_LABEL : 0;
     const columns = count <= 6 ? count : Math.ceil(Math.sqrt(count * 2));
     const rows = Math.ceil(count / Math.max(1, columns));
     const width = GRID_RIGHT - GRID_LEFT;
     const height = GRID_BOTTOM - GRID_TOP;
-    const cellWidth = (width - GRID_GAP * (columns - 1)) / columns;
-    const cellHeight = (height - GRID_GAP * (rows - 1)) / rows;
+    const cellWidth = (width - gap * (columns - 1)) / columns;
+    const cellHeight = (height - gap * (rows - 1)) / rows;
     const cardWidth = Math.min(
         cellWidth,
-        ((cellHeight - GRID_LABEL) * 4) / 3,
+        ((cellHeight - label) * 4) / 3,
         GRID_MAX_CARD
     );
     const cardHeight = (cardWidth * 3) / 4;
-    const rowHeight = cardHeight + GRID_LABEL;
-    const top =
-        GRID_TOP + (height - rows * rowHeight - GRID_GAP * (rows - 1)) / 2;
+    const rowHeight = cardHeight + label;
+    const top = GRID_TOP + (height - rows * rowHeight - gap * (rows - 1)) / 2;
     return Array.from({ length: count }, (_, index) => {
         const row = Math.floor(index / columns);
         const inRow = row === rows - 1 ? count - row * columns : columns;
-        const rowWidth = inRow * cardWidth + (inRow - 1) * GRID_GAP;
+        const rowWidth = inRow * cardWidth + (inRow - 1) * gap;
         const left = GRID_LEFT + (width - rowWidth) / 2;
         return {
             x:
                 left +
-                (index - row * columns) * (cardWidth + GRID_GAP) +
+                (index - row * columns) * (cardWidth + gap) +
                 cardWidth / 2,
-            y: top + row * (rowHeight + GRID_GAP) + cardHeight / 2,
+            y: top + row * (rowHeight + gap) + cardHeight / 2,
             width: cardWidth,
             height: cardHeight
         };
@@ -636,7 +640,7 @@ export function RecapWorldDayPage({
                     </div>
                 ))}
             </div>
-            {spread ? (
+            {spread && ids.length <= GRID_LABELED_MAX ? (
                 <div className="ar-grid-labels" aria-hidden="true">
                     {ids.map((id, index) => (
                         <span

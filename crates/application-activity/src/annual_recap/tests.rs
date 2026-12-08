@@ -307,6 +307,25 @@ fn world_day_counts_distinct_worlds_in_visit_order() {
 }
 
 #[test]
+fn world_day_keeps_every_world_of_a_busy_day() {
+    let start = year_start();
+    let worlds: Vec<String> = (0..41).map(|index| format!("wrld_{index}")).collect();
+    let spans: Vec<ActivityLocationSpan> = worlds
+        .iter()
+        .enumerate()
+        .map(|(index, world)| {
+            let at = start + index as i64 * 60_000;
+            span(world, at, at + 60_000)
+        })
+        .collect();
+
+    let day = moments::world_day(&spans, start, start + DAY_MS).unwrap();
+
+    assert_eq!(day.count, 41);
+    assert_eq!(day.worlds, worlds);
+}
+
+#[test]
 fn crowded_day_counts_each_person_once_per_local_day() {
     let start = year_start();
     let mut presence: Vec<AnnualRecapPresence> = (0..20)

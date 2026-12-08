@@ -13,7 +13,6 @@ use vrcx_0_contracts::annual_recap::{
 use super::model::{dominant_place, place_of, span_at, DAY_MS, HOUR_MS, MINUTE_MS};
 
 pub(super) const MIN_WORLD_DAY: i64 = 5;
-const WORLD_DAY_LIMIT: usize = 24;
 const MIN_CROWDED_DAY: i64 = 20;
 pub(super) const MIN_STAY_MS: i64 = 3 * HOUR_MS;
 const LATE_NIGHT_FROM_MS: i64 = HOUR_MS;
@@ -87,7 +86,6 @@ pub(super) fn world_day(
         count,
         worlds: days[&day]
             .iter()
-            .take(WORLD_DAY_LIMIT)
             .map(|world_id| (*world_id).to_string())
             .collect(),
     })
