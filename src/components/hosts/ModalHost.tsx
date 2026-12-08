@@ -1,4 +1,5 @@
 import { REGEXP_ONLY_DIGITS, REGEXP_ONLY_DIGITS_AND_CHARS } from 'input-otp';
+import { ChevronRightIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -7,6 +8,11 @@ import { FullscreenImageViewer } from '@/components/media/FullscreenImageViewer'
 import { useModalStore } from '@/state/modalStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { Button } from '@/ui/shadcn/button';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger
+} from '@/ui/shadcn/collapsible';
 import {
     Dialog,
     DialogContent,
@@ -144,6 +150,31 @@ export function ModalHost() {
                             {renderedAlertDialog.description}
                         </DialogDescription>
                     </DialogHeader>
+                    {renderedAlertDialog.details ? (
+                        <Collapsible>
+                            <CollapsibleTrigger
+                                render={
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="group text-muted-foreground -ml-2 w-fit aria-expanded:bg-transparent"
+                                    />
+                                }
+                            >
+                                <ChevronRightIcon
+                                    data-icon="inline-start"
+                                    className="transition-transform duration-150 ease-out group-data-[panel-open]:rotate-90"
+                                />
+                                {t('dialog.alertdialog.details')}
+                            </CollapsibleTrigger>
+                            <CollapsibleContent className="h-[var(--collapsible-panel-height)] overflow-hidden transition-[height] duration-150 ease-out data-[ending-style]:h-0 data-[starting-style]:h-0">
+                                <pre className="bg-muted text-muted-foreground mt-2 max-h-40 overflow-auto rounded-md p-2 text-xs wrap-anywhere whitespace-pre-wrap select-text">
+                                    {renderedAlertDialog.details}
+                                </pre>
+                            </CollapsibleContent>
+                        </Collapsible>
+                    ) : null}
                     <DialogFooter>
                         {renderedAlertDialog.mode === 'confirm' ? (
                             <Button

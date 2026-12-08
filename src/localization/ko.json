@@ -4612,7 +4612,8 @@
         "alertdialog": {
             "ok": "확인",
             "cancel": "취소",
-            "confirm": "확인"
+            "confirm": "확인",
+            "details": "세부 정보"
         },
         "app_launcher": {
             "header": "앱 런처",
@@ -7915,8 +7916,10 @@
     "repository": {
         "sqlite_repository": {
             "modal": {
-                "please_repair_or_delete_your_database_file_by_fo": "VRCX-0 데이터베이스 복구 지침에 따라 데이터베이스 파일을 복구하거나 삭제하십시오.",
-                "your_database_is_corrupted": "데이터베이스가 손상되었습니다",
+                "database_corrupted_title": "데이터베이스 읽기 오류",
+                "database_corrupted_description": "VRCX-0이 데이터베이스 일부를 읽지 못했습니다. 문제없이 동작한다면 계속 사용해도 되지만, 지금 데이터를 백업해 두세요. 계속 나타나면 아래 세부 정보를 함께 보내 주세요.",
+                "open_backup_tools": "백업 도구 열기",
+                "not_now": "나중에",
                 "disk_full_description": "데이터베이스가 포함된 디스크가 가득 찼습니다.",
                 "disk_full_title": "데이터베이스가 포함된 디스크가 가득 찼습니다.",
                 "database_locked_description": "데이터베이스 파일을 사용하고 있는 다른 응용 프로그램을 닫으세요.",

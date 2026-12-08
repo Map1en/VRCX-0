@@ -4678,7 +4678,8 @@
         "alertdialog": {
             "ok": "确定",
             "cancel": "取消",
-            "confirm": "确认"
+            "confirm": "确认",
+            "details": "详情"
         },
         "app_launcher": {
             "header": "应用启动器",
@@ -8003,8 +8004,10 @@
     "repository": {
         "sqlite_repository": {
             "modal": {
-                "please_repair_or_delete_your_database_file_by_fo": "请按照 VRCX-0 数据库修复说明修复或删除数据库文件",
-                "your_database_is_corrupted": "你的数据库已损坏",
+                "database_corrupted_title": "数据库读取出错",
+                "database_corrupted_description": "VRCX-0 有一部分数据库读不出来。如果一切看起来正常，可以继续使用，但建议现在就备份一次数据。如果反复出现，请把下面的详情发给我们。",
+                "open_backup_tools": "打开备份工具",
+                "not_now": "稍后",
                 "disk_full_description": "数据库所在磁盘已满",
                 "disk_full_title": "数据库所在磁盘已满",
                 "database_locked_description": "请关闭其他可能正在使用数据库文件的应用程序",

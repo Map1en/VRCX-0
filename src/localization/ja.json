@@ -4671,7 +4671,8 @@
         "alertdialog": {
             "ok": "OK",
             "cancel": "キャンセル",
-            "confirm": "確認"
+            "confirm": "確認",
+            "details": "詳細"
         },
         "app_launcher": {
             "header": "アプリランチャー",
@@ -7973,8 +7974,10 @@
     "repository": {
         "sqlite_repository": {
             "modal": {
-                "please_repair_or_delete_your_database_file_by_fo": "VRCX-0 のデータベース修復手順に従って、データベースファイルを修復または削除してください",
-                "your_database_is_corrupted": "データベースが破損しています",
+                "database_corrupted_title": "データベースの読み込みエラー",
+                "database_corrupted_description": "VRCX-0 がデータベースの一部を読み込めませんでした。普段どおり動いていればそのまま使えますが、念のため今のうちにバックアップを取っておいてください。何度も表示される場合は、下の詳細を添えてお知らせください。",
+                "open_backup_tools": "バックアップ画面を開く",
+                "not_now": "あとで",
                 "disk_full_description": "データベースを含むディスクがいっぱいです",
                 "disk_full_title": "データベースを含むディスクがいっぱいです",
                 "database_locked_description": "データベースファイルを使用している可能性のある他のアプリケーションを閉じてください",

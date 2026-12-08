@@ -4690,7 +4690,8 @@
         "alertdialog": {
             "ok": "OK",
             "cancel": "Cancel",
-            "confirm": "Confirm"
+            "confirm": "Confirm",
+            "details": "Details"
         },
         "app_launcher": {
             "header": "App Launcher",
@@ -8016,8 +8017,10 @@
     "repository": {
         "sqlite_repository": {
             "modal": {
-                "please_repair_or_delete_your_database_file_by_fo": "Please repair or delete your database file. See the VRCX-0 database repair instructions for details.",
-                "your_database_is_corrupted": "Your database is corrupted",
+                "database_corrupted_title": "Database read error",
+                "database_corrupted_description": "VRCX-0 couldn't read part of its database. If everything looks normal, you can keep using it, but back up your data now. If this keeps happening, send us the details below.",
+                "open_backup_tools": "Open backup tools",
+                "not_now": "Not now",
                 "disk_full_description": "The disk containing the database is full",
                 "disk_full_title": "Disk containing database is full",
                 "database_locked_description": "Please close other applications that might be using the database file",

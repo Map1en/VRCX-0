@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
     alert: vi.fn(),
     confirm: vi.fn(),
     listener: null as ((error: unknown) => void) | null,
+    setSystemHostOpen: vi.fn(),
     subscribeSQLiteError: vi.fn(),
     t: vi.fn((key: string) => `translated:${key}`),
     unsubscribe: vi.fn()
@@ -23,6 +24,12 @@ vi.mock('@/state/modalStore', () => ({
     }
 }));
 
+vi.mock('@/state/runtimeStore', () => ({
+    useRuntimeStore: {
+        getState: () => ({ setSystemHostOpen: mocks.setSystemHostOpen })
+    }
+}));
+
 async function loadService() {
     vi.resetModules();
     return import('./sqliteErrorDialogService');
@@ -33,7 +40,7 @@ describe('sqliteErrorDialogService', () => {
         vi.clearAllMocks();
         mocks.listener = null;
         mocks.alert.mockResolvedValue(undefined);
-        mocks.confirm.mockResolvedValue(undefined);
+        mocks.confirm.mockResolvedValue({ ok: false, reason: 'cancel' });
         mocks.subscribeSQLiteError.mockImplementation(
             (listener: (error: unknown) => void) => {
                 mocks.listener = listener;
@@ -47,7 +54,7 @@ describe('sqliteErrorDialogService', () => {
             message: 'database disk image is malformed',
             method: 'confirm',
             titleKey:
-                'repository.sqlite_repository.modal.your_database_is_corrupted'
+                'repository.sqlite_repository.modal.database_corrupted_title'
         },
         {
             message: 'SQLite failure: database or disk is full',
@@ -134,6 +141,53 @@ describe('sqliteErrorDialogService', () => {
                 showSQLiteErrorDialog(new Error('disk I/O error'))
             ).resolves.toBe(true);
             expect(mocks.alert).toHaveBeenCalledTimes(2);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('offers the backup tools for a corrupted database and shows the failure details', async () => {
+        mocks.confirm.mockResolvedValue({ ok: true, reason: 'ok' });
+        const { showSQLiteErrorDialog } = await loadService();
+        const error = Object.assign(
+            new Error('open cache db: database disk image is malformed'),
+            { sqliteCategory: 'malformed' }
+        );
+
+        await expect(showSQLiteErrorDialog(error)).resolves.toBe(true);
+        expect(mocks.confirm).toHaveBeenCalledWith(
+            expect.objectContaining({
+                confirmText:
+                    'translated:repository.sqlite_repository.modal.open_backup_tools',
+                details: 'open cache db: database disk image is malformed'
+            })
+        );
+        expect(mocks.setSystemHostOpen).toHaveBeenCalledWith(
+            'profileBackupOpen',
+            true
+        );
+    });
+
+    it('leaves the backup tools closed when the corruption notice is dismissed', async () => {
+        const { showSQLiteErrorDialog } = await loadService();
+
+        await showSQLiteErrorDialog(
+            new Error('database disk image is malformed')
+        );
+
+        expect(mocks.setSystemHostOpen).not.toHaveBeenCalled();
+    });
+
+    it('shows the corruption notice only once per launch', async () => {
+        vi.useFakeTimers();
+        try {
+            const { showSQLiteErrorDialog } = await loadService();
+            const error = new Error('database disk image is malformed');
+
+            await expect(showSQLiteErrorDialog(error)).resolves.toBe(true);
+            vi.advanceTimersByTime(24 * 60 * 60 * 1000);
+            await expect(showSQLiteErrorDialog(error)).resolves.toBe(false);
+            expect(mocks.confirm).toHaveBeenCalledTimes(1);
         } finally {
             vi.useRealTimers();
         }

@@ -4686,7 +4686,8 @@
         "alertdialog": {
             "ok": "OK",
             "cancel": "Abbrechen",
-            "confirm": "Bestätigen"
+            "confirm": "Bestätigen",
+            "details": "Details"
         },
         "app_launcher": {
             "header": "App-Launcher",
@@ -7924,8 +7925,10 @@
     "repository": {
         "sqlite_repository": {
             "modal": {
-                "please_repair_or_delete_your_database_file_by_fo": "Bitte repariere oder lösche deine Datenbankdatei. Weitere Informationen findest du in der VRCX-0-Anleitung zur Datenbankreparatur.",
-                "your_database_is_corrupted": "Deine Datenbank ist beschädigt",
+                "database_corrupted_title": "Fehler beim Lesen der Datenbank",
+                "database_corrupted_description": "VRCX-0 konnte einen Teil der Datenbank nicht lesen. Wenn alles normal aussieht, kannst du weitermachen, aber sichere jetzt deine Daten. Wenn das öfter passiert, schick uns die Details unten.",
+                "open_backup_tools": "Datensicherung öffnen",
+                "not_now": "Später",
                 "disk_full_description": "Das Laufwerk, auf dem sich die Datenbank befindet, ist voll",
                 "disk_full_title": "Laufwerk mit Datenbank ist voll",
                 "database_locked_description": "Bitte schließe andere Anwendungen, die die Datenbankdatei möglicherweise verwenden",

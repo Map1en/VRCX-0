@@ -2,11 +2,13 @@ import type { SqliteErrorCategory } from '@/platform/tauri/bindings';
 import i18n from '@/services/i18nService';
 import { subscribeSQLiteError } from '@/shared/sqliteErrorEvents';
 import { useModalStore } from '@/state/modalStore';
+import { useRuntimeStore } from '@/state/runtimeStore';
 
 type SQLiteDialogDefinition = {
-    method: 'alert' | 'confirm';
     descriptionKey: string;
     titleKey: string;
+    offerBackup: boolean;
+    repeatAfterMs: number | null;
 };
 
 const SQLITE_ERROR_PATTERNS = [
@@ -22,35 +24,38 @@ const SQLITE_ERROR_PATTERNS = [
     { category: 'io_error', matches: ['disk i/o error'] }
 ] satisfies Array<{ category: SqliteErrorCategory; matches: string[] }>;
 
+const SQLITE_DIALOG_COOLDOWN_MS = 60_000;
+
 const SQLITE_ERROR_DIALOGS = {
     malformed: {
-        method: 'confirm',
         descriptionKey:
-            'repository.sqlite_repository.modal.please_repair_or_delete_your_database_file_by_fo',
-        titleKey:
-            'repository.sqlite_repository.modal.your_database_is_corrupted'
+            'repository.sqlite_repository.modal.database_corrupted_description',
+        titleKey: 'repository.sqlite_repository.modal.database_corrupted_title',
+        offerBackup: true,
+        repeatAfterMs: null
     },
     disk_full: {
-        method: 'alert',
         descriptionKey:
             'repository.sqlite_repository.modal.disk_full_description',
-        titleKey: 'repository.sqlite_repository.modal.disk_full_title'
+        titleKey: 'repository.sqlite_repository.modal.disk_full_title',
+        offerBackup: false,
+        repeatAfterMs: SQLITE_DIALOG_COOLDOWN_MS
     },
     locked: {
-        method: 'alert',
         descriptionKey:
             'repository.sqlite_repository.modal.database_locked_description',
-        titleKey: 'repository.sqlite_repository.modal.database_locked_title'
+        titleKey: 'repository.sqlite_repository.modal.database_locked_title',
+        offerBackup: false,
+        repeatAfterMs: SQLITE_DIALOG_COOLDOWN_MS
     },
     io_error: {
-        method: 'alert',
         descriptionKey:
             'repository.sqlite_repository.modal.disk_io_error_description',
-        titleKey: 'repository.sqlite_repository.modal.disk_io_error_title'
+        titleKey: 'repository.sqlite_repository.modal.disk_io_error_title',
+        offerBackup: false,
+        repeatAfterMs: SQLITE_DIALOG_COOLDOWN_MS
     }
 } satisfies Record<SqliteErrorCategory, SQLiteDialogDefinition>;
-
-const SQLITE_DIALOG_COOLDOWN_MS = 60_000;
 
 let cleanupSQLiteErrorListener: (() => void) | null = null;
 const lastShownAtByCategory = new Map<SqliteErrorCategory, number>();
@@ -86,22 +91,42 @@ export async function showSQLiteErrorDialog(error: unknown): Promise<boolean> {
         return false;
     }
 
+    const dialog = SQLITE_ERROR_DIALOGS[category];
     const lastShownAt = lastShownAtByCategory.get(category);
     if (
         lastShownAt !== undefined &&
-        Date.now() - lastShownAt < SQLITE_DIALOG_COOLDOWN_MS
+        (dialog.repeatAfterMs === null ||
+            Date.now() - lastShownAt < dialog.repeatAfterMs)
     ) {
         return false;
     }
     lastShownAtByCategory.set(category, Date.now());
 
-    const dialog = SQLITE_ERROR_DIALOGS[category];
     const modalStore = useModalStore.getState();
+    const options = {
+        description: i18n.t(dialog.descriptionKey),
+        details: error.message,
+        title: i18n.t(dialog.titleKey)
+    };
     try {
-        await modalStore[dialog.method]({
-            description: i18n.t(dialog.descriptionKey),
-            title: i18n.t(dialog.titleKey)
-        });
+        if (dialog.offerBackup) {
+            const result = await modalStore.confirm({
+                ...options,
+                cancelText: i18n.t(
+                    'repository.sqlite_repository.modal.not_now'
+                ),
+                confirmText: i18n.t(
+                    'repository.sqlite_repository.modal.open_backup_tools'
+                )
+            });
+            if (result.ok) {
+                useRuntimeStore
+                    .getState()
+                    .setSystemHostOpen('profileBackupOpen', true);
+            }
+        } else {
+            await modalStore.alert(options);
+        }
         return true;
     } catch (dialogError) {
         console.warn('Failed to show SQLite error dialog:', dialogError);

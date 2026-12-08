@@ -242,4 +242,28 @@ describe('ModalHost', () => {
 
         expect(screen.queryByRole('alertdialog')).toBeNull();
     });
+
+    it('reveals alert details on request', async () => {
+        void useModalStore.getState().alert({
+            title: 'Database read error',
+            description: 'Back up your data.',
+            details: 'open cache db: database disk image is malformed'
+        });
+
+        render(<ModalHost />);
+
+        expect(
+            screen.queryByText(
+                'open cache db: database disk image is malformed'
+            )
+        ).toBeNull();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'dialog.alertdialog.details' })
+        );
+        expect(
+            await screen.findByText(
+                'open cache db: database disk image is malformed'
+            )
+        ).toBeTruthy();
+    });
 });

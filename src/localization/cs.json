@@ -4725,7 +4725,8 @@
         "alertdialog": {
             "ok": "OK",
             "cancel": "Zrušit",
-            "confirm": "Potvrdit"
+            "confirm": "Potvrdit",
+            "details": "Podrobnosti"
         },
         "app_launcher": {
             "header": "Spouštěč aplikací",
@@ -7964,8 +7965,10 @@
     "repository": {
         "sqlite_repository": {
             "modal": {
-                "please_repair_or_delete_your_database_file_by_fo": "Opravte nebo odstraňte soubor databáze. Podrobnosti najdete v pokynech VRCX-0 k opravě databáze.",
-                "your_database_is_corrupted": "Vaše databáze je poškozená",
+                "database_corrupted_title": "Chyba při čtení databáze",
+                "database_corrupted_description": "VRCX-0 nedokázal přečíst část databáze. Pokud vše vypadá normálně, můžete pokračovat, ale teď si zálohujte data. Pokud se to opakuje, pošlete nám podrobnosti níže.",
+                "open_backup_tools": "Otevřít zálohování",
+                "not_now": "Teď ne",
                 "disk_full_description": "Disk obsahující databázi je plný",
                 "disk_full_title": "Disk s databází je plný",
                 "database_locked_description": "Zavřete prosím ostatní aplikace, které mohou soubor databáze používat",

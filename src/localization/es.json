@@ -4690,7 +4690,8 @@
         "alertdialog": {
             "ok": "Aceptar",
             "cancel": "Cancelar",
-            "confirm": "Confirmar"
+            "confirm": "Confirmar",
+            "details": "Detalles"
         },
         "app_launcher": {
             "header": "Lanzador de apps",
@@ -7985,8 +7986,10 @@
     "repository": {
         "sqlite_repository": {
             "modal": {
-                "please_repair_or_delete_your_database_file_by_fo": "Repara o elimina el archivo de tu base de datos siguiendo las instrucciones de reparación de la base de datos de VRCX-0",
-                "your_database_is_corrupted": "Tu base de datos está dañada",
+                "database_corrupted_title": "Error al leer la base de datos",
+                "database_corrupted_description": "VRCX-0 no pudo leer parte de su base de datos. Si todo parece normal, puedes seguir usándolo, pero haz una copia de seguridad ahora. Si vuelve a ocurrir, envíanos los detalles de abajo.",
+                "open_backup_tools": "Abrir copias de seguridad",
+                "not_now": "Ahora no",
                 "disk_full_description": "El disco que contiene la base de datos está lleno",
                 "disk_full_title": "El disco que contiene la base de datos está lleno",
                 "database_locked_description": "Cierra otras aplicaciones que puedan estar usando el archivo de la base de datos",

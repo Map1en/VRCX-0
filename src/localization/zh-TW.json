@@ -4678,7 +4678,8 @@
         "alertdialog": {
             "ok": "確定",
             "cancel": "取消",
-            "confirm": "確認"
+            "confirm": "確認",
+            "details": "詳細資訊"
         },
         "app_launcher": {
             "header": "應用程式啟動器",
@@ -7994,8 +7995,10 @@
     "repository": {
         "sqlite_repository": {
             "modal": {
-                "please_repair_or_delete_your_database_file_by_fo": "請修復或刪除你的資料庫檔案。詳情請參閱 VRCX-0 資料庫修復說明。",
-                "your_database_is_corrupted": "你的資料庫已損壞",
+                "database_corrupted_title": "資料庫讀取錯誤",
+                "database_corrupted_description": "VRCX-0 有部分資料庫無法讀取。如果一切看起來正常，可以繼續使用，但建議現在先備份資料。如果反覆出現，請將下方的詳細資訊傳給我們。",
+                "open_backup_tools": "開啟備份工具",
+                "not_now": "稍後",
                 "disk_full_description": "資料庫所在磁碟已滿",
                 "disk_full_title": "磁碟已滿",
                 "database_locked_description": "請關閉其他可能正在使用資料庫檔案的應用程式",

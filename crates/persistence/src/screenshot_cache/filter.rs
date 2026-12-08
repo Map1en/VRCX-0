@@ -117,56 +117,61 @@ impl MetadataCacheDb {
         filter: &ScreenshotFilter,
         limit: Option<i64>,
     ) -> Result<ScreenshotQueryResult> {
-        let conn = self.inner.conn.lock().unwrap();
-        let clause = filter_clause(root_path, filter, true);
-        let total = conn
-            .query_row(
-                &format!(
-                    "SELECT COUNT(*) FROM screenshot_files f WHERE {}",
-                    clause.sql
-                ),
-                rusqlite::params_from_iter(&clause.params),
-                |row| row.get(0),
-            )
-            .map_err(|error| Error::sqlite_with_context("count filtered screenshots", error))?;
-        let without_people = if trimmed(&filter.people).is_empty() {
-            0
-        } else {
-            let scope = filter_clause(root_path, filter, false);
-            conn.query_row(
-                &format!(
-                    "SELECT COUNT(*) FROM screenshot_files f WHERE {}
+        self.with_conn(|conn| {
+            let clause = filter_clause(root_path, filter, true);
+            let total = conn
+                .query_row(
+                    &format!(
+                        "SELECT COUNT(*) FROM screenshot_files f WHERE {}",
+                        clause.sql
+                    ),
+                    rusqlite::params_from_iter(&clause.params),
+                    |row| row.get(0),
+                )
+                .map_err(|error| Error::sqlite_with_context("count filtered screenshots", error))?;
+            let without_people = if trimmed(&filter.people).is_empty() {
+                0
+            } else {
+                let scope = filter_clause(root_path, filter, false);
+                conn.query_row(
+                    &format!(
+                        "SELECT COUNT(*) FROM screenshot_files f WHERE {}
                        AND COALESCE(json_array_length(f.metadata_json, '$.players'), 0) = 0",
-                    scope.sql
-                ),
-                rusqlite::params_from_iter(&scope.params),
-                |row| row.get(0),
-            )
-            .map_err(|error| {
-                Error::sqlite_with_context("count screenshots without people", error)
-            })?
-        };
-        let mut params = clause.params;
-        params.push(Value::Integer(limit.unwrap_or(-1)));
-        let mut stmt = conn
-            .prepare(&format!(
-                "SELECT {IMAGE_COLUMNS} FROM screenshot_files f WHERE {}
+                        scope.sql
+                    ),
+                    rusqlite::params_from_iter(&scope.params),
+                    |row| row.get(0),
+                )
+                .map_err(|error| {
+                    Error::sqlite_with_context("count screenshots without people", error)
+                })?
+            };
+            let mut params = clause.params;
+            params.push(Value::Integer(limit.unwrap_or(-1)));
+            let mut stmt = conn
+                .prepare(&format!(
+                    "SELECT {IMAGE_COLUMNS} FROM screenshot_files f WHERE {}
                  ORDER BY f.captured_at_ms DESC, f.path DESC LIMIT ?",
-                clause.sql
-            ))
-            .map_err(|error| Error::sqlite_with_context("prepare filtered screenshots", error))?;
-        let images = stmt
-            .query_map(
-                rusqlite::params_from_iter(&params),
-                Self::map_library_image_row,
-            )
-            .map_err(|error| Error::sqlite_with_context("read filtered screenshots", error))?
-            .collect::<rusqlite::Result<Vec<_>>>()
-            .map_err(|error| Error::sqlite_with_context("read filtered screenshot row", error))?;
-        Ok(ScreenshotQueryResult {
-            total,
-            without_people,
-            images,
+                    clause.sql
+                ))
+                .map_err(|error| {
+                    Error::sqlite_with_context("prepare filtered screenshots", error)
+                })?;
+            let images = stmt
+                .query_map(
+                    rusqlite::params_from_iter(&params),
+                    Self::map_library_image_row,
+                )
+                .map_err(|error| Error::sqlite_with_context("read filtered screenshots", error))?
+                .collect::<rusqlite::Result<Vec<_>>>()
+                .map_err(|error| {
+                    Error::sqlite_with_context("read filtered screenshot row", error)
+                })?;
+            Ok(ScreenshotQueryResult {
+                total,
+                without_people,
+                images,
+            })
         })
     }
 
@@ -252,28 +257,33 @@ impl MetadataCacheDb {
         if names.is_empty() {
             return Ok(Vec::new());
         }
-        let conn = self.inner.conn.lock().unwrap();
-        let mut params = vec![Value::Text(root_path.into())];
-        params.extend(names.iter().cloned().map(Value::Text));
-        let mut stmt = conn
-            .prepare(&format!(
-                "SELECT {IMAGE_COLUMNS} FROM screenshot_files f
+        self.with_conn(|conn| {
+            let mut params = vec![Value::Text(root_path.into())];
+            params.extend(names.iter().cloned().map(Value::Text));
+            let mut stmt = conn
+                .prepare(&format!(
+                    "SELECT {IMAGE_COLUMNS} FROM screenshot_files f
                  WHERE f.scan_root = ? AND f.file_name IN ({})
                  ORDER BY f.captured_at_ms DESC, f.path DESC",
-                placeholders(names.len())
-            ))
-            .map_err(|error| Error::sqlite_with_context("prepare screenshots by name", error))?;
-        let mut images = stmt
-            .query_map(
-                rusqlite::params_from_iter(&params),
-                Self::map_library_image_row,
-            )
-            .map_err(|error| Error::sqlite_with_context("read screenshots by name", error))?
-            .collect::<rusqlite::Result<Vec<_>>>()
-            .map_err(|error| Error::sqlite_with_context("read screenshot by name row", error))?;
-        let mut seen = std::collections::HashSet::new();
-        images.retain(|image| seen.insert(image.file_name.clone()));
-        Ok(images)
+                    placeholders(names.len())
+                ))
+                .map_err(|error| {
+                    Error::sqlite_with_context("prepare screenshots by name", error)
+                })?;
+            let mut images = stmt
+                .query_map(
+                    rusqlite::params_from_iter(&params),
+                    Self::map_library_image_row,
+                )
+                .map_err(|error| Error::sqlite_with_context("read screenshots by name", error))?
+                .collect::<rusqlite::Result<Vec<_>>>()
+                .map_err(|error| {
+                    Error::sqlite_with_context("read screenshot by name row", error)
+                })?;
+            let mut seen = std::collections::HashSet::new();
+            images.retain(|image| seen.insert(image.file_name.clone()));
+            Ok(images)
+        })
     }
 
     fn facets(
@@ -283,22 +293,23 @@ impl MetadataCacheDb {
         limit: i64,
     ) -> Result<Vec<ScreenshotFacet>> {
         params.push(Value::Integer(limit.clamp(1, 5000)));
-        let conn = self.inner.conn.lock().unwrap();
-        let mut stmt = conn
-            .prepare(sql)
-            .map_err(|error| Error::sqlite_with_context("prepare screenshot facets", error))?;
-        let rows = stmt
-            .query_map(rusqlite::params_from_iter(&params), |row| {
-                Ok(ScreenshotFacet {
-                    id: row.get::<_, Option<String>>(0)?.unwrap_or_default(),
-                    name: row.get::<_, Option<String>>(1)?.unwrap_or_default(),
-                    count: row.get(2)?,
-                    last_captured_at_ms: row.get::<_, Option<i64>>(3)?.unwrap_or_default(),
-                    cover_path: row.get::<_, Option<String>>(4)?.unwrap_or_default(),
+        self.with_conn(|conn| {
+            let mut stmt = conn
+                .prepare(sql)
+                .map_err(|error| Error::sqlite_with_context("prepare screenshot facets", error))?;
+            let rows = stmt
+                .query_map(rusqlite::params_from_iter(&params), |row| {
+                    Ok(ScreenshotFacet {
+                        id: row.get::<_, Option<String>>(0)?.unwrap_or_default(),
+                        name: row.get::<_, Option<String>>(1)?.unwrap_or_default(),
+                        count: row.get(2)?,
+                        last_captured_at_ms: row.get::<_, Option<i64>>(3)?.unwrap_or_default(),
+                        cover_path: row.get::<_, Option<String>>(4)?.unwrap_or_default(),
+                    })
                 })
-            })
-            .map_err(|error| Error::sqlite_with_context("read screenshot facets", error))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()
-            .map_err(|error| Error::sqlite_with_context("read screenshot facet row", error))
+                .map_err(|error| Error::sqlite_with_context("read screenshot facets", error))?;
+            rows.collect::<rusqlite::Result<Vec<_>>>()
+                .map_err(|error| Error::sqlite_with_context("read screenshot facet row", error))
+        })
     }
 }

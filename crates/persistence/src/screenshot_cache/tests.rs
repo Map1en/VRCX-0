@@ -106,6 +106,59 @@ fn opening_cache_removes_absolute_thumbnail_paths_from_another_directory() -> Re
 }
 
 #[test]
+fn opening_a_corrupted_cache_rebuilds_it_empty() -> Result<()> {
+    let dir = TestDir::new("rebuild-on-open");
+    let db_path = dir.path.join("metadataCache.db");
+    std::fs::write(&db_path, vec![0xAB; 8192])?;
+
+    let cache = MetadataCacheDb::new(&db_path)?;
+    let root = "C:\\Shots";
+    store_entries(
+        &cache,
+        root,
+        &[library_entry(root, "C:\\Shots\\a.png", root, "a.png")],
+    )?;
+    assert_eq!(
+        cache
+            .list_screenshot_folder_images_for_root(root, root)?
+            .len(),
+        1
+    );
+    Ok(())
+}
+
+#[test]
+fn corruption_found_while_running_rebuilds_the_cache_and_retries() -> Result<()> {
+    let dir = TestDir::new("rebuild-at-runtime");
+    let cache = open_cache(&dir);
+    let root = "C:\\Shots";
+    store_entries(
+        &cache,
+        root,
+        &[library_entry(root, "C:\\Shots\\a.png", root, "a.png")],
+    )?;
+
+    let mut attempts = 0;
+    let rows = cache.with_conn(|conn| {
+        attempts += 1;
+        if attempts == 1 {
+            return Err(Error::Sqlite {
+                message: "database disk image is malformed".to_string(),
+                category: Some(crate::SqliteErrorCategory::Malformed),
+            });
+        }
+        conn.query_row("SELECT COUNT(*) FROM screenshot_files", [], |row| {
+            row.get::<_, i64>(0)
+        })
+        .map_err(Error::sqlite)
+    })?;
+
+    assert_eq!(attempts, 2);
+    assert_eq!(rows, 0);
+    Ok(())
+}
+
+#[test]
 fn folder_tree_for_empty_root_path_is_empty() -> Result<()> {
     let dir = TestDir::new("folder-tree-empty-root");
     let cache = open_cache(&dir);

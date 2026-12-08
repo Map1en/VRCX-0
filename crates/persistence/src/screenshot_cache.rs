@@ -71,6 +71,7 @@ pub struct MetadataCacheDb {
 }
 
 struct MetadataCacheDbInner {
+    db_path: PathBuf,
     conn: Mutex<Connection>,
     scan_status: Mutex<ScreenshotLibraryScanStatus>,
     scan_running: AtomicBool,
@@ -78,93 +79,37 @@ struct MetadataCacheDbInner {
 
 impl MetadataCacheDb {
     pub fn new(db_path: &Path) -> Result<Self> {
-        let mut conn = Connection::open(db_path)
-            .map_err(|error| Error::sqlite_with_context("open cache db", error))?;
-        filter::register_functions(&conn)?;
-        conn.execute_batch(
-            "PRAGMA locking_mode=NORMAL;
-             PRAGMA busy_timeout=5000;
-             PRAGMA journal_mode=WAL;
-             CREATE TABLE IF NOT EXISTS cache (
-                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                 file_path TEXT NOT NULL UNIQUE,
-                 metadata TEXT,
-                 cached_at INTEGER NOT NULL
-             );
-             CREATE TABLE IF NOT EXISTS screenshot_files (
-                 path TEXT PRIMARY KEY,
-                 scan_root TEXT NOT NULL DEFAULT '',
-                 folder_path TEXT NOT NULL,
-                 file_name TEXT NOT NULL,
-                 size_bytes INTEGER NOT NULL,
-                 modified_at INTEGER NOT NULL,
-                 created_at INTEGER,
-                 width INTEGER,
-                 height INTEGER,
-                 world_id TEXT,
-                 world_name TEXT,
-                 captured_at TEXT,
-                 metadata_json TEXT,
-                 index_version INTEGER NOT NULL DEFAULT 0,
-                 indexed_at INTEGER NOT NULL,
-                 error TEXT
-             );
-             CREATE TABLE IF NOT EXISTS screenshot_thumbnail_cache (
-                 thumb_path TEXT PRIMARY KEY,
-                 source_path TEXT NOT NULL,
-                 cache_key TEXT NOT NULL,
-                 size_bytes INTEGER NOT NULL,
-                 modified_at INTEGER NOT NULL,
-                 created_at INTEGER NOT NULL,
-                 last_used_at INTEGER NOT NULL
-             );",
-        )
-        .map_err(|error| Error::sqlite_with_context("init cache db", error))?;
-        for (table, column, definition) in [
-            ("screenshot_files", "scan_root", "TEXT NOT NULL DEFAULT ''"),
-            (
-                "screenshot_thumbnail_cache",
-                "cache_key",
-                "TEXT NOT NULL DEFAULT ''",
-            ),
-            (
-                "screenshot_files",
-                "index_version",
-                "INTEGER NOT NULL DEFAULT 0",
-            ),
-            (
-                "screenshot_files",
-                "captured_at_ms",
-                "INTEGER NOT NULL DEFAULT 0",
-            ),
-        ] {
-            add_column_if_missing(&conn, table, column, definition)?;
-        }
-        conn.execute_batch(
-            "CREATE INDEX IF NOT EXISTS idx_screenshot_files_folder_path
-                 ON screenshot_files(scan_root, folder_path);
-             CREATE INDEX IF NOT EXISTS idx_screenshot_files_world_id
-                 ON screenshot_files(scan_root, world_id);
-             CREATE INDEX IF NOT EXISTS idx_screenshot_files_modified_at
-                 ON screenshot_files(scan_root, modified_at);
-             CREATE INDEX IF NOT EXISTS idx_screenshot_files_captured_at_ms
-                 ON screenshot_files(scan_root, captured_at_ms);
-             CREATE INDEX IF NOT EXISTS idx_screenshot_thumbnail_cache_source
-                 ON screenshot_thumbnail_cache(source_path);",
-        )
-        .map_err(|error| Error::sqlite_with_context("init screenshot db indexes", error))?;
-        let thumbnail_dir = db_path
-            .parent()
-            .unwrap_or_else(|| Path::new(""))
-            .join("ScreenshotThumbs");
-        normalize_thumbnail_cache_paths(&mut conn, &thumbnail_dir)?;
+        let conn = match open_cache_connection(db_path) {
+            Err(error) if is_corrupt(&error) => {
+                tracing::warn!(error = %error, "screenshot cache is corrupted; rebuilding it");
+                remove_cache_files(db_path)?;
+                open_cache_connection(db_path)?
+            }
+            result => result?,
+        };
         Ok(Self {
             inner: Arc::new(MetadataCacheDbInner {
+                db_path: db_path.to_path_buf(),
                 conn: Mutex::new(conn),
                 scan_status: Mutex::new(ScreenshotLibraryScanStatus::default()),
                 scan_running: AtomicBool::new(false),
             }),
         })
+    }
+
+    fn with_conn<T>(&self, mut op: impl FnMut(&Connection) -> Result<T>) -> Result<T> {
+        let mut conn = self.inner.conn.lock().unwrap();
+        match op(&conn) {
+            Err(error) if is_corrupt(&error) => {
+                tracing::warn!(error = %error, "screenshot cache is corrupted; rebuilding it");
+                if let Err(rebuild_error) = rebuild_cache(&mut conn, &self.inner.db_path) {
+                    tracing::warn!(error = %rebuild_error, "failed to rebuild screenshot cache");
+                    return Err(error);
+                }
+                op(&conn)
+            }
+            result => result,
+        }
     }
 
     pub fn is_cached(&self, file_path: &str) -> bool {
@@ -189,7 +134,7 @@ impl MetadataCacheDb {
     }
 
     pub fn bulk_add(&self, entries: &[(String, Option<String>)]) -> Result<()> {
-        let conn = self.inner.conn.lock().unwrap();
+        self.with_conn(|conn| {
         let tx = conn.unchecked_transaction().map_err(|error| {
             Error::sqlite_with_context("start screenshot metadata cache transaction", error)
         })?;
@@ -211,6 +156,7 @@ impl MetadataCacheDb {
         }
         tx.commit().map_err(|error| {
             Error::sqlite_with_context("commit screenshot metadata cache transaction", error)
+        })
         })
     }
 
@@ -276,16 +222,16 @@ impl MetadataCacheDb {
         entries: &[ScreenshotLibraryEntry],
         prune_missing: bool,
     ) -> Result<usize> {
-        let conn = self.inner.conn.lock().unwrap();
-        let tx = conn.unchecked_transaction().map_err(|error| {
-            Error::sqlite_with_context("start screenshot index transaction", error)
-        })?;
-        let now = now_unix_seconds();
+        self.with_conn(|conn| {
+            let tx = conn.unchecked_transaction().map_err(|error| {
+                Error::sqlite_with_context("start screenshot index transaction", error)
+            })?;
+            let now = now_unix_seconds();
 
-        {
-            let mut stmt = tx
-                .prepare(
-                    "INSERT INTO screenshot_files (
+            {
+                let mut stmt = tx
+                    .prepare(
+                        "INSERT INTO screenshot_files (
                     path, scan_root, folder_path, file_name, size_bytes, modified_at, created_at,
                     width, height, world_id, world_name, captured_at, captured_at_ms,
                     metadata_json, index_version, indexed_at, error
@@ -308,204 +254,219 @@ impl MetadataCacheDb {
                     index_version = excluded.index_version,
                     indexed_at = excluded.indexed_at,
                     error = excluded.error",
-                )
-                .map_err(|error| {
-                    Error::sqlite_with_context("prepare screenshot index upsert", error)
-                })?;
-
-            for entry in entries {
-                stmt.execute(rusqlite::params![
-                    entry.path.as_str(),
-                    entry.scan_root.as_str(),
-                    entry.folder_path.as_str(),
-                    entry.file_name.as_str(),
-                    entry.size_bytes,
-                    entry.modified_at,
-                    entry.created_at,
-                    entry.width,
-                    entry.height,
-                    entry.world_id.as_deref(),
-                    entry.world_name.as_deref(),
-                    entry.captured_at.as_deref(),
-                    entry.captured_at_ms,
-                    entry.metadata_json.as_deref(),
-                    SCREENSHOT_LIBRARY_INDEX_VERSION,
-                    now,
-                    entry.error.as_deref(),
-                ])
-                .map_err(|error| Error::sqlite_with_context("write screenshot index row", error))?;
-            }
-        }
-
-        let mut deleted = 0;
-        if prune_missing {
-            let existing_paths = {
-                let mut stmt = tx
-                    .prepare("SELECT path FROM screenshot_files WHERE scan_root = ?1")
+                    )
                     .map_err(|error| {
-                        Error::sqlite_with_context("prepare screenshot index prune", error)
+                        Error::sqlite_with_context("prepare screenshot index upsert", error)
                     })?;
-                let rows = stmt
-                    .query_map([root], |row| row.get::<_, String>(0))
-                    .map_err(|error| {
-                        Error::sqlite_with_context("read screenshot index prune set", error)
-                    })?;
-                rows.filter_map(|row| row.ok()).collect::<Vec<_>>()
-            };
 
-            for path in existing_paths {
-                if !seen.contains(&path) {
-                    tx.execute("DELETE FROM screenshot_files WHERE path = ?1", [&path])
-                        .map_err(|error| {
-                            Error::sqlite_with_context("delete stale screenshot index row", error)
-                        })?;
-                    deleted += 1;
+                for entry in entries {
+                    stmt.execute(rusqlite::params![
+                        entry.path.as_str(),
+                        entry.scan_root.as_str(),
+                        entry.folder_path.as_str(),
+                        entry.file_name.as_str(),
+                        entry.size_bytes,
+                        entry.modified_at,
+                        entry.created_at,
+                        entry.width,
+                        entry.height,
+                        entry.world_id.as_deref(),
+                        entry.world_name.as_deref(),
+                        entry.captured_at.as_deref(),
+                        entry.captured_at_ms,
+                        entry.metadata_json.as_deref(),
+                        SCREENSHOT_LIBRARY_INDEX_VERSION,
+                        now,
+                        entry.error.as_deref(),
+                    ])
+                    .map_err(|error| {
+                        Error::sqlite_with_context("write screenshot index row", error)
+                    })?;
                 }
             }
-        }
 
-        tx.commit().map_err(|error| {
-            Error::sqlite_with_context("commit screenshot index transaction", error)
-        })?;
-        Ok(deleted)
+            let mut deleted = 0;
+            if prune_missing {
+                let existing_paths = {
+                    let mut stmt = tx
+                        .prepare("SELECT path FROM screenshot_files WHERE scan_root = ?1")
+                        .map_err(|error| {
+                            Error::sqlite_with_context("prepare screenshot index prune", error)
+                        })?;
+                    let rows = stmt
+                        .query_map([root], |row| row.get::<_, String>(0))
+                        .map_err(|error| {
+                            Error::sqlite_with_context("read screenshot index prune set", error)
+                        })?;
+                    rows.filter_map(|row| row.ok()).collect::<Vec<_>>()
+                };
+
+                for path in existing_paths {
+                    if !seen.contains(&path) {
+                        tx.execute("DELETE FROM screenshot_files WHERE path = ?1", [&path])
+                            .map_err(|error| {
+                                Error::sqlite_with_context(
+                                    "delete stale screenshot index row",
+                                    error,
+                                )
+                            })?;
+                        deleted += 1;
+                    }
+                }
+            }
+
+            tx.commit().map_err(|error| {
+                Error::sqlite_with_context("commit screenshot index transaction", error)
+            })?;
+            Ok(deleted)
+        })
     }
 
     #[doc(hidden)]
     pub fn mark_library_entry_stale_for_test(&self, path: &str) -> Result<()> {
-        let conn = self.inner.conn.lock().unwrap();
-        conn.execute(
+        self.with_conn(|conn| {
+            conn.execute(
             "UPDATE screenshot_files SET index_version = 0, metadata_json = NULL WHERE path = ?1",
             [path],
         )
         .map_err(|error| Error::sqlite_with_context("mark screenshot row stale", error))?;
-        Ok(())
+            Ok(())
+        })
     }
 
     pub fn screenshot_folder_tree_for_root(&self, root_path: &str) -> Result<ScreenshotFolderTree> {
-        let conn = self.inner.conn.lock().unwrap();
-        let mut direct_counts: HashMap<String, usize> = HashMap::new();
-        let mut latest_modified_by_folder: HashMap<String, i64> = HashMap::new();
-        let mut stmt = conn
-            .prepare(
-                "SELECT folder_path, COUNT(*), MAX(modified_at)
+        self.with_conn(|conn| {
+            let mut direct_counts: HashMap<String, usize> = HashMap::new();
+            let mut latest_modified_by_folder: HashMap<String, i64> = HashMap::new();
+            let mut stmt = conn
+                .prepare(
+                    "SELECT folder_path, COUNT(*), MAX(modified_at)
              FROM screenshot_files
              WHERE scan_root = ?1
              GROUP BY folder_path",
-            )
-            .map_err(|error| Error::sqlite_with_context("prepare screenshot folder tree", error))?;
-        let rows = stmt
-            .query_map([root_path], |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, Option<i64>>(2)?,
-                ))
-            })
-            .map_err(|error| Error::sqlite_with_context("read screenshot folder tree", error))?;
-        for row in rows {
-            let (folder_path, count, latest_modified_at) = row
-                .map_err(|error| Error::sqlite_with_context("read screenshot folder row", error))?;
-            if let Some(latest_modified_at) = latest_modified_at {
-                latest_modified_by_folder.insert(folder_path.clone(), latest_modified_at);
-            }
-            direct_counts.insert(folder_path, count.max(0) as usize);
-        }
-
-        if root_path.is_empty() {
-            return Ok(ScreenshotFolderTree {
-                root_path: root_path.to_string(),
-                folders: Vec::new(),
-            });
-        }
-
-        let root = PathBuf::from(root_path);
-        let mut folder_paths = HashSet::new();
-        folder_paths.insert(root_path.to_string());
-        for folder in direct_counts.keys() {
-            let mut current = PathBuf::from(folder);
-            loop {
-                folder_paths.insert(path_string(&current));
-                if current == root {
-                    break;
-                }
-                let Some(parent) = current.parent() else {
-                    break;
-                };
-                current = parent.to_path_buf();
-            }
-        }
-
-        let mut children_by_parent: HashMap<String, Vec<String>> = HashMap::new();
-        for folder in &folder_paths {
-            let path = PathBuf::from(folder);
-            let parent_path = path.parent().map(path_string);
-            if let Some(parent_path) = parent_path {
-                if folder_paths.contains(&parent_path) {
-                    children_by_parent
-                        .entry(parent_path)
-                        .or_default()
-                        .push(folder.clone());
-                }
-            }
-        }
-
-        fn total_count(
-            path: &str,
-            direct_counts: &HashMap<String, usize>,
-            children_by_parent: &HashMap<String, Vec<String>>,
-        ) -> usize {
-            let own = direct_counts.get(path).copied().unwrap_or(0);
-            own + children_by_parent
-                .get(path)
-                .into_iter()
-                .flatten()
-                .map(|child| total_count(child, direct_counts, children_by_parent))
-                .sum::<usize>()
-        }
-
-        let mut folders: Vec<ScreenshotFolderInfo> = folder_paths
-            .into_iter()
-            .map(|folder| {
-                let path = PathBuf::from(&folder);
-                let parent_path = path.parent().map(path_string).filter(|parent| {
-                    parent == root_path || children_by_parent.contains_key(parent)
-                });
-                let name = if folder == root_path {
-                    path.file_name()
-                        .map(|name| name.to_string_lossy().into_owned())
-                        .filter(|name| !name.is_empty())
-                        .unwrap_or_else(|| folder.clone())
-                } else {
-                    path.file_name()
-                        .map(|name| name.to_string_lossy().into_owned())
-                        .unwrap_or_else(|| folder.clone())
-                };
-                ScreenshotFolderInfo {
-                    latest_modified_at: latest_modified_by_folder.get(&folder).copied(),
-                    image_count: u32::try_from(direct_counts.get(&folder).copied().unwrap_or(0))
-                        .unwrap_or(u32::MAX),
-                    total_image_count: u32::try_from(total_count(
-                        &folder,
-                        &direct_counts,
-                        &children_by_parent,
+                )
+                .map_err(|error| {
+                    Error::sqlite_with_context("prepare screenshot folder tree", error)
+                })?;
+            let rows = stmt
+                .query_map([root_path], |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, i64>(1)?,
+                        row.get::<_, Option<i64>>(2)?,
                     ))
-                    .unwrap_or(u32::MAX),
-                    path: folder,
-                    parent_path,
-                    name,
+                })
+                .map_err(|error| {
+                    Error::sqlite_with_context("read screenshot folder tree", error)
+                })?;
+            for row in rows {
+                let (folder_path, count, latest_modified_at) = row.map_err(|error| {
+                    Error::sqlite_with_context("read screenshot folder row", error)
+                })?;
+                if let Some(latest_modified_at) = latest_modified_at {
+                    latest_modified_by_folder.insert(folder_path.clone(), latest_modified_at);
                 }
-            })
-            .collect();
-        folders.sort_by(|left, right| {
-            left.path
-                .to_lowercase()
-                .cmp(&right.path.to_lowercase())
-                .then_with(|| left.path.cmp(&right.path))
-        });
+                direct_counts.insert(folder_path, count.max(0) as usize);
+            }
 
-        Ok(ScreenshotFolderTree {
-            root_path: root_path.to_string(),
-            folders,
+            if root_path.is_empty() {
+                return Ok(ScreenshotFolderTree {
+                    root_path: root_path.to_string(),
+                    folders: Vec::new(),
+                });
+            }
+
+            let root = PathBuf::from(root_path);
+            let mut folder_paths = HashSet::new();
+            folder_paths.insert(root_path.to_string());
+            for folder in direct_counts.keys() {
+                let mut current = PathBuf::from(folder);
+                loop {
+                    folder_paths.insert(path_string(&current));
+                    if current == root {
+                        break;
+                    }
+                    let Some(parent) = current.parent() else {
+                        break;
+                    };
+                    current = parent.to_path_buf();
+                }
+            }
+
+            let mut children_by_parent: HashMap<String, Vec<String>> = HashMap::new();
+            for folder in &folder_paths {
+                let path = PathBuf::from(folder);
+                let parent_path = path.parent().map(path_string);
+                if let Some(parent_path) = parent_path {
+                    if folder_paths.contains(&parent_path) {
+                        children_by_parent
+                            .entry(parent_path)
+                            .or_default()
+                            .push(folder.clone());
+                    }
+                }
+            }
+
+            fn total_count(
+                path: &str,
+                direct_counts: &HashMap<String, usize>,
+                children_by_parent: &HashMap<String, Vec<String>>,
+            ) -> usize {
+                let own = direct_counts.get(path).copied().unwrap_or(0);
+                own + children_by_parent
+                    .get(path)
+                    .into_iter()
+                    .flatten()
+                    .map(|child| total_count(child, direct_counts, children_by_parent))
+                    .sum::<usize>()
+            }
+
+            let mut folders: Vec<ScreenshotFolderInfo> = folder_paths
+                .into_iter()
+                .map(|folder| {
+                    let path = PathBuf::from(&folder);
+                    let parent_path = path.parent().map(path_string).filter(|parent| {
+                        parent == root_path || children_by_parent.contains_key(parent)
+                    });
+                    let name = if folder == root_path {
+                        path.file_name()
+                            .map(|name| name.to_string_lossy().into_owned())
+                            .filter(|name| !name.is_empty())
+                            .unwrap_or_else(|| folder.clone())
+                    } else {
+                        path.file_name()
+                            .map(|name| name.to_string_lossy().into_owned())
+                            .unwrap_or_else(|| folder.clone())
+                    };
+                    ScreenshotFolderInfo {
+                        latest_modified_at: latest_modified_by_folder.get(&folder).copied(),
+                        image_count: u32::try_from(
+                            direct_counts.get(&folder).copied().unwrap_or(0),
+                        )
+                        .unwrap_or(u32::MAX),
+                        total_image_count: u32::try_from(total_count(
+                            &folder,
+                            &direct_counts,
+                            &children_by_parent,
+                        ))
+                        .unwrap_or(u32::MAX),
+                        path: folder,
+                        parent_path,
+                        name,
+                    }
+                })
+                .collect();
+            folders.sort_by(|left, right| {
+                left.path
+                    .to_lowercase()
+                    .cmp(&right.path.to_lowercase())
+                    .then_with(|| left.path.cmp(&right.path))
+            });
+
+            Ok(ScreenshotFolderTree {
+                root_path: root_path.to_string(),
+                folders,
+            })
         })
     }
 
@@ -514,24 +475,28 @@ impl MetadataCacheDb {
         root_path: &str,
         folder_path: &str,
     ) -> Result<Vec<ScreenshotLibraryImage>> {
-        let conn = self.inner.conn.lock().unwrap();
-        let mut stmt = conn
-            .prepare(
-                "SELECT path, folder_path, file_name, size_bytes, modified_at, created_at,
+        self.with_conn(|conn| {
+            let mut stmt = conn
+                .prepare(
+                    "SELECT path, folder_path, file_name, size_bytes, modified_at, created_at,
                     width, height, world_id, world_name, captured_at, error, metadata_json,
                     captured_at_ms
              FROM screenshot_files
              WHERE scan_root = ?1 AND folder_path = ?2
               ORDER BY file_name ASC, modified_at ASC",
-            )
-            .map_err(|error| {
-                Error::sqlite_with_context("prepare screenshot folder images", error)
-            })?;
-        let rows = stmt
-            .query_map([root_path, folder_path], Self::map_library_image_row)
-            .map_err(|error| Error::sqlite_with_context("read screenshot folder images", error))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()
-            .map_err(|error| Error::sqlite_with_context("read screenshot folder image row", error))
+                )
+                .map_err(|error| {
+                    Error::sqlite_with_context("prepare screenshot folder images", error)
+                })?;
+            let rows = stmt
+                .query_map([root_path, folder_path], Self::map_library_image_row)
+                .map_err(|error| {
+                    Error::sqlite_with_context("read screenshot folder images", error)
+                })?;
+            rows.collect::<rusqlite::Result<Vec<_>>>().map_err(|error| {
+                Error::sqlite_with_context("read screenshot folder image row", error)
+            })
+        })
     }
 
     pub fn random_screenshot_path_in_folder_tree_for_root(
@@ -543,19 +508,22 @@ impl MetadataCacheDb {
         if !descendant_prefix.ends_with(std::path::MAIN_SEPARATOR) {
             descendant_prefix.push(std::path::MAIN_SEPARATOR);
         }
-        let conn = self.inner.conn.lock().unwrap();
-        conn.query_row(
-            "SELECT path
+        self.with_conn(|conn| {
+            conn.query_row(
+                "SELECT path
              FROM screenshot_files
              WHERE scan_root = ?1
                AND (folder_path = ?2 OR substr(folder_path, 1, length(?3)) = ?3)
              ORDER BY random()
              LIMIT 1",
-            [root_path, folder_path, descendant_prefix.as_str()],
-            |row| row.get(0),
-        )
-        .optional()
-        .map_err(|error| Error::sqlite_with_context("pick random screenshot in folder tree", error))
+                [root_path, folder_path, descendant_prefix.as_str()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|error| {
+                Error::sqlite_with_context("pick random screenshot in folder tree", error)
+            })
+        })
     }
 
     pub fn screenshot_library_navigation_for_root(
@@ -563,10 +531,10 @@ impl MetadataCacheDb {
         root_path: &str,
         current_path: &str,
     ) -> Result<Option<ScreenshotLibraryNavigation>> {
-        let conn = self.inner.conn.lock().unwrap();
-        let mut stmt = conn
-            .prepare(
-                "WITH ordered AS (
+        self.with_conn(|conn| {
+            let mut stmt = conn
+                .prepare(
+                    "WITH ordered AS (
                     SELECT path,
                         LAG(path) OVER library_order AS previous_path,
                         LAG(folder_path) OVER library_order AS previous_folder_path,
@@ -581,36 +549,38 @@ impl MetadataCacheDb {
                  SELECT previous_path, previous_folder_path, next_path, next_folder_path
                  FROM ordered
                  WHERE path = ?2",
-            )
-            .map_err(|error| {
-                Error::sqlite_with_context("prepare screenshot library navigation", error)
-            })?;
-        let navigation = stmt
-            .query_row([root_path, current_path], |row| {
-                Ok((
-                    row.get::<_, Option<String>>(0)?,
-                    row.get::<_, Option<String>>(1)?,
-                    row.get::<_, Option<String>>(2)?,
-                    row.get::<_, Option<String>>(3)?,
-                ))
-            })
-            .optional()
-            .map_err(|error| {
-                Error::sqlite_with_context("read screenshot library navigation", error)
-            })?;
-        let Some((previous_path, previous_folder_path, next_path, next_folder_path)) = navigation
-        else {
-            return Ok(None);
-        };
+                )
+                .map_err(|error| {
+                    Error::sqlite_with_context("prepare screenshot library navigation", error)
+                })?;
+            let navigation = stmt
+                .query_row([root_path, current_path], |row| {
+                    Ok((
+                        row.get::<_, Option<String>>(0)?,
+                        row.get::<_, Option<String>>(1)?,
+                        row.get::<_, Option<String>>(2)?,
+                        row.get::<_, Option<String>>(3)?,
+                    ))
+                })
+                .optional()
+                .map_err(|error| {
+                    Error::sqlite_with_context("read screenshot library navigation", error)
+                })?;
+            let Some((previous_path, previous_folder_path, next_path, next_folder_path)) =
+                navigation
+            else {
+                return Ok(None);
+            };
 
-        Ok(Some(ScreenshotLibraryNavigation {
-            previous: previous_path
-                .zip(previous_folder_path)
-                .map(|(path, folder_path)| ScreenshotLibraryNeighbor { path, folder_path }),
-            next: next_path
-                .zip(next_folder_path)
-                .map(|(path, folder_path)| ScreenshotLibraryNeighbor { path, folder_path }),
-        }))
+            Ok(Some(ScreenshotLibraryNavigation {
+                previous: previous_path
+                    .zip(previous_folder_path)
+                    .map(|(path, folder_path)| ScreenshotLibraryNeighbor { path, folder_path }),
+                next: next_path
+                    .zip(next_folder_path)
+                    .map(|(path, folder_path)| ScreenshotLibraryNeighbor { path, folder_path }),
+            }))
+        })
     }
 
     pub fn list_world_screenshots_for_root(
@@ -618,22 +588,23 @@ impl MetadataCacheDb {
         root_path: &str,
         world_id: &str,
     ) -> Result<Vec<ScreenshotLibraryImage>> {
-        let conn = self.inner.conn.lock().unwrap();
-        let mut stmt = conn
-            .prepare(
-                "SELECT path, folder_path, file_name, size_bytes, modified_at, created_at,
+        self.with_conn(|conn| {
+            let mut stmt = conn
+                .prepare(
+                    "SELECT path, folder_path, file_name, size_bytes, modified_at, created_at,
                     width, height, world_id, world_name, captured_at, error, metadata_json,
                     captured_at_ms
              FROM screenshot_files
              WHERE scan_root = ?1 AND world_id = ?2
               ORDER BY file_name ASC, modified_at ASC",
-            )
-            .map_err(|error| Error::sqlite_with_context("prepare world screenshots", error))?;
-        let rows = stmt
-            .query_map([root_path, world_id], Self::map_library_image_row)
-            .map_err(|error| Error::sqlite_with_context("read world screenshots", error))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()
-            .map_err(|error| Error::sqlite_with_context("read world screenshot row", error))
+                )
+                .map_err(|error| Error::sqlite_with_context("prepare world screenshots", error))?;
+            let rows = stmt
+                .query_map([root_path, world_id], Self::map_library_image_row)
+                .map_err(|error| Error::sqlite_with_context("read world screenshots", error))?;
+            rows.collect::<rusqlite::Result<Vec<_>>>()
+                .map_err(|error| Error::sqlite_with_context("read world screenshot row", error))
+        })
     }
 
     pub fn list_screenshots_in_windows_for_root(
@@ -644,20 +615,20 @@ impl MetadataCacheDb {
         vrchat_only: bool,
         author_id: &str,
     ) -> Result<Vec<ScreenshotWindowImages>> {
-        let conn = self.inner.conn.lock().unwrap();
-        let mut count_stmt = conn
-            .prepare(&format!(
-                "SELECT COUNT(*) FROM screenshot_files
+        self.with_conn(|conn| {
+            let mut count_stmt = conn
+                .prepare(&format!(
+                    "SELECT COUNT(*) FROM screenshot_files
              WHERE scan_root = ?1 AND captured_at_ms >= ?2 AND captured_at_ms <= ?3
                AND (?4 = 0 OR lower(substr(file_name, 1, 7)) = 'vrchat_')
                AND (?5 = '' OR {TAKEN_BY} IN ('', ?5))"
-            ))
-            .map_err(|error| {
-                Error::sqlite_with_context("prepare window screenshot count", error)
-            })?;
-        let mut image_stmt = conn
-            .prepare(&format!(
-                "SELECT path, folder_path, file_name, size_bytes, modified_at, created_at,
+                ))
+                .map_err(|error| {
+                    Error::sqlite_with_context("prepare window screenshot count", error)
+                })?;
+            let mut image_stmt = conn
+                .prepare(&format!(
+                    "SELECT path, folder_path, file_name, size_bytes, modified_at, created_at,
                     width, height, world_id, world_name, captured_at, error, metadata_json,
                     captured_at_ms
              FROM screenshot_files
@@ -666,45 +637,48 @@ impl MetadataCacheDb {
                AND (?6 = '' OR {TAKEN_BY} IN ('', ?6))
              ORDER BY captured_at_ms ASC, path ASC
              LIMIT ?4"
-            ))
-            .map_err(|error| Error::sqlite_with_context("prepare window screenshots", error))?;
-        windows
-            .iter()
-            .map(|window| {
-                let total = count_stmt
-                    .query_row(
-                        rusqlite::params![
-                            root_path,
-                            window.from_ms,
-                            window.to_ms,
-                            vrchat_only,
-                            author_id
-                        ],
-                        |row| row.get::<_, i64>(0),
-                    )
-                    .map_err(|error| {
-                        Error::sqlite_with_context("count window screenshots", error)
-                    })?;
-                let images = image_stmt
-                    .query_map(
-                        rusqlite::params![
-                            root_path,
-                            window.from_ms,
-                            window.to_ms,
-                            limit_per_window,
-                            vrchat_only,
-                            author_id
-                        ],
-                        Self::map_library_image_row,
-                    )
-                    .map_err(|error| Error::sqlite_with_context("read window screenshots", error))?
-                    .collect::<rusqlite::Result<Vec<_>>>()
-                    .map_err(|error| {
-                        Error::sqlite_with_context("read window screenshot row", error)
-                    })?;
-                Ok(ScreenshotWindowImages { total, images })
-            })
-            .collect()
+                ))
+                .map_err(|error| Error::sqlite_with_context("prepare window screenshots", error))?;
+            windows
+                .iter()
+                .map(|window| {
+                    let total = count_stmt
+                        .query_row(
+                            rusqlite::params![
+                                root_path,
+                                window.from_ms,
+                                window.to_ms,
+                                vrchat_only,
+                                author_id
+                            ],
+                            |row| row.get::<_, i64>(0),
+                        )
+                        .map_err(|error| {
+                            Error::sqlite_with_context("count window screenshots", error)
+                        })?;
+                    let images = image_stmt
+                        .query_map(
+                            rusqlite::params![
+                                root_path,
+                                window.from_ms,
+                                window.to_ms,
+                                limit_per_window,
+                                vrchat_only,
+                                author_id
+                            ],
+                            Self::map_library_image_row,
+                        )
+                        .map_err(|error| {
+                            Error::sqlite_with_context("read window screenshots", error)
+                        })?
+                        .collect::<rusqlite::Result<Vec<_>>>()
+                        .map_err(|error| {
+                            Error::sqlite_with_context("read window screenshot row", error)
+                        })?;
+                    Ok(ScreenshotWindowImages { total, images })
+                })
+                .collect()
+        })
     }
 
     pub fn top_screenshot_world_for_root(
@@ -713,10 +687,10 @@ impl MetadataCacheDb {
         window: ScreenshotTimeWindow,
         author_id: &str,
     ) -> Result<Option<ScreenshotWorldCount>> {
-        let conn = self.inner.conn.lock().unwrap();
-        conn.query_row(
-            &format!(
-                "SELECT world_id, MAX(COALESCE(world_name, '')), COUNT(*) FROM screenshot_files
+        self.with_conn(|conn| {
+            conn.query_row(
+                &format!(
+                    "SELECT world_id, MAX(COALESCE(world_name, '')), COUNT(*) FROM screenshot_files
              WHERE scan_root = ?1 AND captured_at_ms >= ?2 AND captured_at_ms <= ?3
                AND trim(COALESCE(world_id, '')) <> ''
                AND lower(substr(file_name, 1, 7)) = 'vrchat_'
@@ -724,18 +698,19 @@ impl MetadataCacheDb {
              GROUP BY world_id
              ORDER BY COUNT(*) DESC, world_id ASC
              LIMIT 1"
-            ),
-            rusqlite::params![root_path, window.from_ms, window.to_ms, author_id],
-            |row| {
-                Ok(ScreenshotWorldCount {
-                    world_id: row.get(0)?,
-                    world_name: row.get(1)?,
-                    count: row.get(2)?,
-                })
-            },
-        )
-        .optional()
-        .map_err(|error| Error::sqlite_with_context("read top screenshot world", error))
+                ),
+                rusqlite::params![root_path, window.from_ms, window.to_ms, author_id],
+                |row| {
+                    Ok(ScreenshotWorldCount {
+                        world_id: row.get(0)?,
+                        world_name: row.get(1)?,
+                        count: row.get(2)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(|error| Error::sqlite_with_context("read top screenshot world", error))
+        })
     }
 
     pub fn record_thumbnail_cache(
@@ -837,31 +812,32 @@ impl MetadataCacheDb {
         root_path: &str,
         paths: &[String],
     ) -> Result<Vec<ScreenshotLibraryImage>> {
-        let conn = self.inner.conn.lock().unwrap();
-        let mut stmt = conn
-            .prepare(
-                "SELECT path, folder_path, file_name, size_bytes, modified_at, created_at,
+        self.with_conn(|conn| {
+            let mut stmt = conn
+                .prepare(
+                    "SELECT path, folder_path, file_name, size_bytes, modified_at, created_at,
                     width, height, world_id, world_name, captured_at, error, metadata_json,
                     captured_at_ms
              FROM screenshot_files
              WHERE scan_root = ?1 AND path = ?2",
-            )
-            .map_err(|error| {
-                Error::sqlite_with_context("prepare screenshot images by path", error)
-            })?;
-        let mut images = Vec::new();
-        for path in paths {
-            if let Some(image) = stmt
-                .query_row([root_path, path.as_str()], Self::map_library_image_row)
-                .optional()
+                )
                 .map_err(|error| {
-                    Error::sqlite_with_context("read screenshot image by path", error)
-                })?
-            {
-                images.push(image);
+                    Error::sqlite_with_context("prepare screenshot images by path", error)
+                })?;
+            let mut images = Vec::new();
+            for path in paths {
+                if let Some(image) = stmt
+                    .query_row([root_path, path.as_str()], Self::map_library_image_row)
+                    .optional()
+                    .map_err(|error| {
+                        Error::sqlite_with_context("read screenshot image by path", error)
+                    })?
+                {
+                    images.push(image);
+                }
             }
-        }
-        Ok(images)
+            Ok(images)
+        })
     }
 
     pub fn list_library_paths_with_size_for_root(
@@ -869,49 +845,60 @@ impl MetadataCacheDb {
         root_path: &str,
         size_bytes: i64,
     ) -> Result<Vec<String>> {
-        let conn = self.inner.conn.lock().unwrap();
-        let mut stmt = conn
-            .prepare("SELECT path FROM screenshot_files WHERE scan_root = ?1 AND size_bytes = ?2")
-            .map_err(|error| {
-                Error::sqlite_with_context("prepare screenshot paths by size", error)
-            })?;
-        let rows = stmt
-            .query_map(rusqlite::params![root_path, size_bytes], |row| {
-                row.get::<_, String>(0)
-            })
-            .map_err(|error| Error::sqlite_with_context("read screenshot paths by size", error))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()
-            .map_err(|error| Error::sqlite_with_context("read screenshot path by size", error))
+        self.with_conn(|conn| {
+            let mut stmt = conn
+                .prepare(
+                    "SELECT path FROM screenshot_files WHERE scan_root = ?1 AND size_bytes = ?2",
+                )
+                .map_err(|error| {
+                    Error::sqlite_with_context("prepare screenshot paths by size", error)
+                })?;
+            let rows = stmt
+                .query_map(rusqlite::params![root_path, size_bytes], |row| {
+                    row.get::<_, String>(0)
+                })
+                .map_err(|error| {
+                    Error::sqlite_with_context("read screenshot paths by size", error)
+                })?;
+            rows.collect::<rusqlite::Result<Vec<_>>>()
+                .map_err(|error| Error::sqlite_with_context("read screenshot path by size", error))
+        })
     }
 
     pub fn delete_screenshot_entry(&self, path: &str) -> Result<()> {
-        let conn = self.inner.conn.lock().unwrap();
-        let tx = conn.unchecked_transaction().map_err(|error| {
-            Error::sqlite_with_context("start screenshot entry delete transaction", error)
-        })?;
-        tx.execute("DELETE FROM screenshot_files WHERE path = ?1", [path])
-            .map_err(|error| Error::sqlite_with_context("delete screenshot index row", error))?;
-        tx.execute("DELETE FROM cache WHERE file_path = ?1", [path])
-            .map_err(|error| Error::sqlite_with_context("delete screenshot cache row", error))?;
-        tx.commit().map_err(|error| {
-            Error::sqlite_with_context("commit screenshot entry delete transaction", error)
-        })?;
-        Ok(())
+        self.with_conn(|conn| {
+            let tx = conn.unchecked_transaction().map_err(|error| {
+                Error::sqlite_with_context("start screenshot entry delete transaction", error)
+            })?;
+            tx.execute("DELETE FROM screenshot_files WHERE path = ?1", [path])
+                .map_err(|error| {
+                    Error::sqlite_with_context("delete screenshot index row", error)
+                })?;
+            tx.execute("DELETE FROM cache WHERE file_path = ?1", [path])
+                .map_err(|error| {
+                    Error::sqlite_with_context("delete screenshot cache row", error)
+                })?;
+            tx.commit().map_err(|error| {
+                Error::sqlite_with_context("commit screenshot entry delete transaction", error)
+            })?;
+            Ok(())
+        })
     }
 
     pub fn clear_all(&self) -> Result<()> {
-        let conn = self.inner.conn.lock().unwrap();
-        let tx = conn.unchecked_transaction().map_err(|error| {
-            Error::sqlite_with_context("start screenshot cache clear transaction", error)
-        })?;
-        tx.execute_batch(
-            "DELETE FROM cache;
+        self.with_conn(|conn| {
+            let tx = conn.unchecked_transaction().map_err(|error| {
+                Error::sqlite_with_context("start screenshot cache clear transaction", error)
+            })?;
+            tx.execute_batch(
+                "DELETE FROM cache;
              DELETE FROM screenshot_files;
              DELETE FROM screenshot_thumbnail_cache;",
-        )
-        .map_err(|error| Error::sqlite_with_context("clear screenshot cache", error))?;
-        tx.commit().map_err(|error| {
-            Error::sqlite_with_context("commit screenshot cache clear transaction", error)
+            )
+            .map_err(|error| Error::sqlite_with_context("clear screenshot cache", error))?;
+            tx.commit().map_err(|error| {
+                Error::sqlite_with_context("commit screenshot cache clear transaction", error)
+            })
         })
     }
 
@@ -937,6 +924,114 @@ impl MetadataCacheDb {
             metadata,
         })
     }
+}
+
+fn open_cache_connection(db_path: &Path) -> Result<Connection> {
+    let mut conn = Connection::open(db_path)
+        .map_err(|error| Error::sqlite_with_context("open cache db", error))?;
+    filter::register_functions(&conn)?;
+    conn.execute_batch(
+        "PRAGMA locking_mode=NORMAL;
+         PRAGMA busy_timeout=5000;
+         PRAGMA journal_mode=WAL;
+         CREATE TABLE IF NOT EXISTS cache (
+             id INTEGER PRIMARY KEY AUTOINCREMENT,
+             file_path TEXT NOT NULL UNIQUE,
+             metadata TEXT,
+             cached_at INTEGER NOT NULL
+         );
+         CREATE TABLE IF NOT EXISTS screenshot_files (
+             path TEXT PRIMARY KEY,
+             scan_root TEXT NOT NULL DEFAULT '',
+             folder_path TEXT NOT NULL,
+             file_name TEXT NOT NULL,
+             size_bytes INTEGER NOT NULL,
+             modified_at INTEGER NOT NULL,
+             created_at INTEGER,
+             width INTEGER,
+             height INTEGER,
+             world_id TEXT,
+             world_name TEXT,
+             captured_at TEXT,
+             metadata_json TEXT,
+             index_version INTEGER NOT NULL DEFAULT 0,
+             indexed_at INTEGER NOT NULL,
+             error TEXT
+         );
+         CREATE TABLE IF NOT EXISTS screenshot_thumbnail_cache (
+             thumb_path TEXT PRIMARY KEY,
+             source_path TEXT NOT NULL,
+             cache_key TEXT NOT NULL,
+             size_bytes INTEGER NOT NULL,
+             modified_at INTEGER NOT NULL,
+             created_at INTEGER NOT NULL,
+             last_used_at INTEGER NOT NULL
+         );",
+    )
+    .map_err(|error| Error::sqlite_with_context("init cache db", error))?;
+    for (table, column, definition) in [
+        ("screenshot_files", "scan_root", "TEXT NOT NULL DEFAULT ''"),
+        (
+            "screenshot_thumbnail_cache",
+            "cache_key",
+            "TEXT NOT NULL DEFAULT ''",
+        ),
+        (
+            "screenshot_files",
+            "index_version",
+            "INTEGER NOT NULL DEFAULT 0",
+        ),
+        (
+            "screenshot_files",
+            "captured_at_ms",
+            "INTEGER NOT NULL DEFAULT 0",
+        ),
+    ] {
+        add_column_if_missing(&conn, table, column, definition)?;
+    }
+    conn.execute_batch(
+        "CREATE INDEX IF NOT EXISTS idx_screenshot_files_folder_path
+             ON screenshot_files(scan_root, folder_path);
+         CREATE INDEX IF NOT EXISTS idx_screenshot_files_world_id
+             ON screenshot_files(scan_root, world_id);
+         CREATE INDEX IF NOT EXISTS idx_screenshot_files_modified_at
+             ON screenshot_files(scan_root, modified_at);
+         CREATE INDEX IF NOT EXISTS idx_screenshot_files_captured_at_ms
+             ON screenshot_files(scan_root, captured_at_ms);
+         CREATE INDEX IF NOT EXISTS idx_screenshot_thumbnail_cache_source
+             ON screenshot_thumbnail_cache(source_path);",
+    )
+    .map_err(|error| Error::sqlite_with_context("init screenshot db indexes", error))?;
+    let thumbnail_dir = db_path
+        .parent()
+        .unwrap_or_else(|| Path::new(""))
+        .join("ScreenshotThumbs");
+    normalize_thumbnail_cache_paths(&mut conn, &thumbnail_dir)?;
+    Ok(conn)
+}
+
+fn is_corrupt(error: &Error) -> bool {
+    error.sqlite_category() == Some(crate::SqliteErrorCategory::Malformed)
+}
+
+fn rebuild_cache(conn: &mut Connection, db_path: &Path) -> Result<()> {
+    *conn = Connection::open_in_memory().map_err(Error::sqlite)?;
+    let removed = remove_cache_files(db_path);
+    *conn = open_cache_connection(db_path)?;
+    removed
+}
+
+fn remove_cache_files(db_path: &Path) -> Result<()> {
+    std::fs::remove_file(db_path)?;
+    for suffix in ["-wal", "-shm"] {
+        let mut sidecar = db_path.as_os_str().to_owned();
+        sidecar.push(suffix);
+        match std::fs::remove_file(PathBuf::from(sidecar)) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 fn add_column_if_missing(

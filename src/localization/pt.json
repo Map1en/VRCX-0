@@ -4686,7 +4686,8 @@
         "alertdialog": {
             "ok": "OK",
             "cancel": "Cancelar",
-            "confirm": "Confirmar"
+            "confirm": "Confirmar",
+            "details": "Detalhes"
         },
         "app_launcher": {
             "header": "Iniciador de Aplicativos",
@@ -7929,8 +7930,10 @@
     "repository": {
         "sqlite_repository": {
             "modal": {
-                "please_repair_or_delete_your_database_file_by_fo": "Repare ou exclua o arquivo do banco de dados seguindo as instruções de reparo do banco de dados do VRCX-0",
-                "your_database_is_corrupted": "Seu banco de dados está corrompido",
+                "database_corrupted_title": "Erro ao ler o banco de dados",
+                "database_corrupted_description": "O VRCX-0 não conseguiu ler parte do banco de dados. Se tudo parecer normal, você pode continuar usando, mas faça um backup agora. Se isso continuar acontecendo, envie para nós os detalhes abaixo.",
+                "open_backup_tools": "Abrir ferramentas de backup",
+                "not_now": "Agora não",
                 "disk_full_description": "O disco que contém o banco de dados está cheio",
                 "disk_full_title": "O disco que contém o banco de dados está cheio",
                 "database_locked_description": "Feche outros aplicativos que possam estar usando o arquivo do banco de dados",

@@ -15,6 +15,7 @@ type AlertDialogState = {
     mode: AlertMode;
     title: string;
     description: string;
+    details: string;
     confirmText: string;
     alternativeText: string;
     cancelText: string;
@@ -103,6 +104,7 @@ const createAlertDialogState = (): AlertDialogState => ({
     mode: 'alert',
     title: '',
     description: '',
+    details: '',
     confirmText: '',
     alternativeText: '',
     cancelText: '',
