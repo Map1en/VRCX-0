@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const commandMocks = vi.hoisted(() => ({
-    storageGet: vi.fn(),
     storageSet: vi.fn(),
     storageRemove: vi.fn(),
     storageGetAll: vi.fn(),
@@ -17,7 +16,6 @@ import { StorageRepository } from './storageRepository';
 describe('StorageRepository', () => {
     beforeEach(() => {
         vi.resetAllMocks();
-        commandMocks.storageGet.mockResolvedValue(null);
         commandMocks.storageSet.mockResolvedValue(undefined);
         commandMocks.storageRemove.mockResolvedValue(undefined);
         commandMocks.storageGetAll.mockResolvedValue({});
@@ -42,7 +40,6 @@ describe('StorageRepository', () => {
         );
 
         expect(commandMocks.storageGetAll).toHaveBeenCalledTimes(1);
-        expect(commandMocks.storageGet).not.toHaveBeenCalled();
     });
 
     it('checks existence without treating the string undefined as present', async () => {

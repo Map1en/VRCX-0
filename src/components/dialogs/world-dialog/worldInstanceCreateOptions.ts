@@ -12,7 +12,6 @@ export type InstanceCreateOptionKind = 'category' | 'vibe';
 function optionTranslationSlug(name: string) {
     return name
         .toLowerCase()
-        .replace(/\+/g, ' plus')
         .replace(/[^a-z0-9]+/g, '_')
         .replace(/^_+|_+$/g, '');
 }

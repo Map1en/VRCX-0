@@ -10,7 +10,6 @@ import {
 const translations: Record<string, string> = {
     'dialog.new_instance.category_options.music_shows': '音乐与演出',
     'dialog.new_instance.category_options.hangout': 'Hangout',
-    'dialog.new_instance.vibe_options.18_plus': '成人向',
     'dialog.new_instance.vibe_options.newcomer_friendly': '欢迎新人'
 };
 
@@ -26,13 +25,6 @@ describe('instanceCreateOptionLabel', () => {
                 t
             )
         ).toBe('Music & Shows (音乐与演出)');
-        expect(
-            instanceCreateOptionLabel(
-                { id: 'ivib_adult', name: '18+' },
-                'vibe',
-                t
-            )
-        ).toBe('18+ (成人向)');
         expect(
             instanceCreateOptionLabel(
                 { id: 'ivib_new', name: 'Newcomer Friendly' },
