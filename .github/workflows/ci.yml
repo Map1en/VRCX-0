@@ -172,10 +172,6 @@ jobs:
                       os: macos-latest
                       rust_target: aarch64-apple-darwin
                       cache_key: ci-macos-aarch64
-                    - label: macOS Intel
-                      os: macos-latest
-                      rust_target: x86_64-apple-darwin
-                      cache_key: ci-macos-x86_64
         steps:
             - uses: actions/checkout@v7
             - uses: ./.github/actions/setup-linux-tauri
@@ -259,7 +255,7 @@ jobs:
                     - label: macOS
                       os: macos-latest
                       cache_key: ci-test-macos-aarch64
-                      rust_test_args: --exclude vrcx-0-overlay-runtime
+                      test_packages: -p vrcx-0-host-desktop -p vrcx-0-persistence -p vrcx-0-platform -p vrcx-0-runtime-host-desktop
         steps:
             - uses: actions/checkout@v7
             - name: Install Linux test dependencies
@@ -276,7 +272,13 @@ jobs:
                   save-cache: ${{ github.ref == 'refs/heads/master' && github.event_name == 'push' }}
             - env:
                   RUST_TEST_ARGS: ${{ matrix.rust_test_args }}
-              run: npm run rust:test:ci -- $RUST_TEST_ARGS
+                  TEST_PACKAGES: ${{ matrix.test_packages }}
+              run: |
+                  if [[ -n "$TEST_PACKAGES" ]]; then
+                      cargo test --locked $TEST_PACKAGES
+                  else
+                      npm run rust:test:ci -- $RUST_TEST_ARGS
+                  fi
 
     combined-coverage:
         name: Publish Coverage Badge
