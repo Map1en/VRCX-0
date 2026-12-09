@@ -96,7 +96,7 @@ impl schemars::JsonSchema for TimeWindowParams {
             "oneOf": [
                 {
                     "type": "string",
-                    "description": "90d, this week, last month, this year, 2026, 2026-10, 2026-10-18 or all; calendar forms use utcOffsetMinutes when the tool has it, else UTC."
+                    "description": "90d, this week, last month, this year, 2026, 2026-10, 2026-10-18, 2026-11-01/2026-11-29 (both end days included) or all; calendar forms use utcOffsetMinutes when the tool has it, else UTC."
                 },
                 {
                     "type": "integer",
@@ -271,11 +271,72 @@ fn parse_relative_window(
         _ => {}
     }
 
+    if let Some(window) = parse_range_window(text.trim(), offset, now) {
+        return window;
+    }
+
     if let Some(window) = parse_rolling_window(&normalized, now) {
         return Ok(window);
     }
 
     Err(format!("unrecognized timeWindow string '{text}'"))
+}
+
+const RANGE_SEPARATORS: [&str; 10] = [
+    " to ",
+    " until ",
+    " through ",
+    " and ",
+    "..",
+    "/",
+    "~",
+    " - ",
+    "–",
+    "—",
+];
+
+fn parse_range_window(
+    text: &str,
+    offset: FixedOffset,
+    now: DateTime<Utc>,
+) -> Option<Result<TimeWindowParams, String>> {
+    let lowered = text.to_ascii_lowercase();
+    let start = ["from ", "between "]
+        .iter()
+        .find(|prefix| lowered.starts_with(*prefix))
+        .map_or(0, |prefix| prefix.len());
+    let body = &lowered[start..];
+    let (index, separator) = RANGE_SEPARATORS
+        .iter()
+        .find_map(|separator| body.find(separator).map(|index| (index, *separator)))?;
+    let left = text[start..start + index].trim();
+    let right = text[start + index + separator.len()..].trim();
+    if left.is_empty() || right.is_empty() {
+        return None;
+    }
+    Some(range_bound(left, offset, now, true).and_then(|from| {
+        Ok(TimeWindowParams {
+            from,
+            to: range_bound(right, offset, now, false)?,
+            source: None,
+        })
+    }))
+}
+
+fn range_bound(
+    text: &str,
+    offset: FixedOffset,
+    now: DateTime<Utc>,
+    is_start: bool,
+) -> Result<Option<String>, String> {
+    let is_calendar = text.len() <= 10
+        && text.chars().next().is_some_and(|ch| ch.is_ascii_digit())
+        && text.chars().all(|ch| ch.is_ascii_digit() || ch == '-');
+    if !is_calendar {
+        return normalize_time_bound(text, offset, now);
+    }
+    let window = parse_relative_window(text, offset, now)?;
+    Ok(if is_start { window.from } else { window.to })
 }
 
 fn calendar_year_window(year: i64, offset: FixedOffset) -> Result<TimeWindowParams, String> {
@@ -772,6 +833,60 @@ mod time_window_tests {
                 "{phrase} should be unbounded"
             );
         }
+    }
+
+    #[test]
+    fn date_range_strings_cover_both_end_days() {
+        for phrase in [
+            "2026-11-01/2026-11-29",
+            "2026-11-01 to 2026-11-29",
+            "from 2026-11-01 to 2026-11-29",
+            "between 2026-11-01 and 2026-11-29",
+            "2026-11-01..2026-11-29",
+            "2026-11-01 ~ 2026-11-29",
+        ] {
+            let window = time_window_from_value(&serde_json::json!(phrase)).unwrap();
+            assert_eq!(
+                window.from.as_deref(),
+                Some("2026-11-01T00:00:00+00:00"),
+                "{phrase}"
+            );
+            assert_eq!(
+                window.to.as_deref(),
+                Some("2026-11-30T00:00:00+00:00"),
+                "{phrase}"
+            );
+        }
+    }
+
+    #[test]
+    fn range_strings_accept_months_and_exact_timestamps() {
+        let window = time_window_from_value(&serde_json::json!("2026-10 to 2026-11")).unwrap();
+        assert_eq!(window.from.as_deref(), Some("2026-10-01T00:00:00+00:00"));
+        assert_eq!(window.to.as_deref(), Some("2026-12-01T00:00:00+00:00"));
+
+        let window = time_window_from_value(&serde_json::json!(
+            "2026-11-01T08:00:00Z/2026-11-01T20:00:00Z"
+        ))
+        .unwrap();
+        assert_eq!(window.from.as_deref(), Some("2026-11-01T08:00:00Z"));
+        assert_eq!(window.to.as_deref(), Some("2026-11-01T20:00:00Z"));
+    }
+
+    #[test]
+    fn range_string_honours_utc_offset() {
+        let params: TimeWindowParams =
+            serde_json::from_value(serde_json::json!("2026-11-01/2026-11-29")).unwrap();
+        let window = params.in_utc_offset(Some(540)).unwrap();
+        assert_eq!(window.from.as_deref(), Some("2026-10-31T15:00:00+00:00"));
+        assert_eq!(window.to.as_deref(), Some("2026-11-29T15:00:00+00:00"));
+    }
+
+    #[test]
+    fn range_string_with_bad_bound_is_rejected() {
+        let error =
+            time_window_from_value(&serde_json::json!("2026-11-01 to someday")).unwrap_err();
+        assert!(error.contains("unrecognized timeWindow bound"));
     }
 
     #[test]
