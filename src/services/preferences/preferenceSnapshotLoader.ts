@@ -19,6 +19,7 @@ import {
     normalizeFeedHiddenUsers,
     normalizeHmdNotificationPosition,
     normalizeHmdNotificationStyle,
+    normalizeGroupInviteAutoDecline,
     normalizeNotificationTtsNameMode,
     normalizeOverlayStartMode,
     normalizeTableLimits,
@@ -93,6 +94,7 @@ export async function loadPreferenceSnapshot() {
         showNewDashboardButton,
         recentActionCooldownEnabled,
         autoDeclineFriendRequests,
+        autoDeclineGroupInvites,
         recentActionCooldownMinutes,
         screenshotHelper,
         screenshotHelperModifyFilename,
@@ -258,6 +260,7 @@ export async function loadPreferenceSnapshot() {
         configRepository.getBool('showNewDashboardButton', true),
         configRepository.getBool('recentActionCooldownEnabled', false),
         configRepository.getBool('autoDeclineFriendRequests', false),
+        configRepository.getString('autoDeclineGroupInvites', 'Off'),
         configRepository.getInt('recentActionCooldownMinutes', 60),
         configRepository.getBool('screenshotHelper', true),
         configRepository.getBool('screenshotHelperModifyFilename', false),
@@ -482,6 +485,9 @@ export async function loadPreferenceSnapshot() {
         showNewDashboardButton: Boolean(showNewDashboardButton),
         recentActionCooldownEnabled: Boolean(recentActionCooldownEnabled),
         autoDeclineFriendRequests: Boolean(autoDeclineFriendRequests),
+        autoDeclineGroupInvites: normalizeGroupInviteAutoDecline(
+            autoDeclineGroupInvites
+        ),
         recentActionCooldownMinutes: normalizedRecentActionCooldownMinutes,
         screenshotHelper: Boolean(screenshotHelper),
         screenshotHelperModifyFilename: Boolean(screenshotHelperModifyFilename),

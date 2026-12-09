@@ -3161,7 +3161,12 @@
                 "interaction": {
                     "header": "互動",
                     "auto_decline_friend_requests": "自動拒絕從未遇過的人的好友請求",
-                    "auto_decline_friend_requests_description": "當 VRCX-0 的遊戲紀錄中沒有你和對方同處一個房間的紀錄時，自動拒絕其好友請求。使用 VRCX-0 之前或關閉遊戲紀錄期間的相遇不會被記錄，因此見過的人也可能被誤拒。"
+                    "auto_decline_friend_requests_description": "當 VRCX-0 的遊戲紀錄中沒有你和對方同處一個房間的紀錄時，自動拒絕其好友請求。使用 VRCX-0 之前或關閉遊戲紀錄期間的相遇不會被記錄，因此見過的人也可能被誤拒。",
+                    "auto_decline_group_invites": "自動拒絕群組邀請",
+                    "auto_decline_group_invites_description": "收到群組邀請時自動拒絕，效果與在 VRChat 中按下「拒絕」相同。VRCX-0 未執行期間收到的邀請不會處理。",
+                    "auto_decline_group_invites_off": "關閉",
+                    "auto_decline_group_invites_non_friends": "非好友發來的",
+                    "auto_decline_group_invites_everyone": "所有人發來的"
                 },
                 "favorites": {
                     "header": "收藏"

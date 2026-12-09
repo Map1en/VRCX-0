@@ -3154,7 +3154,12 @@
                 "interaction": {
                     "header": "インタラクション",
                     "auto_decline_friend_requests": "会ったことのない人のフレンドリクエストを自動で断る",
-                    "auto_decline_friend_requests_description": "VRCX-0 のゲームログに相手と同じインスタンスにいた記録がない場合、フレンドリクエストを自動で断ります。VRCX-0 を使う前やゲームログをオフにしていた間の出会いは記録されないため、会ったことのある人でも断ってしまうことがあります。"
+                    "auto_decline_friend_requests_description": "VRCX-0 のゲームログに相手と同じインスタンスにいた記録がない場合、フレンドリクエストを自動で断ります。VRCX-0 を使う前やゲームログをオフにしていた間の出会いは記録されないため、会ったことのある人でも断ってしまうことがあります。",
+                    "auto_decline_group_invites": "グループへの招待を自動で断る",
+                    "auto_decline_group_invites_description": "グループへの招待が届いたら自動で断ります。VRChat で「断る」を押したときと同じです。VRCX-0 を起動していない間に届いた招待はそのままです。",
+                    "auto_decline_group_invites_off": "オフ",
+                    "auto_decline_group_invites_non_friends": "フレンド以外から",
+                    "auto_decline_group_invites_everyone": "すべての人から"
                 },
                 "favorites": {
                     "header": "お気に入り"

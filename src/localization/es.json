@@ -3169,7 +3169,12 @@
                 "interaction": {
                     "header": "Interacción",
                     "auto_decline_friend_requests": "Rechazar automáticamente solicitudes de amistad de personas que no conoces",
-                    "auto_decline_friend_requests_description": "Rechaza una solicitud de amistad cuando el registro del juego de VRCX-0 no tiene constancia de que hayas coincidido en una instancia con quien la envía. Los encuentros anteriores a usar VRCX-0 o con el registro del juego desactivado no quedan guardados, así que alguien a quien sí conoces podría ser rechazado."
+                    "auto_decline_friend_requests_description": "Rechaza una solicitud de amistad cuando el registro del juego de VRCX-0 no tiene constancia de que hayas coincidido en una instancia con quien la envía. Los encuentros anteriores a usar VRCX-0 o con el registro del juego desactivado no quedan guardados, así que alguien a quien sí conoces podría ser rechazado.",
+                    "auto_decline_group_invites": "Rechazar automáticamente invitaciones a grupos",
+                    "auto_decline_group_invites_description": "Rechaza las invitaciones a grupos en cuanto llegan, igual que pulsar Rechazar en VRChat. Las invitaciones recibidas mientras VRCX-0 no está abierto no se tocan.",
+                    "auto_decline_group_invites_off": "Desactivado",
+                    "auto_decline_group_invites_non_friends": "De quienes no son amigos",
+                    "auto_decline_group_invites_everyone": "De todos"
                 },
                 "favorites": {
                     "header": "Favoritos"

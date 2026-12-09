@@ -110,4 +110,11 @@ pub trait RealtimeRemoteRequests: Send + Sync {
         notification_type: String,
         sender_user_id: String,
     ) -> Result<(String, VrchatRequest)>;
+    fn notification_respond(
+        &self,
+        endpoint: String,
+        notification_id: String,
+        response_type: String,
+        response_data: Value,
+    ) -> Result<(String, VrchatRequest)>;
 }

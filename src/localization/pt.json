@@ -3165,7 +3165,12 @@
                 "interaction": {
                     "header": "Interação",
                     "auto_decline_friend_requests": "Recusar automaticamente pedidos de amizade de quem nunca encontrou",
-                    "auto_decline_friend_requests_description": "Recusa um pedido de amizade quando o Registro do Jogo do VRCX-0 não tem nenhum registo de terem estado na mesma instância. Encontros anteriores ao uso do VRCX-0, ou com o Registro do Jogo desligado, não ficam registados, por isso alguém que já conheceu pode ser recusado."
+                    "auto_decline_friend_requests_description": "Recusa um pedido de amizade quando o Registro do Jogo do VRCX-0 não tem nenhum registo de terem estado na mesma instância. Encontros anteriores ao uso do VRCX-0, ou com o Registro do Jogo desligado, não ficam registados, por isso alguém que já conheceu pode ser recusado.",
+                    "auto_decline_group_invites": "Recusar automaticamente convites de grupo",
+                    "auto_decline_group_invites_description": "Recusa convites de grupo assim que chegam, tal como carregar em Recusar no VRChat. Convites recebidos enquanto o VRCX-0 não está aberto ficam como estão.",
+                    "auto_decline_group_invites_off": "Desligado",
+                    "auto_decline_group_invites_non_friends": "De quem não é amigo",
+                    "auto_decline_group_invites_everyone": "De todos"
                 },
                 "favorites": {
                     "header": "Favoritos"

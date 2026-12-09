@@ -3169,7 +3169,12 @@
                 "interaction": {
                     "header": "Interaction",
                     "auto_decline_friend_requests": "Auto-decline friend requests from people you've never met",
-                    "auto_decline_friend_requests_description": "Declines a friend request when VRCX-0's game log has no record of you ever being in the same instance as the sender. Encounters from before you used VRCX-0, or while the game log was off, aren't recorded, so someone you have met may still be declined."
+                    "auto_decline_friend_requests_description": "Declines a friend request when VRCX-0's game log has no record of you ever being in the same instance as the sender. Encounters from before you used VRCX-0, or while the game log was off, aren't recorded, so someone you have met may still be declined.",
+                    "auto_decline_group_invites": "Auto-decline group invites",
+                    "auto_decline_group_invites_description": "Declines group invites as they arrive, the same as pressing Decline in VRChat. Invites received while VRCX-0 isn't running are left alone.",
+                    "auto_decline_group_invites_off": "Off",
+                    "auto_decline_group_invites_non_friends": "From non-friends",
+                    "auto_decline_group_invites_everyone": "From everyone"
                 },
                 "favorites": {
                     "header": "Favorites"

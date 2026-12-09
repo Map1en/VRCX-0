@@ -3165,7 +3165,12 @@
                 "interaction": {
                     "header": "Interaktion",
                     "auto_decline_friend_requests": "Freundschaftsanfragen von Unbekannten automatisch ablehnen",
-                    "auto_decline_friend_requests_description": "Lehnt eine Freundschaftsanfrage ab, wenn das Spielprotokoll von VRCX-0 keinen gemeinsamen Instanzaufenthalt mit dem Absender enthält. Begegnungen vor der Nutzung von VRCX-0 oder bei ausgeschaltetem Spielprotokoll sind nicht erfasst, daher kann auch jemand abgelehnt werden, den du schon getroffen hast."
+                    "auto_decline_friend_requests_description": "Lehnt eine Freundschaftsanfrage ab, wenn das Spielprotokoll von VRCX-0 keinen gemeinsamen Instanzaufenthalt mit dem Absender enthält. Begegnungen vor der Nutzung von VRCX-0 oder bei ausgeschaltetem Spielprotokoll sind nicht erfasst, daher kann auch jemand abgelehnt werden, den du schon getroffen hast.",
+                    "auto_decline_group_invites": "Gruppeneinladungen automatisch ablehnen",
+                    "auto_decline_group_invites_description": "Lehnt Gruppeneinladungen direkt beim Eingang ab, genau wie „Ablehnen“ in VRChat. Einladungen, die eingehen, während VRCX-0 nicht läuft, bleiben unberührt.",
+                    "auto_decline_group_invites_off": "Aus",
+                    "auto_decline_group_invites_non_friends": "Von Nicht-Freunden",
+                    "auto_decline_group_invites_everyone": "Von allen"
                 },
                 "favorites": {
                     "header": "Favoriten"

@@ -1,3 +1,5 @@
+import { normalizeGroupInviteAutoDecline } from '@/state/preferencesStore';
+
 import type { SettingsSectionInput } from '../settingsPageStateSectionTypes';
 
 type SocialSectionInput = SettingsSectionInput<
@@ -15,6 +17,7 @@ type SocialSectionInput = SettingsSectionInput<
     | 'toggleLocalFavoriteFriendsGroup'
     | 'setPrefs'
     | 'saveBoolPreference'
+    | 'saveStringPreference'
     | 'savePreferenceValue'
     | 'normalizeRecentActionCooldownMinutes'
 >;
@@ -34,6 +37,7 @@ export function buildSocialSection({
     toggleLocalFavoriteFriendsGroup,
     setPrefs,
     saveBoolPreference,
+    saveStringPreference,
     savePreferenceValue,
     normalizeRecentActionCooldownMinutes
 }: SocialSectionInput) {
@@ -66,6 +70,13 @@ export function buildSocialSection({
                 'autoDeclineFriendRequests',
                 'autoDeclineFriendRequests',
                 checked
+            );
+        },
+        onAutoDeclineGroupInvitesChange: (value: string) => {
+            saveStringPreference(
+                'autoDeclineGroupInvites',
+                'autoDeclineGroupInvites',
+                normalizeGroupInviteAutoDecline(value)
             );
         },
         onHidePrivateFromFeedChange: (checked: boolean) => {

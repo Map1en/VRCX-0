@@ -222,6 +222,7 @@ export const ConfigKeys = defineConfigKeys({
     // ── Auto State Change ────────────────────────────
     autoAcceptInviteRequests: { type: 'string', default: 'Off' },
     autoDeclineFriendRequests: { type: 'bool', default: false },
+    autoDeclineGroupInvites: { type: 'string', default: 'Off' },
     autoAcceptInviteGroups: { type: 'string', default: '[]' },
     autoAcceptInviteStatuses: { type: 'string', default: '[]' },
     autoAcceptInviteMessageSlot: { type: 'string', default: '' },

@@ -43,9 +43,18 @@ import {
 } from '@/ui/shadcn/number-field';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/shadcn/popover';
 import { ScrollArea } from '@/ui/shadcn/scroll-area';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue
+} from '@/ui/shadcn/select';
 import { Switch } from '@/ui/shadcn/switch';
 
 import { SETTINGS_DEFAULT_VALUES } from '../../settingsFieldState';
+import { groupInviteAutoDeclineOptions } from '../../settingsOptions';
 import { useSettingsPageSection } from '../../SettingsPageStateContext';
 import { Field } from '../SettingsField';
 import { SettingsTabContent } from '../SettingsViewParts';
@@ -63,6 +72,7 @@ export function SettingsSocialTab() {
             recentActionCooldownEnabled: state.recentActionCooldownEnabled,
             recentActionCooldownMinutes: state.recentActionCooldownMinutes,
             autoDeclineFriendRequests: state.autoDeclineFriendRequests,
+            autoDeclineGroupInvites: state.autoDeclineGroupInvites,
             hideUnfriends: state.hideUnfriends,
             profileBioScanEnabled: state.profileBioScanEnabled,
             feedHiddenUsersHideNotifications:
@@ -80,6 +90,7 @@ export function SettingsSocialTab() {
         feedHiddenUsers = [],
         onAddFeedHiddenUser,
         onAutoDeclineFriendRequestsChange,
+        onAutoDeclineGroupInvitesChange,
         onFeedHiddenUsersHideAllChange,
         onFeedHiddenUsersHideNotificationsChange,
         onHidePrivateFromFeedChange,
@@ -221,6 +232,52 @@ export function SettingsSocialTab() {
                         checked={prefs.autoDeclineFriendRequests}
                         onCheckedChange={onAutoDeclineFriendRequestsChange}
                     />
+                </Field>
+                <Field
+                    settingId="social.interaction.auto-decline-group-invites"
+                    controlId="settings-auto-decline-group-invites"
+                    onReset={() =>
+                        onAutoDeclineGroupInvitesChange(
+                            SETTINGS_DEFAULT_VALUES.autoDeclineGroupInvites
+                        )
+                    }
+                    label={t(
+                        'view.settings.social.interaction.auto_decline_group_invites'
+                    )}
+                    description={t(
+                        'view.settings.social.interaction.auto_decline_group_invites_description'
+                    )}
+                >
+                    <Select
+                        value={prefs.autoDeclineGroupInvites}
+                        items={groupInviteAutoDeclineOptions.map(
+                            ([value, labelKey]) => ({
+                                value,
+                                label: t(labelKey)
+                            })
+                        )}
+                        onValueChange={(value) =>
+                            onAutoDeclineGroupInvitesChange(value ?? '')
+                        }
+                    >
+                        <SelectTrigger
+                            id="settings-auto-decline-group-invites"
+                            className="w-56"
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                {groupInviteAutoDeclineOptions.map(
+                                    ([value, labelKey]) => (
+                                        <SelectItem key={value} value={value}>
+                                            {t(labelKey)}
+                                        </SelectItem>
+                                    )
+                                )}
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
                 </Field>
             </SettingsCard>
             <SettingsCard

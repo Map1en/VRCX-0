@@ -3193,7 +3193,12 @@
                 "interaction": {
                     "header": "Interakce",
                     "auto_decline_friend_requests": "Automaticky odmítat žádosti o přátelství od lidí, které jste nepotkali",
-                    "auto_decline_friend_requests_description": "Odmítne žádost o přátelství, pokud záznam hry ve VRCX-0 neobsahuje žádný společný pobyt s odesílatelem ve stejné instanci. Setkání z doby před používáním VRCX-0 nebo s vypnutým záznamem hry se nezaznamenávají, takže může být odmítnut i někdo, koho jste už potkali."
+                    "auto_decline_friend_requests_description": "Odmítne žádost o přátelství, pokud záznam hry ve VRCX-0 neobsahuje žádný společný pobyt s odesílatelem ve stejné instanci. Setkání z doby před používáním VRCX-0 nebo s vypnutým záznamem hry se nezaznamenávají, takže může být odmítnut i někdo, koho jste už potkali.",
+                    "auto_decline_group_invites": "Automaticky odmítat pozvánky do skupin",
+                    "auto_decline_group_invites_description": "Odmítne pozvánky do skupin hned po doručení, stejně jako tlačítko Odmítnout ve VRChatu. Pozvánek doručených, když VRCX-0 neběží, se nedotkne.",
+                    "auto_decline_group_invites_off": "Vypnuto",
+                    "auto_decline_group_invites_non_friends": "Od lidí mimo přátele",
+                    "auto_decline_group_invites_everyone": "Od všech"
                 },
                 "favorites": {
                     "header": "Oblíbené"

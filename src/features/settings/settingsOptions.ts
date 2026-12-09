@@ -46,6 +46,18 @@ export const desktopToastOptions = [
     ['Always', 'view.settings.notifications.notifications.conditions.always']
 ] as const;
 
+export const groupInviteAutoDeclineOptions = [
+    ['Off', 'view.settings.social.interaction.auto_decline_group_invites_off'],
+    [
+        'NonFriends',
+        'view.settings.social.interaction.auto_decline_group_invites_non_friends'
+    ],
+    [
+        'Everyone',
+        'view.settings.social.interaction.auto_decline_group_invites_everyone'
+    ]
+] as const;
+
 export const overlayToastOptions = [
     ['Never', 'view.settings.notifications.notifications.conditions.never'],
     [

@@ -476,6 +476,13 @@ defineCard('social', 'interaction', 'view.settings.social.interaction.header', [
         descriptionKey:
             'view.settings.social.interaction.auto_decline_friend_requests_description',
         prefKey: 'autoDeclineFriendRequests'
+    },
+    {
+        key: 'auto-decline-group-invites',
+        labelKey: 'view.settings.social.interaction.auto_decline_group_invites',
+        descriptionKey:
+            'view.settings.social.interaction.auto_decline_group_invites_description',
+        prefKey: 'autoDeclineGroupInvites'
     }
 ]);
 

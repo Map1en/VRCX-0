@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use vrcx_0_application_core::{
     AuthenticatedMutationContext, ConfigStore, Error, LocalGameContextSnapshot, Result,
 };
-use vrcx_0_contracts::vrchat_api::VrchatScope;
+use vrcx_0_contracts::vrchat_api::{VrchatRequest, VrchatScope};
 use vrcx_0_core::json::JsonExt;
 use vrcx_0_core::json::RawJson;
 use vrcx_0_core::OwnerId;
@@ -31,10 +31,51 @@ use super::RealtimeHostRuntime;
 
 const INVITE_AUTOMATION_REMOTE_MUTATION_INTERVAL: Duration = Duration::from_millis(250);
 const AUTO_DECLINE_FRIEND_REQUESTS_CONFIG_KEY: &str = "autoDeclineFriendRequests";
+const AUTO_DECLINE_GROUP_INVITES_CONFIG_KEY: &str = "autoDeclineGroupInvites";
 
-pub(super) struct FriendRequestAutoDecline {
+#[derive(Clone, Copy)]
+enum GroupInviteAutoDeclineMode {
+    Off,
+    NonFriends,
+    Everyone,
+}
+
+impl GroupInviteAutoDeclineMode {
+    fn parse(value: &str) -> Self {
+        match value {
+            "NonFriends" => Self::NonFriends,
+            "Everyone" => Self::Everyone,
+            _ => Self::Off,
+        }
+    }
+}
+
+enum AutoDeclineAction {
+    FriendRequest,
+    GroupInvite { decline_data: Value },
+}
+
+impl AutoDeclineAction {
+    fn labels(&self) -> (&'static str, &'static str, &'static str) {
+        match self {
+            Self::FriendRequest => (
+                "friendRequestAutoDecline",
+                "Friend request auto-decline",
+                "friend request auto-decline",
+            ),
+            Self::GroupInvite { .. } => (
+                "groupInviteAutoDecline",
+                "Group invite auto-decline",
+                "group invite auto-decline",
+            ),
+        }
+    }
+}
+
+pub(super) struct NotificationAutoDecline {
     pub(super) facts: InviteNotificationFacts,
     session: RealtimeSessionContext,
+    action: AutoDeclineAction,
 }
 
 impl RealtimeHostRuntime {
@@ -55,22 +96,29 @@ impl RealtimeHostRuntime {
         }
     }
 
-    pub(super) fn friend_requests_to_auto_decline(
+    pub(super) fn notifications_to_auto_decline(
         &self,
         projection: &RealtimeNotificationProjection,
-    ) -> Vec<FriendRequestAutoDecline> {
-        let enabled = match self
+    ) -> Vec<NotificationAutoDecline> {
+        let friend_requests = self
             .deps
             .config
             .get_bool(AUTO_DECLINE_FRIEND_REQUESTS_CONFIG_KEY, false)
-        {
-            Ok(enabled) => enabled,
-            Err(error) => {
+            .unwrap_or_else(|error| {
                 tracing::warn!("friend request auto-decline config read failed: {error}");
-                return Vec::new();
-            }
-        };
-        if !enabled {
+                false
+            });
+        let group_invites = GroupInviteAutoDeclineMode::parse(
+            &self
+                .deps
+                .config
+                .get_string(AUTO_DECLINE_GROUP_INVITES_CONFIG_KEY, "Off")
+                .unwrap_or_else(|error| {
+                    tracing::warn!("group invite auto-decline config read failed: {error}");
+                    String::new()
+                }),
+        );
+        if !friend_requests && matches!(group_invites, GroupInviteAutoDeclineMode::Off) {
             return Vec::new();
         }
         let Some(session) = self.active_invite_session() else {
@@ -79,20 +127,37 @@ impl RealtimeHostRuntime {
         projection
             .upserts
             .iter()
-            .filter(|upsert| {
-                upsert.run_automation && notification_type(&upsert.notification) == "friendRequest"
-            })
+            .filter(|upsert| upsert.run_automation)
             .filter_map(|upsert| {
-                match self.never_met_friend_request(&session, &upsert.notification) {
-                    Ok(facts) => facts.map(|facts| FriendRequestAutoDecline {
-                        facts,
-                        session: session.clone(),
-                    }),
-                    Err(error) => {
-                        tracing::warn!("friend request auto-decline lookup failed: {error}");
-                        None
+                let notification = &upsert.notification;
+                let action = match notification_type(notification).as_str() {
+                    "friendRequest" if friend_requests => {
+                        match self.never_met_friend_request(&session, notification) {
+                            Ok(true) => AutoDeclineAction::FriendRequest,
+                            Ok(false) => return None,
+                            Err(error) => {
+                                tracing::warn!(
+                                    "friend request auto-decline lookup failed: {error}"
+                                );
+                                return None;
+                            }
+                        }
                     }
-                }
+                    "group.invite"
+                        if self.group_invite_matches(group_invites, &session, notification) =>
+                    {
+                        AutoDeclineAction::GroupInvite {
+                            decline_data: decline_response_data(notification)?,
+                        }
+                    }
+                    _ => return None,
+                };
+                let facts = notification_facts(notification);
+                (!facts.id.is_empty()).then(|| NotificationAutoDecline {
+                    facts,
+                    session: session.clone(),
+                    action,
+                })
             })
             .collect()
     }
@@ -101,63 +166,106 @@ impl RealtimeHostRuntime {
         &self,
         session: &RealtimeSessionContext,
         notification: &Value,
-    ) -> Result<Option<InviteNotificationFacts>> {
-        let facts = notification_facts(notification);
-        if facts.id.is_empty() || facts.sender_user_id.is_empty() {
-            return Ok(None);
+    ) -> Result<bool> {
+        let sender_user_id = json_string_field(notification.get("senderUserId"));
+        if sender_user_id.is_empty() {
+            return Ok(false);
         }
         let sender_display_name = json_string_field(notification.get("senderUsername"));
         let join_count = self.deps.store.game_log_join_count(
             &OwnerId::new(session.user_id.clone()),
-            &facts.sender_user_id,
+            &sender_user_id,
             &sender_display_name,
         )?;
-        Ok((join_count == 0).then_some(facts))
+        Ok(join_count == 0)
     }
 
-    pub(super) fn schedule_friend_request_auto_decline(
+    fn group_invite_matches(
+        &self,
+        mode: GroupInviteAutoDeclineMode,
+        session: &RealtimeSessionContext,
+        notification: &Value,
+    ) -> bool {
+        match mode {
+            GroupInviteAutoDeclineMode::Off => false,
+            GroupInviteAutoDeclineMode::Everyone => true,
+            GroupInviteAutoDeclineMode::NonFriends => {
+                let sender_user_id = json_string_field(notification.get("senderUserId"));
+                let roster_matches_session = self.friends.session_context().is_some_and(|roster| {
+                    roster.user_id == session.user_id && roster.endpoint == session.endpoint
+                });
+                sender_user_id.starts_with("usr_")
+                    && roster_matches_session
+                    && !self.friends.is_current_friend(&sender_user_id)
+            }
+        }
+    }
+
+    pub(super) fn schedule_notification_auto_decline(
         self: &Arc<Self>,
-        declines: Vec<FriendRequestAutoDecline>,
+        declines: Vec<NotificationAutoDecline>,
     ) {
         for decline in declines {
             let runtime = Arc::clone(self);
             self.deps.tasks.spawn(async move {
-                if let Err(error) = runtime.decline_friend_request(decline).await {
-                    tracing::warn!("friend request auto-decline failed: {error}");
+                let (operation, _, log_label) = decline.action.labels();
+                if let Err(error) = runtime.auto_decline_notification(decline).await {
+                    tracing::warn!("{log_label} failed: {error}");
                     runtime
                         .deps
                         .sync
-                        .record_failure("friendRequestAutoDecline", error.to_string());
+                        .record_failure(operation, error.to_string());
                 }
             });
         }
     }
 
-    async fn decline_friend_request(&self, decline: FriendRequestAutoDecline) -> Result<()> {
-        let FriendRequestAutoDecline { facts, session } = decline;
+    async fn auto_decline_notification(&self, decline: NotificationAutoDecline) -> Result<()> {
+        let NotificationAutoDecline {
+            facts,
+            session,
+            action,
+        } = decline;
+        let (operation, mutation_label, log_label) = action.labels();
         let mutation = AuthenticatedMutationContext::capture(
             &self.deps.auth_scope,
             self.deps.remote_mutations.as_ref(),
-            "Friend request auto-decline",
+            mutation_label,
         )?;
         if mutation.scope().current_user_id != session.user_id
             || mutation.scope().endpoint != session.endpoint
         {
-            return Err(Error::Custom(
-                "Friend request auto-decline authentication scope changed.".into(),
-            ));
+            return Err(Error::Custom(format!(
+                "{mutation_label} authentication scope changed."
+            )));
         }
-        self.hide_automation_notification(&mutation, &facts, "friend request auto-decline")
-            .await?;
-        self.deps.sync.record(
-            "friendRequestAutoDecline",
-            RuntimeOperationStatus::Sent,
-            format!(
-                "Auto-declined a friend request from {} who was never met.",
-                facts.sender_user_id
-            ),
-            1,
-        );
+        let message = match action {
+            AutoDeclineAction::FriendRequest => {
+                self.hide_automation_notification(&mutation, &facts, log_label)
+                    .await?;
+                format!(
+                    "Auto-declined a friend request from {} who was never met.",
+                    facts.sender_user_id
+                )
+            }
+            AutoDeclineAction::GroupInvite { decline_data } => {
+                let (_, request) = self.deps.remote_requests.notification_respond(
+                    mutation.scope().endpoint.clone(),
+                    facts.id.clone(),
+                    "decline".into(),
+                    decline_data,
+                )?;
+                self.run_automation_notification_request(&mutation, &facts, request, log_label)
+                    .await?;
+                format!(
+                    "Auto-declined a group invite from {}.",
+                    facts.sender_user_id
+                )
+            }
+        };
+        self.deps
+            .sync
+            .record(operation, RuntimeOperationStatus::Sent, message, 1);
         Ok(())
     }
 
@@ -436,6 +544,17 @@ impl RealtimeHostRuntime {
             facts.notification_type.clone(),
             facts.sender_user_id.clone(),
         )?;
+        self.run_automation_notification_request(mutation, facts, request, label)
+            .await
+    }
+
+    async fn run_automation_notification_request(
+        &self,
+        mutation: &AuthenticatedMutationContext<'_>,
+        facts: &InviteNotificationFacts,
+        request: VrchatRequest,
+        label: &str,
+    ) -> Result<()> {
         let mut request = request;
         mutation.apply_scope_to_request(&mut request);
         mutation
@@ -490,6 +609,21 @@ pub(super) fn notification_facts(notification: &Value) -> InviteNotificationFact
         sender_user_id: json_string_field(notification.get("senderUserId")),
         version: notification.i64_field("version").unwrap_or(1),
     }
+}
+
+fn decline_response_data(notification: &Value) -> Option<Value> {
+    notification
+        .get("responses")?
+        .as_array()?
+        .iter()
+        .find(|response| json_string_field(response.get("type")) == "decline")
+        .map(|response| {
+            response
+                .get("data")
+                .filter(|data| !data.is_null())
+                .cloned()
+                .unwrap_or_else(|| Value::String(String::new()))
+        })
 }
 
 fn load_invite_automation_config(config: &dyn ConfigStore) -> Result<InviteAutomationConfig> {

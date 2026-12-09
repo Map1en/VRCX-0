@@ -622,6 +622,24 @@ impl crate::RealtimeRemoteRequests for TestRealtimeRemoteRequests {
             test_request(endpoint, &format!("/notifications/{notification_id}/hide")),
         ))
     }
+
+    fn notification_respond(
+        &self,
+        endpoint: String,
+        notification_id: String,
+        response_type: String,
+        response_data: serde_json::Value,
+    ) -> Result<(String, vrcx_0_contracts::vrchat_api::VrchatRequest)> {
+        let mut request = test_request(
+            endpoint,
+            &format!("/notifications/{notification_id}/respond"),
+        );
+        request.body = vrcx_0_contracts::vrchat_api::VrchatRequestBody::Json(serde_json::json!({
+            "responseType": response_type,
+            "responseData": response_data,
+        }));
+        Ok((notification_id, request))
+    }
 }
 
 fn test_request(endpoint: String, path: &str) -> vrcx_0_contracts::vrchat_api::VrchatRequest {

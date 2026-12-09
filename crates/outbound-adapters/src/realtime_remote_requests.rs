@@ -107,4 +107,21 @@ impl RealtimeRemoteRequests for VrchatRealtimeRemoteRequests {
             )?,
         )
     }
+
+    fn notification_respond(
+        &self,
+        endpoint: String,
+        notification_id: String,
+        response_type: String,
+        response_data: Value,
+    ) -> crate::Result<(String, VrchatRequest)> {
+        Ok(
+            vrcx_0_vrchat_protocol::notifications::notification_respond_input(
+                endpoint,
+                notification_id,
+                response_type,
+                response_data,
+            )?,
+        )
+    }
 }
