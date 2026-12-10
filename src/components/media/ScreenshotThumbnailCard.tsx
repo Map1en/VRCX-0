@@ -128,6 +128,7 @@ export function useScreenshotThumbnailTitleMap(
 export function ScreenshotThumbnailCard({
     compact = false,
     fadeIn = true,
+    external = false,
     item,
     onOpen,
     title = '',
@@ -144,6 +145,7 @@ export function ScreenshotThumbnailCard({
 }: {
     compact?: boolean;
     fadeIn?: boolean;
+    external?: boolean;
     item: ScreenshotThumbnailItem;
     onOpen: (path: string) => void;
     title?: string;
@@ -240,6 +242,13 @@ export function ScreenshotThumbnailCard({
                             </div>
                         </>
                     )}
+                    {external ? (
+                        <span className="absolute right-2 bottom-2 rounded bg-black/70 px-1.5 py-0.5 text-xs text-white">
+                            {t(
+                                'dialog.screenshot_metadata.external_directories.badge'
+                            )}
+                        </span>
+                    ) : null}
                     {hideWorldTitle ? (
                         <span
                             className="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/70 to-transparent px-2 pt-5 pb-1.5 text-xs font-medium text-white/90 tabular-nums"

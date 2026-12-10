@@ -16,8 +16,12 @@ import {
 } from '@/components/media/useScreenshotGalleryGrid';
 import { useStableCommands } from '@/lib/useStableCommands';
 import { cn } from '@/lib/utils';
-import type { ScreenshotLibraryImage } from '@/platform/tauri/bindings';
+import type {
+    ScreenshotExternalDirectory,
+    ScreenshotLibraryImage
+} from '@/platform/tauri/bindings';
 
+import { screenshotExternalDirectoryForPath } from '../screenshotExternalDirectories';
 import {
     buildScreenshotTimelineMarks,
     findCurrentSection
@@ -54,6 +58,7 @@ const SelectableScreenshotTile = memo(function SelectableScreenshotTile({
     title,
     selected,
     selectionActive,
+    external,
     favorite,
     onOpen,
     onToggleSelect,
@@ -64,6 +69,7 @@ const SelectableScreenshotTile = memo(function SelectableScreenshotTile({
     title: string | undefined;
     selected: boolean;
     selectionActive: boolean;
+    external: boolean;
     favorite: boolean;
     onOpen: (path: string) => void;
     onToggleSelect: (path: string, checked: boolean, shift: boolean) => void;
@@ -74,6 +80,7 @@ const SelectableScreenshotTile = memo(function SelectableScreenshotTile({
         <ScreenshotThumbnailCard
             compact={compact}
             fadeIn={false}
+            external={external}
             item={item}
             onOpen={onOpen}
             title={title}
@@ -101,6 +108,7 @@ const SelectableScreenshotTile = memo(function SelectableScreenshotTile({
 });
 
 export function ScreenshotSelectableImageGrid({
+    externalDirectories,
     density,
     images,
     initialScrollTop,
@@ -116,6 +124,7 @@ export function ScreenshotSelectableImageGrid({
     onToggleFavorite,
     sectionOf
 }: {
+    externalDirectories?: readonly ScreenshotExternalDirectory[];
     density: ScreenshotGridDensity;
     images: ScreenshotLibraryImage[];
     initialScrollTop: number;
@@ -211,6 +220,12 @@ export function ScreenshotSelectableImageGrid({
                                         (item: ScreenshotLibraryImage) => (
                                             <SelectableScreenshotTile
                                                 key={item.path}
+                                                external={Boolean(
+                                                    screenshotExternalDirectoryForPath(
+                                                        item.path,
+                                                        externalDirectories
+                                                    )
+                                                )}
                                                 compact={compactCard}
                                                 item={item}
                                                 title={titleMap.get(item.path)}

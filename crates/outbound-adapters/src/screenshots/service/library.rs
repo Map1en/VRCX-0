@@ -1,11 +1,13 @@
 use super::metadata::is_screenshot_content_asset_path;
-use super::paths::{is_png_path, now_rfc3339, option_string, path_string, unix_time_millis};
-use super::thumbnail::delete_thumbnail_cache_for_source_paths;
+use super::paths::{now_rfc3339, option_string, path_string, unix_time_millis};
+use super::thumbnail::{
+    delete_thumbnail_cache_for_source_paths, ensure_screenshot_thumbnail_in_root,
+};
 use super::{
-    get_screenshot_metadata, read_png_dimensions, HashSet, MetadataCacheDb, Path, PathBuf,
-    PngDimensions, Result, ScreenshotFolderTree, ScreenshotLibraryEntry, ScreenshotLibraryImage,
-    ScreenshotLibraryScanStatus, ScreenshotTimeWindow, ScreenshotWindowImages,
-    SCREENSHOT_LIBRARY_INDEX_VERSION,
+    get_screenshot_metadata, read_image_dimensions, screenshot_image_content_type, HashSet,
+    MetadataCacheDb, Path, PathBuf, PngDimensions, Result, ScreenshotFolderTree,
+    ScreenshotLibraryEntry, ScreenshotLibraryImage, ScreenshotLibraryScanStatus,
+    ScreenshotTimeWindow, ScreenshotWindowImages, SCREENSHOT_LIBRARY_INDEX_VERSION,
 };
 use vrcx_0_application::media::ScreenshotFavorites;
 use vrcx_0_application_core::{RuntimeEventBus, TaskStopToken, TaskSupervisor};
@@ -26,7 +28,7 @@ fn screenshot_library_entry_from_path(
         .map(unix_time_millis)
         .unwrap_or_default();
     let created_at = metadata.created().ok().map(unix_time_millis);
-    let PngDimensions { width, height } = read_png_dimensions(&path_value);
+    let PngDimensions { width, height } = read_image_dimensions(path);
     let screenshot_metadata = get_screenshot_metadata(&path_value);
     let error = screenshot_metadata
         .as_ref()
@@ -81,6 +83,7 @@ pub(super) fn scan_screenshot_library_in(
     thumbnail_cache_dir: Option<&Path>,
     force: bool,
     stop_token: Option<&TaskStopToken>,
+    precache: bool,
 ) -> ScreenshotLibraryScanStatus {
     let mut status = ScreenshotLibraryScanStatus {
         running: true,
@@ -100,6 +103,7 @@ pub(super) fn scan_screenshot_library_in(
     let mut changed_entries = Vec::new();
     let mut traversal_error_count = 0usize;
     let mut file_error_count = 0usize;
+    let mut thumbnail_error_count = 0usize;
 
     for entry in walkdir::WalkDir::new(root).into_iter() {
         if stop_token.is_some_and(TaskStopToken::is_stop_requested) {
@@ -119,7 +123,7 @@ pub(super) fn scan_screenshot_library_in(
             continue;
         }
         let path = entry.path();
-        if !is_png_path(path) || is_screenshot_content_asset_path(path) {
+        if screenshot_image_content_type(path).is_none() || is_screenshot_content_asset_path(path) {
             continue;
         }
 
@@ -135,6 +139,15 @@ pub(super) fn scan_screenshot_library_in(
             .modified()
             .map(unix_time_millis)
             .unwrap_or_default();
+
+        if let Some(cache_dir) = thumbnail_cache_dir.filter(|_| precache) {
+            if let Err(error) =
+                ensure_screenshot_thumbnail_in_root(&path_value, cache_dir, cache, root)
+            {
+                thumbnail_error_count += 1;
+                tracing::debug!(path = %path.display(), %error, "failed to cache external screenshot thumbnail");
+            }
+        }
 
         if !force
             && existing.get(&path_value).is_some_and(|cached| {
@@ -156,7 +169,9 @@ pub(super) fn scan_screenshot_library_in(
     }
 
     status.indexed = u32::try_from(changed_entries.len()).unwrap_or(u32::MAX);
-    let prune_missing = traversal_error_count == 0 && file_error_count == 0;
+    let prune_missing = traversal_error_count == 0
+        && file_error_count == 0
+        && (!precache || std::fs::read_dir(root).is_ok());
     let deleted_source_paths = if prune_missing {
         existing
             .keys()
@@ -194,6 +209,11 @@ pub(super) fn scan_screenshot_library_in(
             "Failed to read {file_error_count} screenshot files; skipped pruning missing files."
         ));
     }
+    if thumbnail_error_count > 0 {
+        errors.push(format!(
+            "Could not create {thumbnail_error_count} screenshot thumbnails."
+        ));
+    }
     if !errors.is_empty() {
         status.error = Some(errors.join(" "));
     }
@@ -209,9 +229,9 @@ pub fn start_screenshot_library_scan(
     event_bus: RuntimeEventBus,
     tasks: TaskSupervisor,
     force: bool,
-    root: String,
+    roots: Vec<String>,
 ) -> ScreenshotLibraryScanStatus {
-    if root.is_empty() {
+    if roots.iter().all(String::is_empty) {
         let status = ScreenshotLibraryScanStatus {
             running: false,
             error: Some("VRChat photos folder is not configured.".into()),
@@ -235,18 +255,43 @@ pub fn start_screenshot_library_scan(
     cache.set_scan_status(started.clone());
     event_bus.emit(started);
     tasks.spawn_cancellable_thread("screenshot-library-scan", move |stop_token| {
-        let status = scan_screenshot_library_in(
-            Path::new(&root),
-            &cache_for_scan,
-            Some(&thumbnail_cache_dir),
-            force,
-            Some(&stop_token),
-        );
+        let mut status = ScreenshotLibraryScanStatus::default();
+        let mut errors = Vec::new();
+        for (index, root) in roots.iter().enumerate() {
+            if root.is_empty() || (index > 0 && std::fs::read_dir(root).is_err()) {
+                continue;
+            }
+            if stop_token.is_stop_requested() {
+                break;
+            }
+            let scan = scan_screenshot_library_in(
+                Path::new(root),
+                &cache_for_scan,
+                Some(&thumbnail_cache_dir),
+                force,
+                Some(&stop_token),
+                index > 0,
+            );
+            status.scanned = status.scanned.saturating_add(scan.scanned);
+            status.indexed = status.indexed.saturating_add(scan.indexed);
+            status.changed = status.changed.saturating_add(scan.changed);
+            status.skipped = status.skipped.saturating_add(scan.skipped);
+            status.deleted = status.deleted.saturating_add(scan.deleted);
+            if let Some(error) = scan.error {
+                if index == 0 {
+                    errors.push(error);
+                } else {
+                    errors.push(format!("{root}: {error}"));
+                }
+            }
+        }
         if !stop_token.is_stop_requested() {
-            if let Err(error) = favorites.relink_missing(&root) {
+            if let Err(error) = favorites.relink_missing(&roots) {
                 tracing::warn!(%error, "failed to relink missing screenshot favorites");
             }
         }
+        status.last_scan_at = Some(now_rfc3339());
+        status.error = (!errors.is_empty()).then(|| errors.join(" "));
         cache_for_scan.finish_scan(status.clone());
         event_bus.emit(status);
     });
@@ -280,9 +325,9 @@ pub fn random_screenshot_path_in_folder_tree(
 pub fn list_world_screenshots(
     cache: &MetadataCacheDb,
     world_id: &str,
-    root_path: &str,
+    root_paths: &[String],
 ) -> Result<Vec<ScreenshotLibraryImage>> {
-    Ok(cache.list_world_screenshots_for_root(root_path, world_id)?)
+    Ok(cache.list_world_screenshots_for_roots(root_paths, world_id)?)
 }
 
 pub fn list_screenshots_in_windows(
@@ -290,25 +335,37 @@ pub fn list_screenshots_in_windows(
     windows: &[ScreenshotTimeWindow],
     limit_per_window: i64,
     vrchat_only: bool,
-    root_path: &str,
+    root_paths: &[String],
     author_id: &str,
 ) -> Result<Vec<ScreenshotWindowImages>> {
-    Ok(cache.list_screenshots_in_windows_for_root(
-        root_path,
+    Ok(cache.list_screenshots_in_windows_for_roots(
+        root_paths,
         windows,
         limit_per_window,
         vrchat_only,
         author_id,
+        false,
     )?)
 }
 
 pub fn top_screenshot_world(
     cache: &MetadataCacheDb,
     window: ScreenshotTimeWindow,
-    root_path: &str,
+    root_paths: &[String],
     author_id: &str,
 ) -> Result<Option<vrcx_0_core::screenshots::ScreenshotWorldCount>> {
-    Ok(cache.top_screenshot_world_for_root(root_path, window, author_id)?)
+    Ok(cache.top_screenshot_world_for_roots(root_paths, window, author_id)?)
+}
+
+pub fn forget_screenshot_root(
+    cache: &MetadataCacheDb,
+    thumbnail_cache_dir: &Path,
+    root: &str,
+) -> Result<()> {
+    let paths: Vec<_> = cache.library_file_states(root).into_keys().collect();
+    cache.replace_library_entries(root, &HashSet::new(), &[], true)?;
+    delete_thumbnail_cache_for_source_paths(thumbnail_cache_dir, cache, &paths);
+    Ok(())
 }
 
 pub fn forget_screenshot_file(

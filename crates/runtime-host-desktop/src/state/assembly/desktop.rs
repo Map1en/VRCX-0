@@ -14,6 +14,7 @@ use vrcx_0_integration_api::{
     integration_api_publisher_channel, IntegrationApiConfigStore, IntegrationApiController,
     IntegrationApiInputReceiver,
 };
+use vrcx_0_outbound_adapters::screenshots::ScreenshotDirectories;
 
 use crate::background_image::HostBackgroundImageFileResolver;
 use crate::desktop_widget::DesktopWidget;
@@ -30,6 +31,7 @@ use crate::vr_overlay::DesktopVrOverlayRuntime;
 use crate::{DesktopRuntimeServices, HostFileAccess};
 
 pub(crate) struct DesktopWiring {
+    pub(crate) screenshot_directories: ScreenshotDirectories,
     pub(crate) host_file_access: HostFileAccess,
     pub(crate) services: Arc<DesktopRuntimeServices>,
     pub(crate) backend_status: BackendRuntimeStatusPublisher,
@@ -51,7 +53,12 @@ pub(crate) fn build_desktop_wiring(
     app_version: &str,
 ) -> Result<DesktopWiring> {
     let context = builder.desktop_assembly();
-    let host_file_access = HostFileAccess::new();
+    let screenshot_directories = ScreenshotDirectories::new(
+        vrcx_0_host_desktop::vrchat_paths::vrchat_photos_location(),
+        context.config_store(),
+    )?;
+    let host_file_access =
+        HostFileAccess::with_screenshot_directories(screenshot_directories.clone());
     register_desktop_file_access_grants(
         &host_file_access,
         builder.profile_backup(),
@@ -85,6 +92,7 @@ pub(crate) fn build_desktop_wiring(
         ]));
     let profile_config = context.profile_config();
     Ok(DesktopWiring {
+        screenshot_directories,
         host_file_access,
         services,
         backend_status,

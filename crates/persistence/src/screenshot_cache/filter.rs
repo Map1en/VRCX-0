@@ -46,10 +46,14 @@ fn placeholders(count: usize) -> String {
     vec!["?"; count].join(", ")
 }
 
-fn filter_clause(root_path: &str, filter: &ScreenshotFilter, include_people: bool) -> Clause {
+fn filter_clause(
+    root_paths: &[String],
+    filter: &ScreenshotFilter,
+    include_people: bool,
+) -> Result<Clause> {
     let mut clause = Clause {
-        sql: "f.scan_root = ?".into(),
-        params: vec![Value::Text(root_path.into())],
+        sql: "f.scan_root IN (SELECT value FROM json_each(?))".into(),
+        params: vec![Value::Text(serde_json::to_string(root_paths)?)],
     };
     if let Some(from_ms) = filter.from_ms {
         clause.push("f.captured_at_ms >= ?", [Value::Integer(from_ms)]);
@@ -97,7 +101,7 @@ fn filter_clause(root_path: &str, filter: &ScreenshotFilter, include_people: boo
             [needle.clone(), needle.clone(), exact.clone(), exact, needle],
         );
     }
-    clause
+    Ok(clause)
 }
 
 fn trimmed(values: &[String]) -> Vec<String> {
@@ -111,14 +115,14 @@ fn trimmed(values: &[String]) -> Vec<String> {
 }
 
 impl MetadataCacheDb {
-    pub fn query_screenshots_for_root(
+    pub fn query_screenshots_for_roots(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         filter: &ScreenshotFilter,
         limit: Option<i64>,
     ) -> Result<ScreenshotQueryResult> {
         self.with_conn(|conn| {
-            let clause = filter_clause(root_path, filter, true);
+            let clause = filter_clause(root_paths, filter, true)?;
             let total = conn
                 .query_row(
                     &format!(
@@ -132,7 +136,7 @@ impl MetadataCacheDb {
             let without_people = if trimmed(&filter.people).is_empty() {
                 0
             } else {
-                let scope = filter_clause(root_path, filter, false);
+                let scope = filter_clause(root_paths, filter, false)?;
                 conn.query_row(
                     &format!(
                         "SELECT COUNT(*) FROM screenshot_files f WHERE {}
@@ -175,13 +179,13 @@ impl MetadataCacheDb {
         })
     }
 
-    pub fn screenshot_people_for_root(
+    pub fn screenshot_people_for_roots(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         filter: &ScreenshotFilter,
         limit: i64,
     ) -> Result<Vec<ScreenshotFacet>> {
-        let mut clause = filter_clause(root_path, filter, true);
+        let mut clause = filter_clause(root_paths, filter, true)?;
         let people = trimmed(&filter.people);
         if !people.is_empty() {
             clause.push(
@@ -204,13 +208,13 @@ impl MetadataCacheDb {
         )
     }
 
-    pub fn screenshot_worlds_for_root(
+    pub fn screenshot_worlds_for_roots(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         filter: &ScreenshotFilter,
         limit: i64,
     ) -> Result<Vec<ScreenshotFacet>> {
-        let clause = filter_clause(root_path, filter, true);
+        let clause = filter_clause(root_paths, filter, true)?;
         self.facets(
             &format!(
                 "SELECT f.world_id, COALESCE(f.world_name, ''), COUNT(*), MAX(f.captured_at_ms), f.path
@@ -224,14 +228,14 @@ impl MetadataCacheDb {
         )
     }
 
-    pub fn screenshot_months_for_root(
+    pub fn screenshot_months_for_roots(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         filter: &ScreenshotFilter,
         utc_offset_minutes: i64,
         limit: i64,
     ) -> Result<Vec<ScreenshotFacet>> {
-        let clause = filter_clause(root_path, filter, true);
+        let clause = filter_clause(root_paths, filter, true)?;
         let mut params = vec![Value::Text(format!("{utc_offset_minutes:+} minutes"))];
         params.extend(clause.params);
         self.facets(
@@ -248,9 +252,9 @@ impl MetadataCacheDb {
         )
     }
 
-    pub fn screenshots_by_file_names_for_root(
+    pub fn screenshots_by_file_names_for_roots(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         file_names: &[String],
     ) -> Result<Vec<ScreenshotLibraryImage>> {
         let names = trimmed(file_names);
@@ -258,12 +262,12 @@ impl MetadataCacheDb {
             return Ok(Vec::new());
         }
         self.with_conn(|conn| {
-            let mut params = vec![Value::Text(root_path.into())];
+            let mut params = vec![Value::Text(serde_json::to_string(root_paths)?)];
             params.extend(names.iter().cloned().map(Value::Text));
             let mut stmt = conn
                 .prepare(&format!(
                     "SELECT {IMAGE_COLUMNS} FROM screenshot_files f
-                 WHERE f.scan_root = ? AND f.file_name IN ({})
+                 WHERE f.scan_root IN (SELECT value FROM json_each(?)) AND f.file_name IN ({})
                  ORDER BY f.captured_at_ms DESC, f.path DESC",
                     placeholders(names.len())
                 ))

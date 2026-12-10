@@ -95,20 +95,24 @@ impl ScreenshotLibraryPort for LocalScreenshotLibraryAdapter {
         Ok(ScreenshotFingerprint { size_bytes, sha256 })
     }
 
-    fn indexed_paths_with_size(&self, root_path: &str, size_bytes: i64) -> Result<Vec<String>> {
+    fn indexed_paths_with_size(
+        &self,
+        root_paths: &[String],
+        size_bytes: i64,
+    ) -> Result<Vec<String>> {
         Ok(self
             .cache
-            .list_library_paths_with_size_for_root(root_path, size_bytes)?)
+            .list_library_paths_with_size_for_roots(root_paths, size_bytes)?)
     }
 
     fn indexed_images(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         paths: &[String],
     ) -> Result<Vec<ScreenshotLibraryImage>> {
         Ok(self
             .cache
-            .list_library_images_by_paths_for_root(root_path, paths)?)
+            .list_library_images_by_paths_for_roots(root_paths, paths)?)
     }
 
     fn delete_text_metadata(&self, path: &str) -> bool {

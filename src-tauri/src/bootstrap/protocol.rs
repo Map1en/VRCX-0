@@ -24,19 +24,17 @@ pub fn screenshot_protocol_response(
     };
 
     let path_buf = std::path::PathBuf::from(&path);
-    let is_png = path_buf
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("png"));
-
-    if !is_png || !path_buf.is_file() {
+    let Some(content_type) = state
+        .runtime_host()
+        .screenshot_image_content_type(&path_buf)
+    else {
         return Response::builder()
             .status(StatusCode::NOT_FOUND)
             .body(Vec::new().into())
             .unwrap();
-    }
+    };
 
-    if !state.runtime_host().is_known_runtime_root_path(&path_buf) {
+    if !path_buf.is_file() || !state.runtime_host().is_known_runtime_root_path(&path_buf) {
         return Response::builder()
             .status(StatusCode::NOT_FOUND)
             .body(Vec::new().into())
@@ -45,7 +43,7 @@ pub fn screenshot_protocol_response(
 
     match std::fs::read(&path_buf) {
         Ok(bytes) => Response::builder()
-            .header(CONTENT_TYPE, "image/png")
+            .header(CONTENT_TYPE, content_type)
             .body(bytes.into())
             .unwrap(),
         Err(_) => Response::builder()

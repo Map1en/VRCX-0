@@ -19,15 +19,18 @@ use vrcx_0_persistence::{
 
 pub(crate) struct DesktopMcpScreenshotAdapter {
     db_path: std::path::PathBuf,
-    photos_root: String,
+    directories: vrcx_0_outbound_adapters::screenshots::ScreenshotDirectories,
     cache: std::sync::OnceLock<vrcx_0_persistence::screenshot_cache::MetadataCacheDb>,
 }
 
 impl DesktopMcpScreenshotAdapter {
-    pub(crate) fn new(db_path: std::path::PathBuf, photos_root: String) -> Self {
+    pub(crate) fn new(
+        db_path: std::path::PathBuf,
+        directories: vrcx_0_outbound_adapters::screenshots::ScreenshotDirectories,
+    ) -> Self {
         Self {
             db_path,
-            photos_root,
+            directories,
             cache: std::sync::OnceLock::new(),
         }
     }
@@ -50,9 +53,11 @@ impl McpScreenshotQueryPort for DesktopMcpScreenshotAdapter {
         filter: &vrcx_0_core::screenshots::ScreenshotFilter,
         limit: i64,
     ) -> vrcx_0_application_core::Result<vrcx_0_core::screenshots::ScreenshotQueryResult> {
-        Ok(self
-            .cache()?
-            .query_screenshots_for_root(&self.photos_root, filter, Some(limit))?)
+        Ok(self.cache()?.query_screenshots_for_roots(
+            &self.directories.paths(),
+            filter,
+            Some(limit),
+        )?)
     }
 
     fn people(
@@ -62,7 +67,7 @@ impl McpScreenshotQueryPort for DesktopMcpScreenshotAdapter {
     ) -> vrcx_0_application_core::Result<Vec<vrcx_0_core::screenshots::ScreenshotFacet>> {
         Ok(self
             .cache()?
-            .screenshot_people_for_root(&self.photos_root, filter, limit)?)
+            .screenshot_people_for_roots(&self.directories.paths(), filter, limit)?)
     }
 
     fn worlds(
@@ -72,7 +77,7 @@ impl McpScreenshotQueryPort for DesktopMcpScreenshotAdapter {
     ) -> vrcx_0_application_core::Result<Vec<vrcx_0_core::screenshots::ScreenshotFacet>> {
         Ok(self
             .cache()?
-            .screenshot_worlds_for_root(&self.photos_root, filter, limit)?)
+            .screenshot_worlds_for_roots(&self.directories.paths(), filter, limit)?)
     }
 
     fn months(
@@ -81,8 +86,8 @@ impl McpScreenshotQueryPort for DesktopMcpScreenshotAdapter {
         utc_offset_minutes: i64,
         limit: i64,
     ) -> vrcx_0_application_core::Result<Vec<vrcx_0_core::screenshots::ScreenshotFacet>> {
-        Ok(self.cache()?.screenshot_months_for_root(
-            &self.photos_root,
+        Ok(self.cache()?.screenshot_months_for_roots(
+            &self.directories.paths(),
             filter,
             utc_offset_minutes,
             limit,

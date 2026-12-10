@@ -76,7 +76,7 @@ pub use game_isolation::{GameIsolationRuntime, GameIsolationSnapshot, LocalGameA
 pub use game_log::{GameLogHostRuntime, GameLogHostRuntimeDeps};
 pub use group::DesktopGroupRuntime;
 pub use host_actions::{RuntimeHost, RuntimeHostActions};
-pub use host_file_access::{ensure_vrchat_launch_path_allowed, is_known_root_path, HostFileAccess};
+pub use host_file_access::{ensure_vrchat_launch_path_allowed, HostFileAccess};
 pub use integration_api::DesktopIntegrationApiRuntime;
 pub use legacy_migration::{
     DesktopLegacyMigrationRuntime, LegacyMigrationLifecycle, LegacyMigrationRequestMode,

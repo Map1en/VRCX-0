@@ -130,9 +130,11 @@ impl crate::McpScreenshotQueryPort for TestMcpScreenshots {
         filter: &vrcx_0_core::screenshots::ScreenshotFilter,
         limit: i64,
     ) -> vrcx_0_application_core::Result<vrcx_0_core::screenshots::ScreenshotQueryResult> {
-        Ok(self
-            .cache
-            .query_screenshots_for_root(&self.root, filter, Some(limit))?)
+        Ok(self.cache.query_screenshots_for_roots(
+            std::slice::from_ref(&self.root),
+            filter,
+            Some(limit),
+        )?)
     }
 
     fn people(
@@ -140,9 +142,11 @@ impl crate::McpScreenshotQueryPort for TestMcpScreenshots {
         filter: &vrcx_0_core::screenshots::ScreenshotFilter,
         limit: i64,
     ) -> vrcx_0_application_core::Result<Vec<vrcx_0_core::screenshots::ScreenshotFacet>> {
-        Ok(self
-            .cache
-            .screenshot_people_for_root(&self.root, filter, limit)?)
+        Ok(self.cache.screenshot_people_for_roots(
+            std::slice::from_ref(&self.root),
+            filter,
+            limit,
+        )?)
     }
 
     fn worlds(
@@ -150,9 +154,11 @@ impl crate::McpScreenshotQueryPort for TestMcpScreenshots {
         filter: &vrcx_0_core::screenshots::ScreenshotFilter,
         limit: i64,
     ) -> vrcx_0_application_core::Result<Vec<vrcx_0_core::screenshots::ScreenshotFacet>> {
-        Ok(self
-            .cache
-            .screenshot_worlds_for_root(&self.root, filter, limit)?)
+        Ok(self.cache.screenshot_worlds_for_roots(
+            std::slice::from_ref(&self.root),
+            filter,
+            limit,
+        )?)
     }
 
     fn months(
@@ -161,9 +167,12 @@ impl crate::McpScreenshotQueryPort for TestMcpScreenshots {
         utc_offset_minutes: i64,
         limit: i64,
     ) -> vrcx_0_application_core::Result<Vec<vrcx_0_core::screenshots::ScreenshotFacet>> {
-        Ok(self
-            .cache
-            .screenshot_months_for_root(&self.root, filter, utc_offset_minutes, limit)?)
+        Ok(self.cache.screenshot_months_for_roots(
+            std::slice::from_ref(&self.root),
+            filter,
+            utc_offset_minutes,
+            limit,
+        )?)
     }
 }
 

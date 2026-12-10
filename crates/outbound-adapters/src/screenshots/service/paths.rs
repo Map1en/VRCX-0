@@ -1,13 +1,8 @@
-use super::{AtomicI64, Duration, Path, PathBuf};
+use super::{Duration, Path, PathBuf};
 
 pub(super) const SCREENSHOT_READY_RETRY_COUNT: usize = 10;
 pub(super) const SCREENSHOT_READY_RETRY_DELAY: Duration = Duration::from_secs(1);
 pub(super) const SCREENSHOT_CONTENT_FOLDERS: [&str; 3] = ["Prints", "Stickers", "Emoji"];
-pub(super) const SCREENSHOT_THUMBNAIL_HARD_LIMIT_BYTES: u64 = 500 * 1024 * 1024;
-pub(super) const SCREENSHOT_THUMBNAIL_TARGET_BYTES: u64 = 256 * 1024 * 1024;
-pub(super) const SCREENSHOT_THUMBNAIL_CLEANUP_INTERVAL_SECONDS: i64 = 60;
-
-pub(super) static SCREENSHOT_THUMBNAIL_LAST_CLEANUP_AT: AtomicI64 = AtomicI64::new(0);
 
 pub(super) fn is_png_path(path: &Path) -> bool {
     path.extension()
@@ -55,6 +50,9 @@ pub(super) fn option_string(value: &str) -> Option<String> {
 }
 
 pub(super) fn screenshot_path_with_world_id(path: &Path, world_id: &str) -> Option<PathBuf> {
+    if world_id.contains(['/', '\\', ':']) {
+        return None;
+    }
     let file_stem = path.file_stem()?.to_str()?;
     let extension = path.extension()?.to_str()?;
     Some(path.with_file_name(format!("{file_stem}_{world_id}.{extension}")))

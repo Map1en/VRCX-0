@@ -39,6 +39,7 @@ pub(crate) fn build_local_runtimes(
     game: &GameRuntimeBundle,
     desktop: &DesktopRuntimeBundle,
     profile_config: &Arc<dyn ProfileConfigStore>,
+    screenshot_directories: vrcx_0_outbound_adapters::screenshots::ScreenshotDirectories,
 ) -> LocalRuntimes {
     let context = runtime.desktop_assembly();
     let local_data = LocalDataRuntime {
@@ -79,7 +80,7 @@ pub(crate) fn build_local_runtimes(
         Arc::clone(runtime.database()),
         desktop.host_file_access.clone(),
         runtime.paths().clone(),
-        vrcx_0_host_desktop::vrchat_paths::vrchat_photos_location(),
+        screenshot_directories,
         context.event_bus().clone(),
         Arc::clone(runtime.web_client()),
     );

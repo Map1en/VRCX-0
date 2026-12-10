@@ -3,10 +3,14 @@ import { useTranslation } from 'react-i18next';
 
 import { DEFAULT_SCREENSHOT_GRID_DENSITY } from '@/components/media/screenshotGridPreferences';
 import { useTileSelectionState } from '@/lib/useTileSelectionState';
-import type { ScreenshotLibraryImage } from '@/platform/tauri/bindings';
+import type {
+    ScreenshotExternalDirectory,
+    ScreenshotLibraryImage
+} from '@/platform/tauri/bindings';
 
 import { ScreenshotPrintButton } from '../screenshot-share/ScreenshotPrintButton';
 import { ScreenshotShareMenu } from '../screenshot-share/ScreenshotShareMenu';
+import { screenshotExternalDirectoryForPath } from '../screenshotExternalDirectories';
 import type {
     ScreenshotSearchRow,
     ScreenshotSearchSort
@@ -19,6 +23,7 @@ import { ScreenshotMetadataResultsTable } from './ScreenshotMetadataSections';
 import { ScreenshotSelectableImageGrid } from './ScreenshotSelectableImageGrid';
 
 export function ScreenshotSearchResultsView({
+    externalDirectories,
     isSearchLoading,
     layout,
     images,
@@ -33,6 +38,7 @@ export function ScreenshotSearchResultsView({
     onDeleteSelection,
     onExportSelection
 }: {
+    externalDirectories?: readonly ScreenshotExternalDirectory[];
     isSearchLoading: boolean;
     layout: ScreenshotSearchLayout;
     images: ScreenshotLibraryImage[];
@@ -59,6 +65,9 @@ export function ScreenshotSearchResultsView({
     const selectedPaths = useMemo(
         () => imagePaths.filter((path) => selection.selectedKeysSet.has(path)),
         [imagePaths, selection.selectedKeysSet]
+    );
+    const deletablePaths = selectedPaths.filter(
+        (path) => !screenshotExternalDirectoryForPath(path, externalDirectories)
     );
     useClearSelectionOnEscape(selection.hasSelection, selection.clearSelection);
 
@@ -101,6 +110,7 @@ export function ScreenshotSearchResultsView({
     return (
         <div className="relative flex min-h-0 flex-1 flex-col">
             <ScreenshotSelectableImageGrid
+                externalDirectories={externalDirectories}
                 density={DEFAULT_SCREENSHOT_GRID_DENSITY}
                 images={images}
                 initialScrollTop={0}
@@ -114,12 +124,16 @@ export function ScreenshotSearchResultsView({
             />
             <GallerySelectionBar
                 selectedCount={selectedPaths.length}
-                deletableCount={selectedPaths.length}
+                deletableCount={deletablePaths.length}
                 isAllSelected={selection.isAllSelected}
                 actionsDisabled={isDeleteRunning}
                 onSelectAll={selection.toggleSelectAll}
                 onClearSelection={selection.clearSelection}
-                onDelete={() => onDeleteSelection(selectedPaths)}
+                onDelete={
+                    deletablePaths.length
+                        ? () => onDeleteSelection(deletablePaths)
+                        : undefined
+                }
                 exportAction={{
                     onExport: (groupByFolder) =>
                         onExportSelection(selectedPaths, groupByFolder)

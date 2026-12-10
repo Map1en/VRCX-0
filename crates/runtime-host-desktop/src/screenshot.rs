@@ -1,25 +1,27 @@
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use vrcx_0_application::media::ScreenshotFavorites;
-use vrcx_0_application_core::RuntimeEventBus;
+use vrcx_0_application_core::{RuntimeEventBus, TaskSupervisor};
 use vrcx_0_core::screenshots::{
     plan_screenshot_zip_entries, screenshot_export_file_name, ScreenshotZipEntry,
 };
 use vrcx_0_core::screenshots::{
-    FavoriteScreenshots, ScreenshotExportProgress, ScreenshotFacet, ScreenshotFilter,
-    ScreenshotPrintInput, ScreenshotQueryResult, ScreenshotShareFacts, ScreenshotShareMessage,
-    ScreenshotShareProgress, ScreenshotShareRecord, ScreenshotShareSendResult,
-    ScreenshotShareTarget, ScreenshotShareTargetInput,
+    FavoriteScreenshots, ScreenshotExportProgress, ScreenshotExternalDirectory,
+    ScreenshotExternalDirectoryChange, ScreenshotFacet, ScreenshotFilter, ScreenshotPrintInput,
+    ScreenshotQueryResult, ScreenshotShareFacts, ScreenshotShareMessage, ScreenshotShareProgress,
+    ScreenshotShareRecord, ScreenshotShareSendResult, ScreenshotShareTarget,
+    ScreenshotShareTargetInput,
 };
 use vrcx_0_media::screenshot_print::compose_screenshot_print;
 use vrcx_0_outbound_adapters::screenshots::{
-    self as screenshot, print_file_stem, LocalScreenshotFavoriteStore,
-    LocalScreenshotLibraryAdapter, ScreenshotExportOutcome, ScreenshotFolderTree,
-    ScreenshotLibraryImage, ScreenshotLibraryScanStatus, ScreenshotShareService,
-    ScreenshotTimeWindow, ScreenshotWindowImages,
+    self as screenshot, path_starts_with, print_file_stem, LocalScreenshotFavoriteStore,
+    LocalScreenshotLibraryAdapter, ScreenshotDirectories, ScreenshotExportOutcome,
+    ScreenshotFolderTree, ScreenshotLibraryImage, ScreenshotLibraryScanStatus,
+    ScreenshotShareService, ScreenshotTimeWindow, ScreenshotWindowImages,
 };
 use vrcx_0_persistence::screenshot_cache::MetadataCacheDb;
 use vrcx_0_persistence::DatabaseService;
@@ -63,9 +65,11 @@ pub struct DesktopScreenshotRuntime {
     favorites: ScreenshotFavorites,
     host_file_access: HostFileAccess,
     paths: AppPaths,
-    photos_root: String,
+    directories: ScreenshotDirectories,
     event_bus: RuntimeEventBus,
     export_cancelled: Arc<AtomicBool>,
+    directory_changes: Arc<Mutex<()>>,
+    offline_directories: Arc<Mutex<HashSet<String>>>,
     share: ScreenshotShareService,
 }
 
@@ -75,12 +79,12 @@ impl DesktopScreenshotRuntime {
         db: Arc<DatabaseService>,
         host_file_access: HostFileAccess,
         paths: AppPaths,
-        photos_root: String,
+        directories: ScreenshotDirectories,
         event_bus: RuntimeEventBus,
         web: Arc<WebClient>,
     ) -> Self {
         let share =
-            ScreenshotShareService::new(Arc::clone(&db), cache.clone(), photos_root.clone(), web);
+            ScreenshotShareService::new(Arc::clone(&db), cache.clone(), directories.clone(), web);
         let favorites = ScreenshotFavorites::new(
             Arc::new(LocalScreenshotFavoriteStore::new(db)),
             Arc::new(LocalScreenshotLibraryAdapter::new(
@@ -93,9 +97,11 @@ impl DesktopScreenshotRuntime {
             favorites,
             host_file_access,
             paths,
-            photos_root,
+            directories,
             event_bus,
             export_cancelled: Arc::new(AtomicBool::new(false)),
+            directory_changes: Arc::new(Mutex::new(())),
+            offline_directories: Arc::new(Mutex::new(HashSet::new())),
             share,
         }
     }
@@ -139,6 +145,8 @@ impl DesktopScreenshotRuntime {
     pub fn copy_print(&self, input: &ScreenshotPrintInput) -> Result<()> {
         let print = self.render_print(input)?;
         let dir = self.paths.app_data.join("ScreenshotPrints");
+        self.host_file_access
+            .ensure_write_allowed(&dir, &self.paths)?;
         std::fs::create_dir_all(&dir)?;
         for entry in std::fs::read_dir(&dir)?.flatten() {
             if entry.path().extension().is_some_and(|ext| ext == "png") {
@@ -157,6 +165,8 @@ impl DesktopScreenshotRuntime {
     }
 
     pub fn save_print(&self, item: &ScreenshotPrintInput, target: &Path) -> Result<()> {
+        self.host_file_access
+            .ensure_write_allowed(target, &self.paths)?;
         std::fs::write(target, self.render_print(item)?)?;
         Ok(())
     }
@@ -200,9 +210,15 @@ impl DesktopScreenshotRuntime {
     }
 
     fn ensure_managed_screenshot(&self, path: &str) -> Result<()> {
-        if !screenshot::is_managed_screenshot_file_path(path, &self.photos_root) {
+        let file = Path::new(path);
+        if !screenshot::is_managed_screenshot_file_path(file, self.directories.primary())
+            && !(screenshot::screenshot_image_content_type(file).is_some()
+                && file
+                    .canonicalize()
+                    .is_ok_and(|canonical| self.directories.is_external_read_path(&canonical)))
+        {
             return Err(vrcx_0_application_core::Error::Custom(
-                "Screenshot metadata commands require a VRChat screenshot or library PNG path."
+                "Screenshot metadata commands require a VRChat screenshot or screenshot library image."
                     .into(),
             )
             .into());
@@ -223,27 +239,65 @@ impl DesktopScreenshotRuntime {
     }
 
     pub fn extra_data(&self, path: &str, carousel_cache: bool) -> Result<String> {
+        self.ensure_indexed_or_read_allowed(path)?;
         Ok(screenshot::extra_screenshot_data(
             path,
             carousel_cache,
             &self.cache,
-            &self.photos_root,
+            &self.directories.paths(),
         )?)
     }
 
     pub fn metadata_json(&self, path: &str) -> Result<String> {
+        if let Some(image) = self.indexed_external_image(path)? {
+            let mut metadata = image.metadata.unwrap_or_else(|| {
+                vrcx_0_core::screenshots::ScreenshotMetadata::just_error(
+                    path,
+                    "Screenshot contains no metadata.",
+                )
+            });
+            metadata.source_file = Some(path.to_owned());
+            return Ok(
+                serde_json::to_string(&metadata).map_err(vrcx_0_application_core::Error::Json)?
+            );
+        }
+        self.ensure_read_allowed(path)?;
         Ok(screenshot::screenshot_metadata_json(path)?)
     }
 
-    pub fn last(&self) -> String {
-        screenshot::last_screenshot(&self.photos_root)
+    fn indexed_external_image(&self, path: &str) -> Result<Option<ScreenshotLibraryImage>> {
+        let file = Path::new(path);
+        let Some(root) = self.directories.external_containing(file) else {
+            return Ok(None);
+        };
+        if file.is_file() {
+            return Ok(None);
+        }
+        Ok(self
+            .cache
+            .list_library_images_by_paths_for_roots(&[root], &[path.to_owned()])?
+            .pop())
     }
 
-    pub fn delete_metadata(&self, path: &str) -> bool {
-        self.favorites.delete_metadata(path)
+    fn ensure_indexed_or_read_allowed(&self, path: &str) -> Result<()> {
+        if self.indexed_external_image(path)?.is_some() {
+            return Ok(());
+        }
+        self.ensure_read_allowed(path)
+    }
+
+    pub fn last(&self) -> String {
+        screenshot::last_screenshot(self.directories.primary())
+    }
+
+    pub fn delete_metadata(&self, path: &str) -> Result<bool> {
+        let _change = self.directory_changes.lock().unwrap();
+        self.ensure_write_allowed(path)?;
+        Ok(self.favorites.delete_metadata(path))
     }
 
     pub fn delete_file(&self, path: &str) -> Result<()> {
+        let _change = self.directory_changes.lock().unwrap();
         self.ensure_delete_allowed(path)?;
         vrcx_0_host_desktop::shell_actions::move_to_trash(Path::new(path))?;
         screenshot::forget_screenshot_file(&self.cache, &self.paths.screenshot_thumbs, path)?;
@@ -259,11 +313,11 @@ impl DesktopScreenshotRuntime {
     }
 
     pub fn forget_missing_favorites(&self) -> Result<u32> {
-        Ok(self.favorites.forget_missing()?)
+        Ok(self.favorites.forget_missing(&self.directories.paths())?)
     }
 
     pub fn favorites(&self) -> Result<FavoriteScreenshots> {
-        Ok(self.favorites.list(&self.photos_root)?)
+        Ok(self.favorites.list(&self.directories.paths())?)
     }
 
     pub fn add_metadata(
@@ -272,34 +326,151 @@ impl DesktopScreenshotRuntime {
         metadata: &str,
         world_id: &str,
         change_filename: bool,
-    ) -> String {
-        screenshot::add_screenshot_metadata(path, metadata, world_id, change_filename)
+    ) -> Result<String> {
+        let _change = self.directory_changes.lock().unwrap();
+        self.ensure_write_allowed(path)?;
+        Ok(screenshot::add_screenshot_metadata(
+            path,
+            metadata,
+            world_id,
+            change_filename,
+        ))
     }
 
     pub fn scan_status(&self) -> ScreenshotLibraryScanStatus {
         self.cache.scan_status()
     }
 
-    pub fn folder_tree(&self) -> Result<ScreenshotFolderTree> {
-        Ok(screenshot::screenshot_folder_tree(
+    pub(crate) fn directories(&self) -> &ScreenshotDirectories {
+        &self.directories
+    }
+
+    pub(crate) fn external_directories(
+        &self,
+        tasks: &TaskSupervisor,
+    ) -> Vec<ScreenshotExternalDirectory> {
+        let directories = self.directories.external();
+        let _change = self.directory_changes.lock().unwrap();
+        let mut offline = self.offline_directories.lock().unwrap();
+        let resumed = directories
+            .iter()
+            .any(|directory| directory.online && offline.contains(&directory.path));
+        let scanning = self.scan_status().running;
+        offline.retain(|path| {
+            directories
+                .iter()
+                .any(|directory| directory.path == *path && (!directory.online || scanning))
+        });
+        offline.extend(
+            directories
+                .iter()
+                .filter(|directory| !directory.online)
+                .map(|directory| directory.path.clone()),
+        );
+        if resumed && !scanning {
+            self.start_scan_with_directories(tasks, false);
+        }
+        directories
+    }
+
+    pub(crate) fn add_external_directory(
+        &self,
+        path: &Path,
+        tasks: &TaskSupervisor,
+    ) -> Result<ScreenshotExternalDirectoryChange> {
+        let _change = self.directory_changes.lock().unwrap();
+        if self.scan_status().running {
+            return Ok(ScreenshotExternalDirectoryChange::ScanRunning);
+        }
+        let result = self.directories.add(path)?;
+        if result == ScreenshotExternalDirectoryChange::Updated {
+            self.start_scan_with_directories(tasks, false);
+        }
+        Ok(result)
+    }
+
+    pub(crate) fn remove_external_directory(
+        &self,
+        path: &str,
+        tasks: &TaskSupervisor,
+    ) -> Result<ScreenshotExternalDirectoryChange> {
+        let _change = self.directory_changes.lock().unwrap();
+        if self.scan_status().running {
+            return Ok(ScreenshotExternalDirectoryChange::ScanRunning);
+        }
+        if self.directories.remove(path)? {
+            self.offline_directories.lock().unwrap().remove(path);
+            if let Err(error) =
+                screenshot::forget_screenshot_root(&self.cache, &self.paths.screenshot_thumbs, path)
+            {
+                tracing::warn!(%error, path, "failed to clear removed screenshot directory index");
+            }
+            self.start_scan_with_directories(tasks, false);
+        }
+        Ok(ScreenshotExternalDirectoryChange::Updated)
+    }
+
+    pub(crate) fn start_scan(
+        &self,
+        tasks: &TaskSupervisor,
+        force: bool,
+    ) -> ScreenshotLibraryScanStatus {
+        let _change = self.directory_changes.lock().unwrap();
+        self.start_scan_with_directories(tasks, force)
+    }
+
+    fn start_scan_with_directories(
+        &self,
+        tasks: &TaskSupervisor,
+        force: bool,
+    ) -> ScreenshotLibraryScanStatus {
+        screenshot::start_screenshot_library_scan(
             &self.cache,
-            &self.photos_root,
-        )?)
+            self.favorites.clone(),
+            self.paths.screenshot_thumbs.clone(),
+            self.event_bus.clone(),
+            tasks.clone(),
+            force,
+            self.directories.paths(),
+        )
+    }
+
+    pub fn folder_tree(&self) -> Result<ScreenshotFolderTree> {
+        let mut roots = self.directories.paths().into_iter();
+        let mut tree =
+            screenshot::screenshot_folder_tree(&self.cache, &roots.next().unwrap_or_default())?;
+        for root in roots {
+            tree.folders
+                .extend(screenshot::screenshot_folder_tree(&self.cache, &root)?.folders);
+        }
+        Ok(tree)
+    }
+
+    fn folder_root(&self, folder_path: &str) -> Option<String> {
+        self.directories.paths().into_iter().find(|root| {
+            !root.is_empty() && path_starts_with(Path::new(folder_path), Path::new(root))
+        })
     }
 
     pub fn folder_images(&self, folder_path: &str) -> Result<Vec<ScreenshotLibraryImage>> {
+        let Some(root) = self.folder_root(folder_path) else {
+            return Ok(Vec::new());
+        };
         Ok(screenshot::list_screenshot_folder_images(
             &self.cache,
             folder_path,
-            &self.photos_root,
+            &root,
         )?)
     }
 
     pub fn random_path_in_folder_tree(&self, folder_path: &str) -> Result<Option<String>> {
+        let Some(root) = self.folder_root(folder_path) else {
+            return Ok(None);
+        };
         Ok(screenshot::random_screenshot_path_in_folder_tree(
             &self.cache,
             folder_path,
-            &self.photos_root,
+            &root,
         )?)
     }
 
@@ -307,7 +478,7 @@ impl DesktopScreenshotRuntime {
         Ok(screenshot::list_world_screenshots(
             &self.cache,
             world_id,
-            &self.photos_root,
+            &self.directories.paths(),
         )?)
     }
 
@@ -318,19 +489,19 @@ impl DesktopScreenshotRuntime {
     ) -> Result<ScreenshotQueryResult> {
         Ok(self
             .cache
-            .query_screenshots_for_root(&self.photos_root, filter, limit)?)
+            .query_screenshots_for_roots(&self.directories.paths(), filter, limit)?)
     }
 
     pub fn people(&self, filter: &ScreenshotFilter, limit: i64) -> Result<Vec<ScreenshotFacet>> {
         Ok(self
             .cache
-            .screenshot_people_for_root(&self.photos_root, filter, limit)?)
+            .screenshot_people_for_roots(&self.directories.paths(), filter, limit)?)
     }
 
     pub fn worlds(&self, filter: &ScreenshotFilter, limit: i64) -> Result<Vec<ScreenshotFacet>> {
         Ok(self
             .cache
-            .screenshot_worlds_for_root(&self.photos_root, filter, limit)?)
+            .screenshot_worlds_for_roots(&self.directories.paths(), filter, limit)?)
     }
 
     pub fn months(
@@ -339,8 +510,8 @@ impl DesktopScreenshotRuntime {
         utc_offset_minutes: i64,
         limit: i64,
     ) -> Result<Vec<ScreenshotFacet>> {
-        Ok(self.cache.screenshot_months_for_root(
-            &self.photos_root,
+        Ok(self.cache.screenshot_months_for_roots(
+            &self.directories.paths(),
             filter,
             utc_offset_minutes,
             limit,
@@ -350,7 +521,7 @@ impl DesktopScreenshotRuntime {
     pub fn by_file_names(&self, file_names: &[String]) -> Result<Vec<ScreenshotLibraryImage>> {
         Ok(self
             .cache
-            .screenshots_by_file_names_for_root(&self.photos_root, file_names)?)
+            .screenshots_by_file_names_for_roots(&self.directories.paths(), file_names)?)
     }
 
     pub fn screenshots_in_windows(
@@ -365,13 +536,13 @@ impl DesktopScreenshotRuntime {
             windows,
             limit_per_window,
             vrchat_only,
-            &self.photos_root,
+            &self.directories.paths(),
             author_id,
         )?)
     }
 
     pub fn photos_folder_missing(&self) -> Result<bool> {
-        if std::path::Path::new(&self.photos_root).is_dir() {
+        if Path::new(self.directories.primary()).is_dir() {
             return Ok(false);
         }
         let everything = ScreenshotTimeWindow {
@@ -379,9 +550,33 @@ impl DesktopScreenshotRuntime {
             to_ms: i64::MAX,
         };
         Ok(self
-            .screenshots_in_windows(&[everything], 0, false, "")?
+            .cache
+            .list_screenshots_in_windows_for_roots(
+                &[self.directories.primary().to_owned()],
+                &[everything],
+                0,
+                false,
+                "",
+                false,
+            )?
             .first()
             .is_some_and(|window| window.total > 0))
+    }
+
+    pub(crate) fn recap_screenshots_in_windows(
+        &self,
+        windows: &[ScreenshotTimeWindow],
+        limit_per_window: i64,
+        author_id: &str,
+    ) -> Result<Vec<ScreenshotWindowImages>> {
+        Ok(self.cache.list_screenshots_in_windows_for_roots(
+            &self.directories.paths(),
+            windows,
+            limit_per_window,
+            true,
+            author_id,
+            true,
+        )?)
     }
 
     pub fn top_screenshot_world(
@@ -392,25 +587,53 @@ impl DesktopScreenshotRuntime {
         Ok(screenshot::top_screenshot_world(
             &self.cache,
             window,
-            &self.photos_root,
+            &self.directories.paths(),
             author_id,
         )?)
     }
 
+    fn image_root(&self, path: &Path) -> Result<String> {
+        self.directories
+            .paths()
+            .into_iter()
+            .filter(|root| !root.is_empty())
+            .find(|root| screenshot::is_path_inside_directory(path, Path::new(root)))
+            .ok_or_else(|| {
+                vrcx_0_application_core::Error::Custom(
+                    "Screenshot is outside the screenshot library.".into(),
+                )
+                .into()
+            })
+    }
+
     pub fn ensure_recap_photo(&self, path: &str) -> Result<String> {
+        let root = self.image_root(Path::new(path))?;
         Ok(screenshot::ensure_screenshot_preview(
             path,
             &self.paths.screenshot_thumbs.join(ANNUAL_RECAP_PHOTO_DIR),
-            &self.photos_root,
+            &root,
         )?)
     }
 
     pub fn ensure_thumbnail(&self, path: &str) -> Result<String> {
+        let file = Path::new(path);
+        if let Some(root) = self.directories.external_containing(file) {
+            if let Some(thumbnail) = screenshot::cached_screenshot_thumbnail(
+                path,
+                &self.paths.screenshot_thumbs,
+                &self.cache,
+                &root,
+            )? {
+                return Ok(thumbnail);
+            }
+        }
+        let root = self.image_root(file)?;
+        self.ensure_read_allowed(path)?;
         Ok(screenshot::ensure_screenshot_thumbnail(
             path,
             &self.paths.screenshot_thumbs,
             &self.cache,
-            &self.photos_root,
+            &root,
         )?)
     }
 
@@ -427,7 +650,7 @@ impl DesktopScreenshotRuntime {
             .into());
         }
         for path in paths {
-            self.ensure_managed_screenshot(path)?;
+            self.ensure_indexed_or_read_allowed(path)?;
         }
 
         let entries = plan_screenshot_zip_entries(paths, group_by_folder);
@@ -503,11 +726,16 @@ impl DesktopScreenshotRuntime {
     }
 
     pub fn delete_all_metadata(&self) -> Result<()> {
-        Ok(self.favorites.delete_all_metadata(&self.photos_root)?)
-    }
-
-    pub(crate) fn screenshot_favorites(&self) -> &ScreenshotFavorites {
-        &self.favorites
+        let _change = self.directory_changes.lock().unwrap();
+        if self.scan_status().running {
+            return Err(vrcx_0_application_core::Error::Custom(
+                "Wait for the screenshot library scan to finish.".into(),
+            )
+            .into());
+        }
+        Ok(self
+            .favorites
+            .delete_all_metadata(self.directories.primary())?)
     }
 }
 

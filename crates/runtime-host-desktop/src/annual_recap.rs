@@ -117,7 +117,7 @@ impl AnnualRecapStore for DesktopAnnualRecapStore<'_> {
             .map(|(from_ms, to_ms)| inclusive_window(*from_ms, *to_ms))
             .collect();
         Ok(screenshots
-            .screenshots_in_windows(&windows, limit_per_window, true, self.owner.as_str())
+            .recap_screenshots_in_windows(&windows, limit_per_window, self.owner.as_str())
             .map_err(|error| vrcx_0_application_core::Error::Custom(error.to_string()))?
             .into_iter()
             .map(|window| AnnualRecapScreenshotWindow {
@@ -216,10 +216,9 @@ impl AnnualRecapStore for DesktopAnnualRecapStore<'_> {
             return Ok(None);
         };
         let first = screenshots
-            .screenshots_in_windows(
+            .recap_screenshots_in_windows(
                 &[inclusive_window(from_ms, to_ms)],
                 1,
-                true,
                 self.owner.as_str(),
             )
             .map_err(|error| vrcx_0_application_core::Error::Custom(error.to_string()))?
@@ -258,7 +257,7 @@ impl AnnualRecapStore for DesktopAnnualRecapStore<'_> {
     }
 
     fn photo_readable(&self, path: &str) -> bool {
-        self.screenshots.is_some() && std::path::Path::new(path).is_file()
+        self.screenshots.is_some() && std::fs::File::open(path).is_ok()
     }
 
     fn favorite_photos(
@@ -278,6 +277,7 @@ impl AnnualRecapStore for DesktopAnnualRecapStore<'_> {
                 image.file_name.to_ascii_lowercase().starts_with("vrchat_")
                     && (from_ms..to_ms).contains(&taken_ms(image))
                     && taken_by(image, self.owner)
+                    && self.photo_readable(&image.path)
             })
             .collect();
         images.sort_by_key(taken_ms);
