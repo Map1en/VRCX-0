@@ -1,5 +1,8 @@
+use tauri::Manager;
+
 pub(crate) fn attach(window: &tauri::WebviewWindow) {
-    if let Err(error) = window.with_webview(platform::attach) {
+    let app = window.app_handle().clone();
+    if let Err(error) = window.with_webview(move |webview| platform::attach(webview, app)) {
         tracing::warn!(?error, "failed to watch the webview process");
     }
 }
@@ -8,7 +11,10 @@ pub(crate) fn attach(window: &tauri::WebviewWindow) {
 mod platform {
     use webkit2gtk::{WebProcessTerminationReason, WebViewExt};
 
-    pub(super) fn attach(platform_webview: tauri::webview::PlatformWebview) {
+    pub(super) fn attach(
+        platform_webview: tauri::webview::PlatformWebview,
+        _app: tauri::AppHandle,
+    ) {
         platform_webview
             .inner()
             .connect_web_process_terminated(|webview, reason| {
@@ -26,6 +32,7 @@ mod platform {
 
 #[cfg(target_os = "windows")]
 mod platform {
+    use std::time::{Duration, Instant};
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
         COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED,
@@ -34,8 +41,11 @@ mod platform {
     };
     use webview2_com::ProcessFailedEventHandler;
 
-    pub(super) fn attach(platform_webview: tauri::webview::PlatformWebview) {
-        let handler = ProcessFailedEventHandler::create(Box::new(|webview, args| {
+    const RESTART_MIN_UPTIME: Duration = Duration::from_secs(60);
+
+    pub(super) fn attach(platform_webview: tauri::webview::PlatformWebview, app: tauri::AppHandle) {
+        let attached_at = Instant::now();
+        let handler = ProcessFailedEventHandler::create(Box::new(move |webview, args| {
             let Some(args) = args else {
                 return Ok(());
             };
@@ -55,7 +65,15 @@ mod platform {
                     tracing::error!("webview render process unresponsive");
                 }
                 COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED => {
-                    tracing::error!("webview browser process exited");
+                    // WebView2 cannot reload once its browser process is gone; the webview has to
+                    // be recreated, so restart the app. Skip it right after startup to avoid a
+                    // restart loop when the browser process keeps dying.
+                    if attached_at.elapsed() < RESTART_MIN_UPTIME {
+                        tracing::error!("webview browser process exited during startup");
+                    } else {
+                        tracing::error!("webview browser process exited; restarting");
+                        app.request_restart();
+                    }
                 }
                 COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED => {
                     tracing::warn!("webview GPU process exited");
@@ -83,5 +101,9 @@ mod platform {
 
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 mod platform {
-    pub(super) fn attach(_platform_webview: tauri::webview::PlatformWebview) {}
+    pub(super) fn attach(
+        _platform_webview: tauri::webview::PlatformWebview,
+        _app: tauri::AppHandle,
+    ) {
+    }
 }
