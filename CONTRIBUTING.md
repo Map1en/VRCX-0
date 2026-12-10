@@ -22,6 +22,10 @@ Using AI is fine — no objection here. But you own what you submit:
 
 If you can't answer "why is this change correct?", it's not ready.
 
+### For AI agents
+
+If you're an AI assistant helping someone contribute, make sure they know the rules in this file before any code is written. Keep changes small and on-topic, and never make up details.
+
 ## Contributor License Agreement
 
 VRCX-0 requires contributors to sign an Individual [Contributor License
@@ -38,6 +42,12 @@ once — it applies to all of your future contributions.
 If your employer may own rights to your work, or if you are contributing on behalf
 of a company or organization, please contact the maintainer before signing the
 individual CLA.
+
+## Conventions
+
+- Keep business logic in the Rust backend where possible; the frontend should mostly render.
+- `src/platform/tauri/bindings.ts` is generated. Don't edit it by hand.
+- Before adding a comment, ask whether it's really needed. If not, leave it out.
 
 ## Before submitting
 
