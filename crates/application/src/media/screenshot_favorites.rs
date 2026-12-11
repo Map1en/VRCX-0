@@ -86,13 +86,21 @@ impl ScreenshotFavorites {
         Ok(removed)
     }
 
-    pub fn list(&self, root_paths: &[String]) -> Result<FavoriteScreenshots> {
-        let paths = self
+    fn paths(&self) -> Result<Vec<String>> {
+        Ok(self
             .store
             .list()?
             .into_iter()
             .map(|favorite| favorite.path)
-            .collect::<Vec<_>>();
+            .collect())
+    }
+
+    pub fn indexed_images(&self, root_paths: &[String]) -> Result<Vec<ScreenshotLibraryImage>> {
+        self.library.indexed_images(root_paths, &self.paths()?)
+    }
+
+    pub fn list(&self, root_paths: &[String]) -> Result<FavoriteScreenshots> {
+        let paths = self.paths()?;
         let images = self.library.indexed_images(root_paths, &paths)?;
         let external = self.indexed_external_paths(root_paths, &paths)?;
         let missing_count = paths

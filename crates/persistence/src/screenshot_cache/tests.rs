@@ -522,7 +522,6 @@ fn list_screenshots_in_windows_counts_and_limits_each_window() -> Result<()> {
         2,
         false,
         "",
-        false,
     )?;
 
     assert_eq!(windows[0].total, 3);
@@ -567,7 +566,6 @@ fn vrchat_only_windows_skip_saved_stickers() -> Result<()> {
         5,
         false,
         "",
-        false,
     )?;
     let shots = cache.list_screenshots_in_windows_for_roots(
         std::slice::from_ref(&root_str),
@@ -575,7 +573,6 @@ fn vrchat_only_windows_skip_saved_stickers() -> Result<()> {
         5,
         true,
         "",
-        false,
     )?;
 
     assert_eq!(all[0].total, 2);
@@ -618,7 +615,6 @@ fn windows_keep_the_owner_and_unknown_authors_but_not_other_accounts() -> Result
         10,
         true,
         "usr_me",
-        false,
     )?;
     let top =
         cache.top_screenshot_world_for_roots(std::slice::from_ref(&root_str), window, "usr_me")?;
@@ -1032,7 +1028,7 @@ fn filter_text_ignores_case_beyond_ascii_and_end_is_exclusive() {
 }
 
 #[test]
-fn screenshot_queries_mix_configured_roots_and_recap_skips_unreadable_photos() -> Result<()> {
+fn screenshot_windows_query_only_the_supplied_roots() -> Result<()> {
     let dir = TestDir::new("multi-root-recap");
     let cache = open_cache(&dir);
     let photo = path_string(&dir.path.join("VRChat_online.png"));
@@ -1067,11 +1063,11 @@ fn screenshot_queries_mix_configured_roots_and_recap_skips_unreadable_photos() -
         to_ms: 400,
     }];
     let activity =
-        cache.list_screenshots_in_windows_for_roots(&configured, &windows, 1, true, "", false)?;
+        cache.list_screenshots_in_windows_for_roots(&configured, &windows, 1, true, "")?;
     assert_eq!(activity[0].images[0].path, offline);
     let recap =
-        cache.list_screenshots_in_windows_for_roots(&configured, &windows, 1, true, "", true)?;
-    assert_eq!(recap[0].total, 2);
+        cache.list_screenshots_in_windows_for_roots(&configured[..1], &windows, 1, true, "")?;
+    assert_eq!(recap[0].total, 1);
     assert_eq!(recap[0].images[0].path, photo);
     Ok(())
 }

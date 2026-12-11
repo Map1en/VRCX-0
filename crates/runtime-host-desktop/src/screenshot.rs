@@ -557,7 +557,6 @@ impl DesktopScreenshotRuntime {
                 0,
                 false,
                 "",
-                false,
             )?
             .first()
             .is_some_and(|window| window.total > 0))
@@ -565,31 +564,39 @@ impl DesktopScreenshotRuntime {
 
     pub(crate) fn recap_screenshots_in_windows(
         &self,
+        roots: &[String],
         windows: &[ScreenshotTimeWindow],
         limit_per_window: i64,
         author_id: &str,
     ) -> Result<Vec<ScreenshotWindowImages>> {
         Ok(self.cache.list_screenshots_in_windows_for_roots(
-            &self.directories.paths(),
+            roots,
             windows,
             limit_per_window,
             true,
             author_id,
-            true,
         )?)
     }
 
-    pub fn top_screenshot_world(
+    pub(crate) fn top_screenshot_world(
         &self,
+        roots: &[String],
         window: ScreenshotTimeWindow,
         author_id: &str,
     ) -> Result<Option<vrcx_0_core::screenshots::ScreenshotWorldCount>> {
         Ok(screenshot::top_screenshot_world(
             &self.cache,
             window,
-            &self.directories.paths(),
+            roots,
             author_id,
         )?)
+    }
+
+    pub(crate) fn recap_favorite_images(
+        &self,
+        roots: &[String],
+    ) -> Result<Vec<ScreenshotLibraryImage>> {
+        Ok(self.favorites.indexed_images(roots)?)
     }
 
     fn image_root(&self, path: &Path) -> Result<String> {

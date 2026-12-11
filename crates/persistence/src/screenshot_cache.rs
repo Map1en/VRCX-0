@@ -616,7 +616,6 @@ impl MetadataCacheDb {
         limit_per_window: i64,
         vrchat_only: bool,
         author_id: &str,
-        require_readable: bool,
     ) -> Result<Vec<ScreenshotWindowImages>> {
         let roots = serde_json::to_string(root_paths)?;
         self.with_conn(|conn| {
@@ -666,7 +665,7 @@ impl MetadataCacheDb {
                                 roots.as_str(),
                                 window.from_ms,
                                 window.to_ms,
-                                if require_readable && limit_per_window != 0 { -1 } else { limit_per_window },
+                                limit_per_window,
                                 vrchat_only,
                                 author_id
                             ],
@@ -675,12 +674,6 @@ impl MetadataCacheDb {
                         .map_err(|error| {
                             Error::sqlite_with_context("read window screenshots", error)
                         })?
-                        .filter(|row| {
-                            !require_readable || row.as_ref().map_or(true, |image| {
-                                std::fs::File::open(&image.path).is_ok()
-                            })
-                        })
-                        .take(usize::try_from(limit_per_window).unwrap_or(usize::MAX))
                         .collect::<rusqlite::Result<Vec<_>>>()
                         .map_err(|error| {
                             Error::sqlite_with_context("read window screenshot row", error)

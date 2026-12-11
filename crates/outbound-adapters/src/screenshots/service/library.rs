@@ -344,7 +344,6 @@ pub fn list_screenshots_in_windows(
         limit_per_window,
         vrchat_only,
         author_id,
-        false,
     )?)
 }
 
