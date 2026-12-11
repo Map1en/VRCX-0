@@ -27,6 +27,11 @@ pub fn load_preferences(config: &dyn ConfigStore) -> NotificationDeliveryPrefere
             "Game Running",
         )),
         desktop_notification_sound: config_bool(config, "desktopNotificationSound", false),
+        queue_ready_sound_follows_notification_sound: config_bool(
+            config,
+            "queueReadySoundFollowsNotificationSound",
+            true,
+        ),
         notification_tts: NotificationDeliveryCondition::from_config(&config_string(
             config,
             "notificationTTS",

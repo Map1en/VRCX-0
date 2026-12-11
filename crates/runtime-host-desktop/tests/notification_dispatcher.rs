@@ -148,7 +148,8 @@ fn each_local_channel_only_follows_its_own_router_flag() {
 fn desktop_notifier_slot_noops_until_tauri_injects_notifier() {
     let slot = DesktopNotifierSlot::default();
 
-    slot.show("Title", Some("Body"), None, true, None).unwrap();
+    slot.show("Title", Some("Body"), None, true, false, None)
+        .unwrap();
 
     let recorder = Arc::new(RecordingDesktopNotifier::default());
     slot.set(recorder.clone());
@@ -162,6 +163,7 @@ fn desktop_notifier_slot_noops_until_tauri_injects_notifier() {
         Some("Body"),
         Some("image.png"),
         true,
+        false,
         Some(&action),
     )
     .unwrap();
@@ -407,6 +409,7 @@ impl DesktopNotifier for RecordingDesktopNotifier {
         body: Option<&str>,
         image: Option<&str>,
         play_sound: bool,
+        _attention: bool,
         action: Option<&DesktopNotificationAction>,
     ) -> Result<(), String> {
         self.entries

@@ -166,6 +166,7 @@ export const ConfigKeys = defineConfigKeys({
     afkDesktopToast: { type: 'bool', default: false },
     overlayToast: { type: 'string', default: 'Game Running' },
     desktopNotificationSound: { type: 'bool', default: false },
+    queueReadySoundFollowsNotificationSound: { type: 'bool', default: true },
     desktopNotificationAvatars: { type: 'bool', default: true },
     notificationDoNotDisturbEndOnGameStart: { type: 'bool', default: true },
     busyStatusDoNotDisturb: { type: 'bool', default: true },

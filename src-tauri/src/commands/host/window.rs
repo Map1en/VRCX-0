@@ -482,6 +482,25 @@ pub(crate) fn default_desktop_notification_sound() -> &'static str {
     }
 }
 
+pub(crate) fn queue_ready_notification_sound() -> &'static str {
+    #[cfg(target_os = "windows")]
+    {
+        "Reminder"
+    }
+    #[cfg(target_os = "macos")]
+    {
+        "Glass"
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        "alarm-clock-elapsed"
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos", unix)))]
+    {
+        "Default"
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::{Cell, RefCell};

@@ -138,6 +138,7 @@ export async function loadPreferenceSnapshot() {
         afkDesktopToast,
         overlayToast,
         desktopNotificationSound,
+        queueReadySoundFollowsNotificationSound,
         desktopNotificationAvatars,
         notificationDoNotDisturbEndOnGameStart,
         busyStatusDoNotDisturb,
@@ -302,6 +303,10 @@ export async function loadPreferenceSnapshot() {
         configRepository.getBool('afkDesktopToast', false),
         configRepository.getString('overlayToast', 'Game Running'),
         configRepository.getBool('desktopNotificationSound', false),
+        configRepository.getBool(
+            'queueReadySoundFollowsNotificationSound',
+            true
+        ),
         configRepository.getBool('desktopNotificationAvatars', true),
         configRepository.getBool(
             'notificationDoNotDisturbEndOnGameStart',
@@ -538,6 +543,9 @@ export async function loadPreferenceSnapshot() {
         afkDesktopToast: Boolean(afkDesktopToast),
         overlayToast: overlayToast || 'Game Running',
         desktopNotificationSound: Boolean(desktopNotificationSound),
+        queueReadySoundFollowsNotificationSound: Boolean(
+            queueReadySoundFollowsNotificationSound
+        ),
         desktopNotificationAvatars: Boolean(desktopNotificationAvatars),
         notificationDoNotDisturbEndOnGameStart: Boolean(
             notificationDoNotDisturbEndOnGameStart
