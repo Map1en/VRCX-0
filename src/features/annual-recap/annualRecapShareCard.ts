@@ -264,14 +264,24 @@ function drawWorlds(
 function drawMark(context: Context, font: Font, content: ShareCardContent) {
     const size = 36;
     const y = SHARE_CARD_HEIGHT - 60;
+    const label = 'VRCX-0';
+    const labelFont = font(800, 23);
     let x = PADDING;
     if (content.mark) {
+        context.font = labelFont;
+        const ascent = context.measureText(label).actualBoundingBoxAscent;
         context.globalAlpha = 0.75;
-        context.drawImage(content.mark, x, y - size + 8, size, size);
+        context.drawImage(
+            content.mark,
+            x,
+            y - ascent / 2 - size / 2,
+            size,
+            size
+        );
         context.globalAlpha = 1;
         x += size + 11;
     }
-    drawText(context, 'VRCX-0', x, y, font(800, 23), FAINT, 400);
+    drawText(context, label, x, y, labelFont, FAINT, 400);
 }
 
 function drawAvatarTemplate(
