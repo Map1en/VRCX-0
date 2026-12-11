@@ -211,13 +211,24 @@ fn install_staged_legacy_vrcx_data(
 }
 
 fn ensure_snapshot_passes_quick_check(db_path: &Path) -> Result<(), Error> {
-    let result = Connection::open_with_flags(db_path, OpenFlags::SQLITE_OPEN_READ_ONLY).and_then(
-        |connection| connection.query_row("PRAGMA quick_check", [], |row| row.get::<_, String>(0)),
+    let detail = match snapshot_quick_check(db_path) {
+        Ok(()) => return Ok(()),
+        Err(detail) => detail,
+    };
+    tracing::warn!(
+        detail,
+        "legacy VRCX snapshot failed quick_check; rebuilding indexes"
     );
-    let detail = match result {
-        Ok(status) if status == "ok" => return Ok(()),
-        Ok(status) => status,
-        Err(error) => error.to_string(),
+    let detail = match Connection::open(db_path)
+        .and_then(|connection| connection.execute_batch("REINDEX"))
+        .map_err(|error| error.to_string())
+        .and_then(|()| snapshot_quick_check(db_path))
+    {
+        Ok(()) => {
+            tracing::info!("legacy VRCX snapshot repaired by rebuilding indexes");
+            return Ok(());
+        }
+        Err(reindex_detail) => format!("{detail}; {reindex_detail}"),
     };
     Err(Error::InvalidData(format!(
         "The VRCX database is corrupted and cannot be migrated. Your VRCX data was not changed. You can keep using VRCX-0 without migrating, or migrate again after the VRCX database is repaired.\n\
@@ -225,6 +236,19 @@ fn ensure_snapshot_passes_quick_check(db_path: &Path) -> Result<(), Error> {
          VRCX のデータベースが破損しているため、移行できません。VRCX のデータは変更されていません。移行せずにそのまま VRCX-0 を使うか、データベースを修復してから改めて移行してください。\n\
          ({detail})"
     )))
+}
+
+fn snapshot_quick_check(db_path: &Path) -> Result<(), String> {
+    let status = Connection::open_with_flags(db_path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .and_then(|connection| {
+            connection.query_row("PRAGMA quick_check", [], |row| row.get::<_, String>(0))
+        })
+        .map_err(|error| error.to_string())?;
+    if status == "ok" {
+        Ok(())
+    } else {
+        Err(status)
+    }
 }
 
 fn copy_database_snapshot(

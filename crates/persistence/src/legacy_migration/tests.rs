@@ -367,6 +367,56 @@ fn preparation_rejects_a_corrupted_legacy_database_without_staging_it() {
 }
 
 #[test]
+fn preparation_rebuilds_corrupted_indexes_in_the_snapshot_only() {
+    let dir = TestDir::new("legacy-prepare-index-corrupted");
+    let paths = dir.app_paths();
+    let legacy_db = dir.path.join("VRCX").join("VRCX.sqlite3");
+    std::fs::create_dir_all(legacy_db.parent().unwrap()).unwrap();
+    let source_connection = Connection::open(&legacy_db).unwrap();
+    source_connection
+        .execute_batch(
+            "CREATE TABLE migration_test (value TEXT NOT NULL UNIQUE);
+             CREATE TABLE other (value TEXT NOT NULL UNIQUE);
+             INSERT INTO migration_test (value) VALUES ('a'), ('b'), ('c');
+             INSERT INTO other (value) VALUES ('x');",
+        )
+        .unwrap();
+    let root_page = |index: &str| -> i64 {
+        source_connection
+            .query_row(
+                "SELECT rootpage FROM sqlite_schema WHERE name = ?1",
+                params![index],
+                |row| row.get(0),
+            )
+            .unwrap()
+    };
+    let legacy_index = root_page("sqlite_autoindex_migration_test_1");
+    let other_index = root_page("sqlite_autoindex_other_1");
+    source_connection
+        .execute_batch(&format!(
+            "PRAGMA writable_schema=ON;
+             UPDATE sqlite_schema SET rootpage = {other_index}
+                 WHERE name = 'sqlite_autoindex_migration_test_1';
+             UPDATE sqlite_schema SET rootpage = {legacy_index}
+                 WHERE name = 'sqlite_autoindex_other_1';"
+        ))
+        .unwrap();
+    drop(source_connection);
+    let source_check = || snapshot_quick_check(&legacy_db);
+    assert!(source_check().is_err());
+
+    prepare_legacy_migration(&paths, &source(legacy_db.clone(), None), |_| {}).unwrap();
+
+    let staged_database = paths
+        .app_data
+        .join(STAGING_DIRECTORY)
+        .join(STAGED_DATABASE_FILE);
+    assert_eq!(snapshot_quick_check(&staged_database), Ok(()));
+    assert_eq!(read_values(&staged_database), ["a", "b", "c"]);
+    assert!(source_check().is_err());
+}
+
+#[test]
 fn staged_install_failure_keeps_flag_and_snapshot_for_retry() {
     let dir = TestDir::new("legacy-staged-install-failure");
     let paths = dir.app_paths();
