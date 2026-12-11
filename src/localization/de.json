@@ -6326,6 +6326,7 @@
             "scan_failed": "Screenshot-Bibliothek konnte nicht gescannt werden",
             "external_directories": {
                 "title": "Externe Ordner",
+                "on_demand_hint": "Beim Scannen werden alle Fotos heruntergeladen, die im Ordner nur bei Bedarf verfügbar sind.",
                 "offline": "Offline",
                 "remove_directory": "{{path}} aus der Screenshot-Bibliothek entfernen",
                 "remove": "Entfernen",

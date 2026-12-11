@@ -6367,6 +6367,7 @@
             "scan_failed": "掃描螢幕截圖圖庫失敗",
             "external_directories": {
                 "title": "外部資料夾",
+                "on_demand_hint": "掃描會下載資料夾中所有隨選下載的相片。",
                 "offline": "離線",
                 "remove_directory": "從截圖庫移除 {{path}}",
                 "remove": "移除",

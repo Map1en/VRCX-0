@@ -6346,6 +6346,7 @@
             "scan_failed": "スクリーンショットライブラリのスキャンに失敗しました",
             "external_directories": {
                 "title": "外部フォルダー",
+                "on_demand_hint": "スキャン時に、フォルダー内のオンデマンドの写真がすべてダウンロードされます。",
                 "offline": "オフライン",
                 "remove_directory": "{{path}} のスクリーンショットライブラリへの登録を解除",
                 "remove": "解除",

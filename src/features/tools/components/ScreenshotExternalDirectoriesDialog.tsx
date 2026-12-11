@@ -11,6 +11,7 @@ import { Button } from '@/ui/shadcn/button';
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -70,6 +71,9 @@ export function ScreenshotExternalDirectoriesDialog({
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle>{t(strings + '.title')}</DialogTitle>
+                    <DialogDescription>
+                        {t(strings + '.on_demand_hint')}
+                    </DialogDescription>
                 </DialogHeader>
                 {directories.length ? (
                     <ul className="grid max-h-[45vh] gap-2 overflow-y-auto">

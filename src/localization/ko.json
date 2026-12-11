@@ -6288,6 +6288,7 @@
             "scan_failed": "스크린샷 라이브러리를 스캔하지 못했습니다.",
             "external_directories": {
                 "title": "외부 폴더",
+                "on_demand_hint": "스캔하면 폴더의 주문형 사진을 모두 다운로드합니다.",
                 "offline": "오프라인",
                 "remove_directory": "스크린샷 라이브러리에서 {{path}} 제거",
                 "remove": "제거",

@@ -6376,6 +6376,7 @@
             "scan_failed": "扫描截图图库失败",
             "external_directories": {
                 "title": "外部文件夹",
+                "on_demand_hint": "扫描会下载文件夹中所有按需下载的照片。",
                 "offline": "离线",
                 "remove_directory": "从截图库移除 {{path}}",
                 "remove": "移除",

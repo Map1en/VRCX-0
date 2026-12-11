@@ -6331,6 +6331,7 @@
             "scan_failed": "Falha ao verificar a biblioteca de capturas de tela",
             "external_directories": {
                 "title": "Pastas externas",
+                "on_demand_hint": "A verificação baixa todas as fotos sob demanda da pasta.",
                 "offline": "Offline",
                 "remove_directory": "Remover {{path}} da biblioteca de capturas de tela",
                 "remove": "Remover",

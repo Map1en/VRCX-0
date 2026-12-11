@@ -6366,6 +6366,7 @@
             "scan_failed": "Nepodařilo se prohledat knihovnu snímků obrazovky",
             "external_directories": {
                 "title": "Externí složky",
+                "on_demand_hint": "Při skenování se stáhnou všechny fotografie na vyžádání v této složce.",
                 "offline": "Nedostupná",
                 "remove_directory": "Odebrat {{path}} z knihovny snímků obrazovky",
                 "remove": "Odebrat",

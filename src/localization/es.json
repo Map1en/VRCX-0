@@ -6379,6 +6379,7 @@
             "scan_failed": "No se pudo escanear la biblioteca de capturas",
             "external_directories": {
                 "title": "Carpetas externas",
+                "on_demand_hint": "El escaneo descarga todas las fotos bajo demanda de la carpeta.",
                 "offline": "Sin conexión",
                 "remove_directory": "Quitar {{path}} de la biblioteca de capturas",
                 "remove": "Quitar",
