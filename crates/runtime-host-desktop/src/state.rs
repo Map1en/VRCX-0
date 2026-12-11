@@ -302,6 +302,7 @@ impl DesktopRuntimeHostState {
             &game,
             &desktop,
             &wiring.profile_config,
+            wiring.screenshot_directories,
         );
         assembly::desktop::attach_desktop_realtime(
             &runtime,
@@ -435,11 +436,20 @@ impl DesktopRuntimeHostState {
     }
 
     pub fn mcp_runtime(&self, caller: vrcx_0_mcp::McpCaller) -> vrcx_0_mcp::McpRuntime {
-        mcp_runtime_for(&self.runtime, self.mcp_chatbox(), caller)
+        mcp_runtime_for(
+            &self.runtime,
+            self.mcp_chatbox(),
+            self.screenshots.directories().clone(),
+            caller,
+        )
     }
 
     pub fn assistant_controller_deps(&self) -> vrcx_0_assistant::AssistantControllerDeps {
-        assistant_controller_deps_for(&self.runtime, self.mcp_chatbox())
+        assistant_controller_deps_for(
+            &self.runtime,
+            self.mcp_chatbox(),
+            self.screenshots.directories().clone(),
+        )
     }
 
     fn mcp_chatbox(&self) -> vrcx_0_mcp::McpChatbox {
@@ -1252,6 +1262,7 @@ fn emit_profile_background_output(
 pub(crate) fn mcp_runtime_for(
     runtime: &RuntimeHostState,
     chatbox: vrcx_0_mcp::McpChatbox,
+    screenshot_directories: vrcx_0_outbound_adapters::screenshots::ScreenshotDirectories,
     caller: vrcx_0_mcp::McpCaller,
 ) -> vrcx_0_mcp::McpRuntime {
     let db = runtime.database();
@@ -1289,7 +1300,7 @@ pub(crate) fn mcp_runtime_for(
             )),
             screenshots: Arc::new(crate::mcp_adapters::DesktopMcpScreenshotAdapter::new(
                 runtime.paths().app_data.join("metadataCache.db"),
-                vrcx_0_host_desktop::vrchat_paths::vrchat_photos_location(),
+                screenshot_directories,
             )),
             chatbox,
             favorite_mutations: assembly.favorite_mutations().clone(),
@@ -1302,6 +1313,7 @@ pub(crate) fn mcp_runtime_for(
 pub(crate) fn assistant_controller_deps_for(
     runtime: &RuntimeHostState,
     chatbox: vrcx_0_mcp::McpChatbox,
+    screenshot_directories: vrcx_0_outbound_adapters::screenshots::ScreenshotDirectories,
 ) -> vrcx_0_assistant::AssistantControllerDeps {
     let assembly = runtime.desktop_assembly();
     vrcx_0_assistant::AssistantControllerDeps {
@@ -1312,7 +1324,12 @@ pub(crate) fn assistant_controller_deps_for(
         proxy_url: runtime.web_client().proxy_url().map(str::to_string),
         bus: assembly.event_bus().clone(),
         tasks: assembly.tasks().clone(),
-        mcp_runtime: mcp_runtime_for(runtime, chatbox, vrcx_0_mcp::McpCaller::Assistant),
+        mcp_runtime: mcp_runtime_for(
+            runtime,
+            chatbox,
+            screenshot_directories,
+            vrcx_0_mcp::McpCaller::Assistant,
+        ),
         session_persistence: Arc::new(
             crate::assistant_adapters::DesktopAssistantSessionPersistenceAdapter::new(Arc::clone(
                 runtime.database(),

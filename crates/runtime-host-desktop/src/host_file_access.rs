@@ -3,16 +3,25 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use crate::Result;
+use vrcx_0_outbound_adapters::screenshots::{path_starts_with, ScreenshotDirectories};
 use vrcx_0_platform::app_paths::AppPaths;
 
 #[derive(Clone, Default)]
 pub struct HostFileAccess {
     registered_paths: Arc<Mutex<HashSet<PathBuf>>>,
+    screenshot_directories: Option<ScreenshotDirectories>,
 }
 
 impl HostFileAccess {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub(crate) fn with_screenshot_directories(directories: ScreenshotDirectories) -> Self {
+        Self {
+            screenshot_directories: Some(directories),
+            ..Self::default()
+        }
     }
 
     pub fn register_path(&self, path: impl AsRef<Path>) {
@@ -42,7 +51,7 @@ impl HostFileAccess {
             ))
         })?;
 
-        if self.is_registered(&requested) || is_under_known_root(&requested, app_paths) {
+        if self.is_registered(&requested) || self.is_under_known_read_root(&requested, app_paths) {
             return Ok(());
         }
 
@@ -53,15 +62,22 @@ impl HostFileAccess {
     }
 
     pub fn ensure_write_allowed(&self, path: impl AsRef<Path>, app_paths: &AppPaths) -> Result<()> {
-        let requested = path.as_ref();
-        let requested = normalize_existing_or_creatable(requested).map_err(|error| {
+        let path = path.as_ref();
+        let requested = normalize_existing_or_creatable(path).map_err(|error| {
             vrcx_0_application_core::Error::Custom(format!(
                 "File access denied for '{}': {error}",
-                requested.display()
+                path.display()
             ))
         })?;
 
-        if self.is_registered(&requested) || is_under_known_root(&requested, app_paths) {
+        if self.is_external_screenshot_path(path, &requested) {
+            return Err(vrcx_0_application_core::Error::Custom(
+                "External screenshot folders are read-only.".into(),
+            )
+            .into());
+        }
+
+        if self.is_registered(&requested) || self.is_under_known_write_root(&requested, app_paths) {
             return Ok(());
         }
 
@@ -69,6 +85,43 @@ impl HostFileAccess {
             "File access denied for '{}'. Select the folder first or use an application/VRChat data path.",
             requested.display()
         )).into())
+    }
+
+    pub(crate) fn is_external_screenshot(&self, path: &Path) -> bool {
+        let canonical = normalize_existing_or_creatable(path).ok();
+        self.is_external_screenshot_path(path, canonical.as_deref().unwrap_or(path))
+    }
+
+    fn is_external_screenshot_path(&self, path: &Path, canonical: &Path) -> bool {
+        self.screenshot_directories
+            .as_ref()
+            .is_some_and(|directories| directories.is_external_path(path, canonical))
+    }
+
+    pub(crate) fn is_known_root_path(&self, path: &Path, app_paths: &AppPaths) -> bool {
+        path.canonicalize()
+            .is_ok_and(|path| self.is_under_known_read_root(&path, app_paths))
+    }
+
+    fn is_under_known_read_root(&self, path: &Path, app_paths: &AppPaths) -> bool {
+        self.is_under_known_write_root(path, app_paths)
+            || self
+                .screenshot_directories
+                .as_ref()
+                .is_some_and(|directories| directories.is_external_read_path(path))
+    }
+
+    fn is_under_known_write_root(&self, path: &Path, app_paths: &AppPaths) -> bool {
+        known_roots(app_paths)
+            .into_iter()
+            .chain(
+                self.screenshot_directories
+                    .as_ref()
+                    .map(|directories| PathBuf::from(directories.primary())),
+            )
+            .filter(|root| !root.as_os_str().is_empty())
+            .filter_map(|root| normalize_existing_or_creatable(&root).ok())
+            .any(|root| path_starts_with(path, &root))
     }
 
     fn is_registered(&self, requested: &Path) -> bool {
@@ -133,33 +186,15 @@ fn canonicalize_existing(path: &Path) -> std::io::Result<PathBuf> {
     path.canonicalize()
 }
 
-fn is_under_known_root(requested: &Path, app_paths: &AppPaths) -> bool {
-    known_roots(app_paths)
-        .into_iter()
-        .filter_map(|root| normalize_existing_or_creatable(&root).ok())
-        .any(|root| requested == root || requested.starts_with(root))
-}
-
-pub fn is_known_root_path(path: impl AsRef<Path>, app_paths: &AppPaths) -> bool {
-    let Ok(requested) = canonicalize_existing(path.as_ref()) else {
-        return false;
-    };
-    is_under_known_root(&requested, app_paths)
-}
-
 fn known_roots(app_paths: &AppPaths) -> Vec<PathBuf> {
-    let mut roots = vec![
+    vec![
         app_paths.app_data.clone(),
         app_paths.image_cache.clone(),
         app_paths.screenshot_thumbs.clone(),
         vrcx_0_host_desktop::vrchat_paths::vrchat_app_data(),
-        PathBuf::from(vrcx_0_host_desktop::vrchat_paths::vrchat_photos_location()),
         PathBuf::from(vrcx_0_host_desktop::vrchat_paths::vrchat_cache_location()),
         PathBuf::from(vrcx_0_host_desktop::vrchat_paths::vrchat_screenshots_location()),
-    ];
-
-    roots.retain(|path| !path.as_os_str().is_empty());
-    roots
+    ]
 }
 
 fn normalize_existing_or_creatable(path: &Path) -> std::io::Result<PathBuf> {
@@ -248,5 +283,53 @@ mod tests {
         .unwrap();
 
         assert_eq!(PathBuf::from(path), vrchat_root.canonicalize().unwrap());
+    }
+
+    #[test]
+    fn external_screenshot_directory_grants_read_access_even_when_write_is_registered() {
+        use vrcx_0_application_core::MemoryConfigStore;
+        use vrcx_0_core::screenshots::ScreenshotExternalDirectoryChange;
+
+        let dir = TestDir::new("external-screenshot-access");
+        let primary = dir.path.join("photos");
+        let nested = primary.join("child");
+        let archive = dir.path.join("archive");
+        let archive_child = archive.join("child");
+        let app_paths = AppPaths::from_app_data(dir.path.join("appData"));
+        std::fs::create_dir_all(&nested).unwrap();
+        std::fs::create_dir_all(&archive_child).unwrap();
+        let config = Arc::new(MemoryConfigStore::default());
+        let primary_path = primary.to_string_lossy().into_owned();
+        let directories = ScreenshotDirectories::new(primary_path.clone(), config.clone()).unwrap();
+
+        for path in [&dir.path, &primary, &nested] {
+            assert_eq!(
+                directories.add(path).unwrap(),
+                ScreenshotExternalDirectoryChange::Overlaps
+            );
+        }
+        assert_eq!(
+            directories.add(&archive).unwrap(),
+            ScreenshotExternalDirectoryChange::Updated
+        );
+        assert_eq!(
+            directories.add(&archive_child).unwrap(),
+            ScreenshotExternalDirectoryChange::Overlaps
+        );
+
+        let restored = ScreenshotDirectories::new(primary_path, config).unwrap();
+        let access = HostFileAccess::with_screenshot_directories(restored);
+        let local = primary.join("VRChat_local.png");
+        let external = archive_child.join("VRChat_archive.png");
+        std::fs::write(&local, b"local").unwrap();
+        std::fs::write(&external, b"archive").unwrap();
+        access.register_path(&archive);
+        assert!(access.ensure_read_allowed(&external, &app_paths).is_ok());
+        assert!(access.is_known_root_path(&external, &app_paths));
+        assert!(access.ensure_write_allowed(&external, &app_paths).is_err());
+        assert!(access
+            .ensure_write_allowed(archive_child.join("new.png"), &app_paths)
+            .is_err());
+        assert!(access.ensure_write_allowed(local, &app_paths).is_ok());
     }
 }

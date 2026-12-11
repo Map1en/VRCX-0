@@ -167,7 +167,7 @@ pub struct ScreenshotShareService {
     config: ConfigRepository,
     db: Arc<DatabaseService>,
     cache: MetadataCacheDb,
-    photos_root: String,
+    directories: super::ScreenshotDirectories,
     web: Arc<WebClient>,
     store_lock: Arc<Mutex<()>>,
     send_lock: Arc<tokio::sync::Mutex<()>>,
@@ -186,14 +186,14 @@ impl ScreenshotShareService {
     pub fn new(
         db: Arc<DatabaseService>,
         cache: MetadataCacheDb,
-        photos_root: String,
+        directories: super::ScreenshotDirectories,
         web: Arc<WebClient>,
     ) -> Self {
         Self {
             config: ConfigRepository::new(Arc::clone(&db)),
             db,
             cache,
-            photos_root,
+            directories,
             web,
             store_lock: Arc::new(Mutex::new(())),
             send_lock: Arc::new(tokio::sync::Mutex::new(())),
@@ -278,7 +278,7 @@ impl ScreenshotShareService {
     pub fn facts(&self, paths: &[String]) -> Result<Vec<ScreenshotShareFacts>> {
         let images = self
             .cache
-            .list_library_images_by_paths_for_root(&self.photos_root, paths)?;
+            .list_library_images_by_paths_for_roots(&self.directories.paths(), paths)?;
         Ok(images
             .into_iter()
             .map(|image| {

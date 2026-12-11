@@ -75,6 +75,12 @@ impl GameLogHostActions for HostGameLogActions {
         world_id: &str,
         modify_filename: bool,
     ) -> String {
+        if self
+            .file_access
+            .is_external_screenshot(std::path::Path::new(path))
+        {
+            return String::new();
+        }
         vrcx_0_outbound_adapters::screenshots::add_screenshot_metadata(
             path,
             metadata,

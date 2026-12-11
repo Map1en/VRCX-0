@@ -1,4 +1,6 @@
+use std::cell::OnceCell;
 use std::collections::HashSet;
+use std::path::Path;
 
 use vrcx_0_application_activity::annual_recap::{
     annual_recap_reuses_snapshot, annual_recap_view_build, annual_recap_year, AnnualRecapStore,
@@ -12,7 +14,7 @@ use vrcx_0_contracts::annual_recap::{
 use vrcx_0_core::screenshots::{ScreenshotLibraryImage, ScreenshotTimeWindow};
 use vrcx_0_core::OwnerId;
 use vrcx_0_host_desktop::host_capabilities::{require_host_capability, HostCapability};
-use vrcx_0_outbound_adapters::LocalActivityPageStore;
+use vrcx_0_outbound_adapters::{screenshots::path_starts_with, LocalActivityPageStore};
 use vrcx_0_persistence::{annual_recap, DatabaseService};
 
 use crate::local_data::LocalDataRuntime;
@@ -22,10 +24,28 @@ use crate::Result;
 struct DesktopAnnualRecapStore<'a> {
     db: &'a DatabaseService,
     screenshots: Option<&'a DesktopScreenshotRuntime>,
+    screenshot_roots: OnceCell<Vec<String>>,
     owner: &'a OwnerId,
     home_world_id: Option<String>,
     friend_ids: Option<HashSet<String>>,
     cancelled: &'a dyn Fn() -> bool,
+}
+
+impl DesktopAnnualRecapStore<'_> {
+    fn reachable_screenshot_roots(&self, screenshots: &DesktopScreenshotRuntime) -> &[String] {
+        self.screenshot_roots.get_or_init(|| {
+            let directories = screenshots.directories();
+            std::iter::once(directories.primary().to_owned())
+                .chain(
+                    directories
+                        .external()
+                        .into_iter()
+                        .filter(|directory| directory.online)
+                        .map(|directory| directory.path),
+                )
+                .collect()
+        })
+    }
 }
 
 fn taken_ms(image: &ScreenshotLibraryImage) -> i64 {
@@ -117,7 +137,12 @@ impl AnnualRecapStore for DesktopAnnualRecapStore<'_> {
             .map(|(from_ms, to_ms)| inclusive_window(*from_ms, *to_ms))
             .collect();
         Ok(screenshots
-            .screenshots_in_windows(&windows, limit_per_window, true, self.owner.as_str())
+            .recap_screenshots_in_windows(
+                self.reachable_screenshot_roots(screenshots),
+                &windows,
+                limit_per_window,
+                self.owner.as_str(),
+            )
             .map_err(|error| vrcx_0_application_core::Error::Custom(error.to_string()))?
             .into_iter()
             .map(|window| AnnualRecapScreenshotWindow {
@@ -196,7 +221,11 @@ impl AnnualRecapStore for DesktopAnnualRecapStore<'_> {
             return Ok(None);
         };
         Ok(screenshots
-            .top_screenshot_world(inclusive_window(from_ms, to_ms), self.owner.as_str())
+            .top_screenshot_world(
+                self.reachable_screenshot_roots(screenshots),
+                inclusive_window(from_ms, to_ms),
+                self.owner.as_str(),
+            )
             .map_err(|error| vrcx_0_application_core::Error::Custom(error.to_string()))?
             .map(|world| AnnualRecapPhotoWorld {
                 world: AnnualRecapPlace {
@@ -216,10 +245,10 @@ impl AnnualRecapStore for DesktopAnnualRecapStore<'_> {
             return Ok(None);
         };
         let first = screenshots
-            .screenshots_in_windows(
+            .recap_screenshots_in_windows(
+                self.reachable_screenshot_roots(screenshots),
                 &[inclusive_window(from_ms, to_ms)],
                 1,
-                true,
                 self.owner.as_str(),
             )
             .map_err(|error| vrcx_0_application_core::Error::Custom(error.to_string()))?
@@ -258,7 +287,12 @@ impl AnnualRecapStore for DesktopAnnualRecapStore<'_> {
     }
 
     fn photo_readable(&self, path: &str) -> bool {
-        self.screenshots.is_some() && std::path::Path::new(path).is_file()
+        self.screenshots.is_some_and(|screenshots| {
+            self.reachable_screenshot_roots(screenshots)
+                .iter()
+                .any(|root| !root.is_empty() && path_starts_with(Path::new(path), Path::new(root)))
+                && std::fs::File::open(path).is_ok()
+        })
     }
 
     fn favorite_photos(
@@ -270,9 +304,8 @@ impl AnnualRecapStore for DesktopAnnualRecapStore<'_> {
             return Ok(Vec::new());
         };
         let mut images: Vec<ScreenshotLibraryImage> = screenshots
-            .favorites()
+            .recap_favorite_images(self.reachable_screenshot_roots(screenshots))
             .map_err(|error| vrcx_0_application_core::Error::Custom(error.to_string()))?
-            .images
             .into_iter()
             .filter(|image| {
                 image.file_name.to_ascii_lowercase().starts_with("vrchat_")
@@ -320,6 +353,7 @@ pub fn annual_recap_view(
         &DesktopAnnualRecapStore {
             db,
             screenshots,
+            screenshot_roots: OnceCell::new(),
             owner: &owner,
             home_world_id,
             friend_ids,

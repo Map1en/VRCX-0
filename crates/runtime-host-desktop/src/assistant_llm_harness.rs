@@ -63,6 +63,16 @@ fn harness_chatbox_unavailable() -> vrcx_0_application_core::Error {
     vrcx_0_application_core::Error::Custom("Chatbox is not available in the harness".into())
 }
 
+fn harness_screenshot_directories(
+    runtime: &RuntimeHostState,
+) -> vrcx_0_outbound_adapters::screenshots::ScreenshotDirectories {
+    vrcx_0_outbound_adapters::screenshots::ScreenshotDirectories::new(
+        vrcx_0_host_desktop::vrchat_paths::vrchat_photos_location(),
+        runtime.desktop_assembly().config_store(),
+    )
+    .unwrap()
+}
+
 fn harness_chatbox() -> vrcx_0_mcp::McpChatbox {
     Arc::new(HarnessChatbox)
 }
@@ -587,7 +597,11 @@ impl Rig {
             .event_bus()
             .set_sink(ChannelSink(sender));
         let meter = Arc::new(LlmMeter::default());
-        let mut deps = assistant_controller_deps_for(&runtime, harness_chatbox());
+        let mut deps = assistant_controller_deps_for(
+            &runtime,
+            harness_chatbox(),
+            harness_screenshot_directories(&runtime),
+        );
         deps.llm_factory = Arc::new(MeteredFactory(
             llm_factory(deps.llm_factory),
             Arc::clone(&meter),
@@ -831,6 +845,7 @@ async fn find_ambiguous_fragment(
     let tools = vrcx_0_mcp::spawn_in_process_tools(mcp_runtime_for(
         runtime,
         harness_chatbox(),
+        harness_screenshot_directories(runtime),
         McpCaller::Assistant,
     ))
     .await
@@ -859,6 +874,7 @@ async fn top_fading_friend(runtime: &RuntimeHostState) -> Option<String> {
     let tools = vrcx_0_mcp::spawn_in_process_tools(mcp_runtime_for(
         runtime,
         harness_chatbox(),
+        harness_screenshot_directories(runtime),
         McpCaller::Assistant,
     ))
     .await
@@ -880,6 +896,7 @@ async fn month_minutes(runtime: &RuntimeHostState) -> Option<i64> {
     let tools = vrcx_0_mcp::spawn_in_process_tools(mcp_runtime_for(
         runtime,
         harness_chatbox(),
+        harness_screenshot_directories(runtime),
         McpCaller::Assistant,
     ))
     .await
@@ -2190,6 +2207,7 @@ async fn assistant_tools_agree_with_the_snapshot() {
         tools: vrcx_0_mcp::spawn_in_process_tools(mcp_runtime_for(
             &runtime,
             harness_chatbox(),
+            harness_screenshot_directories(&runtime),
             McpCaller::Assistant,
         ))
         .await

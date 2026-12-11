@@ -974,16 +974,15 @@ fn path_taking_commands() -> BTreeSet<String> {
 
 #[test]
 fn ipc_commands_that_take_paths_declare_where_the_path_is_checked() {
-    const SCREENSHOTS: &str = "src-tauri/src/commands/host/screenshots.rs";
     const SHELL: &str = "src-tauri/src/commands/host/shell.rs";
     const DESKTOP_SCREENSHOTS: &str = "crates/runtime-host-desktop/src/screenshot.rs";
     const DESKTOP_MEDIA: &str = "crates/runtime-host-desktop/src/media.rs";
     const GUARDED: &[(&str, &str, &str, &str)] = &[
         (
             "app__add_screenshot_metadata",
-            SCREENSHOTS,
-            "app__add_screenshot_metadata",
-            "ensure_screenshot_write_allowed",
+            DESKTOP_SCREENSHOTS,
+            "add_metadata",
+            "ensure_write_allowed",
         ),
         (
             "app__annual_recap_photo",
@@ -1023,9 +1022,9 @@ fn ipc_commands_that_take_paths_declare_where_the_path_is_checked() {
         ),
         (
             "app__delete_screenshot_metadata",
-            SCREENSHOTS,
-            "app__delete_screenshot_metadata",
-            "ensure_screenshot_write_allowed",
+            DESKTOP_SCREENSHOTS,
+            "delete_metadata",
+            "ensure_write_allowed",
         ),
         (
             "app__devkit_read_file",
@@ -1035,15 +1034,15 @@ fn ipc_commands_that_take_paths_declare_where_the_path_is_checked() {
         ),
         (
             "app__ensure_screenshot_thumbnail",
-            SCREENSHOTS,
-            "app__ensure_screenshot_thumbnail",
-            "ensure_screenshot_read_allowed",
+            DESKTOP_SCREENSHOTS,
+            "ensure_thumbnail",
+            "image_root",
         ),
         (
             "app__export_screenshots_zip",
             DESKTOP_SCREENSHOTS,
             "plan_export",
-            "ensure_managed_screenshot",
+            "ensure_indexed_or_read_allowed",
         ),
         (
             "app__game_log_import",
@@ -1053,9 +1052,9 @@ fn ipc_commands_that_take_paths_declare_where_the_path_is_checked() {
         ),
         (
             "app__get_extra_screenshot_data",
-            SCREENSHOTS,
-            "app__get_extra_screenshot_data",
-            "ensure_screenshot_read_allowed",
+            DESKTOP_SCREENSHOTS,
+            "extra_data",
+            "ensure_indexed_or_read_allowed",
         ),
         (
             "app__get_file_base64",
@@ -1067,25 +1066,25 @@ fn ipc_commands_that_take_paths_declare_where_the_path_is_checked() {
             "app__get_screenshot_folder_images",
             DESKTOP_SCREENSHOTS,
             "folder_images",
-            "photos_root",
+            "folder_root",
         ),
         (
             "app__get_screenshot_metadata",
-            SCREENSHOTS,
-            "app__get_screenshot_metadata",
-            "ensure_screenshot_read_allowed",
+            DESKTOP_SCREENSHOTS,
+            "metadata_json",
+            "ensure_read_allowed",
         ),
         (
             "app__get_screenshot_share_facts",
             "crates/outbound-adapters/src/screenshots/share.rs",
             "facts",
-            "photos_root",
+            "directories.paths()",
         ),
         (
             "app__get_screenshots_by_file_names",
             DESKTOP_SCREENSHOTS,
             "by_file_names",
-            "photos_root",
+            "directories.paths()",
         ),
         (
             "app__local_test_avatar_delete",
@@ -1109,7 +1108,7 @@ fn ipc_commands_that_take_paths_declare_where_the_path_is_checked() {
             "app__pick_random_screenshot_in_folder_tree",
             DESKTOP_SCREENSHOTS,
             "random_path_in_folder_tree",
-            "photos_root",
+            "folder_root",
         ),
         (
             "app__plan_data_dir_migration",
@@ -1128,6 +1127,12 @@ fn ipc_commands_that_take_paths_declare_where_the_path_is_checked() {
             "crates/runtime-host-desktop/src/profile_backup.rs",
             "validate_restore",
             "ensure_read_allowed",
+        ),
+        (
+            "app__remove_screenshot_external_directory",
+            DESKTOP_SCREENSHOTS,
+            "remove_external_directory",
+            "directories.remove(path)",
         ),
         (
             "app__request_data_dir_migration",

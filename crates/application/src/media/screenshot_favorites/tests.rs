@@ -174,7 +174,11 @@ impl ScreenshotLibraryPort for MemoryLibrary {
             .ok_or_else(|| Error::Custom(format!("cannot read {path}")))
     }
 
-    fn indexed_paths_with_size(&self, _root_path: &str, size_bytes: i64) -> Result<Vec<String>> {
+    fn indexed_paths_with_size(
+        &self,
+        _root_paths: &[String],
+        size_bytes: i64,
+    ) -> Result<Vec<String>> {
         Ok(self
             .index
             .lock()
@@ -187,7 +191,7 @@ impl ScreenshotLibraryPort for MemoryLibrary {
 
     fn indexed_images(
         &self,
-        _root_path: &str,
+        _root_paths: &[String],
         paths: &[String],
     ) -> Result<Vec<ScreenshotLibraryImage>> {
         let index = self.index.lock().unwrap();
@@ -239,7 +243,7 @@ fn missing_favorite_follows_the_indexed_file_with_the_same_size_and_hash() {
     library.indexed_file("sorted/sea.png", 10, "sea");
 
     let relinked = favorites(&store, &library)
-        .relink_missing("photos")
+        .relink_missing(&["photos".into()])
         .unwrap();
 
     assert_eq!(relinked, 1);
@@ -263,7 +267,7 @@ fn only_indexed_files_of_the_exact_byte_size_are_hashed() {
         .push(("grown-since-scan.png".into(), 10));
 
     let relinked = favorites(&store, &library)
-        .relink_missing("photos")
+        .relink_missing(&["photos".into()])
         .unwrap();
 
     assert_eq!(relinked, 0);
@@ -279,7 +283,7 @@ fn favorite_still_on_disk_is_not_relinked() {
     library.indexed_file("sea-copy.png", 10, "sea");
 
     let relinked = favorites(&store, &library)
-        .relink_missing("photos")
+        .relink_missing(&["photos".into()])
         .unwrap();
 
     assert_eq!(relinked, 0);
@@ -297,7 +301,7 @@ fn file_that_is_already_a_favorite_is_not_claimed() {
     library.indexed_file("sea-copy.png", 10, "sea");
 
     let relinked = favorites(&store, &library)
-        .relink_missing("photos")
+        .relink_missing(&["photos".into()])
         .unwrap();
 
     assert_eq!(relinked, 0);
@@ -317,7 +321,7 @@ fn one_file_is_claimed_by_at_most_one_missing_favorite() {
     library.indexed_file("sorted/sea.png", 10, "sea");
 
     let relinked = favorites(&store, &library)
-        .relink_missing("photos")
+        .relink_missing(&["photos".into()])
         .unwrap();
 
     assert_eq!(relinked, 1);
@@ -335,7 +339,7 @@ fn unreadable_candidate_is_skipped_for_the_next_match() {
     library.indexed_file("sorted/sea.png", 10, "sea");
 
     let relinked = favorites(&store, &library)
-        .relink_missing("photos")
+        .relink_missing(&["photos".into()])
         .unwrap();
 
     assert_eq!(relinked, 1);
@@ -351,7 +355,9 @@ fn forgetting_missing_favorites_keeps_the_ones_still_on_disk() {
     let library = MemoryLibrary::new();
     library.file("kept.png", 20, "kept");
 
-    let removed = favorites(&store, &library).forget_missing().unwrap();
+    let removed = favorites(&store, &library)
+        .forget_missing(&["photos".into()])
+        .unwrap();
 
     assert_eq!(removed, 1);
     assert_eq!(store.paths(), vec!["kept.png".to_string()]);
@@ -381,7 +387,9 @@ fn favorite_list_counts_missing_files_and_returns_indexed_images() {
     let library = MemoryLibrary::new();
     library.indexed_file("kept.png", 20, "kept");
 
-    let listed = favorites(&store, &library).list("photos").unwrap();
+    let listed = favorites(&store, &library)
+        .list(&["photos".into()])
+        .unwrap();
 
     assert_eq!(
         listed.paths,

@@ -58,6 +58,7 @@ vi.mock('@/components/media/useScreenshotThumbnailUrl', () => ({
 vi.mock('@/components/media/ScreenshotThumbnailCard', () => ({
     ScreenshotThumbnailCard: ({
         item,
+        external,
         selected,
         onToggleSelect,
         favorite,
@@ -65,6 +66,7 @@ vi.mock('@/components/media/ScreenshotThumbnailCard', () => ({
         onToggleFavorite
     }: {
         item: { path: string };
+        external?: boolean;
         selected?: boolean;
         onToggleSelect?: (checked: boolean, shift: boolean) => void;
         favorite?: boolean;
@@ -79,6 +81,7 @@ vi.mock('@/components/media/ScreenshotThumbnailCard', () => ({
             >
                 {item.path}
             </button>
+            {external ? <span>External</span> : null}
             {onToggleFavorite ? (
                 <button
                     type="button"
@@ -92,6 +95,7 @@ vi.mock('@/components/media/ScreenshotThumbnailCard', () => ({
 }));
 
 import type {
+    ScreenshotExternalDirectory,
     ScreenshotFacet,
     ScreenshotLibraryImage
 } from '@/platform/tauri/bindings';
@@ -278,6 +282,7 @@ const mayImages = [
 
 function GalleryHarness({
     folderTree: tree = folderTree,
+    externalDirectories,
     images,
     selectedFolder,
     onDeleteSelection,
@@ -286,6 +291,7 @@ function GalleryHarness({
     albums = noAlbums
 }: {
     folderTree?: typeof folderTree;
+    externalDirectories?: ScreenshotExternalDirectory[];
     images: ScreenshotLibraryImage[];
     selectedFolder: string;
     onDeleteSelection: (paths: string[]) => void;
@@ -298,6 +304,7 @@ function GalleryHarness({
     );
     return (
         <ScreenshotGalleryView
+            externalDirectories={externalDirectories}
             folderTree={tree}
             images={images}
             isImagesLoading={false}
@@ -449,6 +456,61 @@ describe('ScreenshotGalleryView selection', () => {
         expect(
             screen.getByText('view.tools.gallery_selection.count:1')
         ).toBeTruthy();
+    });
+
+    it('shows offline external folders and excludes their photos from deletion', () => {
+        const archive = 'D:\\Archive';
+        const externalPhoto = galleryImage(archive, 'external.jpg');
+        const photos = [externalPhoto, galleryImages[0]];
+        const onDeleteSelection = vi.fn();
+        const onSelectFolder = vi.fn();
+        mocks.visibleRows = [{ key: 'row-0', top: 0, items: photos }];
+        render(
+            <GalleryHarness
+                externalDirectories={[{ path: archive, online: false }]}
+                folderTree={{
+                    ...folderTree,
+                    folders: [
+                        ...folderTree.folders,
+                        {
+                            ...folderTree.folders[0],
+                            path: archive,
+                            name: 'Archive',
+                            imageCount: 1,
+                            totalImageCount: 1
+                        }
+                    ]
+                }}
+                images={photos}
+                selectedFolder={SCREENSHOT_TIMELINE_FOLDER}
+                onDeleteSelection={onDeleteSelection}
+                onSelectFolder={onSelectFolder}
+            />
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', { name: /Archive.*offline/ })
+        );
+        expect(onSelectFolder).toHaveBeenCalledWith(archive);
+        expect(screen.getByText('External')).toBeTruthy();
+
+        fireEvent.click(
+            screen.getByRole('button', { name: externalPhoto.path })
+        );
+        expect(
+            screen.queryByRole('button', {
+                name: /common.actions.delete|delete_unlocked/
+            })
+        ).toBeNull();
+        fireEvent.click(
+            screen.getByRole('button', { name: galleryImages[0].path })
+        );
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'view.tools.gallery_selection.delete_unlocked:1'
+            })
+        );
+        expect(onDeleteSelection).toHaveBeenCalledWith([galleryImages[0].path]);
     });
 
     it('hands the selected paths to the delete callback and clears selection on Escape', () => {

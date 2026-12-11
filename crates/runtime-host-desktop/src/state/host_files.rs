@@ -14,7 +14,13 @@ impl DesktopRuntimeHostState {
     }
 
     pub fn is_known_runtime_root_path(&self, path: impl AsRef<std::path::Path>) -> bool {
-        crate::is_known_root_path(path, self.runtime.paths())
+        self.desktop
+            .host_file_access
+            .is_known_root_path(path.as_ref(), self.runtime.paths())
+    }
+
+    pub fn screenshot_image_content_type(&self, path: &std::path::Path) -> Option<&'static str> {
+        vrcx_0_outbound_adapters::screenshots::screenshot_image_content_type(path)
     }
 
     pub fn is_screenshot_thumbnail_path(&self, path: impl AsRef<std::path::Path>) -> bool {
@@ -32,15 +38,30 @@ impl DesktopRuntimeHostState {
         &self,
         force: bool,
     ) -> vrcx_0_core::screenshots::ScreenshotLibraryScanStatus {
-        vrcx_0_outbound_adapters::screenshots::start_screenshot_library_scan(
-            &self.game.screenshot_cache,
-            self.screenshots.screenshot_favorites().clone(),
-            self.runtime.paths().screenshot_thumbs.clone(),
-            self.runtime.desktop_assembly().event_bus().clone(),
-            self.runtime.desktop_assembly().tasks().clone(),
-            force,
-            vrcx_0_host_desktop::vrchat_paths::vrchat_photos_location(),
-        )
+        self.screenshots
+            .start_scan(self.runtime.desktop_assembly().tasks(), force)
+    }
+
+    pub fn screenshot_external_directories(
+        &self,
+    ) -> Vec<vrcx_0_core::screenshots::ScreenshotExternalDirectory> {
+        self.screenshots
+            .external_directories(self.runtime.desktop_assembly().tasks())
+    }
+
+    pub fn add_screenshot_external_directory(
+        &self,
+        path: &std::path::Path,
+    ) -> Result<vrcx_0_core::screenshots::ScreenshotExternalDirectoryChange> {
+        self.screenshots
+            .add_external_directory(path, self.runtime.desktop_assembly().tasks())
+    }
+
+    pub fn remove_screenshot_external_directory(
+        &self,
+        path: &str,
+    ) -> Result<vrcx_0_core::screenshots::ScreenshotExternalDirectoryChange> {
+        self.screenshots.remove_external_directory(path)
     }
 
     pub fn append_error_log(&self, entry: &str) {

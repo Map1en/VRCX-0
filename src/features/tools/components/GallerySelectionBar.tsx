@@ -34,7 +34,7 @@ type GallerySelectionBarProps = {
     children?: ReactNode;
     onSelectAll(): void;
     onClearSelection(): void;
-    onDelete(): void;
+    onDelete?: () => void;
 };
 
 export function GallerySelectionBar({
@@ -129,37 +129,39 @@ export function GallerySelectionBar({
                 </DropdownMenu>
             ) : null}
             {children}
-            <Tooltip disabled={deletableCount !== 0}>
-                <TooltipTrigger
-                    render={
-                        <span
-                            className="inline-flex"
-                            tabIndex={deletableCount === 0 ? 0 : undefined}
-                        />
-                    }
-                >
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={actionsDisabled || deletableCount === 0}
-                        onClick={onDelete}
+            {onDelete ? (
+                <Tooltip disabled={deletableCount !== 0}>
+                    <TooltipTrigger
+                        render={
+                            <span
+                                className="inline-flex"
+                                tabIndex={deletableCount === 0 ? 0 : undefined}
+                            />
+                        }
                     >
-                        <Trash2Icon data-icon="inline-start" />
-                        {deletableCount < selectedCount
-                            ? t(
-                                  'view.tools.gallery_selection.delete_unlocked',
-                                  {
-                                      count: deletableCount
-                                  }
-                              )
-                            : t('common.actions.delete')}
-                    </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                    {t('view.tools.gallery_selection.delete_locked')}
-                </TooltipContent>
-            </Tooltip>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={actionsDisabled || deletableCount === 0}
+                            onClick={onDelete}
+                        >
+                            <Trash2Icon data-icon="inline-start" />
+                            {deletableCount < selectedCount
+                                ? t(
+                                      'view.tools.gallery_selection.delete_unlocked',
+                                      {
+                                          count: deletableCount
+                                      }
+                                  )
+                                : t('common.actions.delete')}
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        {t('view.tools.gallery_selection.delete_locked')}
+                    </TooltipContent>
+                </Tooltip>
+            ) : null}
         </SelectionActionBar>
     );
 }

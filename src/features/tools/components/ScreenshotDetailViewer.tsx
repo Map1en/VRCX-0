@@ -212,6 +212,8 @@ function ScreenshotDetailStage({
 }
 
 export function ScreenshotDetailViewer({
+    readOnly,
+    offline,
     metadata,
     metadataError,
     imageUrl,
@@ -242,6 +244,8 @@ export function ScreenshotDetailViewer({
     onDeleteMetadata,
     onDeleteFile
 }: {
+    readOnly: boolean;
+    offline: boolean;
     metadata: NormalizedScreenshotMetadata | null;
     metadataError: string;
     imageUrl: string;
@@ -399,28 +403,45 @@ export function ScreenshotDetailViewer({
                             <UploadIcon />
                             {t('dialog.screenshot_metadata.upload')}
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                            variant="destructive"
-                            disabled={isDeletingMetadata}
-                            onClick={onDeleteMetadata}
-                        >
-                            <Trash2Icon />
-                            {t('dialog.screenshot_metadata.delete_metadata')}
-                        </DropdownMenuItem>
+                        {!readOnly &&
+                        /\.png$/i.test(metadata?.filePath || '') ? (
+                            <DropdownMenuItem
+                                variant="destructive"
+                                disabled={isDeletingMetadata}
+                                onClick={onDeleteMetadata}
+                            >
+                                <Trash2Icon />
+                                {t(
+                                    'dialog.screenshot_metadata.delete_metadata'
+                                )}
+                            </DropdownMenuItem>
+                        ) : null}
                     </DropdownMenuContent>
                 </DropdownMenu>
-                <ToolbarIconButton
-                    label={t('dialog.screenshot_metadata.delete_file')}
-                    shortcut="Delete"
-                    icon={Trash2Icon}
-                    className="text-destructive hover:text-destructive"
-                    disabled={!hasFile || isDeletingFile}
-                    onClick={onDeleteFile}
-                />
+                {readOnly ? null : (
+                    <ToolbarIconButton
+                        label={t('dialog.screenshot_metadata.delete_file')}
+                        shortcut="Delete"
+                        icon={Trash2Icon}
+                        className="text-destructive hover:text-destructive"
+                        disabled={!hasFile || isDeletingFile}
+                        onClick={onDeleteFile}
+                    />
+                )}
             </div>
 
             <div className="bg-muted/30 flex min-h-0 flex-1 overflow-hidden rounded-xl border">
                 <div className="flex min-w-0 flex-1 flex-col">
+                    {offline ? (
+                        <div
+                            role="status"
+                            className="text-muted-foreground px-3 py-2 text-sm"
+                        >
+                            {t(
+                                'dialog.screenshot_metadata.external_directories.original_unavailable'
+                            )}
+                        </div>
+                    ) : null}
                     <ScreenshotDetailStage
                         imageUrl={imageUrl}
                         placeholderUrl={placeholderUrl}

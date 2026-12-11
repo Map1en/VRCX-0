@@ -72,6 +72,22 @@ pub struct ScreenshotFolderTree {
     pub folders: Vec<ScreenshotFolderInfo>,
 }
 
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScreenshotExternalDirectory {
+    pub path: String,
+    pub online: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum ScreenshotExternalDirectoryChange {
+    Updated,
+    Overlaps,
+    Unavailable,
+    ScanRunning,
+}
+
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ScreenshotLibraryImage {

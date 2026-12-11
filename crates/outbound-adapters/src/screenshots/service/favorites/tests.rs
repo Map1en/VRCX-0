@@ -75,8 +75,10 @@ impl Library {
     }
 
     fn scan_and_relink(&self) -> usize {
-        scan_screenshot_library_in(&self.root, &self.cache, None, false, None);
-        self.favorites.relink_missing(&self.root_string()).unwrap()
+        scan_screenshot_library_in(&self.root, &self.cache, None, false, None, false, None);
+        self.favorites
+            .relink_missing(&[self.root_string()])
+            .unwrap()
     }
 
     fn favorite_paths(&self) -> Vec<String> {
@@ -103,7 +105,7 @@ fn moved_favorite_is_found_again_after_the_next_scan() {
     let moved = moved.to_string_lossy().into_owned();
     assert_eq!(relinked, 1);
     assert_eq!(library.favorite_paths(), vec![moved.clone()]);
-    let favorites = library.favorites.list(&library.root_string()).unwrap();
+    let favorites = library.favorites.list(&[library.root_string()]).unwrap();
     assert_eq!(favorites.missing_count, 0);
     assert_eq!(
         favorites
@@ -128,7 +130,7 @@ fn favorite_stays_missing_when_no_file_has_the_same_content() {
 
     assert_eq!(relinked, 0);
     assert_eq!(library.favorite_paths(), vec![original]);
-    let favorites = library.favorites.list(&library.root_string()).unwrap();
+    let favorites = library.favorites.list(&[library.root_string()]).unwrap();
     assert_eq!(favorites.missing_count, 1);
     assert!(favorites.images.is_empty());
 }
@@ -143,7 +145,13 @@ fn removing_missing_favorites_keeps_the_ones_still_on_disk() {
     library.favorites.set_favorite(&kept, true).unwrap();
     std::fs::remove_file(&gone).unwrap();
 
-    assert_eq!(library.favorites.forget_missing().unwrap(), 1);
+    assert_eq!(
+        library
+            .favorites
+            .forget_missing(&[library.root_string()])
+            .unwrap(),
+        1
+    );
     assert_eq!(library.favorite_paths(), vec![kept]);
 }
 
@@ -189,4 +197,29 @@ fn deleting_metadata_keeps_the_favorite_findable_after_a_move() {
         library.favorite_paths(),
         vec![moved.to_string_lossy().into_owned()]
     );
+}
+
+#[test]
+fn favorite_relinks_to_an_external_root_and_is_retained_while_offline() {
+    let library = Library::new("favorite-external-root");
+    let original = library.write_png("2026-05/VRChat_sea.png", 10);
+    library.scan_and_relink();
+    library.favorites.set_favorite(&original, true).unwrap();
+
+    let archive = library.root.with_file_name("archive");
+    std::fs::create_dir(&archive).unwrap();
+    let moved = archive.join("sea.png");
+    std::fs::rename(&original, &moved).unwrap();
+    scan_screenshot_library_in(&archive, &library.cache, None, false, None, true, None);
+    let roots = [
+        library.root_string(),
+        archive.to_string_lossy().into_owned(),
+    ];
+
+    assert_eq!(library.favorites.relink_missing(&roots).unwrap(), 1);
+    std::fs::rename(&archive, library.root.with_file_name("disconnected")).unwrap();
+    let favorites = library.favorites.list(&roots).unwrap();
+    assert_eq!(favorites.missing_count, 0);
+    assert_eq!(favorites.images[0].path, moved.to_string_lossy());
+    assert_eq!(library.favorites.forget_missing(&roots).unwrap(), 0);
 }

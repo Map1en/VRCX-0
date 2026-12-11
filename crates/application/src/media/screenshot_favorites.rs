@@ -28,10 +28,14 @@ pub trait ScreenshotFavoriteStore: Send + Sync {
 pub trait ScreenshotLibraryPort: Send + Sync {
     fn is_file(&self, path: &str) -> bool;
     fn fingerprint(&self, path: &str) -> Result<ScreenshotFingerprint>;
-    fn indexed_paths_with_size(&self, root_path: &str, size_bytes: i64) -> Result<Vec<String>>;
+    fn indexed_paths_with_size(
+        &self,
+        root_paths: &[String],
+        size_bytes: i64,
+    ) -> Result<Vec<String>>;
     fn indexed_images(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         paths: &[String],
     ) -> Result<Vec<ScreenshotLibraryImage>>;
     fn delete_text_metadata(&self, path: &str) -> bool;
@@ -64,10 +68,16 @@ impl ScreenshotFavorites {
         self.store.remove(path)
     }
 
-    pub fn forget_missing(&self) -> Result<u32> {
+    pub fn forget_missing(&self, root_paths: &[String]) -> Result<u32> {
         let mut removed = 0u32;
-        for favorite in self.store.list()? {
-            if self.library.is_file(&favorite.path) {
+        let favorites = self.store.list()?;
+        let paths = favorites
+            .iter()
+            .map(|favorite| favorite.path.clone())
+            .collect::<Vec<_>>();
+        let external = self.indexed_external_paths(root_paths, &paths)?;
+        for favorite in favorites {
+            if external.contains(&favorite.path) || self.library.is_file(&favorite.path) {
                 continue;
             }
             self.store.remove(&favorite.path)?;
@@ -76,17 +86,26 @@ impl ScreenshotFavorites {
         Ok(removed)
     }
 
-    pub fn list(&self, root_path: &str) -> Result<FavoriteScreenshots> {
-        let paths = self
+    fn paths(&self) -> Result<Vec<String>> {
+        Ok(self
             .store
             .list()?
             .into_iter()
             .map(|favorite| favorite.path)
-            .collect::<Vec<_>>();
-        let images = self.library.indexed_images(root_path, &paths)?;
+            .collect())
+    }
+
+    pub fn indexed_images(&self, root_paths: &[String]) -> Result<Vec<ScreenshotLibraryImage>> {
+        self.library.indexed_images(root_paths, &self.paths()?)
+    }
+
+    pub fn list(&self, root_paths: &[String]) -> Result<FavoriteScreenshots> {
+        let paths = self.paths()?;
+        let images = self.library.indexed_images(root_paths, &paths)?;
+        let external = self.indexed_external_paths(root_paths, &paths)?;
         let missing_count = paths
             .iter()
-            .filter(|path| !self.library.is_file(path))
+            .filter(|path| !external.contains(*path) && !self.library.is_file(path))
             .count();
         Ok(FavoriteScreenshots {
             missing_count: crate::wire_count(missing_count),
@@ -95,22 +114,23 @@ impl ScreenshotFavorites {
         })
     }
 
-    pub fn relink_missing(&self, root_path: &str) -> Result<usize> {
+    pub fn relink_missing(&self, root_paths: &[String]) -> Result<usize> {
         let favorites = self.store.list()?;
         let favorite_paths = favorites
             .iter()
             .map(|favorite| favorite.path.clone())
             .collect::<HashSet<_>>();
+        let paths = favorite_paths.iter().cloned().collect::<Vec<_>>();
+        let external = self.indexed_external_paths(root_paths, &paths)?;
         let mut claimed_paths = HashSet::new();
         let mut relinked = 0;
 
-        for favorite in favorites
-            .iter()
-            .filter(|favorite| !self.library.is_file(&favorite.path))
-        {
+        for favorite in favorites.iter().filter(|favorite| {
+            !external.contains(&favorite.path) && !self.library.is_file(&favorite.path)
+        }) {
             for candidate in self
                 .library
-                .indexed_paths_with_size(root_path, favorite.fingerprint.size_bytes)?
+                .indexed_paths_with_size(root_paths, favorite.fingerprint.size_bytes)?
             {
                 if favorite_paths.contains(&candidate) || claimed_paths.contains(&candidate) {
                     continue;
@@ -130,6 +150,23 @@ impl ScreenshotFavorites {
         }
 
         Ok(relinked)
+    }
+
+    fn indexed_external_paths(
+        &self,
+        root_paths: &[String],
+        paths: &[String],
+    ) -> Result<HashSet<String>> {
+        let roots = root_paths.get(1..).unwrap_or_default();
+        if roots.is_empty() {
+            return Ok(HashSet::new());
+        }
+        Ok(self
+            .library
+            .indexed_images(roots, paths)?
+            .into_iter()
+            .map(|image| image.path)
+            .collect())
     }
 
     pub fn delete_metadata(&self, path: &str) -> bool {

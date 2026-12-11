@@ -27,7 +27,11 @@ import {
     writeStoredText
 } from '@/lib/browserStorage';
 import { convertFileSrc } from '@/platform/tauri/assets';
-import { commands, type ScreenshotFacet } from '@/platform/tauri/bindings';
+import {
+    commands,
+    type ScreenshotExternalDirectory,
+    type ScreenshotFacet
+} from '@/platform/tauri/bindings';
 import mediaFileRepository from '@/repositories/mediaFileRepository';
 import vrchatMediaRepository from '@/repositories/vrchatMediaRepository';
 import { openFolderAndSelectItem } from '@/services/shellIntegrationService';
@@ -39,6 +43,7 @@ import { useRuntimeStore } from '@/state/runtimeStore';
 import { Badge } from '@/ui/shadcn/badge';
 
 import { ScreenshotDetailViewer } from './components/ScreenshotDetailViewer';
+import { ScreenshotExternalDirectoriesDialog } from './components/ScreenshotExternalDirectoriesDialog';
 import {
     ScreenshotGalleryView,
     type ScreenshotAlbumKind
@@ -47,6 +52,7 @@ import { ScreenshotSearchToolbar } from './components/ScreenshotMetadataSections
 import { ScreenshotSearchResultsView } from './components/ScreenshotSearchResultsView';
 import { ScreenshotPrintDialog } from './screenshot-share/ScreenshotPrintDialog';
 import { copyScreenshotPrint } from './screenshot-share/screenshotPrintService';
+import { screenshotExternalDirectoryForPath } from './screenshotExternalDirectories';
 import {
     EMPTY_SCREENSHOT_SEARCH,
     hasScreenshotSearch,
@@ -188,9 +194,48 @@ export function ScreenshotMetadataPage() {
         setFavorite
     } = useScreenshotFavorites(Boolean(screenshotCacheStatus?.available));
     const lastScanAt = scanStatus?.lastScanAt;
+    const [directoryRevision, setDirectoryRevision] = useState(0);
+    const [externalDirectories, setExternalDirectories] = useState<
+        ScreenshotExternalDirectory[]
+    >([]);
+    const directoryRequest = useRef(0);
+    const reloadExternalDirectories = useCallback(async () => {
+        const request = ++directoryRequest.current;
+        const directories =
+            await commands.appGetScreenshotExternalDirectories();
+        if (request === directoryRequest.current) {
+            setExternalDirectories(directories);
+        }
+    }, []);
+    const screenshotCacheAvailable = Boolean(screenshotCacheStatus?.available);
+    useEffect(() => {
+        if (!screenshotCacheAvailable) return undefined;
+        let active = true;
+        let timer: number | undefined;
+
+        async function pollDirectories() {
+            if (!document.hidden) {
+                await reloadExternalDirectories().catch(() => {});
+            }
+            if (active) {
+                timer = window.setTimeout(pollDirectories, 15000);
+            }
+        }
+
+        void pollDirectories();
+        return () => {
+            active = false;
+            directoryRequest.current += 1;
+            window.clearTimeout(timer);
+        };
+    }, [lastScanAt, reloadExternalDirectories, screenshotCacheAvailable]);
+    const detailDirectory = screenshotExternalDirectoryForPath(
+        routePath,
+        externalDirectories
+    );
     const { peopleFacets, worldFacets } = useScreenshotSearchFacets(
         Boolean(screenshotCacheStatus?.available),
-        lastScanAt
+        `${lastScanAt ?? ''}:${directoryRevision}`
     );
     const peopleSections = useScreenshotPeopleSections(
         peopleFacets,
@@ -488,6 +533,7 @@ export function ScreenshotMetadataPage() {
     }
 
     async function deleteMetadata() {
+        if (detailDirectory) return;
         const filePath = metadata?.filePath || '';
         if (!filePath) {
             return;
@@ -540,6 +586,7 @@ export function ScreenshotMetadataPage() {
     }
 
     async function deleteScreenshotFile() {
+        if (detailDirectory) return;
         const filePath = metadata?.filePath || '';
         if (!filePath) {
             return;
@@ -724,7 +771,7 @@ export function ScreenshotMetadataPage() {
             toggleCurrentFavorite();
             return;
         }
-        if (event.key === 'Delete' && !isDeletingFile) {
+        if (event.key === 'Delete' && !isDeletingFile && !detailDirectory) {
             event.preventDefault();
             void deleteScreenshotFile();
         }
@@ -740,8 +787,12 @@ export function ScreenshotMetadataPage() {
         };
     }, [isDetailView]);
 
-    async function runSearch(scope: ScreenshotSearchScope) {
+    async function runSearch(
+        scope: ScreenshotSearchScope,
+        { keepView = false } = {}
+    ) {
         if (!hasScreenshotSearch(scope)) {
+            if (keepView) return;
             searchRequestRef.current += 1;
             resetSearchContext();
             if (metadata?.filePath) {
@@ -753,7 +804,7 @@ export function ScreenshotMetadataPage() {
         const requestId = searchRequestRef.current + 1;
         searchRequestRef.current = requestId;
         setIsSearchLoading(true);
-        setSearchViewMode('results');
+        if (!keepView) setSearchViewMode('results');
 
         try {
             const result = await commands.appQueryScreenshots(
@@ -771,9 +822,14 @@ export function ScreenshotMetadataPage() {
                 images: result.images,
                 withoutPeople: result.withoutPeople
             });
-            setMetadataError('');
-            setSelectedPath('');
+            if (!keepView) {
+                setMetadataError('');
+                setSelectedPath('');
+            }
         } catch (error) {
+            if (searchRequestRef.current !== requestId) {
+                return;
+            }
             const message =
                 error instanceof Error
                     ? error.message
@@ -786,6 +842,21 @@ export function ScreenshotMetadataPage() {
                 setIsSearchLoading(false);
             }
         }
+    }
+
+    const refreshSearchForDirectories = useEffectEvent(() => {
+        void runSearch(searchScope, { keepView: true });
+    });
+    useEffect(() => {
+        if (directoryRevision > 0) {
+            refreshSearchForDirectories();
+        }
+    }, [directoryRevision]);
+
+    async function refreshScreenshotDirectories() {
+        setDirectoryRevision((revision) => revision + 1);
+        refreshGalleryTree();
+        await Promise.all([reloadExternalDirectories(), reloadFavorites()]);
     }
 
     function updateSearchScope(patch: Partial<ScreenshotSearchScope>) {
@@ -887,6 +958,13 @@ export function ScreenshotMetadataPage() {
         <PageScaffold className="screenshot-metadata-page flex-1">
             <ToolPageHeader
                 toolKey="screenshot-metadata"
+                actions={
+                    <ScreenshotExternalDirectoriesDialog
+                        directories={externalDirectories}
+                        scanRunning={Boolean(scanStatus?.running)}
+                        onChange={refreshScreenshotDirectories}
+                    />
+                }
                 status={
                     <>
                         {isDeletingMetadata || isDeletingFile ? (
@@ -937,6 +1015,7 @@ export function ScreenshotMetadataPage() {
 
             {showSearchResults ? (
                 <ScreenshotSearchResultsView
+                    externalDirectories={externalDirectories}
                     isSearchLoading={isSearchLoading}
                     layout={searchLayout}
                     images={sortedSearchImages}
@@ -959,6 +1038,7 @@ export function ScreenshotMetadataPage() {
                 />
             ) : isGalleryMode ? (
                 <ScreenshotGalleryView
+                    externalDirectories={externalDirectories}
                     folderTree={folderTree}
                     images={browseImages}
                     sort={gallerySort}
@@ -1015,6 +1095,8 @@ export function ScreenshotMetadataPage() {
                 />
             ) : (
                 <ScreenshotDetailViewer
+                    readOnly={Boolean(detailDirectory)}
+                    offline={detailDirectory?.online === false}
                     metadata={metadata}
                     metadataError={metadataError}
                     imageUrl={imageUrl}

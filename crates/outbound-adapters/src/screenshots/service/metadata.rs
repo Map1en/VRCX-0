@@ -1,18 +1,19 @@
+use super::library::forget_screenshot_root;
 use super::paths::{
     is_vrchat_screenshot_path, path_string, screenshot_path_with_world_id,
     sleep_before_next_screenshot_attempt, SCREENSHOT_CONTENT_FOLDERS, SCREENSHOT_READY_RETRY_COUNT,
 };
-use super::thumbnail::delete_all_thumbnail_cache_files;
 use super::{
     can_decode_image, delete_text_metadata, get_screenshot_metadata, has_vrcx_metadata,
-    is_png_file, png, write_vrcx_metadata, Error, MetadataCacheDb, Path, PathBuf, Result,
+    is_png_file, read_image_dimensions, screenshot_image_content_type, write_vrcx_metadata, Error,
+    MetadataCacheDb, Path, PathBuf, Result,
 };
 
 pub fn extra_screenshot_data(
     path: &str,
     carousel_cache: bool,
     cache: &MetadataCacheDb,
-    root_path: &str,
+    root_paths: &[String],
 ) -> Result<String> {
     let p = Path::new(path);
     let mut result = serde_json::Map::new();
@@ -26,14 +27,12 @@ pub fn extra_screenshot_data(
         }
         result.insert("fileSizeBytes".into(), serde_json::json!(meta.len()));
     }
-    if is_png_file(path) {
-        let mut png = png::PngFile::open_read(path);
-        if let Ok(ref mut png) = png {
-            let res = png::read_resolution(png);
-            if !res.is_empty() {
-                result.insert("resolution".into(), serde_json::json!(res));
-            }
-        }
+    let dimensions = read_image_dimensions(p);
+    if let (Some(width), Some(height)) = (dimensions.width, dimensions.height) {
+        result.insert(
+            "resolution".into(),
+            serde_json::json!(format!("{width}x{height}")),
+        );
     }
     let file_name = p
         .file_name()
@@ -42,7 +41,8 @@ pub fn extra_screenshot_data(
     result.insert("fileName".into(), serde_json::json!(file_name));
 
     if carousel_cache {
-        if let Ok(Some(navigation)) = cache.screenshot_library_navigation_for_root(root_path, path)
+        if let Ok(Some(navigation)) =
+            cache.screenshot_library_navigation_for_roots(root_paths, path)
         {
             if let Some(previous) = navigation.previous {
                 result.insert("previousFilePath".into(), serde_json::json!(previous.path));
@@ -59,12 +59,7 @@ pub fn extra_screenshot_data(
             if let Ok(entries) = std::fs::read_dir(parent) {
                 let mut pngs: Vec<String> = entries
                     .filter_map(|entry| entry.ok())
-                    .filter(|entry| {
-                        entry
-                            .path()
-                            .extension()
-                            .is_some_and(|extension| extension.eq_ignore_ascii_case("png"))
-                    })
+                    .filter(|entry| screenshot_image_content_type(&entry.path()).is_some())
                     .map(|entry| entry.path().to_string_lossy().into_owned())
                     .collect();
                 pngs.sort();
@@ -167,8 +162,7 @@ pub fn delete_all_screenshot_metadata(
             delete_text_metadata(&entry.path().to_string_lossy(), true);
         }
     }
-    cache.clear_all()?;
-    delete_all_thumbnail_cache_files(thumbnail_cache_dir, cache);
+    forget_screenshot_root(cache, thumbnail_cache_dir, photos_dir)?;
     Ok(())
 }
 

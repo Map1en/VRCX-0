@@ -2413,6 +2413,19 @@ export const commands = {
         ),
     appGetScreenshotFolderTree: () =>
         __TAURI_INVOKE<ScreenshotFolderTree>('app__get_screenshot_folder_tree'),
+    appGetScreenshotExternalDirectories: () =>
+        __TAURI_INVOKE<ScreenshotExternalDirectory[]>(
+            'app__get_screenshot_external_directories'
+        ),
+    appAddScreenshotExternalDirectory: () =>
+        __TAURI_INVOKE<ScreenshotExternalDirectoryChange | null>(
+            'app__add_screenshot_external_directory'
+        ),
+    appRemoveScreenshotExternalDirectory: (path: string) =>
+        __TAURI_INVOKE<ScreenshotExternalDirectoryChange>(
+            'app__remove_screenshot_external_directory',
+            { path }
+        ),
     appGetScreenshotFolderImages: (folderPath: string) =>
         __TAURI_INVOKE<ScreenshotLibraryImage[]>(
             'app__get_screenshot_folder_images',
@@ -7692,6 +7705,17 @@ export type ScreenshotExportProgress = {
     error: string | null;
     outputPath: string | null;
 };
+
+export type ScreenshotExternalDirectory = {
+    path: string;
+    online: boolean;
+};
+
+export type ScreenshotExternalDirectoryChange =
+    | 'updated'
+    | 'overlaps'
+    | 'unavailable'
+    | 'scanRunning';
 
 export type ScreenshotFacet = {
     id: string;

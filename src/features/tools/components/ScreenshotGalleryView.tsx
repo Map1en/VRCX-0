@@ -33,6 +33,7 @@ import { useStableCommands } from '@/lib/useStableCommands';
 import { cn } from '@/lib/utils';
 import {
     commands,
+    type ScreenshotExternalDirectory,
     type ScreenshotFacet,
     type ScreenshotFolderInfo,
     type ScreenshotFolderTree,
@@ -61,6 +62,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/shadcn/tooltip';
 
 import { ScreenshotPrintButton } from '../screenshot-share/ScreenshotPrintButton';
 import { ScreenshotShareMenu } from '../screenshot-share/ScreenshotShareMenu';
+import { screenshotExternalDirectoryForPath } from '../screenshotExternalDirectories';
 import {
     SCREENSHOT_FAVORITES_FOLDER,
     SCREENSHOT_PEOPLE_FOLDER,
@@ -160,17 +162,25 @@ function VirtualFolderButton({
 
 type FolderTreeNodeModel = ScreenshotFolderInfo & {
     synthetic?: boolean;
+    offline?: boolean;
     children: FolderTreeNodeModel[];
 };
 
-function buildFolderTree(folderTree: ScreenshotFolderTree | null) {
+function buildFolderTree(
+    folderTree: ScreenshotFolderTree | null,
+    externalDirectories: readonly ScreenshotExternalDirectory[] | undefined
+) {
     const folders = folderTree?.folders ?? [];
-    const rootPath = folderTree?.rootPath || folders[0]?.path || '';
+    const rootPath = folderTree?.rootPath || '';
     const nodesByPath = new Map<string, FolderTreeNodeModel>();
 
     for (const folder of folders) {
         nodesByPath.set(folder.path, {
             ...folder,
+            offline: externalDirectories?.some(
+                (directory) =>
+                    directory.path === folder.path && !directory.online
+            ),
             children: []
         });
     }
@@ -187,7 +197,6 @@ function buildFolderTree(folderTree: ScreenshotFolderTree | null) {
         });
     }
 
-    const root = nodesByPath.get(rootPath) || null;
     for (const node of nodesByPath.values()) {
         if (!node.parentPath || node.path === rootPath) {
             continue;
@@ -205,7 +214,7 @@ function buildFolderTree(folderTree: ScreenshotFolderTree | null) {
         node.children = groupChildrenByYear(node);
     }
 
-    return root;
+    return [...nodesByPath.values()].filter((folder) => !folder.parentPath);
 }
 
 const SCREENSHOT_GALLERY_LAYOUT_ID = 'screenshot-gallery-layout';
@@ -346,6 +355,15 @@ function FolderTreeNodeView({
             size="sm"
             className="w-full min-w-0 justify-start transition-none"
             aria-current={selected ? 'location' : undefined}
+            aria-label={
+                node.offline
+                    ? label +
+                      ', ' +
+                      t(
+                          'dialog.screenshot_metadata.external_directories.offline'
+                      )
+                    : undefined
+            }
             onClick={
                 node.synthetic
                     ? () => setOpen((current) => !current)
@@ -380,6 +398,13 @@ function FolderTreeNodeView({
             >
                 {label}
             </span>
+            {node.offline ? (
+                <span className="text-muted-foreground shrink-0 text-xs">
+                    {t(
+                        'dialog.screenshot_metadata.external_directories.offline'
+                    )}
+                </span>
+            ) : null}
             {node.imageCount > 0 && (
                 <span
                     aria-hidden="true"
@@ -415,6 +440,7 @@ function FolderTreeNodeView({
 }
 
 function ScreenshotGalleryGrid({
+    externalDirectories,
     density,
     error,
     initialScrollTop,
@@ -431,6 +457,7 @@ function ScreenshotGalleryGrid({
     onScrollPositionChange,
     sectionOf
 }: {
+    externalDirectories: readonly ScreenshotExternalDirectory[] | undefined;
     density: ScreenshotGridDensity;
     error: string;
     initialScrollTop: number;
@@ -453,7 +480,7 @@ function ScreenshotGalleryGrid({
     const { t } = useTranslation();
     const isFavoritesFolder = selectedFolder === SCREENSHOT_FAVORITES_FOLDER;
 
-    if (error) {
+    if (error && images.length === 0) {
         return (
             <EmptyState
                 title={t('dialog.screenshot_metadata.gallery_load_failed')}
@@ -494,6 +521,7 @@ function ScreenshotGalleryGrid({
 
     return (
         <ScreenshotSelectableImageGrid
+            externalDirectories={externalDirectories}
             density={density}
             images={images}
             initialScrollTop={initialScrollTop}
@@ -601,6 +629,7 @@ function ScreenshotGridSettingsMenu({
 }
 
 export function ScreenshotGalleryView({
+    externalDirectories,
     folderTree,
     images,
     isImagesLoading,
@@ -624,6 +653,7 @@ export function ScreenshotGalleryView({
     sort,
     onSortChange
 }: {
+    externalDirectories?: readonly ScreenshotExternalDirectory[];
     folderTree: ScreenshotFolderTree | null;
     images: ScreenshotLibraryImage[];
     isImagesLoading: boolean;
@@ -668,10 +698,16 @@ export function ScreenshotGalleryView({
         panelIds: SCREENSHOT_GALLERY_PANEL_IDS
     });
     const [density, setDensity] = useState(readScreenshotGridDensity);
-    const root = useMemo(() => buildFolderTree(folderTree), [folderTree]);
+    const roots = useMemo(
+        () => buildFolderTree(folderTree, externalDirectories),
+        [folderTree, externalDirectories]
+    );
+    const deletablePaths = selection.selectedPaths.filter(
+        (path) => !screenshotExternalDirectoryForPath(path, externalDirectories)
+    );
     const activeFolder =
         folderTree?.folders.find((folder) => folder.path === selectedFolder) ||
-        root;
+        roots[0];
     const worldSections = useMemo(
         () => [{ key: 'worlds', label: '', items: albums.worlds }],
         [albums.worlds]
@@ -778,12 +814,16 @@ export function ScreenshotGalleryView({
                             <Skeleton className="h-7 w-10/12" />
                             <Skeleton className="h-7 w-8/12" />
                         </div>
-                    ) : root ? (
+                    ) : roots.length ? (
                         <div className="flex flex-col gap-1">
                             <VirtualFolderButton
                                 icon={GalleryVerticalEndIcon}
                                 label={t('dialog.screenshot_metadata.timeline')}
-                                count={root.totalImageCount}
+                                count={roots.reduce(
+                                    (total, root) =>
+                                        total + root.totalImageCount,
+                                    0
+                                )}
                                 selected={isTimelineFolder}
                                 onSelect={() =>
                                     onSelectFolder(SCREENSHOT_TIMELINE_FOLDER)
@@ -818,11 +858,14 @@ export function ScreenshotGalleryView({
                                     onSelectFolder(SCREENSHOT_PEOPLE_FOLDER)
                                 }
                             />
-                            <FolderTreeNode
-                                node={root}
-                                selectedFolder={selectedFolder}
-                                onSelectFolder={selectFolder}
-                            />
+                            {roots.map((root) => (
+                                <FolderTreeNode
+                                    key={root.path}
+                                    node={root}
+                                    selectedFolder={selectedFolder}
+                                    onSelectFolder={selectFolder}
+                                />
+                            ))}
                         </div>
                     ) : (
                         <EmptyState
@@ -951,6 +994,11 @@ export function ScreenshotGalleryView({
                 ) : (
                     <>
                         <ScreenshotGalleryGrid
+                            externalDirectories={
+                                isLoadedImageList
+                                    ? externalDirectories
+                                    : undefined
+                            }
                             density={density}
                             error={error}
                             initialScrollTop={restoreScrollTop}
@@ -973,13 +1021,15 @@ export function ScreenshotGalleryView({
                         />
                         <GallerySelectionBar
                             selectedCount={selection.selectedPaths.length}
-                            deletableCount={selection.selectedPaths.length}
+                            deletableCount={deletablePaths.length}
                             isAllSelected={selection.isAllSelected}
                             actionsDisabled={isDeleteRunning}
                             onSelectAll={selection.toggleSelectAll}
                             onClearSelection={selection.clearSelection}
-                            onDelete={() =>
-                                onDeleteSelection(selection.selectedPaths)
+                            onDelete={
+                                deletablePaths.length
+                                    ? () => onDeleteSelection(deletablePaths)
+                                    : undefined
                             }
                             exportAction={{
                                 onExport: (groupByFolder) =>

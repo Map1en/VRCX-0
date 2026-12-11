@@ -215,6 +215,23 @@ impl MetadataCacheDb {
             .collect()
     }
 
+    pub fn indexed_thumbnail_sources(&self, root: &str) -> HashSet<String> {
+        let conn = self.inner.conn.lock().unwrap();
+        let Ok(mut stmt) = conn.prepare(
+            "SELECT f.path FROM screenshot_files f
+             WHERE f.scan_root = ?1
+               AND EXISTS(SELECT 1 FROM screenshot_thumbnail_cache t
+                          WHERE t.source_path = f.path AND t.size_bytes = f.size_bytes
+                            AND t.modified_at = f.modified_at)",
+        ) else {
+            return HashSet::new();
+        };
+        let Ok(rows) = stmt.query_map([root], |row| row.get::<_, String>(0)) else {
+            return HashSet::new();
+        };
+        rows.filter_map(|row| row.ok()).collect()
+    }
+
     pub fn replace_library_entries(
         &self,
         root: &str,
@@ -526,11 +543,12 @@ impl MetadataCacheDb {
         })
     }
 
-    pub fn screenshot_library_navigation_for_root(
+    pub fn screenshot_library_navigation_for_roots(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         current_path: &str,
     ) -> Result<Option<ScreenshotLibraryNavigation>> {
+        let roots = serde_json::to_string(root_paths)?;
         self.with_conn(|conn| {
             let mut stmt = conn
                 .prepare(
@@ -541,7 +559,7 @@ impl MetadataCacheDb {
                         LEAD(path) OVER library_order AS next_path,
                         LEAD(folder_path) OVER library_order AS next_folder_path
                     FROM screenshot_files
-                    WHERE scan_root = ?1
+                    WHERE scan_root IN (SELECT value FROM json_each(?1))
                     WINDOW library_order AS (
                         ORDER BY lower(folder_path), folder_path, file_name, modified_at, path
                     )
@@ -554,7 +572,7 @@ impl MetadataCacheDb {
                     Error::sqlite_with_context("prepare screenshot library navigation", error)
                 })?;
             let navigation = stmt
-                .query_row([root_path, current_path], |row| {
+                .query_row([roots.as_str(), current_path], |row| {
                     Ok((
                         row.get::<_, Option<String>>(0)?,
                         row.get::<_, Option<String>>(1)?,
@@ -583,11 +601,12 @@ impl MetadataCacheDb {
         })
     }
 
-    pub fn list_world_screenshots_for_root(
+    pub fn list_world_screenshots_for_roots(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         world_id: &str,
     ) -> Result<Vec<ScreenshotLibraryImage>> {
+        let roots = serde_json::to_string(root_paths)?;
         self.with_conn(|conn| {
             let mut stmt = conn
                 .prepare(
@@ -595,31 +614,32 @@ impl MetadataCacheDb {
                     width, height, world_id, world_name, captured_at, error, metadata_json,
                     captured_at_ms
              FROM screenshot_files
-             WHERE scan_root = ?1 AND world_id = ?2
+             WHERE scan_root IN (SELECT value FROM json_each(?1)) AND world_id = ?2
               ORDER BY file_name ASC, modified_at ASC",
                 )
                 .map_err(|error| Error::sqlite_with_context("prepare world screenshots", error))?;
             let rows = stmt
-                .query_map([root_path, world_id], Self::map_library_image_row)
+                .query_map([roots.as_str(), world_id], Self::map_library_image_row)
                 .map_err(|error| Error::sqlite_with_context("read world screenshots", error))?;
             rows.collect::<rusqlite::Result<Vec<_>>>()
                 .map_err(|error| Error::sqlite_with_context("read world screenshot row", error))
         })
     }
 
-    pub fn list_screenshots_in_windows_for_root(
+    pub fn list_screenshots_in_windows_for_roots(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         windows: &[ScreenshotTimeWindow],
         limit_per_window: i64,
         vrchat_only: bool,
         author_id: &str,
     ) -> Result<Vec<ScreenshotWindowImages>> {
+        let roots = serde_json::to_string(root_paths)?;
         self.with_conn(|conn| {
             let mut count_stmt = conn
                 .prepare(&format!(
                     "SELECT COUNT(*) FROM screenshot_files
-             WHERE scan_root = ?1 AND captured_at_ms >= ?2 AND captured_at_ms <= ?3
+             WHERE scan_root IN (SELECT value FROM json_each(?1)) AND captured_at_ms >= ?2 AND captured_at_ms <= ?3
                AND (?4 = 0 OR lower(substr(file_name, 1, 7)) = 'vrchat_')
                AND (?5 = '' OR {TAKEN_BY} IN ('', ?5))"
                 ))
@@ -632,7 +652,7 @@ impl MetadataCacheDb {
                     width, height, world_id, world_name, captured_at, error, metadata_json,
                     captured_at_ms
              FROM screenshot_files
-             WHERE scan_root = ?1 AND captured_at_ms >= ?2 AND captured_at_ms <= ?3
+             WHERE scan_root IN (SELECT value FROM json_each(?1)) AND captured_at_ms >= ?2 AND captured_at_ms <= ?3
                AND (?5 = 0 OR lower(substr(file_name, 1, 7)) = 'vrchat_')
                AND (?6 = '' OR {TAKEN_BY} IN ('', ?6))
              ORDER BY captured_at_ms ASC, path ASC
@@ -645,7 +665,7 @@ impl MetadataCacheDb {
                     let total = count_stmt
                         .query_row(
                             rusqlite::params![
-                                root_path,
+                                roots.as_str(),
                                 window.from_ms,
                                 window.to_ms,
                                 vrchat_only,
@@ -659,7 +679,7 @@ impl MetadataCacheDb {
                     let images = image_stmt
                         .query_map(
                             rusqlite::params![
-                                root_path,
+                                roots.as_str(),
                                 window.from_ms,
                                 window.to_ms,
                                 limit_per_window,
@@ -681,17 +701,18 @@ impl MetadataCacheDb {
         })
     }
 
-    pub fn top_screenshot_world_for_root(
+    pub fn top_screenshot_world_for_roots(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         window: ScreenshotTimeWindow,
         author_id: &str,
     ) -> Result<Option<ScreenshotWorldCount>> {
+        let roots = serde_json::to_string(root_paths)?;
         self.with_conn(|conn| {
             conn.query_row(
                 &format!(
                     "SELECT world_id, MAX(COALESCE(world_name, '')), COUNT(*) FROM screenshot_files
-             WHERE scan_root = ?1 AND captured_at_ms >= ?2 AND captured_at_ms <= ?3
+             WHERE scan_root IN (SELECT value FROM json_each(?1)) AND captured_at_ms >= ?2 AND captured_at_ms <= ?3
                AND trim(COALESCE(world_id, '')) <> ''
                AND lower(substr(file_name, 1, 7)) = 'vrchat_'
                AND (?4 = '' OR {TAKEN_BY} IN ('', ?4))
@@ -699,7 +720,7 @@ impl MetadataCacheDb {
              ORDER BY COUNT(*) DESC, world_id ASC
              LIMIT 1"
                 ),
-                rusqlite::params![root_path, window.from_ms, window.to_ms, author_id],
+                rusqlite::params![roots.as_str(), window.from_ms, window.to_ms, author_id],
                 |row| {
                     Ok(ScreenshotWorldCount {
                         world_id: row.get(0)?,
@@ -792,11 +813,35 @@ impl MetadataCacheDb {
         entries
     }
 
-    pub fn thumbnail_last_used_map(&self) -> HashMap<String, i64> {
-        self.thumbnail_cache_entries()
-            .into_iter()
-            .map(|entry| (entry.thumb_path, entry.last_used_at))
-            .collect()
+    pub fn indexed_thumbnail(
+        &self,
+        source_path: &str,
+        root_path: &str,
+    ) -> Result<Option<ScreenshotThumbnailCacheEntry>> {
+        self.with_conn(|conn| {
+            conn.query_row(
+                "SELECT t.thumb_path, t.source_path, t.cache_key, t.size_bytes, t.modified_at,
+                        t.last_used_at
+                 FROM screenshot_thumbnail_cache t
+                 JOIN screenshot_files f ON f.path = t.source_path
+                    AND f.size_bytes = t.size_bytes AND f.modified_at = t.modified_at
+                 WHERE f.path = ?1 AND f.scan_root = ?2
+                 ORDER BY t.last_used_at DESC LIMIT 1",
+                [source_path, root_path],
+                |row| {
+                    Ok(ScreenshotThumbnailCacheEntry {
+                        thumb_path: row.get(0)?,
+                        source_path: row.get(1)?,
+                        cache_key: row.get(2)?,
+                        size_bytes: row.get(3)?,
+                        modified_at: row.get(4)?,
+                        last_used_at: row.get(5)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(|error| Error::sqlite_with_context("read indexed screenshot thumbnail", error))
+        })
     }
 
     pub fn delete_thumbnail_cache_record(&self, thumb_path: &str) {
@@ -807,11 +852,12 @@ impl MetadataCacheDb {
         );
     }
 
-    pub fn list_library_images_by_paths_for_root(
+    pub fn list_library_images_by_paths_for_roots(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         paths: &[String],
     ) -> Result<Vec<ScreenshotLibraryImage>> {
+        let roots = serde_json::to_string(root_paths)?;
         self.with_conn(|conn| {
             let mut stmt = conn
                 .prepare(
@@ -819,7 +865,7 @@ impl MetadataCacheDb {
                     width, height, world_id, world_name, captured_at, error, metadata_json,
                     captured_at_ms
              FROM screenshot_files
-             WHERE scan_root = ?1 AND path = ?2",
+             WHERE scan_root IN (SELECT value FROM json_each(?1)) AND path = ?2",
                 )
                 .map_err(|error| {
                     Error::sqlite_with_context("prepare screenshot images by path", error)
@@ -827,7 +873,7 @@ impl MetadataCacheDb {
             let mut images = Vec::new();
             for path in paths {
                 if let Some(image) = stmt
-                    .query_row([root_path, path.as_str()], Self::map_library_image_row)
+                    .query_row([roots.as_str(), path.as_str()], Self::map_library_image_row)
                     .optional()
                     .map_err(|error| {
                         Error::sqlite_with_context("read screenshot image by path", error)
@@ -840,21 +886,22 @@ impl MetadataCacheDb {
         })
     }
 
-    pub fn list_library_paths_with_size_for_root(
+    pub fn list_library_paths_with_size_for_roots(
         &self,
-        root_path: &str,
+        root_paths: &[String],
         size_bytes: i64,
     ) -> Result<Vec<String>> {
+        let roots = serde_json::to_string(root_paths)?;
         self.with_conn(|conn| {
             let mut stmt = conn
                 .prepare(
-                    "SELECT path FROM screenshot_files WHERE scan_root = ?1 AND size_bytes = ?2",
+                    "SELECT path FROM screenshot_files WHERE scan_root IN (SELECT value FROM json_each(?1)) AND size_bytes = ?2",
                 )
                 .map_err(|error| {
                     Error::sqlite_with_context("prepare screenshot paths by size", error)
                 })?;
             let rows = stmt
-                .query_map(rusqlite::params![root_path, size_bytes], |row| {
+                .query_map(rusqlite::params![roots.as_str(), size_bytes], |row| {
                     row.get::<_, String>(0)
                 })
                 .map_err(|error| {
@@ -862,6 +909,16 @@ impl MetadataCacheDb {
                 })?;
             rows.collect::<rusqlite::Result<Vec<_>>>()
                 .map_err(|error| Error::sqlite_with_context("read screenshot path by size", error))
+        })
+    }
+
+    pub fn delete_screenshot_root(&self, root: &str) -> Result<()> {
+        self.with_conn(|conn| {
+            conn.execute("DELETE FROM screenshot_files WHERE scan_root = ?1", [root])
+                .map_err(|error| {
+                    Error::sqlite_with_context("delete screenshot directory index", error)
+                })?;
+            Ok(())
         })
     }
 
