@@ -153,7 +153,9 @@ pub(super) fn scan_screenshot_library_in(
             continue;
         }
         let path = entry.path();
-        if screenshot_image_content_type(path).is_none() || is_screenshot_content_asset_path(path) {
+        if screenshot_image_content_type(path).is_none()
+            || (!precache && is_screenshot_content_asset_path(path))
+        {
             continue;
         }
 

@@ -981,3 +981,25 @@ fn changing_the_primary_folder_keeps_nested_external_photos_read_only() -> Resul
     assert!(restored.ensure_primary_metadata_clear_allowed().is_ok());
     Ok(())
 }
+
+#[test]
+fn external_screenshot_scans_include_ordinary_vrchat_named_directories() -> Result<()> {
+    let dir = TestDir::new("external-screenshot-content-names");
+    let root = dir.path.join("photos");
+    for name in ["Prints", "Stickers", "Emoji"] {
+        let folder = root.join(name);
+        std::fs::create_dir_all(&folder)?;
+        write_test_png(&folder.join("photo.png"))?;
+    }
+    let cache = MetadataCacheDb::new(&dir.path.join("metadataCache.db"))?;
+
+    let primary_scan = scan_screenshot_library_in(&root, &cache, None, false, None, false, None);
+    assert_eq!(primary_scan.indexed, 0);
+    let external_scan = scan_screenshot_library_in(&root, &cache, None, false, None, true, None);
+    assert_eq!(external_scan.indexed, 3);
+    let prints = root.join("Prints");
+    let standalone_scan =
+        scan_screenshot_library_in(&prints, &cache, None, false, None, true, None);
+    assert_eq!(standalone_scan.indexed, 1);
+    Ok(())
+}
