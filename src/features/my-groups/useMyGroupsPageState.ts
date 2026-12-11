@@ -6,22 +6,27 @@ import {
     sortUserGroupRows
 } from '@/components/dialogs/user-dialog/userDialogGroupRows';
 import type { UserDialogGroupSort } from '@/components/dialogs/user-dialog/userDialogListOptions';
-import type { GroupProfileRecord } from '@/domain/entities/group';
 import type { LoadStatus } from '@/domain/shared/types';
 import { userFacingErrorMessage } from '@/lib/errorDisplay';
+import { useTileSelectionState } from '@/lib/useTileSelectionState';
 import { commands } from '@/platform/tauri/bindings';
 import groupProfileRepository from '@/repositories/groupProfileRepository';
 import { toast } from '@/services/toastService';
 import { useMyGroupsRevisionStore } from '@/state/myGroupsRevisionStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 
-import { moveGroupInOrder, normalizeGroupOrder } from './myGroupsOrder';
+import {
+    moveGroupInOrder,
+    moveGroupToEdge,
+    normalizeGroupOrder,
+    type GroupOrderEdge
+} from './myGroupsOrder';
+import { isOwnGroup, memberVisibility, type MyGroupRow } from './myGroupsRows';
 import {
     useMyGroupsSectionPreferences,
+    type MyGroupsGroupBy,
     type MyGroupsSectionKey
 } from './useMyGroupsSectionPreferences';
-
-export type MyGroupRow = GroupProfileRecord;
 
 export interface MyGroupsSection {
     key: MyGroupsSectionKey;
@@ -29,12 +34,26 @@ export interface MyGroupsSection {
     open: boolean;
 }
 
-export function isOwnGroup(
-    group: MyGroupRow,
-    currentUserId: string | null | undefined
-) {
-    return Boolean(group.ownerId) && group.ownerId === currentUserId;
-}
+const sectionLayouts: Record<
+    MyGroupsGroupBy,
+    {
+        keys: MyGroupsSectionKey[];
+        keyOf(
+            group: MyGroupRow,
+            currentUserId: string | null
+        ): MyGroupsSectionKey;
+    }
+> = {
+    ownership: {
+        keys: ['own', 'joined'],
+        keyOf: (group, currentUserId) =>
+            isOwnGroup(group, currentUserId) ? 'own' : 'joined'
+    },
+    visibility: {
+        keys: ['hidden', 'friends', 'visible'],
+        keyOf: (group) => memberVisibility(group)
+    }
+};
 
 function matchesSearch(group: MyGroupRow, query: string) {
     if (!query) {
@@ -67,13 +86,16 @@ export function useMyGroupsPageState() {
     const [sort, setSortValue] = useState<UserDialogGroupSort>(() =>
         registryPrefs.available ? 'inGame' : 'alphabetical'
     );
-    const [editMode, setEditMode] = useState(false);
-    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+    const [reorderMode, setReorderMode] = useState(false);
+    const [draftOrder, setDraftOrder] = useState<string[] | null>(null);
+    const [reorderSearch, setReorderSearch] = useState('');
     const [inGameOrder, setInGameOrder] = useState<string[]>([]);
     const [orderSaving, setOrderSaving] = useState(false);
-    const { openSections, toggleSection } = useMyGroupsSectionPreferences();
+    const { groupBy, openSections, setGroupBy, toggleSection } =
+        useMyGroupsSectionPreferences();
     const loadSequenceRef = useRef(0);
     const orderRefreshSequenceRef = useRef(0);
+    const reorderSequenceRef = useRef(0);
     const sortManuallyChangedRef = useRef(false);
 
     const orderCapable = registryPrefs.available;
@@ -127,11 +149,6 @@ export function useMyGroupsPageState() {
         void load(groupsRevision > 0);
     }, [load, groupsRevision]);
 
-    useEffect(() => {
-        setEditMode(false);
-        setSelectedIds(new Set());
-    }, [currentUserId]);
-
     const groupIds = useMemo(
         () => groups.map((group) => groupIdForRow(group)).filter(Boolean),
         [groups]
@@ -140,34 +157,22 @@ export function useMyGroupsPageState() {
     const refreshInGameOrder = useCallback(async () => {
         const sequence = orderRefreshSequenceRef.current + 1;
         orderRefreshSequenceRef.current = sequence;
-        if (!orderCapable) {
-            setInGameOrder([]);
-            return;
-        }
-        try {
-            const order = await commands.appVrchatGroupOrderGet();
-            if (orderRefreshSequenceRef.current !== sequence) {
-                return;
-            }
+        const order = orderCapable
+            ? await commands.appVrchatGroupOrderGet().catch((): string[] => [])
+            : [];
+        if (orderRefreshSequenceRef.current === sequence) {
             setInGameOrder(order);
-        } catch {
-            if (orderRefreshSequenceRef.current !== sequence) {
-                return;
-            }
-            setInGameOrder([]);
         }
     }, [orderCapable]);
 
     useEffect(() => {
         void refreshInGameOrder();
-    }, [refreshInGameOrder]);
+    }, [refreshInGameOrder, currentUserId]);
 
     const normalizedOrder = useMemo(
         () => normalizeGroupOrder(inGameOrder, groupIds),
         [groupIds, inGameOrder]
     );
-
-    const orderEditable = editMode && orderCapable;
 
     const visibleGroups = useMemo(() => {
         const filtered = groups.filter((group) => matchesSearch(group, search));
@@ -179,91 +184,150 @@ export function useMyGroupsPageState() {
     }, [groups, normalizedOrder, search, sort]);
 
     const sections = useMemo(() => {
-        const ownGroups: MyGroupRow[] = [];
-        const joinedGroups: MyGroupRow[] = [];
+        const layout = sectionLayouts[groupBy];
+        const groupsBySection = new Map<MyGroupsSectionKey, MyGroupRow[]>(
+            layout.keys.map((key) => [key, []])
+        );
         for (const group of visibleGroups) {
-            if (isOwnGroup(group, currentUserId)) {
-                ownGroups.push(group);
-            } else {
-                joinedGroups.push(group);
-            }
+            groupsBySection
+                .get(layout.keyOf(group, currentUserId))
+                ?.push(group);
         }
-        const nextSections: MyGroupsSection[] = [
-            { key: 'own', groups: ownGroups, open: openSections.own },
-            { key: 'joined', groups: joinedGroups, open: openSections.joined }
-        ];
-        return nextSections.filter((section) => section.groups.length > 0);
-    }, [currentUserId, openSections, visibleGroups]);
+        return layout.keys.flatMap((key): MyGroupsSection[] => {
+            const sectionGroups = groupsBySection.get(key) ?? [];
+            return sectionGroups.length
+                ? [{ key, groups: sectionGroups, open: openSections[key] }]
+                : [];
+        });
+    }, [currentUserId, groupBy, openSections, visibleGroups]);
 
     const selectableIds = useMemo(
         () =>
-            visibleGroups.map((group) => groupIdForRow(group)).filter(Boolean),
-        [visibleGroups]
+            sections.flatMap((section) =>
+                section.open
+                    ? section.groups
+                          .map((group) => groupIdForRow(group))
+                          .filter(Boolean)
+                    : []
+            ),
+        [sections]
+    );
+    const selection = useTileSelectionState({
+        keys: selectableIds,
+        resetToken: currentUserId ?? ''
+    });
+
+    const selectedGroups = useMemo(
+        () =>
+            visibleGroups.filter((group) =>
+                selection.selectedKeysSet.has(groupIdForRow(group))
+            ),
+        [selection.selectedKeysSet, visibleGroups]
     );
 
-    const allSelected =
-        selectableIds.length > 0 &&
-        selectableIds.every((groupId) => selectedIds.has(groupId));
+    const groupsById = useMemo(
+        () => new Map(groups.map((group) => [groupIdForRow(group), group])),
+        [groups]
+    );
+    const reorderIds = useMemo(
+        () => (draftOrder ? normalizeGroupOrder(draftOrder, groupIds) : []),
+        [draftOrder, groupIds]
+    );
+    const reorderDirty =
+        draftOrder !== null &&
+        reorderIds.some((groupId, index) => normalizedOrder[index] !== groupId);
+    const reorderDragEnabled = !reorderSearch.trim();
+    const reorderTotal = reorderIds.length;
+    const reorderRows = useMemo(
+        () =>
+            reorderIds.flatMap((groupId, index) => {
+                const group = groupsById.get(groupId);
+                return group && matchesSearch(group, reorderSearch)
+                    ? [{ group, position: index + 1 }]
+                    : [];
+            }),
+        [groupsById, reorderIds, reorderSearch]
+    );
 
-    function toggleSelected(groupId: string) {
-        if (!groupId) {
-            return;
-        }
-        setSelectedIds((current) => {
-            const next = new Set(current);
-            if (next.has(groupId)) {
-                next.delete(groupId);
-            } else {
-                next.add(groupId);
-            }
-            return next;
-        });
+    function exitReorder() {
+        reorderSequenceRef.current += 1;
+        setReorderMode(false);
+        setDraftOrder(null);
     }
 
-    function toggleSelectAll() {
-        setSelectedIds(allSelected ? new Set() : new Set(selectableIds));
-    }
-
-    function clearSelection() {
-        setSelectedIds(new Set());
-    }
+    useEffect(() => {
+        reorderSequenceRef.current += 1;
+        setReorderMode(false);
+        setDraftOrder(null);
+    }, [currentUserId]);
 
     function setSort(nextSort: UserDialogGroupSort) {
         sortManuallyChangedRef.current = true;
         setSortValue(nextSort);
     }
 
-    function enterEditMode() {
-        if (orderCapable) {
-            setSearch('');
-            setSortValue('inGame');
-        }
-        setEditMode(true);
-        void refreshInGameOrder();
-    }
-
-    function exitEditMode() {
-        setEditMode(false);
-        clearSelection();
-    }
-
-    async function moveGroup(groupId: string, overGroupId: string) {
-        if (!orderEditable || orderSaving) {
+    async function enterReorderMode() {
+        if (!orderCapable) {
             return;
         }
-        const toIndex = normalizedOrder.indexOf(overGroupId);
-        const nextOrder = moveGroupInOrder(normalizedOrder, groupId, toIndex);
-        if (!nextOrder) {
+        const sequence = reorderSequenceRef.current + 1;
+        reorderSequenceRef.current = sequence;
+        selection.clearSelection();
+        setReorderSearch('');
+        setDraftOrder(null);
+        setReorderMode(true);
+        let order: string[];
+        try {
+            order = await commands.appVrchatGroupOrderGet();
+        } catch (loadError) {
+            if (reorderSequenceRef.current === sequence) {
+                exitReorder();
+                toast.add({
+                    type: 'error',
+                    title: userFacingErrorMessage(
+                        loadError,
+                        t('view.my_groups.order_load_failed')
+                    )
+                });
+            }
             return;
         }
-        const previousOrder = inGameOrder;
+        if (reorderSequenceRef.current !== sequence) {
+            return;
+        }
         orderRefreshSequenceRef.current += 1;
-        setInGameOrder(nextOrder);
+        setInGameOrder(order);
+        setDraftOrder(normalizeGroupOrder(order, groupIds));
+    }
+
+    function cancelReorder() {
+        if (!orderSaving) {
+            exitReorder();
+        }
+    }
+
+    async function saveReorder() {
+        if (orderSaving || draftOrder === null) {
+            return;
+        }
+        if (!reorderDirty) {
+            cancelReorder();
+            return;
+        }
+        const sequence = reorderSequenceRef.current;
         setOrderSaving(true);
         try {
-            await commands.appVrchatGroupOrderSet(nextOrder);
+            await commands.appVrchatGroupOrderSet(reorderIds);
+            if (reorderSequenceRef.current !== sequence) {
+                return;
+            }
+            orderRefreshSequenceRef.current += 1;
+            setInGameOrder(reorderIds);
+            exitReorder();
         } catch (saveError) {
-            setInGameOrder(previousOrder);
+            if (reorderSequenceRef.current !== sequence) {
+                return;
+            }
             toast.add({
                 type: 'error',
                 title: userFacingErrorMessage(
@@ -276,34 +340,61 @@ export function useMyGroupsPageState() {
         }
     }
 
+    function applyDraft(nextOrder: string[] | null) {
+        if (nextOrder && !orderSaving && draftOrder !== null) {
+            setDraftOrder(nextOrder);
+        }
+    }
+
+    function moveGroup(groupId: string, overGroupId: string) {
+        if (reorderDragEnabled) {
+            applyDraft(
+                moveGroupInOrder(
+                    reorderIds,
+                    groupId,
+                    reorderIds.indexOf(overGroupId)
+                )
+            );
+        }
+    }
+
+    function moveGroupToOrderEdge(groupId: string, edge: GroupOrderEdge) {
+        applyDraft(moveGroupToEdge(reorderIds, groupId, edge));
+    }
+
     return {
-        allSelected,
-        clearSelection,
+        cancelReorder,
         currentUserId,
-        editMode,
-        enterEditMode,
+        enterReorderMode,
         error,
-        exitEditMode,
+        groupBy,
         groups,
         isGameRunning,
         load,
         moveGroup,
-        normalizedOrder,
+        moveGroupToOrderEdge,
         openSections,
         orderCapable,
-        orderEditable,
         orderSaving,
         registryPrefs,
+        reorderDragEnabled,
+        reorderLoading: reorderMode && draftOrder === null,
+        reorderMode,
+        reorderRows,
+        reorderSearch,
+        reorderTotal,
+        saveReorder,
         search,
         sections,
-        selectedIds,
+        selectedGroups,
+        selection,
+        setGroupBy,
+        setReorderSearch,
         setSearch,
         setSort,
         sort,
         status,
-        toggleSelectAll,
         toggleSection,
-        toggleSelected,
         visibleGroups
     };
 }

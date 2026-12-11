@@ -2,11 +2,25 @@ import { useEffect, useState } from 'react';
 
 import configRepository from '@/repositories/configRepository';
 
-export type MyGroupsSectionKey = 'own' | 'joined' | 'pending' | 'blocked';
+export type MyGroupsGroupBy = 'ownership' | 'visibility';
+
+export type MyGroupsSectionKey =
+    | 'own'
+    | 'joined'
+    | 'visible'
+    | 'friends'
+    | 'hidden'
+    | 'pending'
+    | 'blocked';
+
+const GROUP_BY_KEY = 'VRCX_MyGroupsGroupBy';
 
 const sectionToggleKeys: Record<MyGroupsSectionKey, string> = {
     own: 'VRCX_MyGroupsOwnSectionOpen',
     joined: 'VRCX_MyGroupsJoinedSectionOpen',
+    visible: 'VRCX_MyGroupsVisibleSectionOpen',
+    friends: 'VRCX_MyGroupsFriendsSectionOpen',
+    hidden: 'VRCX_MyGroupsHiddenSectionOpen',
     pending: 'VRCX_MyGroupsPendingSectionOpen',
     blocked: 'VRCX_MyGroupsBlockedSectionOpen'
 };
@@ -14,38 +28,48 @@ const sectionToggleKeys: Record<MyGroupsSectionKey, string> = {
 const sectionDefaults: Record<MyGroupsSectionKey, boolean> = {
     own: true,
     joined: true,
+    visible: true,
+    friends: true,
+    hidden: true,
     pending: true,
     blocked: false
 };
 
+const sectionKeys = Object.keys(sectionDefaults) as MyGroupsSectionKey[];
+
 export function useMyGroupsSectionPreferences() {
     const [openSections, setOpenSections] =
         useState<Record<MyGroupsSectionKey, boolean>>(sectionDefaults);
+    const [groupBy, setGroupByValue] = useState<MyGroupsGroupBy>('ownership');
 
     useEffect(() => {
         let active = true;
         Promise.all([
-            configRepository.getBool(
-                sectionToggleKeys.own,
-                sectionDefaults.own
-            ),
-            configRepository.getBool(
-                sectionToggleKeys.joined,
-                sectionDefaults.joined
-            ),
-            configRepository.getBool(
-                sectionToggleKeys.pending,
-                sectionDefaults.pending
-            ),
-            configRepository.getBool(
-                sectionToggleKeys.blocked,
-                sectionDefaults.blocked
+            configRepository.getString(GROUP_BY_KEY, 'ownership'),
+            Promise.all(
+                sectionKeys.map((key) =>
+                    configRepository.getBool(
+                        sectionToggleKeys[key],
+                        sectionDefaults[key]
+                    )
+                )
             )
         ])
-            .then(([own, joined, pending, blocked]) => {
-                if (active) {
-                    setOpenSections({ own, joined, pending, blocked });
+            .then(([storedGroupBy, openValues]) => {
+                if (!active) {
+                    return;
                 }
+                setGroupByValue(
+                    storedGroupBy === 'visibility' ? 'visibility' : 'ownership'
+                );
+                setOpenSections(
+                    Object.fromEntries(
+                        sectionKeys.map((key, index) => [
+                            key,
+                            openValues[index]
+                        ])
+                    ) as Record<MyGroupsSectionKey, boolean>
+                );
             })
             .catch(() => {});
         return () => {
@@ -59,5 +83,10 @@ export function useMyGroupsSectionPreferences() {
         void configRepository.setBool(sectionToggleKeys[key], nextOpen);
     }
 
-    return { openSections, toggleSection };
+    function setGroupBy(nextGroupBy: MyGroupsGroupBy) {
+        setGroupByValue(nextGroupBy);
+        void configRepository.setString(GROUP_BY_KEY, nextGroupBy);
+    }
+
+    return { groupBy, openSections, setGroupBy, toggleSection };
 }

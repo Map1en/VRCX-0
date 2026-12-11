@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PageScaffold } from '@/components/layout/PageScaffold';
 import type { FavoriteKind } from '@/domain/favorites/types';
+import { useStableEvent } from '@/lib/useStableEvent';
 import { commands } from '@/platform/tauri/bindings';
 import configRepository from '@/repositories/configRepository';
 import { toast } from '@/services/toastService';
@@ -26,7 +27,6 @@ import {
 } from './shareCollectionDialogModel';
 import { useFavoriteExportDeepLink } from './useFavoriteExportDeepLink';
 import { useFavoritesPageController } from './useFavoritesPageController';
-import { useStableEvent } from './useStableEvent';
 
 const WORLD_COLLECTION_SHARE_COACHMARK_SEEN_CONFIG_KEY =
     'worldCollectionShareCoachmarkSeen';

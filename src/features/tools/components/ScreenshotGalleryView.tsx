@@ -28,6 +28,7 @@ import {
     type ScreenshotGridSort
 } from '@/components/media/screenshotGridPreferences';
 import { formatScreenshotDay } from '@/lib/dateTime';
+import { useClearSelectionOnEscape } from '@/lib/useClearSelectionOnEscape';
 import { useStableCommands } from '@/lib/useStableCommands';
 import { cn } from '@/lib/utils';
 import {
@@ -67,7 +68,6 @@ import {
     SCREENSHOT_WORLDS_FOLDER
 } from '../screenshotMetadataValues';
 import { screenshotDayKey } from '../screenshotTimeline';
-import { useClearSelectionOnEscape } from '../useClearSelectionOnEscape';
 import type { useScreenshotBrowseSelection } from '../useScreenshotBrowseSelection';
 import type { TileGridSection } from '../useVirtualTileGrid';
 import { GallerySelectionBar } from './GallerySelectionBar';

@@ -1,5 +1,3 @@
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import {
     CrownIcon,
     EyeOffIcon,
@@ -7,7 +5,7 @@ import {
     MoreHorizontalIcon,
     UsersIcon
 } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { groupIdForRow } from '@/components/dialogs/user-dialog/userDialogGroupRows';
@@ -19,7 +17,11 @@ import { cn } from '@/lib/utils';
 import type { GroupMemberVisibility } from '@/platform/tauri/bindings';
 import { openGroupDialog } from '@/services/dialogService';
 import { convertFileUrlToImageUrl } from '@/services/entityMediaService';
-import { TILE_SELECT_BOX } from '@/shared/constants/selectableTile';
+import {
+    TILE_SELECT_BOX,
+    TILE_SELECT_TOGGLE,
+    TILE_SELECT_TOGGLE_VISIBLE
+} from '@/shared/constants/selectableTile';
 import { HintTooltip } from '@/ui/hint-tooltip';
 import { Button } from '@/ui/shadcn/button';
 import { Checkbox } from '@/ui/shadcn/checkbox';
@@ -31,7 +33,11 @@ import {
     DropdownMenuTrigger
 } from '@/ui/shadcn/dropdown-menu';
 
-import type { MyGroupRow as MyGroupRowModel } from '../useMyGroupsPageState';
+import {
+    formatGroupCode,
+    memberVisibility,
+    type MyGroupRow as MyGroupRowModel
+} from '../myGroupsRows';
 
 const visibilityLabelKeys: Record<GroupMemberVisibility, string> = {
     visible: 'dialog.group.actions.visibility_everyone',
@@ -45,17 +51,9 @@ const visibilityOptions: GroupMemberVisibility[] = [
     'hidden'
 ];
 
-function memberVisibility(group: MyGroupRowModel): GroupMemberVisibility {
-    const value = group.memberVisibility;
-    return value === 'friends' || value === 'hidden' ? value : 'visible';
-}
-
 export function MyGroupCard({
     group,
-    editMode,
-    orderEditable,
-    orderIndex,
-    orderBusy,
+    selectionActive,
     selected,
     actionsDisabled,
     isOwner,
@@ -64,14 +62,11 @@ export function MyGroupCard({
     onLeave
 }: {
     group: MyGroupRowModel;
-    editMode: boolean;
-    orderEditable: boolean;
-    orderIndex: number;
-    orderBusy: boolean;
+    selectionActive: boolean;
     selected: boolean;
     actionsDisabled: boolean;
     isOwner: boolean;
-    onToggleSelected(groupId: string): void;
+    onToggleSelected(groupId: string, checked: boolean, shift: boolean): void;
     onSetVisibility(
         group: MyGroupRowModel,
         visibility: GroupMemberVisibility
@@ -80,22 +75,7 @@ export function MyGroupCard({
 }) {
     const { t } = useTranslation();
     const groupId = groupIdForRow(group);
-    const dragDisabled = !orderEditable || orderBusy;
-    const {
-        attributes,
-        listeners,
-        setNodeRef,
-        transform,
-        transition,
-        isDragging
-    } = useSortable({
-        id: groupId,
-        disabled: dragDisabled
-    });
-    const cardStyle: CSSProperties = {
-        transform: CSS.Transform.toString(transform),
-        transition
-    };
+    const shiftPressedRef = useRef(false);
     const iconUrl = group.iconUrl
         ? convertFileUrlToImageUrl(group.iconUrl, 128)
         : '';
@@ -103,37 +83,26 @@ export function MyGroupCard({
         ? convertFileUrlToImageUrl(group.bannerUrl, 512)
         : '';
     const visibility = memberVisibility(group);
-    const groupCode = group.shortCode
-        ? `${group.shortCode}${group.discriminator ? `.${group.discriminator}` : ''}`
-        : '';
+    const groupCode = formatGroupCode(group);
     const hasMemberCount = typeof group.memberCount === 'number';
 
     return (
-        <div
-            ref={setNodeRef}
-            style={cardStyle}
-            className={cn(
-                'group/card relative h-full min-w-0',
-                isDragging && 'z-10 opacity-60'
-            )}
-        >
+        <div className="group/tile relative h-full min-w-0">
             <TileShell
                 selected={selected}
-                className={cn(
-                    'object-row h-full w-full flex-col items-stretch gap-0 p-0 text-left font-normal whitespace-normal',
-                    !dragDisabled &&
-                        'cursor-grab touch-none active:cursor-grabbing'
-                )}
+                className="object-row h-full w-full flex-col items-stretch gap-0 p-0 text-left font-normal whitespace-normal"
                 render={
                     <Button
-                        {...attributes}
-                        {...listeners}
                         type="button"
                         variant="ghost"
-                        aria-pressed={editMode ? selected : undefined}
-                        onClick={() => {
-                            if (editMode) {
-                                onToggleSelected(groupId);
+                        aria-pressed={selectionActive ? selected : undefined}
+                        onClick={(event) => {
+                            if (selectionActive) {
+                                onToggleSelected(
+                                    groupId,
+                                    !selected,
+                                    event.shiftKey
+                                );
                                 return;
                             }
                             openGroupDialog({
@@ -156,11 +125,6 @@ export function MyGroupCard({
                                 <span className="bg-muted block size-full" />
                             }
                         />
-                    ) : null}
-                    {orderEditable ? (
-                        <span className="bg-background/85 text-foreground absolute top-1 right-1 rounded-sm px-1.5 text-xs font-medium tabular-nums shadow-sm">
-                            {orderIndex + 1}
-                        </span>
                     ) : null}
                 </div>
                 <div className="flex h-14 min-w-0 items-center gap-2 px-2.5 py-2">
@@ -223,27 +187,32 @@ export function MyGroupCard({
                     ) : null}
                 </div>
             </TileShell>
-            {editMode ? (
-                <span
-                    role="presentation"
-                    className="absolute top-2 left-2 z-20"
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onClick={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => event.stopPropagation()}
-                >
-                    <Checkbox
-                        checked={selected}
-                        className={TILE_SELECT_BOX}
-                        aria-label={`${t('common.actions.select')} ${group.name || groupId}`}
-                        onCheckedChange={(checked) => {
-                            if (Boolean(checked) !== selected) {
-                                onToggleSelected(groupId);
-                            }
-                        }}
-                    />
-                </span>
-            ) : null}
-            {editMode ? null : (
+            <span
+                role="presentation"
+                className={cn(
+                    TILE_SELECT_TOGGLE,
+                    (selected || selectionActive) && TILE_SELECT_TOGGLE_VISIBLE
+                )}
+                onClickCapture={(event) => {
+                    shiftPressedRef.current = event.shiftKey;
+                }}
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => event.stopPropagation()}
+            >
+                <Checkbox
+                    checked={selected}
+                    className={TILE_SELECT_BOX}
+                    aria-label={`${t('common.actions.select')} ${group.name || groupId}`}
+                    onCheckedChange={(checked) =>
+                        onToggleSelected(
+                            groupId,
+                            Boolean(checked),
+                            shiftPressedRef.current
+                        )
+                    }
+                />
+            </span>
+            {selectionActive ? null : (
                 <DropdownMenu>
                     <HintTooltip label={t('view.my_groups.row_actions')}>
                         <DropdownMenuTrigger
@@ -252,7 +221,7 @@ export function MyGroupCard({
                                     type="button"
                                     size="icon-xs"
                                     variant="secondary"
-                                    className="absolute top-1 right-1 opacity-0 shadow-sm transition-opacity group-focus-within/card:opacity-100 group-hover/card:opacity-100 disabled:invisible data-popup-open:opacity-100"
+                                    className="absolute top-1 right-1 opacity-0 shadow-sm transition-opacity group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 disabled:invisible data-popup-open:opacity-100"
                                     disabled={actionsDisabled}
                                 >
                                     <MoreHorizontalIcon data-icon="icon" />

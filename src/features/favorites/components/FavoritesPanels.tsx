@@ -32,6 +32,7 @@ import { useNavigate } from 'react-router';
 
 import { isTextEntryTarget } from '@/components/keyboard/keyboardShortcutGuards';
 import type { FavoriteKind } from '@/domain/favorites/types';
+import { useStableEvent } from '@/lib/useStableEvent';
 import { cn } from '@/lib/utils';
 import { Button } from '@/ui/shadcn/button';
 import {
@@ -47,7 +48,6 @@ import { getFavoritesDensityConfig } from '../favoritesDensity';
 import type { FavoriteGroupView, FavoriteItem } from '../favoritesTypes';
 import type { useFavoritesPageController } from '../useFavoritesPageController';
 import { useFavoritesVirtualGrid } from '../useFavoritesVirtualGrid';
-import { useStableEvent } from '../useStableEvent';
 import { FavoriteCard } from './FavoriteCard';
 import { GroupRailSection } from './FavoritesGroupRail';
 import { FavoritesSelectionBar } from './FavoritesSelectionBar';

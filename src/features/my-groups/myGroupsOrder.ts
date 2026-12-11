@@ -41,3 +41,17 @@ export function moveGroupInOrder(
     next.splice(toIndex, 0, groupId);
     return next;
 }
+
+export type GroupOrderEdge = 'top' | 'bottom';
+
+export function moveGroupToEdge(
+    order: readonly string[],
+    groupId: string,
+    edge: GroupOrderEdge
+): string[] | null {
+    return moveGroupInOrder(
+        order,
+        groupId,
+        edge === 'top' ? 0 : order.length - 1
+    );
+}

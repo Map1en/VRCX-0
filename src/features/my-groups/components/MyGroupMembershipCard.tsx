@@ -6,6 +6,7 @@ import { openGroupDialog } from '@/services/dialogService';
 import { convertFileUrlToImageUrl } from '@/services/entityMediaService';
 import { Button } from '@/ui/shadcn/button';
 
+import { formatGroupCode } from '../myGroupsRows';
 import type { MyGroupMembershipRow } from '../useMyGroupMembershipLists';
 
 type MembershipAction = {
@@ -27,9 +28,7 @@ export function MyGroupMembershipCard({
     const iconUrl = group.iconUrl
         ? convertFileUrlToImageUrl(group.iconUrl, 128)
         : '';
-    const groupCode = group.shortCode
-        ? `${group.shortCode}${group.discriminator ? `.${group.discriminator}` : ''}`
-        : '';
+    const groupCode = formatGroupCode(group);
     const hasMemberCount = typeof group.memberCount === 'number';
 
     return (

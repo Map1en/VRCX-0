@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DEFAULT_SCREENSHOT_GRID_DENSITY } from '@/components/media/screenshotGridPreferences';
+import { useClearSelectionOnEscape } from '@/lib/useClearSelectionOnEscape';
 import { useTileSelectionState } from '@/lib/useTileSelectionState';
 import type { ScreenshotLibraryImage } from '@/platform/tauri/bindings';
 
@@ -11,7 +12,6 @@ import type {
     ScreenshotSearchRow,
     ScreenshotSearchSort
 } from '../screenshotMetadataValues';
-import { useClearSelectionOnEscape } from '../useClearSelectionOnEscape';
 import type { ScreenshotSearchLayout } from '../useScreenshotMetadataSearch';
 import { GallerySelectionBar } from './GallerySelectionBar';
 import { EmptyState } from './ScreenshotMetadataParts';

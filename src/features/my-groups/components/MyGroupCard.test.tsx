@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 
-import { DndContext } from '@dnd-kit/core';
-import { SortableContext } from '@dnd-kit/sortable';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/services/dialogService', () => ({
     openGroupDialog: vi.fn()
 }));
 
-import type { MyGroupRow } from '../useMyGroupsPageState';
+import { openGroupDialog } from '@/services/dialogService';
+
+import type { MyGroupRow } from '../myGroupsRows';
 import { MyGroupCard } from './MyGroupCard';
 
 const group: MyGroupRow = {
@@ -37,44 +37,44 @@ const group: MyGroupRow = {
 };
 
 function renderCard({
-    editMode,
+    selectionActive,
     selected = false,
     actionsDisabled = false,
     onToggleSelected = vi.fn()
 }: {
-    editMode: boolean;
+    selectionActive: boolean;
     selected?: boolean;
     actionsDisabled?: boolean;
-    onToggleSelected?: (groupId: string) => void;
+    onToggleSelected?: (
+        groupId: string,
+        checked: boolean,
+        shift: boolean
+    ) => void;
 }) {
     return render(
-        <DndContext>
-            <SortableContext items={[group.id]}>
-                <MyGroupCard
-                    group={group}
-                    editMode={editMode}
-                    orderEditable={editMode}
-                    orderIndex={2}
-                    orderBusy={false}
-                    selected={selected}
-                    actionsDisabled={actionsDisabled}
-                    isOwner
-                    onToggleSelected={onToggleSelected}
-                    onSetVisibility={vi.fn()}
-                    onLeave={vi.fn()}
-                />
-            </SortableContext>
-        </DndContext>
+        <MyGroupCard
+            group={group}
+            selectionActive={selectionActive}
+            selected={selected}
+            actionsDisabled={actionsDisabled}
+            isOwner
+            onToggleSelected={onToggleSelected}
+            onSetVisibility={vi.fn()}
+            onLeave={vi.fn()}
+        />
     );
 }
 
 describe('MyGroupCard', () => {
+    beforeEach(() => {
+        vi.mocked(openGroupDialog).mockClear();
+    });
     afterEach(cleanup);
 
-    it('shows selection and order overlays instead of row actions in edit mode', () => {
+    it('toggles selection from the card instead of showing row actions while selecting', () => {
         const onToggleSelected = vi.fn();
         const { container } = renderCard({
-            editMode: true,
+            selectionActive: true,
             selected: true,
             onToggleSelected
         });
@@ -83,20 +83,36 @@ describe('MyGroupCard', () => {
             screen.queryByLabelText('view.my_groups.row_actions')
         ).toBeNull();
 
-        const checkbox = screen.getByRole('checkbox', {
-            name: 'common.actions.select Example Group'
-        });
-        fireEvent.click(checkbox);
-        expect(onToggleSelected).toHaveBeenCalledWith('grp_example');
-
-        expect(
-            container.querySelector('button[aria-pressed="true"]')
-        ).not.toBeNull();
-        expect(screen.getByText('3')).toBeTruthy();
+        const card = container.querySelector('button[aria-pressed="true"]');
+        expect(card).not.toBeNull();
+        fireEvent.click(card as Element, { shiftKey: true });
+        expect(onToggleSelected).toHaveBeenCalledWith(
+            'grp_example',
+            false,
+            true
+        );
+        expect(openGroupDialog).not.toHaveBeenCalled();
     });
 
-    it('shows ownership and visibility beside the name outside edit mode', () => {
-        renderCard({ editMode: false });
+    it('opens the group from the card and selects from the checkbox outside selection', () => {
+        const onToggleSelected = vi.fn();
+        renderCard({ selectionActive: false, onToggleSelected });
+
+        fireEvent.click(
+            screen.getByRole('checkbox', {
+                name: 'common.actions.select Example Group'
+            })
+        );
+        expect(onToggleSelected).toHaveBeenCalledWith(
+            'grp_example',
+            true,
+            false
+        );
+        expect(openGroupDialog).not.toHaveBeenCalled();
+    });
+
+    it('shows ownership and visibility beside the name outside selection', () => {
+        renderCard({ selectionActive: false });
 
         expect(
             screen.getByLabelText('dialog.group.label.owner_2')
@@ -110,7 +126,7 @@ describe('MyGroupCard', () => {
     });
 
     it('disables the row action trigger while a batch action is busy', () => {
-        renderCard({ editMode: false, actionsDisabled: true });
+        renderCard({ selectionActive: false, actionsDisabled: true });
 
         const trigger = screen.getByLabelText('view.my_groups.row_actions');
         expect(trigger.hasAttribute('disabled')).toBe(true);

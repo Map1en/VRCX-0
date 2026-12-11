@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
-import { moveGroupInOrder, normalizeGroupOrder } from './myGroupsOrder';
+import {
+    moveGroupInOrder,
+    moveGroupToEdge,
+    normalizeGroupOrder
+} from './myGroupsOrder';
 
 describe('normalizeGroupOrder', () => {
     test('appends groups missing from the saved registry order', () => {
@@ -33,5 +37,22 @@ describe('moveGroupInOrder', () => {
         expect(moveGroupInOrder(order, 'grp_a', 2)).toBeNull();
         expect(moveGroupInOrder(order, 'grp_a', 0)).toBeNull();
         expect(order).toEqual(['grp_a', 'grp_b']);
+    });
+});
+
+describe('moveGroupToEdge', () => {
+    test('moves a group to the top or bottom of the whole order', () => {
+        const order = ['grp_a', 'grp_b', 'grp_c'];
+        expect(moveGroupToEdge(order, 'grp_b', 'top')).toEqual([
+            'grp_b',
+            'grp_a',
+            'grp_c'
+        ]);
+        expect(moveGroupToEdge(order, 'grp_b', 'bottom')).toEqual([
+            'grp_a',
+            'grp_c',
+            'grp_b'
+        ]);
+        expect(moveGroupToEdge(order, 'grp_a', 'top')).toBeNull();
     });
 });
