@@ -9347,7 +9347,7 @@ dependencies = [
 
 [[package]]
 name = "vrcx-0"
-version = "2.37.0"
+version = "2.38.0-beta.1"
 dependencies = [
  "async-trait",
  "cargo_metadata",
@@ -9692,7 +9692,7 @@ dependencies = [
 
 [[package]]
 name = "vrcx-0-logger"
-version = "2.37.0"
+version = "2.38.0-beta.1"
 dependencies = [
  "axum",
  "chrono",
