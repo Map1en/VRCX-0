@@ -42,7 +42,6 @@ pub struct ScreenshotLibraryCachedState {
     pub size_bytes: i64,
     pub modified_at: i64,
     pub index_version: i64,
-    pub has_thumbnail: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -184,12 +183,9 @@ impl MetadataCacheDb {
     pub fn library_file_states(&self, root: &str) -> HashMap<String, ScreenshotLibraryCachedState> {
         let conn = self.inner.conn.lock().unwrap();
         let mut stmt = match conn.prepare(
-            "SELECT f.path, f.size_bytes, f.modified_at, f.index_version,
-                    EXISTS(SELECT 1 FROM screenshot_thumbnail_cache t
-                           WHERE t.source_path = f.path AND t.size_bytes = f.size_bytes
-                             AND t.modified_at = f.modified_at)
-             FROM screenshot_files f
-             WHERE f.scan_root = ?1",
+            "SELECT path, size_bytes, modified_at, index_version
+             FROM screenshot_files
+             WHERE scan_root = ?1",
         ) {
             Ok(stmt) => stmt,
             Err(_) => return HashMap::new(),
@@ -200,27 +196,40 @@ impl MetadataCacheDb {
                 row.get::<_, i64>(1)?,
                 row.get::<_, i64>(2)?,
                 row.get::<_, i64>(3)?,
-                row.get::<_, bool>(4)?,
             ))
         }) {
             Ok(rows) => rows,
             Err(_) => return HashMap::new(),
         };
         rows.filter_map(|row| row.ok())
-            .map(
-                |(path, size_bytes, modified_at, index_version, has_thumbnail)| {
-                    (
-                        path,
-                        ScreenshotLibraryCachedState {
-                            size_bytes,
-                            modified_at,
-                            index_version,
-                            has_thumbnail,
-                        },
-                    )
-                },
-            )
+            .map(|(path, size_bytes, modified_at, index_version)| {
+                (
+                    path,
+                    ScreenshotLibraryCachedState {
+                        size_bytes,
+                        modified_at,
+                        index_version,
+                    },
+                )
+            })
             .collect()
+    }
+
+    pub fn indexed_thumbnail_sources(&self, root: &str) -> HashSet<String> {
+        let conn = self.inner.conn.lock().unwrap();
+        let Ok(mut stmt) = conn.prepare(
+            "SELECT f.path FROM screenshot_files f
+             WHERE f.scan_root = ?1
+               AND EXISTS(SELECT 1 FROM screenshot_thumbnail_cache t
+                          WHERE t.source_path = f.path AND t.size_bytes = f.size_bytes
+                            AND t.modified_at = f.modified_at)",
+        ) else {
+            return HashSet::new();
+        };
+        let Ok(rows) = stmt.query_map([root], |row| row.get::<_, String>(0)) else {
+            return HashSet::new();
+        };
+        rows.filter_map(|row| row.ok()).collect()
     }
 
     pub fn replace_library_entries(

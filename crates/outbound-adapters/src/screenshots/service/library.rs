@@ -101,6 +101,9 @@ pub(super) fn scan_screenshot_library_in(
 
     let root_string = path_string(root);
     let existing = cache.library_file_states(&root_string);
+    let thumbnails = thumbnail_cache_dir
+        .filter(|_| precache)
+        .map(|directory| (directory, cache.indexed_thumbnail_sources(&root_string)));
     let mut seen = HashSet::new();
     let removed = || {
         directories.is_some_and(|directories| {
@@ -158,8 +161,10 @@ pub(super) fn scan_screenshot_library_in(
         let same_file = cached.is_some_and(|cached| {
             cached.size_bytes == size_bytes && cached.modified_at == modified_at
         });
-        let has_thumbnail = same_file && cached.is_some_and(|cached| cached.has_thumbnail);
-        if let Some(cache_dir) = thumbnail_cache_dir.filter(|_| precache && !has_thumbnail) {
+        if let Some((cache_dir, _)) = thumbnails
+            .as_ref()
+            .filter(|(_, sources)| !same_file || !sources.contains(&path_value))
+        {
             if let Err(error) =
                 ensure_screenshot_thumbnail_in_root(&path_value, cache_dir, cache, root)
             {
