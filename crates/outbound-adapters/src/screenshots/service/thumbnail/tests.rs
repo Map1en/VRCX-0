@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use super::super::directories::ScreenshotDirectories;
 use super::super::export::write_screenshots_zip;
@@ -9,11 +10,8 @@ use super::super::library::{
 use super::super::paths::unix_time_millis;
 use super::super::{is_managed_screenshot_file_path, is_screenshot_library_file_path};
 use super::*;
-use std::sync::Arc;
 use vrcx_0_application::media::ScreenshotFavorites;
-use vrcx_0_application_core::{
-    contract_test_support::MemoryConfigStore, RuntimeEventBus, TaskSupervisor,
-};
+use vrcx_0_application_core::{MemoryConfigStore, RuntimeEventBus, TaskSupervisor};
 use vrcx_0_core::screenshots::plan_screenshot_zip_entries;
 
 struct TestDir {
