@@ -194,6 +194,7 @@ export function ScreenshotMetadataPage() {
         setFavorite
     } = useScreenshotFavorites(Boolean(screenshotCacheStatus?.available));
     const lastScanAt = scanStatus?.lastScanAt;
+    const [directoryRevision, setDirectoryRevision] = useState(0);
     const [externalDirectories, setExternalDirectories] = useState<
         ScreenshotExternalDirectory[]
     >([]);
@@ -234,7 +235,7 @@ export function ScreenshotMetadataPage() {
     );
     const { peopleFacets, worldFacets } = useScreenshotSearchFacets(
         Boolean(screenshotCacheStatus?.available),
-        lastScanAt
+        `${lastScanAt ?? ''}:${directoryRevision}`
     );
     const peopleSections = useScreenshotPeopleSections(
         peopleFacets,
@@ -786,8 +787,12 @@ export function ScreenshotMetadataPage() {
         };
     }, [isDetailView]);
 
-    async function runSearch(scope: ScreenshotSearchScope) {
+    async function runSearch(
+        scope: ScreenshotSearchScope,
+        { keepView = false } = {}
+    ) {
         if (!hasScreenshotSearch(scope)) {
+            if (keepView) return;
             searchRequestRef.current += 1;
             resetSearchContext();
             if (metadata?.filePath) {
@@ -799,7 +804,7 @@ export function ScreenshotMetadataPage() {
         const requestId = searchRequestRef.current + 1;
         searchRequestRef.current = requestId;
         setIsSearchLoading(true);
-        setSearchViewMode('results');
+        if (!keepView) setSearchViewMode('results');
 
         try {
             const result = await commands.appQueryScreenshots(
@@ -817,9 +822,14 @@ export function ScreenshotMetadataPage() {
                 images: result.images,
                 withoutPeople: result.withoutPeople
             });
-            setMetadataError('');
-            setSelectedPath('');
+            if (!keepView) {
+                setMetadataError('');
+                setSelectedPath('');
+            }
         } catch (error) {
+            if (searchRequestRef.current !== requestId) {
+                return;
+            }
             const message =
                 error instanceof Error
                     ? error.message
@@ -832,6 +842,21 @@ export function ScreenshotMetadataPage() {
                 setIsSearchLoading(false);
             }
         }
+    }
+
+    const refreshSearchForDirectories = useEffectEvent(() => {
+        void runSearch(searchScope, { keepView: true });
+    });
+    useEffect(() => {
+        if (directoryRevision > 0) {
+            refreshSearchForDirectories();
+        }
+    }, [directoryRevision]);
+
+    async function refreshScreenshotDirectories() {
+        setDirectoryRevision((revision) => revision + 1);
+        refreshGalleryTree();
+        await Promise.all([reloadExternalDirectories(), reloadFavorites()]);
     }
 
     function updateSearchScope(patch: Partial<ScreenshotSearchScope>) {
@@ -937,10 +962,7 @@ export function ScreenshotMetadataPage() {
                     <ScreenshotExternalDirectoriesDialog
                         directories={externalDirectories}
                         scanRunning={Boolean(scanStatus?.running)}
-                        onChange={async () => {
-                            await reloadExternalDirectories();
-                            refreshGalleryTree();
-                        }}
+                        onChange={refreshScreenshotDirectories}
                     />
                 }
                 status={
