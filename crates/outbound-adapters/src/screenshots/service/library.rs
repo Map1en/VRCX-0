@@ -1,3 +1,4 @@
+use super::directories::ScreenshotDirectories;
 use super::metadata::is_screenshot_content_asset_path;
 use super::paths::{now_rfc3339, option_string, path_string, unix_time_millis};
 use super::thumbnail::{
@@ -84,6 +85,7 @@ pub(super) fn scan_screenshot_library_in(
     force: bool,
     stop_token: Option<&TaskStopToken>,
     precache: bool,
+    directories: Option<&ScreenshotDirectories>,
 ) -> ScreenshotLibraryScanStatus {
     let mut status = ScreenshotLibraryScanStatus {
         running: true,
@@ -100,12 +102,24 @@ pub(super) fn scan_screenshot_library_in(
     let root_string = path_string(root);
     let existing = cache.library_file_states(&root_string);
     let mut seen = HashSet::new();
+    let removed = || {
+        directories.is_some_and(|directories| {
+            directories
+                .with_configured_root(&root_string, || ())
+                .is_none()
+        })
+    };
     let mut changed_entries = Vec::new();
     let mut traversal_error_count = 0usize;
     let mut file_error_count = 0usize;
     let mut thumbnail_error_count = 0usize;
 
     for entry in walkdir::WalkDir::new(root).into_iter() {
+        if removed() {
+            status.running = false;
+            status.last_scan_at = Some(now_rfc3339());
+            return status;
+        }
         if stop_token.is_some_and(TaskStopToken::is_stop_requested) {
             status.running = false;
             status.error = Some("Screenshot library scan was stopped.".into());
@@ -168,7 +182,6 @@ pub(super) fn scan_screenshot_library_in(
         }
     }
 
-    status.indexed = u32::try_from(changed_entries.len()).unwrap_or(u32::MAX);
     let prune_missing = traversal_error_count == 0
         && file_error_count == 0
         && (!precache || std::fs::read_dir(root).is_ok());
@@ -182,8 +195,16 @@ pub(super) fn scan_screenshot_library_in(
         Vec::new()
     };
     let mut errors = Vec::new();
-    match cache.replace_library_entries(&root_string, &seen, &changed_entries, prune_missing) {
-        Ok(deleted) => {
+    let replace =
+        || cache.replace_library_entries(&root_string, &seen, &changed_entries, prune_missing);
+    let result = match directories {
+        // Hold the directory lock through the write so Remove and index replacement cannot race.
+        Some(directories) => directories.with_configured_root(&root_string, replace),
+        None => Some(replace()),
+    };
+    match result {
+        Some(Ok(deleted)) => {
+            status.indexed = u32::try_from(changed_entries.len()).unwrap_or(u32::MAX);
             status.deleted = u32::try_from(deleted).unwrap_or(u32::MAX);
             if deleted > 0 {
                 if let Some(cache_dir) = thumbnail_cache_dir {
@@ -195,9 +216,8 @@ pub(super) fn scan_screenshot_library_in(
                 }
             }
         }
-        Err(error) => {
-            errors.push(error.to_string());
-        }
+        Some(Err(error)) => errors.push(error.to_string()),
+        None => {}
     }
     if traversal_error_count > 0 {
         errors.push(format!(
@@ -229,8 +249,9 @@ pub fn start_screenshot_library_scan(
     event_bus: RuntimeEventBus,
     tasks: TaskSupervisor,
     force: bool,
-    roots: Vec<String>,
+    directories: ScreenshotDirectories,
 ) -> ScreenshotLibraryScanStatus {
+    let roots = directories.paths();
     if roots.iter().all(String::is_empty) {
         let status = ScreenshotLibraryScanStatus {
             running: false,
@@ -258,7 +279,11 @@ pub fn start_screenshot_library_scan(
         let mut status = ScreenshotLibraryScanStatus::default();
         let mut errors = Vec::new();
         for (index, root) in roots.iter().enumerate() {
-            if root.is_empty() || (index > 0 && std::fs::read_dir(root).is_err()) {
+            if root.is_empty()
+                || (index > 0
+                    && (directories.with_configured_root(root, || ()).is_none()
+                        || std::fs::read_dir(root).is_err()))
+            {
                 continue;
             }
             if stop_token.is_stop_requested() {
@@ -271,6 +296,7 @@ pub fn start_screenshot_library_scan(
                 force,
                 Some(&stop_token),
                 index > 0,
+                (index > 0).then_some(&directories),
             );
             status.scanned = status.scanned.saturating_add(scan.scanned);
             status.indexed = status.indexed.saturating_add(scan.indexed);
@@ -286,7 +312,7 @@ pub fn start_screenshot_library_scan(
             }
         }
         if !stop_token.is_stop_requested() {
-            if let Err(error) = favorites.relink_missing(&roots) {
+            if let Err(error) = favorites.relink_missing(&directories.paths()) {
                 tracing::warn!(%error, "failed to relink missing screenshot favorites");
             }
         }

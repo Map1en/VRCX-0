@@ -37,6 +37,15 @@ impl ScreenshotDirectories {
             .collect()
     }
 
+    pub(super) fn with_configured_root<T>(
+        &self,
+        root: &str,
+        operation: impl FnOnce() -> T,
+    ) -> Option<T> {
+        let external = self.external.lock().unwrap();
+        (self.primary == root || external.iter().any(|path| path == root)).then(operation)
+    }
+
     pub fn external(&self) -> Vec<ScreenshotExternalDirectory> {
         let paths = self.external.lock().unwrap().clone();
         paths

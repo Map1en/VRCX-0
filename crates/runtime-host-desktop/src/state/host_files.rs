@@ -61,8 +61,7 @@ impl DesktopRuntimeHostState {
         &self,
         path: &str,
     ) -> Result<vrcx_0_core::screenshots::ScreenshotExternalDirectoryChange> {
-        self.screenshots
-            .remove_external_directory(path, self.runtime.desktop_assembly().tasks())
+        self.screenshots.remove_external_directory(path)
     }
 
     pub fn append_error_log(&self, entry: &str) {

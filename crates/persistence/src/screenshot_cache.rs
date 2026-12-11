@@ -895,6 +895,16 @@ impl MetadataCacheDb {
         })
     }
 
+    pub fn delete_screenshot_root(&self, root: &str) -> Result<()> {
+        self.with_conn(|conn| {
+            conn.execute("DELETE FROM screenshot_files WHERE scan_root = ?1", [root])
+                .map_err(|error| {
+                    Error::sqlite_with_context("delete screenshot directory index", error)
+                })?;
+            Ok(())
+        })
+    }
+
     pub fn delete_screenshot_entry(&self, path: &str) -> Result<()> {
         self.with_conn(|conn| {
             let tx = conn.unchecked_transaction().map_err(|error| {

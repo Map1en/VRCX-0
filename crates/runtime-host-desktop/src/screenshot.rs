@@ -392,20 +392,13 @@ impl DesktopScreenshotRuntime {
     pub(crate) fn remove_external_directory(
         &self,
         path: &str,
-        tasks: &TaskSupervisor,
     ) -> Result<ScreenshotExternalDirectoryChange> {
         let _change = self.directory_changes.lock().unwrap();
-        if self.scan_status().running {
-            return Ok(ScreenshotExternalDirectoryChange::ScanRunning);
-        }
         if self.directories.remove(path)? {
             self.offline_directories.lock().unwrap().remove(path);
-            if let Err(error) =
-                screenshot::forget_screenshot_root(&self.cache, &self.paths.screenshot_thumbs, path)
-            {
+            if let Err(error) = self.cache.delete_screenshot_root(path) {
                 tracing::warn!(%error, path, "failed to clear removed screenshot directory index");
             }
-            self.start_scan_with_directories(tasks, false);
         }
         Ok(ScreenshotExternalDirectoryChange::Updated)
     }
@@ -431,7 +424,7 @@ impl DesktopScreenshotRuntime {
             self.event_bus.clone(),
             tasks.clone(),
             force,
-            self.directories.paths(),
+            self.directories.clone(),
         )
     }
 

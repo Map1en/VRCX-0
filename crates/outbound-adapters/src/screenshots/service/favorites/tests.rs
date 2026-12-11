@@ -75,7 +75,7 @@ impl Library {
     }
 
     fn scan_and_relink(&self) -> usize {
-        scan_screenshot_library_in(&self.root, &self.cache, None, false, None, false);
+        scan_screenshot_library_in(&self.root, &self.cache, None, false, None, false, None);
         self.favorites
             .relink_missing(&[self.root_string()])
             .unwrap()
@@ -210,7 +210,7 @@ fn favorite_relinks_to_an_external_root_and_is_retained_while_offline() {
     std::fs::create_dir(&archive).unwrap();
     let moved = archive.join("sea.png");
     std::fs::rename(&original, &moved).unwrap();
-    scan_screenshot_library_in(&archive, &library.cache, None, false, None, true);
+    scan_screenshot_library_in(&archive, &library.cache, None, false, None, true, None);
     let roots = [
         library.root_string(),
         archive.to_string_lossy().into_owned(),

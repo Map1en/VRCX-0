@@ -90,7 +90,7 @@ export function ScreenshotExternalDirectoriesDialog({
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    disabled={busy || scanRunning}
+                                    disabled={busy}
                                     aria-label={t(
                                         strings + '.remove_directory',
                                         { path: directory.path }
