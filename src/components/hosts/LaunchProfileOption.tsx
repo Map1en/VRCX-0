@@ -19,6 +19,45 @@ export function parseLaunchProfile(value: string): number | null {
     return /^\d+$/.test(trimmed) ? Number(trimmed) : null;
 }
 
+export interface LaunchProfileSettings {
+    open: boolean;
+    history: string[];
+}
+
+export type LaunchProfileSettingsByAccount = Record<
+    string,
+    LaunchProfileSettings
+>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function parseLaunchProfileSettings(
+    value: unknown
+): LaunchProfileSettingsByAccount {
+    if (!isRecord(value)) {
+        return {};
+    }
+    const settings: LaunchProfileSettingsByAccount = {};
+    for (const [userId, entry] of Object.entries(value)) {
+        if (!isRecord(entry)) {
+            continue;
+        }
+        settings[userId] = {
+            open: entry.open === true,
+            history: Array.isArray(entry.history)
+                ? entry.history.filter(
+                      (item): item is string =>
+                          typeof item === 'string' &&
+                          parseLaunchProfile(item) !== null
+                  )
+                : []
+        };
+    }
+    return settings;
+}
+
 export function rememberLaunchProfile(
     history: readonly string[],
     profile: number

@@ -59,11 +59,13 @@ import { LaunchAvatarSwitch } from './LaunchAvatarSwitch';
 import {
     LaunchProfileOption,
     parseLaunchProfile,
-    rememberLaunchProfile
+    parseLaunchProfileSettings,
+    rememberLaunchProfile,
+    type LaunchProfileSettings,
+    type LaunchProfileSettingsByAccount
 } from './LaunchProfileOption';
 
-const LAUNCH_PROFILE_OPEN_CONFIG_KEY = 'launchProfileOpen';
-const LAUNCH_PROFILE_HISTORY_CONFIG_KEY = 'launchProfileHistory';
+const LAUNCH_PROFILE_CONFIG_KEY = 'launchProfileHistory';
 const DEFAULT_LAUNCH_PROFILE_INPUT = '1';
 
 const emptyDetails: LaunchDialogDetails = {
@@ -226,21 +228,29 @@ export function LaunchDialogHost() {
             ? groupInstancesState.instances
             : EMPTY_GROUP_INSTANCES;
     const [details, setDetails] = useState(emptyDetails);
-    const [profileOpen, setProfileOpen] = useState(false);
-    const [profileHistory, setProfileHistory] = useState<string[]>([]);
+    const [profileSettings, setProfileSettings] =
+        useState<LaunchProfileSettingsByAccount>({});
     const [profileInput, setProfileInput] = useState(
         DEFAULT_LAUNCH_PROFILE_INPUT
     );
+    const profileAccount = currentUserId ?? '';
+    const profileOpen = profileSettings[profileAccount]?.open ?? false;
+    const profileHistory = profileSettings[profileAccount]?.history ?? [];
     const launchProfile = profileOpen ? parseLaunchProfile(profileInput) : null;
     const profileInvalid = profileOpen && launchProfile === null;
 
-    function changeProfileOpen(open: boolean) {
-        setProfileOpen(open);
+    function saveProfileSettings(next: LaunchProfileSettings) {
+        const settings = { ...profileSettings, [profileAccount]: next };
+        setProfileSettings(settings);
         void configRepository
-            .setBool(LAUNCH_PROFILE_OPEN_CONFIG_KEY, open)
+            .setObject(LAUNCH_PROFILE_CONFIG_KEY, settings)
             .catch((error: unknown) => {
-                console.warn('Failed to save the launch profile state:', error);
+                console.warn('Failed to save the launch profile:', error);
             });
+    }
+
+    function changeProfileOpen(open: boolean) {
+        saveProfileSettings({ open, history: profileHistory });
     }
     const [loading, setLoading] = useState(false);
     const [busy, setBusy] = useState('');
@@ -258,25 +268,18 @@ export function LaunchDialogHost() {
             return;
         }
         let active = true;
-        Promise.all([
-            configRepository.getBool(LAUNCH_PROFILE_OPEN_CONFIG_KEY, false),
-            configRepository.getArray<unknown>(
-                LAUNCH_PROFILE_HISTORY_CONFIG_KEY,
-                []
-            )
-        ])
-            .then(([open, storedHistory]) => {
+        configRepository
+            .getObject(LAUNCH_PROFILE_CONFIG_KEY)
+            .then((stored) => {
                 if (!active) {
                     return;
                 }
-                const history = (storedHistory ?? []).filter(
-                    (entry): entry is string =>
-                        typeof entry === 'string' &&
-                        parseLaunchProfile(entry) !== null
+                const settings = parseLaunchProfileSettings(stored);
+                setProfileSettings(settings);
+                setProfileInput(
+                    settings[profileAccount]?.history[0] ??
+                        DEFAULT_LAUNCH_PROFILE_INPUT
                 );
-                setProfileOpen(open);
-                setProfileHistory(history);
-                setProfileInput(history[0] ?? DEFAULT_LAUNCH_PROFILE_INPUT);
             })
             .catch((error: unknown) => {
                 console.warn('Failed to load the launch profile:', error);
@@ -284,7 +287,7 @@ export function LaunchDialogHost() {
         return () => {
             active = false;
         };
-    }, [launchDialog.open]);
+    }, [launchDialog.open, profileAccount]);
 
     useEffect(() => {
         let active = true;
@@ -427,16 +430,10 @@ export function LaunchDialogHost() {
             }
         );
         if (launched && launchProfile !== null) {
-            const history = rememberLaunchProfile(
-                profileHistory,
-                launchProfile
-            );
-            setProfileHistory(history);
-            void configRepository
-                .setArray(LAUNCH_PROFILE_HISTORY_CONFIG_KEY, history)
-                .catch((error: unknown) => {
-                    console.warn('Failed to save the launch profile:', error);
-                });
+            saveProfileSettings({
+                open: true,
+                history: rememberLaunchProfile(profileHistory, launchProfile)
+            });
         }
         return launched;
     }

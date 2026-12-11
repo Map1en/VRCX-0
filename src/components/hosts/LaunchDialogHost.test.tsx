@@ -19,10 +19,8 @@ const mocks = vi.hoisted(() => ({
     selfInvite: vi.fn(),
     selectAvatar: vi.fn(),
     getMyAvatars: vi.fn(),
-    getConfigBool: vi.fn(),
-    getConfigArray: vi.fn(),
-    setConfigBool: vi.fn(),
-    setConfigArray: vi.fn(),
+    getConfigObject: vi.fn(),
+    setConfigObject: vi.fn(),
     toast: vi.fn(),
     worldName: 'Idle Merchant 掛機商人（V0.3.1）'
 }));
@@ -56,10 +54,8 @@ vi.mock('@/repositories/myAvatarRepository', () => ({
 }));
 vi.mock('@/repositories/configRepository', () => ({
     default: {
-        getBool: mocks.getConfigBool,
-        getArray: mocks.getConfigArray,
-        setBool: mocks.setConfigBool,
-        setArray: mocks.setConfigArray
+        getObject: mocks.getConfigObject,
+        setObject: mocks.setConfigObject
     }
 }));
 vi.mock('react-i18next', async (importOriginal) => ({
@@ -85,10 +81,8 @@ beforeEach(() => {
     vi.clearAllMocks();
     mocks.worldName = 'Idle Merchant 掛機商人（V0.3.1）';
     mocks.copy.mockResolvedValue(true);
-    mocks.getConfigBool.mockResolvedValue(false);
-    mocks.getConfigArray.mockResolvedValue([]);
-    mocks.setConfigBool.mockResolvedValue(null);
-    mocks.setConfigArray.mockResolvedValue(null);
+    mocks.getConfigObject.mockResolvedValue(null);
+    mocks.setConfigObject.mockResolvedValue(null);
     mocks.launch.mockImplementation(
         async (
             _location: string,
@@ -351,6 +345,12 @@ describe('LaunchDialogHost avatar switch', () => {
 });
 
 describe('LaunchDialogHost launch profile', () => {
+    beforeEach(() => {
+        useRuntimeStore.setState((state) => ({
+            auth: { ...state.auth, currentUserId: 'usr_b' }
+        }));
+    });
+
     async function renderReady() {
         const user = userEvent.setup();
         render(
@@ -378,23 +378,30 @@ describe('LaunchDialogHost launch profile', () => {
         await user.click(desktop);
         await waitFor(() => expect(mocks.launch).toHaveBeenCalled());
         expect(mocks.launch.mock.calls[0][3]).toMatchObject({ profile: null });
-        expect(mocks.setConfigArray).not.toHaveBeenCalled();
+        expect(mocks.setConfigObject).not.toHaveBeenCalled();
     });
 
-    it('remembers whether the option was expanded', async () => {
+    it('remembers whether the option was expanded for the current account', async () => {
+        mocks.getConfigObject.mockResolvedValue({
+            usr_a: { open: false, history: ['2'] }
+        });
         const { user } = await renderReady();
         await user.click(
             screen.getByRole('button', { name: 'dialog.launch.profile.toggle' })
         );
-        expect(mocks.setConfigBool).toHaveBeenCalledWith(
-            'launchProfileOpen',
-            true
+        expect(mocks.setConfigObject).toHaveBeenCalledWith(
+            'launchProfileHistory',
+            {
+                usr_a: { open: false, history: ['2'] },
+                usr_b: { open: true, history: [] }
+            }
         );
     });
 
     it('reopens expanded with the latest profile and offers earlier ones', async () => {
-        mocks.getConfigBool.mockResolvedValue(true);
-        mocks.getConfigArray.mockResolvedValue(['5', '1']);
+        mocks.getConfigObject.mockResolvedValue({
+            usr_b: { open: true, history: ['5', '1'] }
+        });
         const { user, desktop } = await renderReady();
         await waitFor(() => expect(profileInput().value).toBe('5'));
 
@@ -405,14 +412,40 @@ describe('LaunchDialogHost launch profile', () => {
 
         await waitFor(() => expect(mocks.launch).toHaveBeenCalled());
         expect(mocks.launch.mock.calls[0][3]).toMatchObject({ profile: 1 });
-        expect(mocks.setConfigArray).toHaveBeenCalledWith(
+        expect(mocks.setConfigObject).toHaveBeenCalledWith(
             'launchProfileHistory',
-            ['1', '5']
+            { usr_b: { open: true, history: ['1', '5'] } }
         );
     });
 
+    it('uses the profile saved for the account that is signed in', async () => {
+        mocks.getConfigObject.mockResolvedValue({
+            usr_a: { open: false, history: ['1'] },
+            usr_b: { open: true, history: ['1'] }
+        });
+        useRuntimeStore.setState((state) => ({
+            auth: { ...state.auth, currentUserId: 'usr_a' }
+        }));
+        const { user, desktop } = await renderReady();
+        await user.click(desktop);
+
+        await waitFor(() => expect(mocks.launch).toHaveBeenCalled());
+        expect(mocks.launch.mock.calls[0][3]).toMatchObject({ profile: null });
+    });
+
+    it('starts from defaults when the stored value is not per account', async () => {
+        mocks.getConfigObject.mockResolvedValue(['5', '1']);
+        const { user, desktop } = await renderReady();
+        await user.click(desktop);
+
+        await waitFor(() => expect(mocks.launch).toHaveBeenCalled());
+        expect(mocks.launch.mock.calls[0][3]).toMatchObject({ profile: null });
+    });
+
     it('blocks launching while the profile number is not a number', async () => {
-        mocks.getConfigBool.mockResolvedValue(true);
+        mocks.getConfigObject.mockResolvedValue({
+            usr_b: { open: true, history: [] }
+        });
         const { user, desktop } = await renderReady();
         await waitFor(() => expect(profileInput().value).toBe('1'));
         await user.clear(profileInput());
