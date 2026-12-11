@@ -41,18 +41,18 @@ On top of that: Social AI that answers questions about your VRChat social life t
 
 ### Compared with VRCX
 
-| Feature               | VRCX                                                                   | VRCX-0 (+ = added)                                                                        |
-| --------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Social automation** | Switch status when alone or with others; auto-reply to invite requests | + Schedules, multiple context rules with priorities, previous status restored             |
-| **Notifications**     | Desktop, TTS, XSOverlay, OVR Toolkit, wrist overlay                    | + Desktop Overlay, Discord webhooks, Do Not Disturb; per-event filtering on every channel |
-| **VR overlay**        | Browser-rendered (100 MB+); OpenVR                                     | + Native rendering (tens of MB); OpenXR (**tested with WiVRn**)                           |
-| Screenshots           | View and search metadata                                               | + Grid view, favorites, batch management, ZIP export, frames, send to Discord             |
-| Avatar details        | Performance rank and file size                                         | + Full performance stats against each platform's limits                                   |
-| Backup                | VRChat registry settings                                               | + Scheduled database backups, one-click restore                                           |
-| Friend locations      | Group friends by instance                                              | + Worlds view                                                                             |
-| Group management      | Set visibility one group at a time                                     | + Batch leave and batch visibility; group roles in the player list                        |
-| Themes                | Built-in themes, custom CSS file                                       | + Community themes, background image, in-app CSS editor, accent color                     |
-| Multiple accounts     | Game logs from all accounts mixed together                             | Game log kept per account; play VRChat on another account without affecting this one      |
+| Feature               | VRCX                                                                   | VRCX-0 (+ = added)                                                                                                                          |
+| --------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Social automation** | Switch status when alone or with others; auto-reply to invite requests | + Schedules, multiple context rules with priorities, previous status restored                                                               |
+| **Notifications**     | Desktop, TTS, XSOverlay, OVR Toolkit, wrist overlay                    | + Desktop Overlay, Discord webhooks, Do Not Disturb; per-event filtering on every channel                                                   |
+| **VR overlay**        | Browser-rendered (100 MB+); OpenVR                                     | + Native rendering (tens of MB); OpenXR (**tested with WiVRn**)                                                                             |
+| Screenshots           | View and search metadata                                               | + Grid view, favorites, batch management, ZIP export, frames, send to Discord                                                               |
+| Avatar details        | Performance rank and file size                                         | + Full performance stats against each platform's limits                                                                                     |
+| Backup                | VRChat registry settings                                               | + Scheduled database backups, one-click restore                                                                                             |
+| Friend locations      | Group friends by instance                                              | + Worlds view                                                                                                                               |
+| Group management      | Set visibility one group at a time                                     | + Batch leave and batch visibility; group roles in the player list                                                                          |
+| Themes                | Built-in themes, preset theme colors, custom CSS file                  | + Community themes, background image, in-app CSS editor, custom accent color                                                                |
+| Multiple accounts     | Game logs from all accounts mixed together                             | Game log kept per account; play VRChat on another account without affecting this one; run separate VRChat profiles, each with its own login |
 
 Nearly everything else VRCX does, VRCX-0 does too.
 
@@ -65,6 +65,9 @@ Nearly everything else VRCX does, VRCX-0 does too.
   just connect the AI service you already use
 - **Activity** — look back on each visit on a timeline, with the world, who was
   there, and your screenshots; see the non-friends you keep running into
+- **Year in review** — look back on your year in VRChat: how much you played and
+  when, the worlds you visited, the friends you spent the most time with, the
+  new friends you made, and your photos
 - **Sharing** — share links for world collections, worlds, avatars, and
   instances
 
