@@ -25,7 +25,7 @@ impl ScreenshotDirectories {
         } else {
             let path = Path::new(&primary);
             std::iter::once(display_path(path))
-                .chain(path.canonicalize().ok().map(|path| display_path(&path)))
+                .chain(canonicalize_existing_prefix(path))
                 .collect()
         };
         Ok(Self {
@@ -166,6 +166,20 @@ pub fn path_starts_with(path: &Path, root: &Path) -> bool {
     #[cfg(not(windows))]
     {
         path.starts_with(root)
+    }
+}
+
+fn canonicalize_existing_prefix(path: &Path) -> Option<PathBuf> {
+    let mut missing = Vec::new();
+    let mut existing = path;
+    loop {
+        if let Ok(canonical) = existing.canonicalize() {
+            let mut canonical = display_path(&canonical);
+            canonical.extend(missing.iter().rev());
+            return Some(canonical);
+        }
+        missing.push(existing.file_name()?);
+        existing = existing.parent()?;
     }
 }
 
