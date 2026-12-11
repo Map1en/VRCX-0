@@ -1411,6 +1411,7 @@
             "marking_all_read": "Marking as read…",
             "mark_read_failed": "Couldn't sync to VRChat",
             "mark_as_read": "Mark as read",
+            "clear": "Clear",
             "more_actions": "More actions",
             "join_now": "Join now",
             "group_action": "Needs Action",

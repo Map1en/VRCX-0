@@ -69,6 +69,7 @@ import {
 
 import {
     expireVrcNotifications,
+    hideVrcNotificationsFromDrawer,
     loadOlderVrcNotificationsForCurrentUser,
     loadVrcNotificationsForCurrentUser,
     markAllVrcNotificationsSeen,
@@ -843,6 +844,67 @@ describe('vrcNotificationStore', () => {
         expect(selectCanMarkAllSeen(useVrcNotificationStore.getState())).toBe(
             false
         );
+    });
+
+    it('clears local group changes from the drawer on mark-all-seen but keeps them in the list', async () => {
+        const groupChange = {
+            id: 'groupChange:grp_1:2026-10-30T00:00:00Z',
+            type: 'groupChange',
+            version: 1,
+            seen: true,
+            responses: [],
+            created_at: new Date().toISOString()
+        };
+        upsertVrcNotification(groupChange);
+        expect(
+            useVrcNotificationStore.getState().categories.group.recent
+        ).toHaveLength(1);
+        expect(selectCanMarkAllSeen(useVrcNotificationStore.getState())).toBe(
+            true
+        );
+
+        await expect(markAllVrcNotificationsSeen()).resolves.toEqual({
+            failedCount: 0
+        });
+
+        expect(commandMocks.markSeenBatch).not.toHaveBeenCalled();
+        let state = useVrcNotificationStore.getState();
+        expect(state.categories.group.recent).toEqual([]);
+        expect(state.rows.map((row) => row.id)).toEqual([groupChange.id]);
+        expect(selectCanMarkAllSeen(state)).toBe(false);
+
+        notificationRepositoryMock.queryNotifications.mockResolvedValue([
+            groupChange
+        ]);
+        await loadVrcNotificationsForCurrentUser();
+
+        state = useVrcNotificationStore.getState();
+        expect(state.rows.map((row) => row.id)).toEqual([groupChange.id]);
+        expect(state.categories.group.recent).toEqual([]);
+    });
+
+    it('clears a single local group change from the drawer', () => {
+        const createdAt = new Date().toISOString();
+        upsertVrcNotification({
+            id: 'groupChange:grp_1:a',
+            type: 'groupChange',
+            seen: true,
+            created_at: createdAt
+        });
+        upsertVrcNotification({
+            id: 'groupChange:grp_2:b',
+            type: 'groupChange',
+            seen: true,
+            created_at: createdAt
+        });
+
+        hideVrcNotificationsFromDrawer('groupChange:grp_1:a');
+
+        expect(
+            useVrcNotificationStore
+                .getState()
+                .categories.group.recent.map((row) => row.id)
+        ).toEqual(['groupChange:grp_2:b']);
     });
 
     it('keeps mark-all enabled for a read dismissible boop hidden from the drawer', () => {

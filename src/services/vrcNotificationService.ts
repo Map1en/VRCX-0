@@ -381,16 +381,33 @@ export async function markVrcNotificationRead(
     };
 }
 
+export function hideVrcNotificationsFromDrawer(ids: string | string[]): void {
+    const idSet = new Set(normalizeNotificationIds(ids));
+    if (idSet.size) {
+        useVrcNotificationStore.getState().hideFromDrawer(idSet);
+    }
+}
+
 export async function markAllVrcNotificationsSeen(): Promise<MarkAllSeenResult> {
     const store = useVrcNotificationStore.getState();
     const scope = captureNotificationScope();
+    if (!scope || store.markAllSeenProgress) {
+        return { failedCount: 0 };
+    }
+    hideVrcNotificationsFromDrawer(
+        Object.values(store.categories).flatMap((bucket) =>
+            bucket.recent
+                .filter((row) => row.type === 'groupChange')
+                .map((row) => row.id ?? '')
+        )
+    );
     const recentCutoff = Date.now() - RECENT_WINDOW_MS;
     const targetRows = store.rows.filter(
         (notification) =>
             canMarkNotificationRead(notification) ||
             isRecentDismissible(notification, recentCutoff)
     );
-    if (!scope || store.markAllSeenProgress || !targetRows.length) {
+    if (!targetRows.length) {
         return { failedCount: 0 };
     }
 

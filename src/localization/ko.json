@@ -1345,6 +1345,7 @@
             "marking_all_read": "읽음으로 표시하는 중…",
             "mark_read_failed": "VRChat에 동기화하지 못함",
             "mark_as_read": "읽음으로 표시",
+            "clear": "지우기",
             "more_actions": "추가 작업",
             "join_now": "지금 참가",
             "group_action": "처리 필요",
