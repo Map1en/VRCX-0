@@ -357,6 +357,13 @@ defineCard(
             labelKey:
                 'view.settings.interface.navigation.show_new_dashboard_button',
             prefKey: 'showNewDashboardButton'
+        },
+        {
+            key: 'collapse-mode',
+            labelKey: 'view.settings.interface.navigation.collapse_mode',
+            descriptionKey:
+                'view.settings.interface.navigation.collapse_mode_description',
+            prefKey: 'navPeekOnHover'
         }
     ]
 );

@@ -1,4 +1,10 @@
-import { PanelLeftIcon, PanelLeftOpenIcon, SettingsIcon } from 'lucide-react';
+import {
+    PanelLeftIcon,
+    PanelLeftOpenIcon,
+    PinIcon,
+    PinOffIcon,
+    SettingsIcon
+} from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
@@ -45,7 +51,8 @@ import {
 import {
     AppNavCreateDashboardHeader,
     AppNavFooter,
-    AppNavMenuContent
+    AppNavMenuContent,
+    navToggleLabelKey
 } from './AppNavMenuSections';
 import type { CustomNavLayout } from './custom-nav-dialog/customNavLayout';
 import { CustomNavDialog } from './CustomNavDialog';
@@ -442,6 +449,7 @@ export function AppNavMenu({ isCollapsed }: { isCollapsed: boolean }) {
     const showNewDashboardButton = usePreferencesStore(
         (state) => state.showNewDashboardButton
     );
+    const navPeekOnHover = usePreferencesStore((state) => state.navPeekOnHover);
     const {
         defaultNavLayout,
         menuItems,
@@ -572,14 +580,20 @@ export function AppNavMenu({ isCollapsed }: { isCollapsed: boolean }) {
             label: t('nav_tooltip.settings')
         },
         {
-            icon: sidebarOpen ? <PanelLeftIcon /> : <PanelLeftOpenIcon />,
+            icon: navPeekOnHover ? (
+                sidebarOpen ? (
+                    <PinOffIcon />
+                ) : (
+                    <PinIcon />
+                )
+            ) : sidebarOpen ? (
+                <PanelLeftIcon />
+            ) : (
+                <PanelLeftOpenIcon />
+            ),
             id: 'nav-toggle',
             keys: 'B',
-            label: t(
-                sidebarOpen
-                    ? 'nav_tooltip.collapse_nav'
-                    : 'nav_tooltip.expand_nav'
-            )
+            label: t(navToggleLabelKey(sidebarOpen, navPeekOnHover))
         }
     ];
 
@@ -649,6 +663,7 @@ export function AppNavMenu({ isCollapsed }: { isCollapsed: boolean }) {
 
             <AppNavFooter
                 sidebarOpen={sidebarOpen}
+                pinToggle={navPeekOnHover}
                 settingsActive={location.pathname === routePathByName.settings}
                 shortcutHintsVisible={shortcutHintsVisible && !isCollapsed}
                 onNavigateSettings={() => navigate(routePathByName.settings)}

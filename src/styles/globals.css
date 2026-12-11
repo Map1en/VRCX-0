@@ -959,6 +959,15 @@
         background: var(--vrcx-0-sidebar-surface);
     }
 
+    [data-slot='sidebar'][data-peek='true'] [data-slot='sidebar-inner'] {
+        background:
+            linear-gradient(
+                var(--vrcx-0-app-surface),
+                var(--vrcx-0-app-surface)
+            ),
+            var(--background);
+    }
+
     .vrcx-0-sidebar-surface,
     [data-slot='sidebar-container'] {
         border-color: transparent;

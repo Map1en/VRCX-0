@@ -146,6 +146,7 @@ export const ConfigKeys = defineConfigKeys({
     logResourceLoad: { type: 'bool', default: false },
     udonExceptionLogging: { type: 'bool', default: false },
     showNewDashboardButton: { type: 'bool', default: true },
+    navPeekOnHover: { type: 'bool', default: true },
     backgroundModeEnabled: { type: 'bool', default: false },
 
     // ── Settings - Integrations ──────────────────────

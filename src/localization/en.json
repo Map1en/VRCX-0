@@ -1002,6 +1002,8 @@
         "settings": "Settings",
         "expand_nav": "Expand Navigation",
         "collapse_nav": "Collapse Navigation",
+        "pin_nav": "Pin Navigation",
+        "unpin_nav": "Unpin Navigation",
         "toggle_theme": "Toggle Theme"
     },
     "nav_menu": {
@@ -1010,6 +1012,7 @@
         "update_downloading": "Downloading",
         "update_downloaded": "Restart",
         "mark_all_read": "Mark All as Read",
+        "peek_on_hover": "Expand on Hover When Collapsed",
         "edit_dashboard": "Edit Dashboard",
         "delete_dashboard": "Delete Dashboard",
         "custom_nav": {
@@ -3254,7 +3257,11 @@
             "interface": {
                 "navigation": {
                     "header": "Navigation",
-                    "show_new_dashboard_button": "Show New Dashboard Button"
+                    "show_new_dashboard_button": "Show New Dashboard Button",
+                    "collapse_mode": "Collapsed Navigation",
+                    "collapse_mode_hover": "Expand on Hover",
+                    "collapse_mode_icons": "Icons Only",
+                    "collapse_mode_description": "Expand on Hover: resting the pointer on the icon bar shows the full navigation, and the bottom button pins or unpins it. Icons Only: only icons are shown, and the bottom button expands or collapses the navigation."
                 },
                 "lists_tables": {
                     "header": "Lists & Tables"

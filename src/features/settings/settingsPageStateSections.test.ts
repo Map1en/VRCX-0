@@ -171,6 +171,7 @@ function createInput(
         setScreenshotHelperModifyFilenamePreference: callback,
         setScreenshotHelperPreference: callback,
         setShowNewDashboardButtonPreference: callback,
+        setNavPeekOnHoverPreference: callback,
         setStartAsMinimizedPreference: callback,
         setSystemWindowFramePreference: callback,
         setStartAtWindowsStartupPreference: callback,

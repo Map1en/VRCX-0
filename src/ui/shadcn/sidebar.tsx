@@ -36,6 +36,7 @@ type SidebarContextProps = {
     setOpenMobile: (open: boolean) => void;
     isMobile: boolean;
     instantSidebarTransition: boolean;
+    peek: boolean;
     toggleSidebar: () => void;
 };
 
@@ -55,6 +56,7 @@ function SidebarProvider({
     open: openProp,
     onOpenChange: setOpenProp,
     instantSidebarTransition = false,
+    peek = false,
     className,
     style,
     children,
@@ -64,6 +66,7 @@ function SidebarProvider({
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
     instantSidebarTransition?: boolean;
+    peek?: boolean;
 }) {
     const isMobile = useIsMobile();
     const [openMobile, setOpenMobile] = React.useState(false);
@@ -107,6 +110,7 @@ function SidebarProvider({
             openMobile,
             setOpenMobile,
             instantSidebarTransition,
+            peek,
             toggleSidebar
         }),
         [
@@ -117,6 +121,7 @@ function SidebarProvider({
             openMobile,
             setOpenMobile,
             instantSidebarTransition,
+            peek,
             toggleSidebar
         ]
     );
@@ -166,8 +171,10 @@ function Sidebar({
         state,
         openMobile,
         setOpenMobile,
-        instantSidebarTransition
+        instantSidebarTransition,
+        peek
     } = useSidebar();
+    const peeking = peek && state === 'collapsed';
     const { t } = useTranslation();
 
     if (collapsible === 'none') {
@@ -222,7 +229,10 @@ function Sidebar({
         <div
             className="group peer text-sidebar-foreground hidden md:block"
             data-state={state}
-            data-collapsible={state === 'collapsed' ? collapsible : ''}
+            data-collapsible={
+                state === 'collapsed' && !peeking ? collapsible : ''
+            }
+            data-peek={peeking ? 'true' : undefined}
             data-variant={variant}
             data-side={side}
             data-slot="sidebar"
@@ -240,7 +250,8 @@ function Sidebar({
                     'group-data-[side=right]:rotate-180',
                     variant === 'floating' || variant === 'inset'
                         ? 'group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]'
-                        : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon)'
+                        : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon)',
+                    'group-data-[peek=true]:w-(--sidebar-width-icon)'
                 )}
             />
             <div
@@ -255,6 +266,7 @@ function Sidebar({
                     variant === 'floating' || variant === 'inset'
                         ? 'p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
                         : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l',
+                    'group-data-[peek=true]:z-20 group-data-[peek=true]:shadow-xl',
                     className
                 )}
                 {...props}
@@ -548,7 +560,7 @@ function SidebarMenuButton({
         isActive?: boolean;
         tooltip?: string | React.ComponentProps<typeof TooltipContent>;
     } & VariantProps<typeof sidebarMenuButtonVariants>) {
-    const { instantSidebarTransition, isMobile, state } = useSidebar();
+    const { instantSidebarTransition, isMobile, peek, state } = useSidebar();
 
     const comp = useRender({
         defaultTagName: 'button',
@@ -589,7 +601,7 @@ function SidebarMenuButton({
             <TooltipContent
                 side="right"
                 align="center"
-                hidden={state !== 'collapsed' || isMobile}
+                hidden={state !== 'collapsed' || peek || isMobile}
                 {...tooltip}
             />
         </Tooltip>

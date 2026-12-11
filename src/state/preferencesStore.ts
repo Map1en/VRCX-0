@@ -314,6 +314,7 @@ export const DEFAULT_PREFERENCES = Object.freeze({
     ctrlWheelZoom: false,
     accessibleStatusIndicators: false,
     showNewDashboardButton: true,
+    navPeekOnHover: true,
     recentActionCooldownEnabled: false,
     autoDeclineFriendRequests: false,
     autoDeclineGroupInvites: 'Off',
@@ -496,6 +497,7 @@ export function normalizePreferenceSnapshot(snapshot: unknown = {}) {
             next.accessibleStatusIndicators
         ),
         showNewDashboardButton: normalizeBool(next.showNewDashboardButton),
+        navPeekOnHover: normalizeBool(next.navPeekOnHover),
         recentActionCooldownEnabled: normalizeBool(
             next.recentActionCooldownEnabled
         ),

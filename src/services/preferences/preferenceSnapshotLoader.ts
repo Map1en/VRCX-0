@@ -92,6 +92,7 @@ export async function loadPreferenceSnapshot() {
         ctrlWheelZoom,
         accessibleStatusIndicators,
         showNewDashboardButton,
+        navPeekOnHover,
         recentActionCooldownEnabled,
         autoDeclineFriendRequests,
         autoDeclineGroupInvites,
@@ -258,6 +259,7 @@ export async function loadPreferenceSnapshot() {
         configRepository.getBool('ctrlWheelZoom', false),
         configRepository.getBool('VRCX_accessibleStatusIndicators', false),
         configRepository.getBool('showNewDashboardButton', true),
+        configRepository.getBool('navPeekOnHover', true),
         configRepository.getBool('recentActionCooldownEnabled', false),
         configRepository.getBool('autoDeclineFriendRequests', false),
         configRepository.getString('autoDeclineGroupInvites', 'Off'),
@@ -483,6 +485,7 @@ export async function loadPreferenceSnapshot() {
         ctrlWheelZoom: Boolean(ctrlWheelZoom),
         accessibleStatusIndicators: Boolean(accessibleStatusIndicators),
         showNewDashboardButton: Boolean(showNewDashboardButton),
+        navPeekOnHover: Boolean(navPeekOnHover),
         recentActionCooldownEnabled: Boolean(recentActionCooldownEnabled),
         autoDeclineFriendRequests: Boolean(autoDeclineFriendRequests),
         autoDeclineGroupInvites: normalizeGroupInviteAutoDecline(

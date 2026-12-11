@@ -184,6 +184,12 @@ export async function setShowNewDashboardButtonPreference(value: boolean) {
     publishPreferenceChanged('VRCX_showNewDashboardButton', enabled);
 }
 
+export async function setNavPeekOnHoverPreference(value: boolean) {
+    await configRepository.setBool('VRCX_navPeekOnHover', value);
+    patchPreferences({ navPeekOnHover: value });
+    publishPreferenceChanged('VRCX_navPeekOnHover', value);
+}
+
 export async function setRecentActionCooldownEnabledPreference(value: boolean) {
     const enabled = value;
     await configRepository.setBool('recentActionCooldownEnabled', enabled);

@@ -1001,6 +1001,8 @@
         "settings": "設定",
         "expand_nav": "展開導覽列",
         "collapse_nav": "收起導覽列",
+        "pin_nav": "固定導覽列",
+        "unpin_nav": "取消固定導覽列",
         "toggle_theme": "切換主題"
     },
     "nav_menu": {
@@ -1009,6 +1011,7 @@
         "update_downloading": "下載中",
         "update_downloaded": "重新啟動",
         "mark_all_read": "全部標記為已讀",
+        "peek_on_hover": "收起後懸停展開",
         "edit_dashboard": "編輯儀錶板",
         "delete_dashboard": "刪除儀錶板",
         "custom_nav": {
@@ -3246,7 +3249,11 @@
             "interface": {
                 "navigation": {
                     "header": "導覽",
-                    "show_new_dashboard_button": "顯示新儀表板按鈕"
+                    "show_new_dashboard_button": "顯示新儀表板按鈕",
+                    "collapse_mode": "導覽列收起方式",
+                    "collapse_mode_hover": "懸停展開",
+                    "collapse_mode_icons": "僅圖示",
+                    "collapse_mode_description": "懸停展開：滑鼠停在圖示列上會浮出完整導覽，底部按鈕用來固定或取消固定。僅圖示：只顯示圖示，底部按鈕用來展開或收起導覽。"
                 },
                 "lists_tables": {
                     "header": "清單與表格"

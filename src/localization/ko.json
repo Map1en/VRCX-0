@@ -1001,6 +1001,8 @@
         "settings": "설정",
         "expand_nav": "내비게이션 펼치기",
         "collapse_nav": "내비게이션 접기",
+        "pin_nav": "내비게이션 고정",
+        "unpin_nav": "내비게이션 고정 해제",
         "toggle_theme": "테마 전환"
     },
     "nav_menu": {
@@ -1009,6 +1011,7 @@
         "update_downloading": "다운로드 중",
         "update_downloaded": "다시 시작",
         "mark_all_read": "모두 읽음으로 표시",
+        "peek_on_hover": "접혀 있을 때 마우스를 올리면 펼치기",
         "edit_dashboard": "대시보드 편집",
         "delete_dashboard": "대시보드 삭제",
         "custom_nav": {
@@ -3180,7 +3183,11 @@
             "interface": {
                 "navigation": {
                     "header": "내비게이션",
-                    "show_new_dashboard_button": "새 대시보드 버튼 표시"
+                    "show_new_dashboard_button": "새 대시보드 버튼 표시",
+                    "collapse_mode": "내비게이션 접기 방식",
+                    "collapse_mode_hover": "마우스를 올리면 펼치기",
+                    "collapse_mode_icons": "아이콘만",
+                    "collapse_mode_description": "마우스를 올리면 펼치기: 아이콘 바에 마우스를 올려 두면 전체 내비게이션이 나타나고, 아래 버튼으로 고정하거나 고정을 해제합니다. 아이콘만: 아이콘만 표시하고, 아래 버튼으로 내비게이션을 펼치거나 접습니다."
                 },
                 "lists_tables": {
                     "header": "목록 및 테이블"

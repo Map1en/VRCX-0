@@ -997,6 +997,8 @@
         "settings": "設定",
         "expand_nav": "ナビを展開",
         "collapse_nav": "ナビを折りたたむ",
+        "pin_nav": "ナビを固定",
+        "unpin_nav": "ナビの固定を解除",
         "toggle_theme": "テーマを切り替える"
     },
     "nav_menu": {
@@ -1005,6 +1007,7 @@
         "update_downloading": "ダウンロード中",
         "update_downloaded": "再起動",
         "mark_all_read": "すべてを既読にする",
+        "peek_on_hover": "折りたたみ時にホバーで展開",
         "edit_dashboard": "ダッシュボードを編集",
         "delete_dashboard": "ダッシュボードを削除",
         "custom_nav": {
@@ -3239,7 +3242,11 @@
             "interface": {
                 "navigation": {
                     "header": "ナビゲーション",
-                    "show_new_dashboard_button": "新しいダッシュボードのボタンを表示"
+                    "show_new_dashboard_button": "新しいダッシュボードのボタンを表示",
+                    "collapse_mode": "ナビの折りたたみ方",
+                    "collapse_mode_hover": "ホバーで展開",
+                    "collapse_mode_icons": "アイコンのみ",
+                    "collapse_mode_description": "ホバーで展開：アイコンバーにマウスを乗せるとナビ全体を表示し、下のボタンで固定・固定解除します。アイコンのみ：アイコンだけを表示し、下のボタンでナビを展開・折りたたみます。"
                 },
                 "lists_tables": {
                     "header": "リストとテーブル"

@@ -8,11 +8,15 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DeferredContextMenu } from '@/components/DeferredContextMenu';
+import { setNavPeekOnHoverPreference } from '@/services/preferencesService';
+import { usePreferencesStore } from '@/state/preferencesStore';
+import { useShellStore } from '@/state/shellStore';
 import { useVrcNotificationStore } from '@/state/vrcNotificationStore';
 import { HintTooltip } from '@/ui/hint-tooltip';
 import { Button } from '@/ui/shadcn/button';
 import {
     ContextMenu,
+    ContextMenuCheckboxItem,
     ContextMenuContent,
     ContextMenuGroup,
     ContextMenuItem,
@@ -155,6 +159,8 @@ function NavItemContextMenu({
     const isMarkingAllRead = useVrcNotificationStore(
         (state) => state.markAllSeenProgress !== null
     );
+    const sidebarOpen = useShellStore((state) => state.sidebarOpen);
+    const navPeekOnHover = usePreferencesStore((state) => state.navPeekOnHover);
     const isDashboard = isDashboardEntry(entry);
     const isTool = isToolEntry(entry);
 
@@ -226,6 +232,16 @@ function NavItemContextMenu({
                 <ContextMenuItem onClick={onOpenCustomNav}>
                     {t('nav_menu.custom_nav.header')}
                 </ContextMenuItem>
+                {sidebarOpen ? null : (
+                    <ContextMenuCheckboxItem
+                        checked={navPeekOnHover}
+                        onCheckedChange={(checked) => {
+                            void setNavPeekOnHoverPreference(checked);
+                        }}
+                    >
+                        {t('nav_menu.peek_on_hover')}
+                    </ContextMenuCheckboxItem>
+                )}
             </ContextMenuGroup>
         </ContextMenuContent>
     );

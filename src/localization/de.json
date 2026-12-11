@@ -1002,6 +1002,8 @@
         "settings": "Einstellungen",
         "expand_nav": "Navigation erweitern",
         "collapse_nav": "Navigation einklappen",
+        "pin_nav": "Navigation anheften",
+        "unpin_nav": "Navigation lösen",
         "toggle_theme": "Design wechseln"
     },
     "nav_menu": {
@@ -1010,6 +1012,7 @@
         "update_downloading": "Lädt herunter",
         "update_downloaded": "Neu starten",
         "mark_all_read": "Alle als gelesen markieren",
+        "peek_on_hover": "Eingeklappt beim Überfahren ausklappen",
         "edit_dashboard": "Dashboard bearbeiten",
         "delete_dashboard": "Dashboard löschen",
         "custom_nav": {
@@ -3250,7 +3253,11 @@
             "interface": {
                 "navigation": {
                     "header": "Navigation",
-                    "show_new_dashboard_button": "Neue Dashboard-Schaltfläche anzeigen"
+                    "show_new_dashboard_button": "Neue Dashboard-Schaltfläche anzeigen",
+                    "collapse_mode": "Eingeklappte Navigation",
+                    "collapse_mode_hover": "Beim Überfahren ausklappen",
+                    "collapse_mode_icons": "Nur Symbole",
+                    "collapse_mode_description": "Beim Überfahren ausklappen: Verweilt der Mauszeiger auf der Symbolleiste, erscheint die vollständige Navigation; die untere Schaltfläche heftet sie an oder löst sie. Nur Symbole: Es werden nur Symbole angezeigt; die untere Schaltfläche klappt die Navigation aus oder ein."
                 },
                 "lists_tables": {
                     "header": "Listen & Tabellen"

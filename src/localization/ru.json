@@ -1012,6 +1012,8 @@
         "settings": "Настройки",
         "expand_nav": "Развернуть навигацию",
         "collapse_nav": "Свернуть навигацию",
+        "pin_nav": "Закрепить навигацию",
+        "unpin_nav": "Открепить навигацию",
         "toggle_theme": "Тема закладки"
     },
     "nav_menu": {
@@ -1020,6 +1022,7 @@
         "update_downloading": "Загрузка",
         "update_downloaded": "Перезапустить",
         "mark_all_read": "Отметить всё как прочитанное",
+        "peek_on_hover": "Раскрывать при наведении в свёрнутом виде",
         "edit_dashboard": "Правка Dashboard",
         "delete_dashboard": "Удалить Dashboard",
         "custom_nav": {
@@ -3276,7 +3279,11 @@
             "interface": {
                 "navigation": {
                     "header": "Навигация",
-                    "show_new_dashboard_button": "Показать новый кнопку Dashboard"
+                    "show_new_dashboard_button": "Показать новый кнопку Dashboard",
+                    "collapse_mode": "Свёрнутая навигация",
+                    "collapse_mode_hover": "Раскрывать при наведении",
+                    "collapse_mode_icons": "Только значки",
+                    "collapse_mode_description": "Раскрывать при наведении: если задержать курсор на панели значков, появится полная навигация, а нижняя кнопка закрепляет или открепляет её. Только значки: показываются только значки, а нижняя кнопка разворачивает или сворачивает навигацию."
                 },
                 "lists_tables": {
                     "header": "Списки и таблицы"

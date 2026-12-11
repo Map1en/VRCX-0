@@ -1001,6 +1001,8 @@
         "settings": "设置",
         "expand_nav": "展开导航栏",
         "collapse_nav": "收起导航栏",
+        "pin_nav": "固定导航栏",
+        "unpin_nav": "取消固定导航栏",
         "toggle_theme": "切换日/夜间模式"
     },
     "nav_menu": {
@@ -1009,6 +1011,7 @@
         "update_downloading": "下载中",
         "update_downloaded": "重启",
         "mark_all_read": "全部标为已读",
+        "peek_on_hover": "收起后悬停展开",
         "edit_dashboard": "编辑仪表板",
         "delete_dashboard": "删除仪表板",
         "custom_nav": {
@@ -3246,7 +3249,11 @@
             "interface": {
                 "navigation": {
                     "header": "导航",
-                    "show_new_dashboard_button": "显示“新建仪表板”按钮"
+                    "show_new_dashboard_button": "显示“新建仪表板”按钮",
+                    "collapse_mode": "导航栏收起方式",
+                    "collapse_mode_hover": "悬停展开",
+                    "collapse_mode_icons": "仅图标",
+                    "collapse_mode_description": "悬停展开：鼠标停在图标栏上会浮出完整导航，底部按钮用来固定或取消固定。仅图标：只显示图标，底部按钮用来展开或折叠导航。"
                 },
                 "lists_tables": {
                     "header": "列表与表格"

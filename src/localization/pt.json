@@ -1002,6 +1002,8 @@
         "settings": "Configurações",
         "expand_nav": "Expandir navegação",
         "collapse_nav": "Recolher navegação",
+        "pin_nav": "Fixar Navegação",
+        "unpin_nav": "Desafixar Navegação",
         "toggle_theme": "Alternar Tema"
     },
     "nav_menu": {
@@ -1010,6 +1012,7 @@
         "update_downloading": "Baixando",
         "update_downloaded": "Reiniciar",
         "mark_all_read": "Marcar Tudo como Lido",
+        "peek_on_hover": "Expandir ao Passar o Cursor Quando Recolhida",
         "edit_dashboard": "Editar Painel",
         "delete_dashboard": "Excluir Painel",
         "custom_nav": {
@@ -3250,7 +3253,11 @@
             "interface": {
                 "navigation": {
                     "header": "Navegação",
-                    "show_new_dashboard_button": "Mostrar Botão \"Novo Painel\""
+                    "show_new_dashboard_button": "Mostrar Botão \"Novo Painel\"",
+                    "collapse_mode": "Navegação Recolhida",
+                    "collapse_mode_hover": "Expandir ao Passar o Cursor",
+                    "collapse_mode_icons": "Somente Ícones",
+                    "collapse_mode_description": "Expandir ao passar o cursor: deixar o cursor sobre a barra de ícones mostra a navegação completa, e o botão inferior a fixa ou desafixa. Somente ícones: só os ícones são mostrados, e o botão inferior expande ou recolhe a navegação."
                 },
                 "lists_tables": {
                     "header": "Listas e Tabelas"

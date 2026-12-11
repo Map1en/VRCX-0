@@ -1,4 +1,10 @@
-import { PanelLeftIcon, SettingsIcon, PlusIcon } from 'lucide-react';
+import {
+    PanelLeftIcon,
+    PinIcon,
+    PinOffIcon,
+    SettingsIcon,
+    PlusIcon
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { ShortcutKey } from '@/components/keyboard/ShortcutHintPanel';
@@ -176,20 +182,30 @@ function AppNavMenuContent({
     );
 }
 
+function navToggleLabelKey(sidebarOpen: boolean, pinToggle: boolean) {
+    if (pinToggle) {
+        return sidebarOpen ? 'nav_tooltip.unpin_nav' : 'nav_tooltip.pin_nav';
+    }
+    return sidebarOpen ? 'nav_tooltip.collapse_nav' : 'nav_tooltip.expand_nav';
+}
+
 function AppNavFooter({
     sidebarOpen,
+    pinToggle,
     settingsActive,
     shortcutHintsVisible,
     onNavigateSettings,
     onToggleSidebar
 }: {
     sidebarOpen: boolean;
+    pinToggle: boolean;
     settingsActive: boolean;
     shortcutHintsVisible: boolean;
     onNavigateSettings: () => void;
     onToggleSidebar: () => void;
 }) {
     const { t } = useTranslation();
+    const toggleLabel = t(navToggleLabelKey(sidebarOpen, pinToggle));
 
     return (
         <SidebarFooter className="text-sidebar-foreground/65 px-2 py-3">
@@ -220,11 +236,7 @@ function AppNavFooter({
                 <SidebarMenuItem>
                     <SidebarMenuButton
                         type="button"
-                        tooltip={
-                            sidebarOpen
-                                ? t('nav_tooltip.collapse_nav')
-                                : t('nav_tooltip.expand_nav')
-                        }
+                        tooltip={toggleLabel}
                         className={cn(
                             navMenuLucideClassName,
                             shortcutHintsVisible && 'pr-8'
@@ -233,12 +245,14 @@ function AppNavFooter({
                             onToggleSidebar();
                         }}
                     >
-                        <PanelLeftIcon />
-                        <span>
-                            {sidebarOpen
-                                ? t('nav_tooltip.collapse_nav')
-                                : t('nav_tooltip.expand_nav')}
-                        </span>
+                        {!pinToggle ? (
+                            <PanelLeftIcon />
+                        ) : sidebarOpen ? (
+                            <PinOffIcon />
+                        ) : (
+                            <PinIcon />
+                        )}
+                        <span>{toggleLabel}</span>
                     </SidebarMenuButton>
                     {shortcutHintsVisible ? (
                         <SidebarMenuBadge className="p-0">
@@ -251,4 +265,9 @@ function AppNavFooter({
     );
 }
 
-export { AppNavCreateDashboardHeader, AppNavFooter, AppNavMenuContent };
+export {
+    AppNavCreateDashboardHeader,
+    AppNavFooter,
+    AppNavMenuContent,
+    navToggleLabelKey
+};

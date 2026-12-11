@@ -200,6 +200,7 @@ export type BuildSettingsPageStateSectionsInput = DialogSectionInput &
         >;
         setScreenshotHelperPreference: SettingsCallback<[boolean]>;
         setShowNewDashboardButtonPreference: SettingsCallback<[boolean]>;
+        setNavPeekOnHoverPreference: SettingsCallback<[boolean]>;
         setStartAsMinimizedPreference: SettingsCallback<[boolean]>;
         setStartAtWindowsStartupPreference: SettingsCallback<[boolean]>;
         setSystemWindowFramePreference: SettingsCallback<[boolean]>;
