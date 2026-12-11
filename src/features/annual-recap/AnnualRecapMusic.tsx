@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { convertFileSrc } from '@/platform/tauri/assets';
 import { commands } from '@/platform/tauri/bindings';
+import { useRuntimeStore } from '@/state/runtimeStore';
 
 import type { RecapPageKey } from './annualRecapModel';
 
@@ -157,6 +158,9 @@ async function prepareWithRetry(
     onFirstFailure: () => void,
     onTracks: (tracks: RecapMusicTracks) => void = () => {}
 ): Promise<RecapMusicTracks | null> {
+    if (useRuntimeStore.getState().hostCapabilities.platform === 'linux') {
+        return null;
+    }
     for (let attempt = 0; ; attempt += 1) {
         try {
             const tracks = await prepareRecapMusic();
