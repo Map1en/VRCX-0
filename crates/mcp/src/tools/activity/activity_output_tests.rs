@@ -773,3 +773,22 @@ fn back_to_back_instance_stays_count_as_one_play_session() {
     assert_eq!(output.session_count, 1);
     assert_eq!(output.longest_session_minutes, 60);
 }
+
+#[test]
+fn timeline_bucket_accepts_day_synonyms_and_rejects_unknown() {
+    for raw in ["day", "daily", "Days"] {
+        let params: ActivityTimelineParams =
+            serde_json::from_value(serde_json::json!({ "bucket": raw })).unwrap();
+        assert_eq!(params.bucket, ActivityTimelineBucketParam::Day, "{raw}");
+    }
+    let weekday: ActivityTimelineParams =
+        serde_json::from_value(serde_json::json!({ "bucket": "weekday" })).unwrap();
+    assert_eq!(weekday.bucket, ActivityTimelineBucketParam::DayOfWeek);
+
+    let error = serde_json::from_value::<ActivityTimelineParams>(
+        serde_json::json!({ "bucket": "fortnight" }),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(error.contains("day"), "unexpected error: {error}");
+}

@@ -44,6 +44,22 @@ fn timeline_month_splits_partial_minute_at_boundary() {
 }
 
 #[test]
+fn timeline_day_splits_at_local_midnight() {
+    let rows = activity_timeline(
+        &[(ms("2025-01-01T14:00:00Z"), ms("2025-01-01T16:00:00Z"))],
+        ActivityTimeBucket::Day,
+        540,
+        None,
+        None,
+    );
+
+    assert_eq!(rows.len(), 2);
+    assert_eq!(row_minutes(&rows, "2025-01-01"), Some(60));
+    assert_eq!(row_minutes(&rows, "2025-01-02"), Some(60));
+    assert_eq!(rows[1].label, "2025-01-02");
+}
+
+#[test]
 fn timeline_hour_local_offset() {
     let rows = activity_timeline(
         &[(ms("2025-01-01T18:00:00Z"), ms("2025-01-01T20:00:00Z"))],

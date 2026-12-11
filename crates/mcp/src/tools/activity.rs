@@ -173,7 +173,7 @@ impl VrcxMcpServer {
     }
 
     #[tool(
-        description = "[L2·analyze] The signed-in user's own playtime bucketed over time: year, month, week, dayOfWeek, or hourOfDay, with a ready-to-read summary. Use this for \"which months/days did I play most\", activity trends, and personal schedule / when I log on. Pass utcOffsetMinutes (e.g. 540 for UTC+9) so month/day/hour buckets are local. Omit timeWindow for all history. Rows carry minutes and sessionCount.",
+        description = "[L2·analyze] The signed-in user's own playtime bucketed over time: year, month, week, day (calendar date), dayOfWeek, or hourOfDay, with a ready-to-read summary. Use this for \"which months/days did I play most\", activity trends, and personal schedule / when I log on. Pass utcOffsetMinutes (e.g. 540 for UTC+9) so month/day/hour buckets are local. Omit timeWindow for all history. Rows carry minutes and sessionCount.",
         annotations(read_only_hint = true)
     )]
     async fn get_activity_timeline(
@@ -678,17 +678,34 @@ impl From<CopresenceGroupByParam> for social_aggregates::CopresenceGroupBy {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, schemars::JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 enum ActivityTimelineBucketParam {
     Year,
     #[default]
     Month,
     Week,
-    #[serde(alias = "day_of_week")]
+    Day,
     DayOfWeek,
-    #[serde(alias = "hour_of_day")]
     HourOfDay,
+}
+
+impl<'de> Deserialize<'de> for ActivityTimelineBucketParam {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserialize_lenient_enum(
+            deserializer,
+            &["year", "month", "week", "day", "dayOfWeek", "hourOfDay"],
+            |token| match token {
+                "year" | "years" | "yearly" => Some(Self::Year),
+                "month" | "months" | "monthly" => Some(Self::Month),
+                "week" | "weeks" | "weekly" => Some(Self::Week),
+                "day" | "days" | "daily" | "date" => Some(Self::Day),
+                "dayofweek" | "weekday" | "weekdays" => Some(Self::DayOfWeek),
+                "hourofday" | "hour" | "hours" | "hourly" => Some(Self::HourOfDay),
+                _ => None,
+            },
+        )
+    }
 }
 
 impl ActivityTimelineBucketParam {
@@ -697,6 +714,7 @@ impl ActivityTimelineBucketParam {
             Self::Year => "year",
             Self::Month => "month",
             Self::Week => "week",
+            Self::Day => "day",
             Self::DayOfWeek => "dayOfWeek",
             Self::HourOfDay => "hourOfDay",
         }
@@ -707,6 +725,7 @@ impl ActivityTimelineBucketParam {
             Self::Year => "year",
             Self::Month => "month",
             Self::Week => "week",
+            Self::Day => "day",
             Self::DayOfWeek => "weekday",
             Self::HourOfDay => "hour-of-day",
         }
@@ -719,6 +738,7 @@ impl From<ActivityTimelineBucketParam> for ActivityTimeBucket {
             ActivityTimelineBucketParam::Year => Self::Year,
             ActivityTimelineBucketParam::Month => Self::Month,
             ActivityTimelineBucketParam::Week => Self::Week,
+            ActivityTimelineBucketParam::Day => Self::Day,
             ActivityTimelineBucketParam::DayOfWeek => Self::DayOfWeek,
             ActivityTimelineBucketParam::HourOfDay => Self::HourOfDay,
         }
@@ -831,7 +851,8 @@ struct MyActivityParams {
 #[derive(Clone, Debug, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ActivityTimelineParams {
-    /// year | month | week | dayOfWeek | hourOfDay (default month).
+    /// year | month | week | day | dayOfWeek | hourOfDay (default month).
+    /// day is one row per calendar date; pair it with a timeWindow.
     #[serde(default)]
     bucket: ActivityTimelineBucketParam,
     /// Omit for all history.
