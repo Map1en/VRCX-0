@@ -1,5 +1,11 @@
 import type { ScreenshotExternalDirectory } from '@/platform/tauri/bindings';
 
+export function activeScreenshotExternalDirectories(
+    directories: readonly ScreenshotExternalDirectory[]
+) {
+    return directories.filter((directory) => !directory.overlapsPrimary);
+}
+
 export function screenshotExternalDirectoryForPath(
     path: string,
     directories: readonly ScreenshotExternalDirectory[] = []

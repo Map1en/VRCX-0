@@ -6390,7 +6390,8 @@
             "scan_failed": "Nepodařilo se prohledat knihovnu snímků obrazovky",
             "external_directories": {
                 "title": "Externí složky",
-                "on_demand_hint": "Při skenování se stáhnou všechny fotografie na vyžádání v této složce.",
+                "on_demand_hint": "Pokud se složka synchronizuje s OneDrive nebo jiným cloudovým úložištěm, skenování stáhne všechny její fotografie do tohoto počítače.",
+                "overlaps_primary": "Překrývá se se složkou fotek VRChatu, nepoužívá se",
                 "offline": "Nedostupná",
                 "remove_directory": "Odebrat {{path}} z knihovny snímků obrazovky",
                 "remove": "Odebrat",

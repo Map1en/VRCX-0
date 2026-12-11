@@ -6355,7 +6355,8 @@
             "scan_failed": "Falha ao verificar a biblioteca de capturas de tela",
             "external_directories": {
                 "title": "Pastas externas",
-                "on_demand_hint": "A verificação baixa todas as fotos sob demanda da pasta.",
+                "on_demand_hint": "Se a pasta for sincronizada com o OneDrive ou outro serviço de nuvem, a verificação baixará todas as fotos dela para este computador.",
+                "overlaps_primary": "Sobrepõe a pasta de fotos do VRChat; não está em uso",
                 "offline": "Offline",
                 "remove_directory": "Remover {{path}} da biblioteca de capturas de tela",
                 "remove": "Remover",

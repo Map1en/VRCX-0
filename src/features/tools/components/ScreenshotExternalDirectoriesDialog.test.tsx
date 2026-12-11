@@ -42,7 +42,7 @@ it('allows removing a folder during a scan and explains on-demand downloads', as
     );
     render(
         <ScreenshotExternalDirectoriesDialog
-            directories={[{ path, online: true }]}
+            directories={[{ path, online: true, overlapsPrimary: false }]}
             scanRunning
             onChange={onChange}
         />

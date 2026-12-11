@@ -77,6 +77,7 @@ pub struct ScreenshotFolderTree {
 pub struct ScreenshotExternalDirectory {
     pub path: String,
     pub online: bool,
+    pub overlaps_primary: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]

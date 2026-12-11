@@ -7709,6 +7709,7 @@ export type ScreenshotExportProgress = {
 export type ScreenshotExternalDirectory = {
     path: string;
     online: boolean;
+    overlapsPrimary: boolean;
 };
 
 export type ScreenshotExternalDirectoryChange =

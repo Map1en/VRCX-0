@@ -467,7 +467,9 @@ describe('ScreenshotGalleryView selection', () => {
         mocks.visibleRows = [{ key: 'row-0', top: 0, items: photos }];
         render(
             <GalleryHarness
-                externalDirectories={[{ path: archive, online: false }]}
+                externalDirectories={[
+                    { path: archive, online: false, overlapsPrimary: false }
+                ]}
                 folderTree={{
                     ...folderTree,
                     folders: [

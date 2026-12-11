@@ -138,7 +138,10 @@ it('refreshes active search and favorites when an external folder is removed whi
         }
     );
     vi.mocked(commands.appGetScreenshotExternalDirectories).mockImplementation(
-        async () => (removed ? [] : [{ path: folder, online: true }])
+        async () =>
+            removed
+                ? []
+                : [{ path: folder, online: true, overlapsPrimary: false }]
     );
     vi.mocked(commands.appGetFavoriteScreenshots).mockImplementation(
         async () => ({

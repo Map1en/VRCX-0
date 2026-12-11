@@ -6370,7 +6370,8 @@
             "scan_failed": "スクリーンショットライブラリのスキャンに失敗しました",
             "external_directories": {
                 "title": "外部フォルダー",
-                "on_demand_hint": "スキャン時に、フォルダー内のオンデマンドの写真がすべてダウンロードされます。",
+                "on_demand_hint": "OneDrive などのクラウドストレージと同期しているフォルダーは、スキャン時に写真がすべてこのコンピューターにダウンロードされます。",
+                "overlaps_primary": "VRChat の写真フォルダーと重なっているため使用していません",
                 "offline": "オフライン",
                 "remove_directory": "{{path}} のスクリーンショットライブラリへの登録を解除",
                 "remove": "解除",

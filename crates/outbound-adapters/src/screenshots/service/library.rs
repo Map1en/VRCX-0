@@ -1,4 +1,4 @@
-use super::directories::{path_starts_with, ScreenshotDirectories};
+use super::directories::ScreenshotDirectories;
 use super::metadata::is_screenshot_content_asset_path;
 use super::paths::{now_rfc3339, option_string, path_string, unix_time_millis};
 use super::thumbnail::{
@@ -85,7 +85,7 @@ pub(super) fn scan_screenshot_library_in(
     force: bool,
     stop_token: Option<&TaskStopToken>,
     precache: bool,
-    directories: Option<&ScreenshotDirectories>,
+    external_directories: Option<&ScreenshotDirectories>,
 ) -> ScreenshotLibraryScanStatus {
     let mut status = ScreenshotLibraryScanStatus {
         running: true,
@@ -104,16 +104,6 @@ pub(super) fn scan_screenshot_library_in(
     let thumbnails = thumbnail_cache_dir
         .filter(|_| precache)
         .map(|directory| (directory, cache.indexed_thumbnail_sources(&root_string)));
-    let external_subtrees = directories
-        .filter(|_| !precache)
-        .map(ScreenshotDirectories::primary_external_subtrees)
-        .unwrap_or_default();
-    let external_path = |path: &Path| {
-        external_subtrees
-            .iter()
-            .any(|root| path_starts_with(path, root))
-    };
-    let external_directories = directories.filter(|_| precache);
     let removed = || {
         external_directories.is_some_and(|directories| {
             directories
@@ -127,10 +117,7 @@ pub(super) fn scan_screenshot_library_in(
     let mut file_error_count = 0usize;
     let mut thumbnail_error_count = 0usize;
 
-    for entry in walkdir::WalkDir::new(root)
-        .into_iter()
-        .filter_entry(|entry| !external_path(entry.path()))
-    {
+    for entry in walkdir::WalkDir::new(root) {
         if removed() {
             status.running = false;
             status.last_scan_at = Some(now_rfc3339());
@@ -210,7 +197,7 @@ pub(super) fn scan_screenshot_library_in(
     let deleted_source_paths = if prune_missing {
         existing
             .keys()
-            .filter(|path| !seen.contains(*path) && !external_path(Path::new(path)))
+            .filter(|path| !seen.contains(*path))
             .cloned()
             .collect::<Vec<_>>()
     } else {
@@ -318,7 +305,7 @@ pub fn start_screenshot_library_scan(
                 force,
                 Some(&stop_token),
                 index > 0,
-                Some(&directories),
+                (index > 0).then_some(&directories),
             );
             status.scanned = status.scanned.saturating_add(scan.scanned);
             status.indexed = status.indexed.saturating_add(scan.indexed);

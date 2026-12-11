@@ -6403,7 +6403,8 @@
             "scan_failed": "No se pudo escanear la biblioteca de capturas",
             "external_directories": {
                 "title": "Carpetas externas",
-                "on_demand_hint": "El escaneo descarga todas las fotos bajo demanda de la carpeta.",
+                "on_demand_hint": "Si la carpeta se sincroniza con OneDrive u otro servicio en la nube, el escaneo descargará todas sus fotos a este equipo.",
+                "overlaps_primary": "Se superpone con la carpeta de fotos de VRChat; no se usa",
                 "offline": "Sin conexión",
                 "remove_directory": "Quitar {{path}} de la biblioteca de capturas",
                 "remove": "Quitar",

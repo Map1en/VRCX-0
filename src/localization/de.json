@@ -6350,7 +6350,8 @@
             "scan_failed": "Screenshot-Bibliothek konnte nicht gescannt werden",
             "external_directories": {
                 "title": "Externe Ordner",
-                "on_demand_hint": "Beim Scannen werden alle Fotos heruntergeladen, die im Ordner nur bei Bedarf verfügbar sind.",
+                "on_demand_hint": "Wird der Ordner mit OneDrive oder einem anderen Cloud-Speicher synchronisiert, lädt der Scan alle Fotos darin auf diesen Computer herunter.",
+                "overlaps_primary": "Überschneidet sich mit dem VRChat-Fotoordner, wird nicht verwendet",
                 "offline": "Offline",
                 "remove_directory": "{{path}} aus der Screenshot-Bibliothek entfernen",
                 "remove": "Entfernen",

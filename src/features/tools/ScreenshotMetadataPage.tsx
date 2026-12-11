@@ -2,6 +2,7 @@ import {
     useCallback,
     useEffect,
     useEffectEvent,
+    useMemo,
     useRef,
     useState
 } from 'react';
@@ -52,7 +53,10 @@ import { ScreenshotSearchToolbar } from './components/ScreenshotMetadataSections
 import { ScreenshotSearchResultsView } from './components/ScreenshotSearchResultsView';
 import { ScreenshotPrintDialog } from './screenshot-share/ScreenshotPrintDialog';
 import { copyScreenshotPrint } from './screenshot-share/screenshotPrintService';
-import { screenshotExternalDirectoryForPath } from './screenshotExternalDirectories';
+import {
+    activeScreenshotExternalDirectories,
+    screenshotExternalDirectoryForPath
+} from './screenshotExternalDirectories';
 import {
     EMPTY_SCREENSHOT_SEARCH,
     hasScreenshotSearch,
@@ -229,9 +233,13 @@ export function ScreenshotMetadataPage() {
             window.clearTimeout(timer);
         };
     }, [lastScanAt, reloadExternalDirectories, screenshotCacheAvailable]);
+    const activeExternalDirectories = useMemo(
+        () => activeScreenshotExternalDirectories(externalDirectories),
+        [externalDirectories]
+    );
     const detailDirectory = screenshotExternalDirectoryForPath(
         routePath,
-        externalDirectories
+        activeExternalDirectories
     );
     const { peopleFacets, worldFacets } = useScreenshotSearchFacets(
         Boolean(screenshotCacheStatus?.available),
@@ -1015,7 +1023,7 @@ export function ScreenshotMetadataPage() {
 
             {showSearchResults ? (
                 <ScreenshotSearchResultsView
-                    externalDirectories={externalDirectories}
+                    externalDirectories={activeExternalDirectories}
                     isSearchLoading={isSearchLoading}
                     layout={searchLayout}
                     images={sortedSearchImages}
@@ -1038,7 +1046,7 @@ export function ScreenshotMetadataPage() {
                 />
             ) : isGalleryMode ? (
                 <ScreenshotGalleryView
-                    externalDirectories={externalDirectories}
+                    externalDirectories={activeExternalDirectories}
                     folderTree={folderTree}
                     images={browseImages}
                     sort={gallerySort}

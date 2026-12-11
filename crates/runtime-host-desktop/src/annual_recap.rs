@@ -40,7 +40,7 @@ impl DesktopAnnualRecapStore<'_> {
                     directories
                         .external()
                         .into_iter()
-                        .filter(|directory| directory.online)
+                        .filter(|directory| directory.online && !directory.overlaps_primary)
                         .map(|directory| directory.path),
                 )
                 .collect()

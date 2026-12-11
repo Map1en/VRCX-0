@@ -940,45 +940,47 @@ fn an_external_scan_snapshot_cannot_reindex_a_removed_root() -> Result<()> {
 }
 
 #[test]
-fn changing_the_primary_folder_keeps_nested_external_photos_read_only() -> Result<()> {
+fn external_folders_overlapping_the_primary_folder_yield_to_it() -> Result<()> {
     let dir = TestDir::new("overlapping-screenshot-roots");
     let primary = dir.path.join("new-primary");
-    let archive = primary.join("archive");
-    std::fs::create_dir_all(&archive)?;
+    let nested = primary.join("archive");
+    let unrelated = dir.path.join("unrelated");
+    std::fs::create_dir_all(&nested)?;
+    std::fs::create_dir_all(&unrelated)?;
     write_test_png(&primary.join("managed.png"))?;
-    write_test_png(&archive.join("read-only.png"))?;
+    write_test_png(&nested.join("nested.png"))?;
     let config = Arc::new(MemoryConfigStore::default());
     let original = ScreenshotDirectories::new(String::new(), config.clone())?;
-    original.add(&archive)?;
+    original.add(&nested)?;
+    original.add(&unrelated)?;
+    let [_, nested_path, unrelated_path]: [String; 3] = original.paths().try_into().unwrap();
 
     let primary_path = path_string(&primary);
     let restored = ScreenshotDirectories::new(primary_path.clone(), config.clone())?;
-    let archive_path = &restored.paths()[1];
-    assert!(restored.ensure_primary_metadata_clear_allowed().is_err());
+    assert_eq!(
+        restored.paths(),
+        [primary_path.clone(), unrelated_path.clone()]
+    );
+    let listed = restored.external();
+    assert!(listed
+        .iter()
+        .any(|d| d.path == nested_path && d.overlaps_primary));
+    assert!(listed
+        .iter()
+        .any(|d| d.path == unrelated_path && !d.overlaps_primary));
+    let nested_file = nested.join("nested.png");
+    assert!(!restored.is_external_path(&nested_file, &nested_file.canonicalize()?));
+    assert!(restored.external_containing(&nested_file).is_none());
+    assert!(restored.with_external_root(&nested_path, || ()).is_none());
 
     let cache = MetadataCacheDb::new(&dir.path.join("metadataCache.db"))?;
-    let external_scan = scan_screenshot_library_in(
-        Path::new(archive_path),
-        &cache,
-        None,
-        false,
-        None,
-        true,
-        Some(&restored),
-    );
-    assert_eq!(external_scan.indexed, 1);
-    let primary_scan =
-        scan_screenshot_library_in(&primary, &cache, None, false, None, false, Some(&restored));
-    assert_eq!(primary_scan.indexed, 1);
-    assert_eq!(cache.library_file_states(&primary_path).len(), 1);
-    assert_eq!(cache.library_file_states(archive_path).len(), 1);
+    let primary_scan = scan_screenshot_library_in(&primary, &cache, None, false, None, false, None);
+    assert_eq!(primary_scan.indexed, 2);
 
-    let same_root = ScreenshotDirectories::new(archive_path.clone(), config)?;
-    assert_eq!(same_root.paths(), [String::new(), archive_path.clone()]);
-    assert!(same_root.ensure_primary_metadata_clear_allowed().is_err());
-
-    restored.remove(archive_path)?;
-    assert!(restored.ensure_primary_metadata_clear_allowed().is_ok());
+    for primary in [nested_path.clone(), path_string(&nested.join("inner"))] {
+        let overlapping = ScreenshotDirectories::new(primary.clone(), config.clone())?;
+        assert_eq!(overlapping.paths(), [primary, unrelated_path.clone()]);
+    }
     Ok(())
 }
 

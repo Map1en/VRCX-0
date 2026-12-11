@@ -6391,7 +6391,8 @@
             "scan_failed": "掃描螢幕截圖圖庫失敗",
             "external_directories": {
                 "title": "外部資料夾",
-                "on_demand_hint": "掃描會下載資料夾中所有隨選下載的相片。",
+                "on_demand_hint": "如果資料夾由 OneDrive 等雲端硬碟同步，掃描會把其中的照片全部下載到本機。",
+                "overlaps_primary": "與 VRChat 照片資料夾重疊，已停用",
                 "offline": "離線",
                 "remove_directory": "從截圖庫移除 {{path}}",
                 "remove": "移除",

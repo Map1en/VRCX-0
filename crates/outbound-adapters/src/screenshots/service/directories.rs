@@ -9,6 +9,7 @@ const EXTERNAL_DIRECTORIES_KEY: &str = "screenshotExternalDirectories";
 #[derive(Clone)]
 pub struct ScreenshotDirectories {
     primary: String,
+    primary_forms: Arc<Vec<PathBuf>>,
     external: Arc<Mutex<Vec<String>>>,
     config: Arc<dyn ConfigStore>,
 }
@@ -19,8 +20,17 @@ impl ScreenshotDirectories {
             config.get_json(EXTERNAL_DIRECTORIES_KEY, serde_json::json!([]))?,
         )
         .map_err(Error::Json)?;
+        let primary_forms = if primary.is_empty() {
+            Vec::new()
+        } else {
+            let path = Path::new(&primary);
+            std::iter::once(display_path(path))
+                .chain(path.canonicalize().ok().map(|path| display_path(&path)))
+                .collect()
+        };
         Ok(Self {
             primary,
+            primary_forms: Arc::new(primary_forms),
             external: Arc::new(Mutex::new(external)),
             config,
         })
@@ -31,53 +41,26 @@ impl ScreenshotDirectories {
     }
 
     pub fn paths(&self) -> Vec<String> {
-        let external = self.external.lock().unwrap();
-        let primary = if external.contains(&self.primary) {
-            String::new()
-        } else {
-            self.primary.clone()
-        };
-        std::iter::once(primary)
-            .chain(external.iter().cloned())
+        std::iter::once(self.primary.clone())
+            .chain(self.active_external())
             .collect()
     }
 
-    pub(super) fn primary_external_subtrees(&self) -> Vec<PathBuf> {
-        let primary = Path::new(&self.primary);
-        let external = self.external.lock().unwrap().clone();
-        if self.primary.is_empty() || external.is_empty() {
-            return Vec::new();
-        }
-        let display = display_path(primary);
-        let canonical = primary.canonicalize().ok().map(|path| display_path(&path));
-        external
+    fn overlaps_primary(&self, root: &str) -> bool {
+        let root = Path::new(root);
+        self.primary_forms
             .iter()
-            .filter_map(|root| {
-                let root = Path::new(root);
-                for candidate in std::iter::once(&display).chain(canonical.iter()) {
-                    if path_starts_with(candidate, root) {
-                        return Some(primary.to_owned());
-                    }
-                    if path_starts_with(root, candidate) {
-                        let subpath: PathBuf = root
-                            .components()
-                            .skip(candidate.components().count())
-                            .collect();
-                        return Some(primary.join(subpath));
-                    }
-                }
-                None
-            })
-            .collect()
+            .any(|primary| paths_overlap(primary, root))
     }
 
-    pub fn ensure_primary_metadata_clear_allowed(&self) -> Result<()> {
-        if !self.primary_external_subtrees().is_empty() {
-            return Err(Error::Custom(
-                "Cannot clear screenshot metadata while the VRChat screenshot folder overlaps a read-only external folder.".into(),
-            ));
-        }
-        Ok(())
+    fn active_external(&self) -> Vec<String> {
+        self.external
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|root| !self.overlaps_primary(root))
+            .cloned()
+            .collect()
     }
 
     pub(super) fn with_external_root<T>(
@@ -86,7 +69,7 @@ impl ScreenshotDirectories {
         operation: impl FnOnce() -> T,
     ) -> Option<T> {
         let external = self.external.lock().unwrap();
-        external.iter().any(|path| path == root).then(operation)
+        (external.iter().any(|path| path == root) && !self.overlaps_primary(root)).then(operation)
     }
 
     pub fn external(&self) -> Vec<ScreenshotExternalDirectory> {
@@ -95,18 +78,16 @@ impl ScreenshotDirectories {
             .into_iter()
             .map(|path| ScreenshotExternalDirectory {
                 online: std::fs::read_dir(&path).is_ok(),
+                overlaps_primary: self.overlaps_primary(&path),
                 path,
             })
             .collect()
     }
 
     pub fn external_containing(&self, path: &Path) -> Option<String> {
-        self.external
-            .lock()
-            .unwrap()
-            .iter()
+        self.active_external()
+            .into_iter()
             .find(|root| path_starts_with(path, Path::new(root)))
-            .cloned()
     }
 
     pub fn is_external_read_path(&self, canonical: &Path) -> bool {
@@ -116,7 +97,7 @@ impl ScreenshotDirectories {
     pub fn is_external_path(&self, requested: &Path, canonical: &Path) -> bool {
         let requested = display_path(requested);
         let canonical = display_path(canonical);
-        self.external.lock().unwrap().iter().any(|root| {
+        self.active_external().iter().any(|root| {
             let root = Path::new(root);
             path_starts_with(&requested, root) || path_starts_with(&canonical, root)
         })
@@ -134,17 +115,13 @@ impl ScreenshotDirectories {
             })?
             .to_owned();
         let mut external = self.external.lock().unwrap();
-        let overlaps = external
-            .iter()
-            .chain(std::iter::once(&self.primary))
-            .filter(|root| !root.is_empty())
-            .any(|root| {
+        let overlaps = self.overlaps_primary(&path)
+            || external.iter().any(|root| {
                 let root = Path::new(root);
-                let normalized = root.canonicalize().map(|path| display_path(&path));
-                let overlaps = |root: &Path| {
-                    path_starts_with(&selected, root) || path_starts_with(root, &selected)
-                };
-                overlaps(root) || normalized.as_deref().is_ok_and(overlaps)
+                paths_overlap(&selected, root)
+                    || root
+                        .canonicalize()
+                        .is_ok_and(|canonical| paths_overlap(&selected, &display_path(&canonical)))
             });
         if overlaps {
             return Ok(ScreenshotExternalDirectoryChange::Overlaps);
@@ -169,6 +146,10 @@ impl ScreenshotDirectories {
         *external = updated;
         Ok(true)
     }
+}
+
+fn paths_overlap(a: &Path, b: &Path) -> bool {
+    path_starts_with(a, b) || path_starts_with(b, a)
 }
 
 pub fn path_starts_with(path: &Path, root: &Path) -> bool {

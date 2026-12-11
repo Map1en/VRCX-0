@@ -6415,7 +6415,8 @@
             "scan_failed": "Failed to scan screenshot library",
             "external_directories": {
                 "title": "External folders",
-                "on_demand_hint": "Scanning downloads all on-demand photos in the folder.",
+                "on_demand_hint": "If this folder syncs with OneDrive or another cloud drive, scanning downloads all of its photos to this computer.",
+                "overlaps_primary": "Overlaps the VRChat photos folder, not in use",
                 "offline": "Offline",
                 "remove_directory": "Remove {{path}} from the screenshot library",
                 "remove": "Remove",

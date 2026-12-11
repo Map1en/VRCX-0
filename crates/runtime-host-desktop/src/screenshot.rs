@@ -350,19 +350,23 @@ impl DesktopScreenshotRuntime {
         tasks: &TaskSupervisor,
     ) -> Vec<ScreenshotExternalDirectory> {
         let directories = self.directories.external();
+        let active: Vec<_> = directories
+            .iter()
+            .filter(|directory| !directory.overlaps_primary)
+            .collect();
         let _change = self.directory_changes.lock().unwrap();
         let mut offline = self.offline_directories.lock().unwrap();
-        let resumed = directories
+        let resumed = active
             .iter()
             .any(|directory| directory.online && offline.contains(&directory.path));
         let scanning = self.scan_status().running;
         offline.retain(|path| {
-            directories
+            active
                 .iter()
                 .any(|directory| directory.path == *path && (!directory.online || scanning))
         });
         offline.extend(
-            directories
+            active
                 .iter()
                 .filter(|directory| !directory.online)
                 .map(|directory| directory.path.clone()),
@@ -396,8 +400,10 @@ impl DesktopScreenshotRuntime {
         let _change = self.directory_changes.lock().unwrap();
         if self.directories.remove(path)? {
             self.offline_directories.lock().unwrap().remove(path);
-            if let Err(error) = self.cache.delete_screenshot_root(path) {
-                tracing::warn!(%error, path, "failed to clear removed screenshot directory index");
+            if path != self.directories.primary() {
+                if let Err(error) = self.cache.delete_screenshot_root(path) {
+                    tracing::warn!(%error, path, "failed to clear removed screenshot directory index");
+                }
             }
         }
         Ok(ScreenshotExternalDirectoryChange::Updated)
@@ -736,7 +742,6 @@ impl DesktopScreenshotRuntime {
             )
             .into());
         }
-        self.directories.ensure_primary_metadata_clear_allowed()?;
         Ok(self
             .favorites
             .delete_all_metadata(self.directories.primary())?)

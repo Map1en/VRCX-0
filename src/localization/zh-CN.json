@@ -6400,7 +6400,8 @@
             "scan_failed": "扫描截图图库失败",
             "external_directories": {
                 "title": "外部文件夹",
-                "on_demand_hint": "扫描会下载文件夹中所有按需下载的照片。",
+                "on_demand_hint": "如果文件夹由 OneDrive 等网盘同步，扫描会把其中的照片全部下载到本机。",
+                "overlaps_primary": "与 VRChat 照片文件夹重叠，已停用",
                 "offline": "离线",
                 "remove_directory": "从截图库移除 {{path}}",
                 "remove": "移除",

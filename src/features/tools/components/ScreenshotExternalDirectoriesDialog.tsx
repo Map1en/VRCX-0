@@ -85,7 +85,11 @@ export function ScreenshotExternalDirectoriesDialog({
                                 <span className="min-w-0 flex-1 text-sm wrap-anywhere">
                                     {directory.path}
                                 </span>
-                                {directory.online ? null : (
+                                {directory.overlapsPrimary ? (
+                                    <Badge variant="outline">
+                                        {t(strings + '.overlaps_primary')}
+                                    </Badge>
+                                ) : directory.online ? null : (
                                     <Badge variant="outline">
                                         {t(strings + '.offline')}
                                     </Badge>
