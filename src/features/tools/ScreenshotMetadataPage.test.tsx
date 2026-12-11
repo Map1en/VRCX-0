@@ -162,9 +162,7 @@ it('refreshes active search and favorites when an external folder is removed whi
         expect(screen.getByLabelText('Favorites').textContent).toBe('photo.png')
     );
 
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Search', exact: true })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() =>
         expect(commands.appQueryScreenshots).toHaveBeenCalledTimes(1)
     );
