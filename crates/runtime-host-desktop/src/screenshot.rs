@@ -440,8 +440,11 @@ impl DesktopScreenshotRuntime {
     }
 
     fn folder_root(&self, folder_path: &str) -> Option<String> {
-        self.directories.paths().into_iter().find(|root| {
-            !root.is_empty() && path_starts_with(Path::new(folder_path), Path::new(root))
+        let folder = Path::new(folder_path);
+        self.directories.external_containing(folder).or_else(|| {
+            let primary = self.directories.primary();
+            (!primary.is_empty() && path_starts_with(folder, Path::new(primary)))
+                .then(|| primary.to_owned())
         })
     }
 
@@ -733,6 +736,7 @@ impl DesktopScreenshotRuntime {
             )
             .into());
         }
+        self.directories.ensure_primary_metadata_clear_allowed()?;
         Ok(self
             .favorites
             .delete_all_metadata(self.directories.primary())?)

@@ -1,4 +1,4 @@
-use super::directories::ScreenshotDirectories;
+use super::directories::{path_starts_with, ScreenshotDirectories};
 use super::metadata::is_screenshot_content_asset_path;
 use super::paths::{now_rfc3339, option_string, path_string, unix_time_millis};
 use super::thumbnail::{
@@ -104,20 +104,33 @@ pub(super) fn scan_screenshot_library_in(
     let thumbnails = thumbnail_cache_dir
         .filter(|_| precache)
         .map(|directory| (directory, cache.indexed_thumbnail_sources(&root_string)));
-    let mut seen = HashSet::new();
+    let external_subtrees = directories
+        .filter(|_| !precache)
+        .map(ScreenshotDirectories::primary_external_subtrees)
+        .unwrap_or_default();
+    let external_path = |path: &Path| {
+        external_subtrees
+            .iter()
+            .any(|root| path_starts_with(path, root))
+    };
+    let external_directories = directories.filter(|_| precache);
     let removed = || {
-        directories.is_some_and(|directories| {
+        external_directories.is_some_and(|directories| {
             directories
-                .with_configured_root(&root_string, || ())
+                .with_external_root(&root_string, || ())
                 .is_none()
         })
     };
+    let mut seen = HashSet::new();
     let mut changed_entries = Vec::new();
     let mut traversal_error_count = 0usize;
     let mut file_error_count = 0usize;
     let mut thumbnail_error_count = 0usize;
 
-    for entry in walkdir::WalkDir::new(root).into_iter() {
+    for entry in walkdir::WalkDir::new(root)
+        .into_iter()
+        .filter_entry(|entry| !external_path(entry.path()))
+    {
         if removed() {
             status.running = false;
             status.last_scan_at = Some(now_rfc3339());
@@ -195,7 +208,7 @@ pub(super) fn scan_screenshot_library_in(
     let deleted_source_paths = if prune_missing {
         existing
             .keys()
-            .filter(|path| !seen.contains(*path))
+            .filter(|path| !seen.contains(*path) && !external_path(Path::new(path)))
             .cloned()
             .collect::<Vec<_>>()
     } else {
@@ -204,9 +217,9 @@ pub(super) fn scan_screenshot_library_in(
     let mut errors = Vec::new();
     let replace =
         || cache.replace_library_entries(&root_string, &seen, &changed_entries, prune_missing);
-    let result = match directories {
+    let result = match external_directories {
         // Hold the directory lock through the write so Remove and index replacement cannot race.
-        Some(directories) => directories.with_configured_root(&root_string, replace),
+        Some(directories) => directories.with_external_root(&root_string, replace),
         None => Some(replace()),
     };
     match result {
@@ -288,7 +301,7 @@ pub fn start_screenshot_library_scan(
         for (index, root) in roots.iter().enumerate() {
             if root.is_empty()
                 || (index > 0
-                    && (directories.with_configured_root(root, || ()).is_none()
+                    && (directories.with_external_root(root, || ()).is_none()
                         || std::fs::read_dir(root).is_err()))
             {
                 continue;
@@ -303,7 +316,7 @@ pub fn start_screenshot_library_scan(
                 force,
                 Some(&stop_token),
                 index > 0,
-                (index > 0).then_some(&directories),
+                Some(&directories),
             );
             status.scanned = status.scanned.saturating_add(scan.scanned);
             status.indexed = status.indexed.saturating_add(scan.indexed);

@@ -938,3 +938,46 @@ fn an_external_scan_snapshot_cannot_reindex_a_removed_root() -> Result<()> {
     assert!(root.join("original.png").is_file());
     Ok(())
 }
+
+#[test]
+fn changing_the_primary_folder_keeps_nested_external_photos_read_only() -> Result<()> {
+    let dir = TestDir::new("overlapping-screenshot-roots");
+    let primary = dir.path.join("new-primary");
+    let archive = primary.join("archive");
+    std::fs::create_dir_all(&archive)?;
+    write_test_png(&primary.join("managed.png"))?;
+    write_test_png(&archive.join("read-only.png"))?;
+    let config = Arc::new(MemoryConfigStore::default());
+    let original = ScreenshotDirectories::new(String::new(), config.clone())?;
+    original.add(&archive)?;
+
+    let primary_path = path_string(&primary);
+    let restored = ScreenshotDirectories::new(primary_path.clone(), config.clone())?;
+    let archive_path = &restored.paths()[1];
+    assert!(restored.ensure_primary_metadata_clear_allowed().is_err());
+
+    let cache = MetadataCacheDb::new(&dir.path.join("metadataCache.db"))?;
+    let external_scan = scan_screenshot_library_in(
+        Path::new(archive_path),
+        &cache,
+        None,
+        false,
+        None,
+        true,
+        Some(&restored),
+    );
+    assert_eq!(external_scan.indexed, 1);
+    let primary_scan =
+        scan_screenshot_library_in(&primary, &cache, None, false, None, false, Some(&restored));
+    assert_eq!(primary_scan.indexed, 1);
+    assert_eq!(cache.library_file_states(&primary_path).len(), 1);
+    assert_eq!(cache.library_file_states(archive_path).len(), 1);
+
+    let same_root = ScreenshotDirectories::new(archive_path.clone(), config)?;
+    assert_eq!(same_root.paths(), [String::new(), archive_path.clone()]);
+    assert!(same_root.ensure_primary_metadata_clear_allowed().is_err());
+
+    restored.remove(archive_path)?;
+    assert!(restored.ensure_primary_metadata_clear_allowed().is_ok());
+    Ok(())
+}

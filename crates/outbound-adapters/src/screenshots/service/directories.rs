@@ -31,19 +31,62 @@ impl ScreenshotDirectories {
     }
 
     pub fn paths(&self) -> Vec<String> {
-        std::iter::once(&self.primary)
-            .chain(self.external.lock().unwrap().iter())
-            .cloned()
+        let external = self.external.lock().unwrap();
+        let primary = if external.contains(&self.primary) {
+            String::new()
+        } else {
+            self.primary.clone()
+        };
+        std::iter::once(primary)
+            .chain(external.iter().cloned())
             .collect()
     }
 
-    pub(super) fn with_configured_root<T>(
+    pub(super) fn primary_external_subtrees(&self) -> Vec<PathBuf> {
+        let primary = Path::new(&self.primary);
+        let external = self.external.lock().unwrap().clone();
+        if self.primary.is_empty() || external.is_empty() {
+            return Vec::new();
+        }
+        let display = display_path(primary);
+        let canonical = primary.canonicalize().ok().map(|path| display_path(&path));
+        external
+            .iter()
+            .filter_map(|root| {
+                let root = Path::new(root);
+                for candidate in std::iter::once(&display).chain(canonical.iter()) {
+                    if path_starts_with(candidate, root) {
+                        return Some(primary.to_owned());
+                    }
+                    if path_starts_with(root, candidate) {
+                        let subpath: PathBuf = root
+                            .components()
+                            .skip(candidate.components().count())
+                            .collect();
+                        return Some(primary.join(subpath));
+                    }
+                }
+                None
+            })
+            .collect()
+    }
+
+    pub fn ensure_primary_metadata_clear_allowed(&self) -> Result<()> {
+        if !self.primary_external_subtrees().is_empty() {
+            return Err(Error::Custom(
+                "Cannot clear screenshot metadata while the VRChat screenshot folder overlaps a read-only external folder.".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub(super) fn with_external_root<T>(
         &self,
         root: &str,
         operation: impl FnOnce() -> T,
     ) -> Option<T> {
         let external = self.external.lock().unwrap();
-        (self.primary == root || external.iter().any(|path| path == root)).then(operation)
+        external.iter().any(|path| path == root).then(operation)
     }
 
     pub fn external(&self) -> Vec<ScreenshotExternalDirectory> {
