@@ -35,7 +35,7 @@ vrcx-0-vr-overlay-backend = { path = "../vr-overlay-backend" }
 vrcx-0-application-core = { path = "../application-core", features = ["test-utils"] }
 
 [target.'cfg(windows)'.dev-dependencies]
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_UI_HiDpi",
     "Win32_UI_WindowsAndMessaging"

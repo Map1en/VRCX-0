@@ -41,7 +41,7 @@ getrandom = "0.4"
 png = "0.18"
 slint ={ workspace = true, features = ["backend-winit", "software-renderer-systemfonts"] }
 tray-icon = { version = "0.28", default-features = false }
-windows-sys = { version = "0.61", features = ["Win32_System_Console"] }
+windows-sys = { version = "0.101", features = ["Win32_System_Console"] }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }

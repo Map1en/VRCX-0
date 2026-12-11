@@ -9405,7 +9405,7 @@ dependencies = [
  "webkit2gtk",
  "webkit2gtk-nvidia-quirk",
  "webview2-com",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -9636,7 +9636,7 @@ dependencies = [
  "vrcx-0-platform",
  "walkdir",
  "windows",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
  "winreg",
 ]
 
@@ -9726,7 +9726,7 @@ dependencies = [
  "vrcx-0-logger-protocol",
  "vrcx-0-vrchat-client",
  "vrcx-0-vrchat-protocol",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -9850,7 +9850,7 @@ dependencies = [
  "vrcx-0-i18n",
  "vrcx-0-vr-overlay",
  "vrcx-0-vr-overlay-backend",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
