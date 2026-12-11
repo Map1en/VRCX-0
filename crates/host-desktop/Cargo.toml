@@ -49,7 +49,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging"
 ] }
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
     "Foundation",
     "Media_Control",
     "Wdk_Graphics_Direct3D",
