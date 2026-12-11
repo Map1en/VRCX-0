@@ -154,7 +154,12 @@ pub(super) fn scan_screenshot_library_in(
             .map(unix_time_millis)
             .unwrap_or_default();
 
-        if let Some(cache_dir) = thumbnail_cache_dir.filter(|_| precache) {
+        let cached = existing.get(&path_value);
+        let same_file = cached.is_some_and(|cached| {
+            cached.size_bytes == size_bytes && cached.modified_at == modified_at
+        });
+        let has_thumbnail = same_file && cached.is_some_and(|cached| cached.has_thumbnail);
+        if let Some(cache_dir) = thumbnail_cache_dir.filter(|_| precache && !has_thumbnail) {
             if let Err(error) =
                 ensure_screenshot_thumbnail_in_root(&path_value, cache_dir, cache, root)
             {
@@ -164,11 +169,8 @@ pub(super) fn scan_screenshot_library_in(
         }
 
         if !force
-            && existing.get(&path_value).is_some_and(|cached| {
-                cached.size_bytes == size_bytes
-                    && cached.modified_at == modified_at
-                    && cached.index_version >= SCREENSHOT_LIBRARY_INDEX_VERSION
-            })
+            && same_file
+            && cached.is_some_and(|cached| cached.index_version >= SCREENSHOT_LIBRARY_INDEX_VERSION)
         {
             status.skipped += 1;
             continue;

@@ -871,12 +871,36 @@ fn external_library_preloads_jpeg_thumbnail_and_keeps_it_when_disconnected() -> 
     assert!(cached_screenshot_thumbnail(&jpeg_path, &thumbs, &cache, "another root")?.is_none());
 
     std::fs::rename(&detached, &root)?;
+    let connection = rusqlite::Connection::open(dir.path.join("metadataCache.db")).unwrap();
+    connection
+        .execute("UPDATE screenshot_thumbnail_cache SET last_used_at = 0", [])
+        .unwrap();
     let scan = scan_screenshot_library_in(&root, &cache, Some(&thumbs), false, None, true, None);
     assert_eq!(scan.skipped, 1);
+    let scan = scan_screenshot_library_in(&root, &cache, Some(&thumbs), true, None, true, None);
+    assert_eq!(scan.indexed, 1);
+    let cached = cache.indexed_thumbnail(&jpeg_path, &root_path)?.unwrap();
+    assert_eq!(
+        cached.last_used_at, 0,
+        "unchanged thumbnails are not rewritten"
+    );
+
+    cache.delete_thumbnail_cache_record(&cached.thumb_path);
+    let scan = scan_screenshot_library_in(&root, &cache, Some(&thumbs), false, None, true, None);
+    assert_eq!(scan.skipped, 1);
+    assert!(cache.indexed_thumbnail(&jpeg_path, &root_path)?.is_some());
+
+    image::RgbImage::from_pixel(12, 9, image::Rgb([56, 34, 12]))
+        .save(&jpeg)
+        .unwrap();
+    let scan = scan_screenshot_library_in(&root, &cache, Some(&thumbs), false, None, true, None);
+    assert_eq!(scan.indexed, 1);
+    let changed = cached_screenshot_thumbnail(&jpeg_path, &thumbs, &cache, &root_path)?.unwrap();
+    assert_ne!(changed, thumbnail);
     std::fs::remove_file(jpeg)?;
     let scan = scan_screenshot_library_in(&root, &cache, Some(&thumbs), false, None, true, None);
     assert_eq!(scan.deleted, 1);
-    assert!(!Path::new(&thumbnail).is_file());
+    assert!(!Path::new(&changed).is_file());
     Ok(())
 }
 
