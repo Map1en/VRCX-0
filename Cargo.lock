@@ -10344,9 +10344,9 @@ dependencies = [
 
 [[package]]
 name = "webkit2gtk"
-version = "3.0.0"
+version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d10c534cfa5ce140449e4317116730d99f11dad6fbbb9fbd50e12eec44a01570"
+checksum = "96c626604de3cf25b809e97bdb771509428fbfa6f0b9ed45ef2e8eacedeee3c8"
 dependencies = [
  "bitflags 2.13.2",
  "cairo-rs",
@@ -10374,9 +10374,9 @@ checksum = "0f825e744183ae3171ad2f02f3148398cf2ca02ea6bbb25b51bd5fa2fabdc1e5"
 
 [[package]]
 name = "webkit2gtk-sys"
-version = "3.0.0"
+version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b1f9b6c0d50840d7299df258bab498aaac1eb4fe10e0bdd327b9d175dec0f5a"
+checksum = "99707dd86d56ab2cc7a35b083220067d28f293194f349df3afc92427f230a95b"
 dependencies = [
  "bitflags 2.13.2",
  "cairo-sys-rs",
