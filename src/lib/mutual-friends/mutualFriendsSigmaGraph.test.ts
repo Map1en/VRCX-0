@@ -10,7 +10,10 @@ import {
 } from 'sigma/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { MutualFriendsSigmaGraph } from './mutualFriendsSigmaGraph';
+import type {
+    MutualFriendsSigmaGraph,
+    SigmaInstance
+} from './mutualFriendsSigmaGraph';
 
 type NodeAttributes = ReturnType<MutualFriendsSigmaGraph['getNodeAttributes']>;
 type EdgeAttributes = ReturnType<MutualFriendsSigmaGraph['getEdgeAttributes']>;
@@ -688,6 +691,57 @@ describe('buildSigmaGraph', () => {
         sigmaMock.cameraHandlers.get('updated')?.();
         emit('afterRender', { node: '' });
         expect(sigmaMock.scheduleRefresh).toHaveBeenCalledTimes(2);
+    });
+
+    it('draws the overlay at rendered positions before laying labels out again', async () => {
+        const context = {
+            setTransform: vi.fn(),
+            clearRect: vi.fn(),
+            measureText: (text: string) => ({ width: text.length * 7 })
+        } as unknown as CanvasRenderingContext2D;
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+            context
+        );
+        const instanceRef: { current: SigmaInstance | null } = {
+            current: null
+        };
+        renderSigmaGraph({
+            graph: await build(),
+            container: document.createElement('div'),
+            instanceRef,
+            resizeObserverRef: { current: null },
+            themeRef: { current: buildMutualFriendsGraphTheme(true) },
+            selectedNodeIdRef: { current: '' },
+            crossCommunityOnlyRef: { current: false },
+            onSelectNode: vi.fn(),
+            hoverCardStringsRef: {
+                current: { connections: '', lastFetched: '', unavailable: '' }
+            },
+            avoidLabelCollisions: true
+        });
+        const renderer = instanceRef.current!;
+        const renderedData = renderer.getNodeDisplayData.bind(renderer);
+        let refreshed = false;
+        sigmaMock.scheduleRefresh.mockImplementation(() => {
+            refreshed = true;
+        });
+        vi.spyOn(renderer, 'getNodeDisplayData').mockImplementation((node) => {
+            const data = renderedData(node);
+            return refreshed && data ? { ...data, x: 3, y: 3 } : data;
+        });
+
+        emit('enterNode', { node: 'usr_a' });
+        sigmaMock.cameraHandlers.get('updated')?.();
+        emit('afterRender', { node: 'usr_a' });
+
+        expect(sigmaMock.scheduleRefresh).toHaveBeenCalledOnce();
+        expect(drawMutualFriendHoverCard).toHaveBeenCalledWith(
+            context,
+            expect.objectContaining({ x: 100, y: 120 }),
+            expect.anything(),
+            expect.anything(),
+            expect.anything()
+        );
     });
 
     it('draws the hover card with raw metadata and clears it on leaving', async () => {
