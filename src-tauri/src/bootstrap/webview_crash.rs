@@ -1,8 +1,5 @@
-use tauri::Manager;
-
 pub(crate) fn attach(window: &tauri::WebviewWindow) {
-    let app = window.app_handle().clone();
-    if let Err(error) = window.with_webview(move |webview| platform::attach(webview, app)) {
+    if let Err(error) = window.with_webview(platform::attach) {
         tracing::warn!(?error, "failed to watch the webview process");
     }
 }
@@ -11,10 +8,7 @@ pub(crate) fn attach(window: &tauri::WebviewWindow) {
 mod platform {
     use webkit2gtk::{WebProcessTerminationReason, WebViewExt};
 
-    pub(super) fn attach(
-        platform_webview: tauri::webview::PlatformWebview,
-        _app: tauri::AppHandle,
-    ) {
+    pub(super) fn attach(platform_webview: tauri::webview::PlatformWebview) {
         platform_webview
             .inner()
             .connect_web_process_terminated(|webview, reason| {
@@ -32,19 +26,30 @@ mod platform {
 
 #[cfg(target_os = "windows")]
 mod platform {
-    use std::time::{Duration, Instant};
     use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2ProcessFailedEventArgs, ICoreWebView2ProcessFailedEventArgs2,
         COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
         COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED,
         COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
         COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE,
+        COREWEBVIEW2_PROCESS_FAILED_REASON, COREWEBVIEW2_PROCESS_FAILED_REASON_PROFILE_DELETED,
+        COREWEBVIEW2_PROCESS_FAILED_REASON_TERMINATED,
     };
     use webview2_com::ProcessFailedEventHandler;
+    use windows_core::Interface;
 
-    const RESTART_MIN_UPTIME: Duration = Duration::from_secs(60);
+    fn failure_reason(
+        args: &ICoreWebView2ProcessFailedEventArgs,
+    ) -> Option<COREWEBVIEW2_PROCESS_FAILED_REASON> {
+        let args = args.cast::<ICoreWebView2ProcessFailedEventArgs2>().ok()?;
+        let mut reason = COREWEBVIEW2_PROCESS_FAILED_REASON::default();
+        // SAFETY: `args` is a live COM interface and `reason` is a valid out pointer for the
+        // duration of the call.
+        unsafe { args.Reason(&mut reason) }.ok()?;
+        Some(reason)
+    }
 
-    pub(super) fn attach(platform_webview: tauri::webview::PlatformWebview, app: tauri::AppHandle) {
-        let attached_at = Instant::now();
+    pub(super) fn attach(platform_webview: tauri::webview::PlatformWebview) {
         let handler = ProcessFailedEventHandler::create(Box::new(move |webview, args| {
             let Some(args) = args else {
                 return Ok(());
@@ -55,25 +60,36 @@ mod platform {
             unsafe { args.ProcessFailedKind(&mut kind)? };
             match kind {
                 COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED => {
-                    tracing::error!("webview render process exited; reloading");
+                    match failure_reason(&args) {
+                        Some(
+                            reason @ (COREWEBVIEW2_PROCESS_FAILED_REASON_TERMINATED
+                            | COREWEBVIEW2_PROCESS_FAILED_REASON_PROFILE_DELETED),
+                        ) => {
+                            tracing::warn!(
+                                reason = reason.0,
+                                "webview render process was ended; reloading"
+                            );
+                        }
+                        reason => {
+                            tracing::error!(
+                                reason = reason.map(|reason| reason.0),
+                                "webview render process exited; reloading"
+                            );
+                        }
+                    }
                     if let Some(webview) = webview {
                         // SAFETY: `webview` is the live sender interface passed to this callback.
                         unsafe { webview.Reload()? };
                     }
                 }
                 COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE => {
-                    tracing::error!("webview render process unresponsive");
+                    tracing::warn!("webview render process unresponsive");
                 }
                 COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED => {
-                    // WebView2 cannot reload once its browser process is gone; the webview has to
-                    // be recreated, so restart the app. Skip it right after startup to avoid a
-                    // restart loop when the browser process keeps dying.
-                    if attached_at.elapsed() < RESTART_MIN_UPTIME {
-                        tracing::error!("webview browser process exited during startup");
-                    } else {
-                        tracing::error!("webview browser process exited; restarting");
-                        app.request_restart();
-                    }
+                    // WebView2 reports every browser process exit with an UNEXPECTED reason, so a
+                    // crash cannot be told apart from Windows ending it at shutdown; keep it below
+                    // ERROR so it stays out of the error log and telemetry.
+                    tracing::warn!("webview browser process exited");
                 }
                 COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED => {
                     tracing::warn!("webview GPU process exited");
@@ -101,9 +117,5 @@ mod platform {
 
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 mod platform {
-    pub(super) fn attach(
-        _platform_webview: tauri::webview::PlatformWebview,
-        _app: tauri::AppHandle,
-    ) {
-    }
+    pub(super) fn attach(_platform_webview: tauri::webview::PlatformWebview) {}
 }
