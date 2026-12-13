@@ -68,9 +68,9 @@ const defaultPrefs: SidePanelPreferences = {
     isSameInstanceAboveFavorites: false,
     isSidebarDivideByFriendGroup: false,
     sidebarCompactRows: false,
-    sidebarSortMethod1: 'Sort by Status',
-    sidebarSortMethod2: 'Sort Alphabetically',
-    sidebarSortMethod3: '',
+    sidebarSortMethod1: 'Sort Private to Bottom',
+    sidebarSortMethod2: 'Sort by Status',
+    sidebarSortMethod3: 'Sort Alphabetically',
     sidebarFavoriteGroups: [],
     sidebarFavoriteGroupOrder: []
 };

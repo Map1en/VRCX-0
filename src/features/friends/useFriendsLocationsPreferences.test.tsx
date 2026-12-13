@@ -72,8 +72,8 @@ describe('useFriendsLocationsPreferences', () => {
             'group_a'
         ]);
         expect(result.current.sidebarSortMethods).toEqual([
+            'Sort Private to Bottom',
             'Sort by Status',
-            'Sort Alphabetically',
             'Sort by Time'
         ]);
 

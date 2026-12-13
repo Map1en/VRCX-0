@@ -52,9 +52,9 @@ export function useFriendsLocationsPreferences() {
             groupOrder: []
         });
     const [sidebarSortMethods, setSidebarSortMethods] = useState<string[]>([
+        'Sort Private to Bottom',
         'Sort by Status',
-        'Sort Alphabetically',
-        ''
+        'Sort Alphabetically'
     ]);
 
     useEffect(() => {
@@ -73,12 +73,15 @@ export function useFriendsLocationsPreferences() {
             configRepository.getBool('isSidebarDivideByFriendGroup', false),
             configRepository.getString('sidebarFavoriteGroups', '[]'),
             configRepository.getString('sidebarFavoriteGroupOrder', '[]'),
-            configRepository.getString('sidebarSortMethod1', 'Sort by Status'),
             configRepository.getString(
-                'sidebarSortMethod2',
-                'Sort Alphabetically'
+                'sidebarSortMethod1',
+                'Sort Private to Bottom'
             ),
-            configRepository.getString('sidebarSortMethod3', '')
+            configRepository.getString('sidebarSortMethod2', 'Sort by Status'),
+            configRepository.getString(
+                'sidebarSortMethod3',
+                'Sort Alphabetically'
+            )
         ])
             .then(
                 ([
@@ -158,13 +161,16 @@ export function useFriendsLocationsPreferences() {
                         ),
                         configRepository.getString(
                             'sidebarSortMethod1',
-                            'Sort by Status'
+                            'Sort Private to Bottom'
                         ),
                         configRepository.getString(
                             'sidebarSortMethod2',
-                            'Sort Alphabetically'
+                            'Sort by Status'
                         ),
-                        configRepository.getString('sidebarSortMethod3', '')
+                        configRepository.getString(
+                            'sidebarSortMethod3',
+                            'Sort Alphabetically'
+                        )
                     ]);
                     if (active) {
                         setSidebarFavoritePrefs({

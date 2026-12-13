@@ -42,9 +42,9 @@ export const ConfigKeys = defineConfigKeys({
     isSidebarDivideByFriendGroup: { type: 'bool', default: false },
     sidebarCompactRows: { type: 'bool', default: false },
     rightSidebarOpen: { type: 'bool', default: true },
-    sidebarSortMethod1: { type: 'string', default: 'Sort by Status' },
-    sidebarSortMethod2: { type: 'string', default: 'Sort Alphabetically' },
-    sidebarSortMethod3: { type: 'string', default: '' },
+    sidebarSortMethod1: { type: 'string', default: 'Sort Private to Bottom' },
+    sidebarSortMethod2: { type: 'string', default: 'Sort by Status' },
+    sidebarSortMethod3: { type: 'string', default: 'Sort Alphabetically' },
     sidebarFavoriteGroupOrder: { type: 'string', default: null },
     sidebarTabLayout: { type: 'string', default: null },
 
