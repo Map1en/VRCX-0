@@ -3,7 +3,8 @@ import { ToastProvider } from '@/ui/shadcn/toast';
 
 import './AppToaster.css';
 
-const TITLE_BAR_VIEWPORT_OFFSET = 'data-[position*=top]:top-[calc(2rem+32px)]';
+const TITLE_BAR_VIEWPORT_OFFSET =
+    'data-[position*=top]:top-[calc(var(--toast-inset)+2rem)]';
 const STATUS_BAR_VIEWPORT_OFFSET =
     'data-[position*=bottom]:bottom-[calc(var(--toast-inset)+2rem)]';
 const DEFAULT_TOAST_TIMEOUT_MS = 4000;
