@@ -5291,6 +5291,8 @@
                 "copy_vrcx_url": "共有リンクをコピー",
                 "youtube_preview": "YouTube プレビュー動画",
                 "author_tags": "作者タグ",
+                "ai_tags": "AIタグ",
+                "ai_disclosure": "AI使用についての説明",
                 "players": "プレイヤー数",
                 "favorites": "お気に入り数",
                 "visits": "総参加回数",

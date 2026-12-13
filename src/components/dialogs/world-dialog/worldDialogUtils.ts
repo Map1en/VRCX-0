@@ -85,6 +85,19 @@ const visibleWorldFeatureTags: Array<
     ]
 ];
 
+const WORLD_AI_TAG_LABELS = [
+    ['ai_code', 'AI Code'],
+    ['ai_assets', 'AI Assets'],
+    ['ai_other', 'AI Other'],
+    ['ai_none', 'AI None']
+] as const;
+
+export function worldAiTagLabels(tags: readonly string[]) {
+    return WORLD_AI_TAG_LABELS.filter(([tag]) => tags.includes(tag)).map(
+        ([, label]) => label
+    );
+}
+
 export function contentTagLabel(tag: string, t: TFunction) {
     const localeKey = `dialog.world.tags.${tag}`;
     const localized = t(localeKey);

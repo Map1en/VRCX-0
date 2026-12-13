@@ -68,6 +68,7 @@ export type WorldProfileRecord = EntityRecord & {
     description: string;
     authorId: string;
     authorName: string;
+    aiDisclosure?: string;
     capacity: number;
     created_at?: string;
     createdAt: string;

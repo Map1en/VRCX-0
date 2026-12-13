@@ -17,9 +17,10 @@ import {
     EntityInfoSections,
     EntityMemoTextarea
 } from '../EntityDialogScaffold';
+import { ExpandableText } from '../ExpandableText';
 import { formatPreviousInstanceCount } from '../previous-instances-table/previousInstancesRows';
 import type { WorldDialogTabModel } from './WorldDialogTabbedView';
-import { friendVisitSummary } from './worldDialogUtils';
+import { friendVisitSummary, worldAiTagLabels } from './worldDialogUtils';
 import {
     fileAnalysisSizeForPlatform,
     platformDisplayName
@@ -106,6 +107,9 @@ export function WorldInfoSections({
     }));
     const cacheSize = world.$isCached ? world.$cacheSize || '' : '';
     const domains = Array.isArray(world.urlList) ? world.urlList : [];
+    const aiTags = worldAiTagLabels(world.tags);
+    const aiDisclosure =
+        typeof world.aiDisclosure === 'string' ? world.aiDisclosure.trim() : '';
     const capacityText =
         world.recommendedCapacity && world.capacity
             ? t('dialog.world.info.capacity_value', {
@@ -267,6 +271,8 @@ export function WorldInfoSections({
             ) : null}
 
             {authorTags.length ||
+            aiTags.length ||
+            aiDisclosure ||
             restrictions.length ||
             attributes.length ||
             domains.length ||
@@ -288,6 +294,37 @@ export function WorldInfoSections({
                                     </Badge>
                                 ))}
                             </div>
+                        </EntityInfoBlock>
+                    ) : null}
+                    {aiTags.length ? (
+                        <EntityInfoBlock
+                            label={t('dialog.world.info.ai_tags')}
+                            full
+                        >
+                            <div className="mt-1 flex flex-wrap gap-1.5">
+                                {aiTags.map((label) => (
+                                    <Badge
+                                        key={label}
+                                        variant="outline"
+                                        className="text-muted-foreground font-normal"
+                                    >
+                                        {label}
+                                    </Badge>
+                                ))}
+                            </div>
+                        </EntityInfoBlock>
+                    ) : null}
+                    {aiDisclosure ? (
+                        <EntityInfoBlock
+                            label={t('dialog.world.info.ai_disclosure')}
+                            full
+                        >
+                            <ExpandableText
+                                lines={2}
+                                className="text-content-secondary text-sm leading-snug"
+                            >
+                                {aiDisclosure}
+                            </ExpandableText>
                         </EntityInfoBlock>
                     ) : null}
                     {restrictions.length ? (
