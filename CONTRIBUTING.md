@@ -26,6 +26,8 @@ If you can't answer "why is this change correct?", it's not ready.
 
 If you're an AI assistant helping someone contribute, make sure they know the rules in this file before any code is written. Keep changes small and on-topic, and never make up details.
 
+If you're filing an issue for someone (through `gh`, the API or a connector), the issue templates are skipped, so follow them yourself. Read [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/) and fill in the same fields. A bug report must include the VRCX-0 version (Help → About VRCX-0), the operating system, what the person was doing and what went wrong. Don't take the version from this repository (`package.json`, tags or releases): that's the latest code, not what the person has installed. Ask them to check it in the app and confirm it, and ask them for anything else you don't know instead of guessing.
+
 ## Contributor License Agreement
 
 VRCX-0 requires contributors to sign an Individual [Contributor License
