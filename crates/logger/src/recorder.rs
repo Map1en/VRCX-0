@@ -230,7 +230,6 @@ impl Recorder {
                         RealtimeFrame::Text(text) => {
                             if let Some(error) = serde_json::from_str::<Value>(&text)
                                 .ok()
-                                .filter(|json| json.get("type").is_none())
                                 .and_then(|json| json.get("err").cloned())
                             {
                                 tracing::warn!(%error, "websocket error message");
