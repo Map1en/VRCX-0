@@ -17,6 +17,7 @@ import {
     getDataTableSizingStyle
 } from '@/components/data-table/DataTableView';
 import { ResizableTableCell } from '@/components/data-table/ResizableTableParts';
+import { UserReportDialog } from '@/components/dialogs/user-dialog/components/UserReportDialog';
 import type { GroupProfileRecord } from '@/domain/entities/group';
 import type { EntityRecord } from '@/domain/entities/shared';
 import { cn } from '@/lib/utils';
@@ -173,6 +174,13 @@ export function GroupModerationTabPanel({
 }) {
     const { t } = useTranslation();
     const [search, setSearch] = useState('');
+    const [reportOpen, setReportOpen] = useState(false);
+    const [reportUser, setReportUser] =
+        useState<GroupModerationHistoryUser | null>(null);
+    const canReport =
+        tab.value === 'members' ||
+        tab.value === 'bans' ||
+        tab.value === 'requests';
     const sortable = !server;
 
     const filteredRows = useMemo(() => {
@@ -370,6 +378,14 @@ export function GroupModerationTabPanel({
             ) : null}
             {!loading && !error ? (
                 <GroupModerationUserHistoryMenu
+                    onReport={
+                        canReport
+                            ? (user) => {
+                                  setReportUser(user);
+                                  setReportOpen(true);
+                              }
+                            : undefined
+                    }
                     onShowHistory={onShowUserHistory}
                 >
                     <DataTableSurface>
@@ -471,6 +487,14 @@ export function GroupModerationTabPanel({
                             pageSize: Number.parseInt(value, 10) || 25
                         })
                     }
+                />
+            ) : null}
+            {canReport ? (
+                <UserReportDialog
+                    open={reportOpen}
+                    targetUserId={reportUser?.id ?? ''}
+                    targetLabel={reportUser?.name}
+                    onOpenChange={setReportOpen}
                 />
             ) : null}
         </TabsContent>

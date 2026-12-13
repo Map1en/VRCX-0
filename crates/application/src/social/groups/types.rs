@@ -151,6 +151,8 @@ pub struct VrchatGroupLogsInput {
     pub end_date: String,
     #[serde(default)]
     pub target_ids: String,
+    #[serde(default)]
+    pub actor_ids: String,
 }
 
 #[derive(Debug, Deserialize, specta::Type)]

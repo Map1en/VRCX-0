@@ -31,13 +31,13 @@ export type LogFilterCommands = {
     onlyWorld?(worldId: string): void;
 };
 
-type LogFilterMenuItem = {
+export type LogFilterMenuItem = {
     key: string;
     label: string;
     onSelect(): void;
 };
 
-const LOG_FILTER_ROW_SELECTOR = '[data-log-filter-row]';
+export const LOG_FILTER_ROW_SELECTOR = '[data-log-filter-row]';
 
 export function getLogFilterRowAttributes(target: LogFilterTarget) {
     return {
@@ -51,7 +51,7 @@ export function getLogFilterRowAttributes(target: LogFilterTarget) {
     };
 }
 
-function readLogFilterTarget(element: HTMLElement): LogFilterTarget {
+export function readLogFilterTarget(element: HTMLElement): LogFilterTarget {
     const { dataset } = element;
     return {
         userId: dataset.logFilterUserId,
@@ -63,7 +63,7 @@ function readLogFilterTarget(element: HTMLElement): LogFilterTarget {
     };
 }
 
-function buildLogFilterItems(
+export function buildLogFilterItems(
     target: LogFilterTarget,
     commands: LogFilterCommands,
     t: TFunction
@@ -125,7 +125,7 @@ function buildLogFilterItems(
     return items;
 }
 
-function LogFilterMenuGroup({ items }: { items: LogFilterMenuItem[] }) {
+export function LogFilterMenuGroup({ items }: { items: LogFilterMenuItem[] }) {
     const { t } = useTranslation();
     return (
         <ContextMenuGroup>

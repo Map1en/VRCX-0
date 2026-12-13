@@ -128,6 +128,7 @@ export interface GroupLogsInput extends GroupPageInput {
     startDate?: string;
     endDate?: string;
     targetIds?: string[];
+    actorIds?: string[];
 }
 
 export interface GroupRepresentationInput extends GroupIdInput {

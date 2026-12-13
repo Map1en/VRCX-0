@@ -8531,6 +8531,7 @@ export type VrchatGroupLogsInput = {
     startDate?: string;
     endDate?: string;
     targetIds?: string;
+    actorIds?: string;
 };
 
 export type VrchatGroupMemberPropsInput = {

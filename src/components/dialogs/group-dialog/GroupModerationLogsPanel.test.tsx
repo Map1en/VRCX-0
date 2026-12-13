@@ -31,6 +31,7 @@ vi.mock('@/ui/shadcn/button', async () => {
 });
 
 import type { AppCellContext } from '@/components/data-table/appTable';
+import type { GroupMemberRow } from '@/domain/entities/group';
 import { openUserDialog } from '@/services/dialogService';
 
 import {
@@ -40,6 +41,7 @@ import {
     groupAuditLogTargetUserId,
     groupAuditLogUserName,
     type GroupModerationLogRow,
+    groupStaffModerators,
     openGroupAuditLogActor,
     toggleGroupAuditLogType
 } from './GroupModerationLogsPanel';
@@ -89,6 +91,19 @@ describe('GroupModerationLogsPanel', () => {
             'Bob'
         );
         expect(groupAuditLogUserName([userRow], 'usr_bob')).toBe('usr_bob');
+    });
+
+    it('lists staff members as moderators and skips rows without a user', () => {
+        const staffRows = [
+            { userId: 'usr_alice', user: { displayName: 'Alice' } },
+            { userId: '', user: { id: 'usr_bob' } },
+            { userId: '', user: {} }
+        ] as unknown as GroupMemberRow[];
+
+        expect(groupStaffModerators(staffRows)).toEqual([
+            { id: 'usr_alice', name: 'Alice' },
+            { id: 'usr_bob', name: 'usr_bob' }
+        ]);
     });
 
     it('filters logs by description only', () => {

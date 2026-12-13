@@ -21,6 +21,31 @@ import {
 const SEARCH_DEBOUNCE_MS = 300;
 const STAFF_ROLE_FETCH_LIMIT = 4;
 
+export async function fetchGroupStaffRows(
+    groupId: string,
+    roleIds: readonly string[],
+    force: boolean
+): Promise<GroupMemberRow[]> {
+    const staffPages = await Promise.allSettled(
+        roleIds.slice(0, STAFF_ROLE_FETCH_LIMIT).map((roleId) =>
+            groupProfileRepository.getGroupMembers({
+                groupId,
+                n: VRCHAT_API_DEFAULT_PAGE_SIZE,
+                offset: 0,
+                roleId,
+                force
+            })
+        )
+    );
+    let merged: GroupMemberRow[] = [];
+    for (const staffPage of staffPages) {
+        if (staffPage.status === 'fulfilled') {
+            merged = appendUniqueMemberRows(merged, staffPage.value);
+        }
+    }
+    return merged;
+}
+
 export type GroupDialogMembersModel = {
     rows: GroupMemberRow[];
     staffRows: GroupMemberRow[];
@@ -89,25 +114,9 @@ export function useGroupDialogMembers({
             setStaffRows([]);
             return;
         }
-        const staffPages = await Promise.allSettled(
-            roleIds.slice(0, STAFF_ROLE_FETCH_LIMIT).map((roleId) =>
-                groupProfileRepository.getGroupMembers({
-                    groupId,
-                    n: VRCHAT_API_DEFAULT_PAGE_SIZE,
-                    offset: 0,
-                    roleId,
-                    force
-                })
-            )
-        );
+        const merged = await fetchGroupStaffRows(groupId, roleIds, force);
         if (requestId !== staffRequestRef.current) {
             return;
-        }
-        let merged: GroupMemberRow[] = [];
-        for (const staffPage of staffPages) {
-            if (staffPage.status === 'fulfilled') {
-                merged = appendUniqueMemberRows(merged, staffPage.value);
-            }
         }
         setStaffRows(merged);
     }

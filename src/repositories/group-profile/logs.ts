@@ -35,7 +35,8 @@ async function getGroupLogsPage({
     eventTypes = [],
     startDate = '',
     endDate = '',
-    targetIds = []
+    targetIds = [],
+    actorIds = []
 }: GroupLogsInput): Promise<GroupLogsPage> {
     const normalizedGroupId = normalizeEntityId(groupId);
     if (!normalizedGroupId) {
@@ -57,7 +58,8 @@ async function getGroupLogsPage({
             eventTypes: eventTypesValue,
             startDate,
             endDate,
-            targetIds: targetIds.join(',')
+            targetIds: targetIds.join(','),
+            actorIds: actorIds.join(',')
         }),
         `groups/${encodeURIComponent(normalizedGroupId)}/auditLogs`
     );

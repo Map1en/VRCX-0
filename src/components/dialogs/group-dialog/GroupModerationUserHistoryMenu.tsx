@@ -1,4 +1,4 @@
-import { HistoryIcon } from 'lucide-react';
+import { FlagIcon, HistoryIcon } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -44,9 +44,11 @@ export function readGroupModerationHistoryUser(
 }
 
 export function GroupModerationUserHistoryMenu({
+    onReport,
     onShowHistory,
     children
 }: {
+    onReport?: (user: GroupModerationHistoryUser) => void;
     onShowHistory?: (user: GroupModerationHistoryUser) => void;
     children: ReactElement;
 }) {
@@ -54,7 +56,7 @@ export function GroupModerationUserHistoryMenu({
     const [open, setOpen] = useState(false);
     const [user, setUser] = useState<GroupModerationHistoryUser | null>(null);
 
-    if (!onShowHistory) {
+    if (!onShowHistory && !onReport) {
         return children;
     }
 
@@ -78,18 +80,35 @@ export function GroupModerationUserHistoryMenu({
         >
             <ContextMenuTrigger render={children} />
             <ContextMenuContent className="w-56">
-                <ContextMenuItem
-                    onClick={() => {
-                        if (user) {
-                            onShowHistory(user);
-                        }
-                    }}
-                >
-                    <HistoryIcon />
-                    <span className="min-w-0 flex-1 truncate">
-                        {t('dialog.group_member_moderation.group_history')}
-                    </span>
-                </ContextMenuItem>
+                {onShowHistory ? (
+                    <ContextMenuItem
+                        onClick={() => {
+                            if (user) {
+                                onShowHistory(user);
+                            }
+                        }}
+                    >
+                        <HistoryIcon />
+                        <span className="min-w-0 flex-1 truncate">
+                            {t('dialog.group_member_moderation.group_history')}
+                        </span>
+                    </ContextMenuItem>
+                ) : null}
+                {onReport ? (
+                    <ContextMenuItem
+                        variant="destructive"
+                        onClick={() => {
+                            if (user) {
+                                onReport(user);
+                            }
+                        }}
+                    >
+                        <FlagIcon />
+                        <span className="min-w-0 flex-1 truncate">
+                            {t('dialog.user.actions.report_user')}
+                        </span>
+                    </ContextMenuItem>
+                ) : null}
             </ContextMenuContent>
         </ContextMenu>
     );

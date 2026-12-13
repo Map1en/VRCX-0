@@ -146,6 +146,7 @@ impl GroupRemoteRequest {
                         start_date: input.start_date,
                         end_date: input.end_date,
                         target_ids: input.target_ids,
+                        actor_ids: input.actor_ids,
                     },
                 )?;
                 Ok(built1(group_id, request))

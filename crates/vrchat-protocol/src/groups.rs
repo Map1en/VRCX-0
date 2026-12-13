@@ -388,6 +388,7 @@ pub struct GroupLogsFilter {
     pub start_date: String,
     pub end_date: String,
     pub target_ids: String,
+    pub actor_ids: String,
 }
 
 pub fn logs_get_input(
@@ -406,6 +407,7 @@ pub fn logs_get_input(
         ("startDate", filter.start_date),
         ("endDate", filter.end_date),
         ("targetIds", filter.target_ids),
+        ("actorIds", filter.actor_ids),
     ] {
         let value = normalize_text(value);
         if !value.is_empty() {
@@ -982,6 +984,7 @@ mod tests {
             GroupLogsFilter {
                 start_date: "2026-11-01T00:00:00.000Z".into(),
                 target_ids: "usr_1".into(),
+                actor_ids: "usr_2".into(),
                 ..GroupLogsFilter::default()
             },
         )
@@ -996,6 +999,7 @@ mod tests {
             params.get("targetIds"),
             Some(&Value::String("usr_1".into()))
         );
+        assert_eq!(params.get("actorIds"), Some(&Value::String("usr_2".into())));
         assert!(!params.contains_key("endDate"));
         assert!(!params.contains_key("eventTypes"));
     }
