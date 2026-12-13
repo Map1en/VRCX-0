@@ -97,9 +97,11 @@ mod platform {
     use std::time::Instant;
 
     use tauri::Manager;
+    use webview2_com::take_pwstr;
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         ICoreWebView2ProcessFailedEventArgs, ICoreWebView2ProcessFailedEventArgs2,
-        COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
+        ICoreWebView2ProcessFailedEventArgs3, COREWEBVIEW2_PROCESS_FAILED_KIND,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
         COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED,
         COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
         COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE,
@@ -107,7 +109,8 @@ mod platform {
         COREWEBVIEW2_PROCESS_FAILED_REASON_TERMINATED,
     };
     use webview2_com::ProcessFailedEventHandler;
-    use windows_core::Interface;
+    use windows_core::{Interface, PWSTR};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_SHUTTINGDOWN};
 
     static BROWSER_RECOVERIES: Mutex<VecDeque<Instant>> = Mutex::new(VecDeque::new());
 
@@ -122,12 +125,76 @@ mod platform {
         Some(reason)
     }
 
-    fn recover_from_browser_exit(app: &tauri::AppHandle) {
+    struct FailureDetails {
+        exit_code: Option<i32>,
+        module: Option<String>,
+        page: Option<String>,
+    }
+
+    impl FailureDetails {
+        fn read(args: &ICoreWebView2ProcessFailedEventArgs, app: &tauri::AppHandle) -> Self {
+            let exit_code = args
+                .cast::<ICoreWebView2ProcessFailedEventArgs2>()
+                .ok()
+                .and_then(|args| {
+                    let mut exit_code = 0;
+                    // SAFETY: `args` is a live COM interface and `exit_code` is a valid out
+                    // pointer for the duration of the call.
+                    unsafe { args.ExitCode(&mut exit_code) }.ok()?;
+                    Some(exit_code)
+                });
+            let module = args
+                .cast::<ICoreWebView2ProcessFailedEventArgs3>()
+                .ok()
+                .and_then(|args| {
+                    let mut path = PWSTR::null();
+                    // SAFETY: `args` is a live COM interface and `path` is a valid out pointer;
+                    // `take_pwstr` frees the returned string.
+                    unsafe { args.FailureSourceModulePath(&mut path) }.ok()?;
+                    let path = take_pwstr(path);
+                    std::path::Path::new(&path)
+                        .file_name()
+                        .map(|name| name.to_string_lossy().into_owned())
+                });
+            let page = app
+                .try_state::<crate::state::AppState>()
+                .and_then(|state| state.runtime_host().telemetry_current_page());
+            Self {
+                exit_code,
+                module,
+                page,
+            }
+        }
+
+        fn exit_code_hex(&self) -> Option<String> {
+            self.exit_code
+                .map(|exit_code| format!("{:#010x}", exit_code as u32))
+        }
+    }
+
+    fn is_crash_exit_code(exit_code: i32) -> bool {
+        exit_code < 0
+    }
+
+    fn is_system_shutting_down() -> bool {
+        // SAFETY: GetSystemMetrics has no preconditions.
+        unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) != 0 }
+    }
+
+    fn recover_from_browser_exit(app: &tauri::AppHandle, details: &FailureDetails) {
+        if !details.exit_code.is_some_and(is_crash_exit_code) || is_system_shutting_down() {
+            return;
+        }
+        tracing::error!(
+            exit_code = details.exit_code_hex(),
+            module = details.module,
+            page = details.page,
+            "webview browser process crashed"
+        );
         let window = app.get_webview_window("main");
         let Some(window) =
             window.filter(|_| !crate::commands::host::window::is_application_exit_started())
         else {
-            tracing::warn!("webview browser process exited");
             return;
         };
         let present =
@@ -142,10 +209,6 @@ mod platform {
             tracing::error!("webview browser process keeps exiting; stopped rebuilding the window");
             return;
         }
-        // WebView2 reports every browser process exit with an UNEXPECTED reason, so a crash
-        // cannot be told apart from Windows ending it at shutdown; keep it below ERROR so it
-        // stays out of the error log and telemetry.
-        tracing::warn!("webview browser process exited; rebuilding the main window");
         let app = app.clone();
         tauri::async_runtime::spawn(async move {
             if let Err(error) = crate::bootstrap::rebuild_main_window(&app, present).await {
@@ -176,8 +239,12 @@ mod platform {
                             );
                         }
                         reason => {
+                            let details = FailureDetails::read(&args, &app);
                             tracing::error!(
                                 reason = reason.map(|reason| reason.0),
+                                exit_code = details.exit_code_hex(),
+                                module = details.module,
+                                page = details.page,
                                 "webview render process exited; reloading"
                             );
                         }
@@ -191,7 +258,7 @@ mod platform {
                     tracing::warn!("webview render process unresponsive");
                 }
                 COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED => {
-                    recover_from_browser_exit(&app);
+                    recover_from_browser_exit(&app, &FailureDetails::read(&args, &app));
                 }
                 COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED => {
                     tracing::warn!("webview GPU process exited");
@@ -213,6 +280,21 @@ mod platform {
         };
         if let Err(error) = result {
             tracing::warn!(?error, "failed to watch the WebView2 processes");
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::is_crash_exit_code;
+
+        #[test]
+        fn treats_exception_codes_as_crashes_and_plain_exits_as_ended() {
+            for crash in [0xC000_0005_u32, 0xC000_0409, 0x8000_0003, 0xE000_0008] {
+                assert!(is_crash_exit_code(crash as i32), "{crash:#x}");
+            }
+            for ended in [0, 1, 259] {
+                assert!(!is_crash_exit_code(ended), "{ended}");
+            }
         }
     }
 }

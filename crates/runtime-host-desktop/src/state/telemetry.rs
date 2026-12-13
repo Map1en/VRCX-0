@@ -10,6 +10,10 @@ impl DesktopRuntimeHostState {
         self.desktop.telemetry.record_events(events);
     }
 
+    pub fn telemetry_current_page(&self) -> Option<String> {
+        self.desktop.telemetry.current_page()
+    }
+
     pub async fn submit_telemetry_feedback(&self, content: &str) -> Result<()> {
         self.desktop
             .telemetry

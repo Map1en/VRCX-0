@@ -11,6 +11,9 @@ pub enum TelemetryClientEvent {
         route: String,
         duration_ms: u32,
     },
+    OverlayChange {
+        overlay: Option<String>,
+    },
     ToolOpen {
         tool: String,
     },

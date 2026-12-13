@@ -28,6 +28,7 @@ const DATABASE_UPGRADE_FAILURE_PREFIX: &str = "database upgrade failure [";
 #[derive(Default)]
 pub struct TelemetryAccumulator {
     current_route: Option<String>,
+    current_overlay: Option<String>,
     game_running: bool,
     routes: HashMap<String, RouteUsage>,
     tools: HashMap<String, ToolUsage>,
@@ -128,6 +129,9 @@ impl TelemetryAccumulator {
             TelemetryClientEvent::PageDwell { route, duration_ms } => {
                 self.record_page_dwell(route, duration_ms)
             }
+            TelemetryClientEvent::OverlayChange { overlay } => {
+                self.current_overlay = overlay.and_then(sanitize_dimension_value);
+            }
             TelemetryClientEvent::ToolOpen { tool } => self.record_tool_open(tool),
             TelemetryClientEvent::DialogTabView {
                 dialog,
@@ -185,6 +189,12 @@ impl TelemetryAccumulator {
                 self.assistant.revision = revision;
             }
         }
+    }
+
+    pub fn current_page(&self) -> Option<&str> {
+        self.current_overlay
+            .as_deref()
+            .or(self.current_route.as_deref())
     }
 
     pub fn observe_game_running(&mut self, game_running: bool) {
@@ -814,6 +824,28 @@ mod tests {
             Some("panicked at crates/runtime.rs:42 frames: tao::runner::advance_state@runner.rs:371:7")
         );
         assert_eq!(entries[0].count, 2);
+    }
+
+    #[test]
+    fn current_page_prefers_an_open_overlay_over_the_route() {
+        let mut acc = TelemetryAccumulator::default();
+        acc.record(TelemetryClientEvent::PageVisit {
+            route: "feed".to_string(),
+            landing: true,
+        });
+        assert_eq!(acc.current_page(), Some("feed"));
+
+        acc.record(TelemetryClientEvent::OverlayChange {
+            overlay: Some("annual_recap".to_string()),
+        });
+        acc.record(TelemetryClientEvent::PageVisit {
+            route: "game_log".to_string(),
+            landing: false,
+        });
+        assert_eq!(acc.current_page(), Some("annual_recap"));
+
+        acc.record(TelemetryClientEvent::OverlayChange { overlay: None });
+        assert_eq!(acc.current_page(), Some("game_log"));
     }
 
     #[test]

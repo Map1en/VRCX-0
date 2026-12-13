@@ -29,6 +29,22 @@ describe('page reach telemetry', () => {
         expect(mod.normalizeRouteKey('/unknown-page')).toBeNull();
     });
 
+    it('clears an overlay left open by a crashed page when the page starts', async () => {
+        const { queueTelemetryEvent } = mockTelemetryQueue();
+        vi.stubGlobal('document', { addEventListener: vi.fn() });
+        vi.useFakeTimers();
+        const mod = await import('./telemetryPageReach');
+
+        mod.installPageDwellTelemetry();
+
+        expect(queueTelemetryEvent).toHaveBeenCalledWith({
+            type: 'overlayChange',
+            overlay: null
+        });
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
     it('forwards recognized route visits to Rust telemetry', async () => {
         const { queueTelemetryEvent } = mockTelemetryQueue();
         const mod = await import('./telemetryPageReach');

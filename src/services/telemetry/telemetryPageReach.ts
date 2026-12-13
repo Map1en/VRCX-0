@@ -78,6 +78,7 @@ function flushPageDwell(): void {
 }
 
 export function installPageDwellTelemetry(): void {
+    recordTelemetryEvent({ type: 'overlayChange', overlay: null });
     setInterval(flushPageDwell, DWELL_FLUSH_INTERVAL_MS);
     document.addEventListener('visibilitychange', flushPageDwell);
 }

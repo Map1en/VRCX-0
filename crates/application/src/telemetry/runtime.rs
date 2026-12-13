@@ -198,6 +198,11 @@ impl TelemetryRuntime {
         }
     }
 
+    pub fn current_page(&self) -> Option<String> {
+        let state = self.inner.state.lock().ok()?;
+        state.acc.current_page().map(str::to_owned)
+    }
+
     pub fn record_avatar_search_failure(&self, provider_url: &str, status: i32) {
         if !self.usage_enabled() {
             return;

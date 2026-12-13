@@ -8119,6 +8119,7 @@ export type StartupBootstrapSnapshot = {
 export type TelemetryClientEvent =
     | { type: 'pageVisit'; route: string; landing: boolean }
     | { type: 'pageDwell'; route: string; duration_ms: number }
+    | { type: 'overlayChange'; overlay: string | null }
     | { type: 'toolOpen'; tool: string }
     | { type: 'dialogTabView'; dialog: string; tab: string; landing: boolean }
     | {
