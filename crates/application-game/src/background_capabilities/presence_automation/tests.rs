@@ -1,6 +1,6 @@
-use super::evaluation::{condition_matches, PresenceRuleEvaluation};
+use super::evaluation::{condition_matches, time_window_occurrence, PresenceRuleEvaluation};
 use super::*;
-use serde_json::json;
+use serde_json::{json, Map};
 use vrcx_0_application_core::MemoryConfigStore;
 
 #[test]
@@ -211,7 +211,7 @@ fn cached_automation_state_restores_previous_status_after_restart() {
         ..Default::default()
     };
     let effective =
-        build_patch_with_time_restore(&facts, &PresenceRuleEvaluation::default(), &mut loaded);
+        build_patch_with_time_restore(&facts, &PresenceRuleEvaluation::default(), &mut loaded, 0);
     assert_eq!(
         effective.patch.get("status"),
         Some(&Value::String("active".into()))
@@ -220,6 +220,150 @@ fn cached_automation_state_restores_previous_status_after_restart() {
     let missing = BackgroundPresenceAutomationState::load_cached(&dir.join("missing.json"));
     assert!(missing.scope_key.is_empty());
     std::fs::remove_dir_all(&dir).ok();
+}
+
+fn all_day_busy_rule() -> Vec<Value> {
+    vec![json!({
+        "id": "sleep",
+        "domain": "time",
+        "enabled": true,
+        "conditions": [{"type": "timeWindow", "start": "00:00", "end": "00:00"}],
+        "actions": {"status": "busy"},
+    })]
+}
+
+fn facts_with_status(status: &str) -> BackgroundPresenceFacts {
+    BackgroundPresenceFacts {
+        current_user: json!({ "status": status }).into(),
+        ..Default::default()
+    }
+}
+
+fn time_tick(
+    status: &str,
+    rules: &[Value],
+    state: &mut BackgroundPresenceAutomationState,
+    now_ms: i64,
+    write_succeeds: bool,
+) -> Map<String, Value> {
+    let facts = facts_with_status(status);
+    let evaluation = evaluate_presence_rules(&facts, rules);
+    let effective = build_patch_with_time_restore(&facts, &evaluation, state, now_ms);
+    let changed = changed_patch(facts.current_user.as_value(), &effective.patch);
+    if write_succeeds {
+        state.time_holds.extend(effective.time_holds);
+    }
+    changed
+}
+
+#[test]
+fn time_rule_writes_once_and_leaves_a_manual_change_in_the_window_alone() {
+    let rules = all_day_busy_rule();
+    let mut state = BackgroundPresenceAutomationState::default();
+
+    let first = time_tick("active", &rules, &mut state, 1_000, true);
+    assert_eq!(first.get("status"), Some(&Value::String("busy".into())));
+
+    let after_manual_change = time_tick("join me", &rules, &mut state, 4_000, true);
+    assert!(after_manual_change.is_empty());
+
+    let window_ended = time_tick("join me", &[], &mut state, 7_000, true);
+    assert!(window_ended.is_empty());
+}
+
+#[test]
+fn failed_time_rule_write_is_retried_instead_of_read_as_a_manual_change() {
+    let rules = all_day_busy_rule();
+    let mut state = BackgroundPresenceAutomationState::default();
+
+    time_tick("active", &rules, &mut state, 1_000, false);
+    let retried = time_tick("active", &rules, &mut state, 4_000, true);
+
+    assert_eq!(retried.get("status"), Some(&Value::String("busy".into())));
+}
+
+#[test]
+fn time_rule_already_matching_the_current_status_still_yields_to_a_later_manual_change() {
+    let rules = all_day_busy_rule();
+    let mut state = BackgroundPresenceAutomationState::default();
+
+    assert!(time_tick("busy", &rules, &mut state, 1_000, false).is_empty());
+
+    assert!(time_tick("join me", &rules, &mut state, 4_000, false).is_empty());
+}
+
+#[test]
+fn time_rule_rewrites_when_its_value_changes_or_another_rule_releases_the_field() {
+    let mut state = BackgroundPresenceAutomationState::default();
+    time_tick("active", &all_day_busy_rule(), &mut state, 1_000, true);
+
+    let mut edited = all_day_busy_rule();
+    edited[0]["actions"]["status"] = json!("ask me");
+    let after_edit = time_tick("join me", &edited, &mut state, 4_000, true);
+    assert_eq!(
+        after_edit.get("status"),
+        Some(&Value::String("ask me".into()))
+    );
+
+    time_tick("join me", &[], &mut state, 7_000, true);
+    let regained = time_tick("join me", &edited, &mut state, 10_000, true);
+    assert_eq!(
+        regained.get("status"),
+        Some(&Value::String("ask me".into()))
+    );
+}
+
+#[test]
+fn time_hold_survives_a_restart_in_the_same_window_but_not_into_the_next_one() {
+    let rules = all_day_busy_rule();
+    let mut state = BackgroundPresenceAutomationState::default();
+    time_tick("active", &rules, &mut state, 1_000, true);
+    let saved = serde_json::to_string(&state).unwrap();
+
+    let mut same_window: BackgroundPresenceAutomationState = serde_json::from_str(&saved).unwrap();
+    assert!(time_tick("join me", &rules, &mut same_window, 600_000, true).is_empty());
+
+    let mut next_window: BackgroundPresenceAutomationState = serde_json::from_str(&saved).unwrap();
+    next_window.time_holds.get_mut("status").unwrap().occurrence = "earlier-window".into();
+    let reapplied = time_tick("join me", &rules, &mut next_window, 600_000, true);
+    assert_eq!(reapplied.get("status"), Some(&Value::String("busy".into())));
+}
+
+#[test]
+fn back_to_back_time_windows_with_the_same_value_do_not_rewrite() {
+    let rules = all_day_busy_rule();
+    let mut state = BackgroundPresenceAutomationState::default();
+    time_tick("active", &rules, &mut state, 1_000, true);
+    state.time_holds.get_mut("status").unwrap().occurrence = "previous-window".into();
+
+    assert!(time_tick("join me", &rules, &mut state, 4_000, true).is_empty());
+}
+
+#[test]
+fn time_window_occurrence_is_keyed_by_the_day_the_window_started() {
+    use chrono::TimeZone;
+    let overnight = json!({"type": "timeWindow", "start": "23:00", "end": "07:00"});
+    let at = |hour| {
+        chrono::Local
+            .with_ymd_and_hms(2026, 12, 13, hour, 0, 0)
+            .unwrap()
+    };
+
+    assert_eq!(
+        time_window_occurrence(&overnight, at(1)).as_deref(),
+        Some("2026-12-12 1380")
+    );
+    assert_eq!(
+        time_window_occurrence(&overnight, at(23)).as_deref(),
+        Some("2026-12-13 1380")
+    );
+    assert_eq!(time_window_occurrence(&overnight, at(12)), None);
+
+    let saturday_only = json!({
+        "type": "timeWindow", "start": "23:00", "end": "07:00", "days": [6]
+    });
+    assert!(time_window_occurrence(&saturday_only, at(1)).is_some());
+    assert!(time_window_occurrence(&saturday_only, at(23)).is_none());
 }
 
 #[test]
@@ -233,12 +377,14 @@ fn world_in_favorite_groups_matches_selected_or_any_group() {
     let selected = json!({ "type": "worldInFavoriteGroups", "values": ["world:worlds1"] });
     let other = json!({ "type": "worldInFavoriteGroups", "values": ["local:Favorites"] });
 
-    assert!(condition_matches(&any_group, &facts));
-    assert!(condition_matches(&selected, &facts));
-    assert!(!condition_matches(&other, &facts));
+    let now = chrono::Local::now();
+    assert!(condition_matches(&any_group, &facts, now));
+    assert!(condition_matches(&selected, &facts, now));
+    assert!(!condition_matches(&other, &facts, now));
     assert!(!condition_matches(
         &any_group,
-        &BackgroundPresenceFacts::default()
+        &BackgroundPresenceFacts::default(),
+        now
     ));
 }
 
@@ -255,14 +401,16 @@ fn instance_group_in_matches_only_selected_group_instances() {
     let other = json!({ "type": "instanceGroupIn", "values": ["grp_other"] });
     let none = json!({ "type": "instanceGroupIn", "values": [] });
 
-    assert!(condition_matches(&selected, &facts));
-    assert!(!condition_matches(&other, &facts));
-    assert!(!condition_matches(&none, &facts));
+    let now = chrono::Local::now();
+    assert!(condition_matches(&selected, &facts, now));
+    assert!(!condition_matches(&other, &facts, now));
+    assert!(!condition_matches(&none, &facts, now));
     assert!(!condition_matches(
         &selected,
         &BackgroundPresenceFacts {
             parsed_location: vrcx_0_core::location::parse_location("wrld_1:12345~region(jp)"),
             ..Default::default()
-        }
+        },
+        now
     ));
 }

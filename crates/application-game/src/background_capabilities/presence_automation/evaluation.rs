@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use chrono::{Datelike, Local, Timelike};
+use chrono::{DateTime, Datelike, Local, Timelike};
 use serde_json::{json, Map, Value};
 use vrcx_0_core::json::JsonExt;
 
@@ -19,6 +19,7 @@ pub(super) struct MatchedPresenceRule {
     pub(super) domain: String,
     pub(super) restore_previous_state: bool,
     pub(super) owned_fields: Vec<String>,
+    pub(super) occurrence: String,
 }
 
 pub(super) fn evaluate_presence_rules(
@@ -35,6 +36,7 @@ pub(super) fn evaluate_presence_rules(
         }
     });
 
+    let now = Local::now();
     let mut patch = Map::new();
     let mut field_owners = HashSet::new();
     let mut stopped_domains = HashSet::new();
@@ -42,7 +44,7 @@ pub(super) fn evaluate_presence_rules(
 
     for rule in sorted_rules {
         let domain = string_field(rule, "domain").unwrap_or_else(|| "context".into());
-        if stopped_domains.contains(&domain) || !rule_matches(rule, facts) {
+        if stopped_domains.contains(&domain) || !rule_matches(rule, facts, now) {
             continue;
         }
         let action_patch = validate_action_patch(rule.get("actions").unwrap_or(&Value::Null));
@@ -61,6 +63,11 @@ pub(super) fn evaluate_presence_rules(
                 .and_then(Value::as_bool)
                 .unwrap_or(true),
             owned_fields,
+            occurrence: array_field(rule, "conditions")
+                .into_iter()
+                .filter_map(|condition| time_window_occurrence(condition, now))
+                .collect::<Vec<_>>()
+                .join("|"),
         });
         if rule
             .get("stopProcessing")
@@ -77,15 +84,19 @@ pub(super) fn evaluate_presence_rules(
     }
 }
 
-fn rule_matches(rule: &Value, facts: &BackgroundPresenceFacts) -> bool {
+fn rule_matches(rule: &Value, facts: &BackgroundPresenceFacts, now: DateTime<Local>) -> bool {
     array_field(rule, "conditions")
         .into_iter()
-        .all(|condition| condition_matches(condition, facts))
+        .all(|condition| condition_matches(condition, facts, now))
 }
 
-pub(super) fn condition_matches(condition: &Value, facts: &BackgroundPresenceFacts) -> bool {
+pub(super) fn condition_matches(
+    condition: &Value,
+    facts: &BackgroundPresenceFacts,
+    now: DateTime<Local>,
+) -> bool {
     match string_field(condition, "type").as_deref() {
-        Some("timeWindow") => matches_time_window(condition),
+        Some("timeWindow") => time_window_occurrence(condition, now).is_some(),
         Some("playerFactsKnown") => {
             facts.player_facts_known == condition_bool_value(condition, true)
         }
@@ -164,39 +175,32 @@ pub(super) fn condition_matches(condition: &Value, facts: &BackgroundPresenceFac
     }
 }
 
-fn matches_time_window(condition: &Value) -> bool {
-    let Some(start) = parse_clock_minutes(&string_field(condition, "start").unwrap_or_default())
-    else {
-        return false;
-    };
-    let Some(end) = parse_clock_minutes(&string_field(condition, "end").unwrap_or_default()) else {
-        return false;
-    };
-    let days = int_array_field(condition, "days");
-    let now = Local::now();
+pub(super) fn time_window_occurrence(condition: &Value, now: DateTime<Local>) -> Option<String> {
+    if string_field(condition, "type").as_deref() != Some("timeWindow") {
+        return None;
+    }
+    let start = parse_clock_minutes(&string_field(condition, "start").unwrap_or_default())?;
+    let end = parse_clock_minutes(&string_field(condition, "end").unwrap_or_default())?;
     let now_minutes = now.hour() as i64 * 60 + now.minute() as i64;
-    if start == end {
-        return matches_day_filter(&days, 0);
-    }
-    if end > start {
-        return matches_day_filter(&days, 0) && now_minutes >= start && now_minutes < end;
-    }
-    if now_minutes >= start {
-        return matches_day_filter(&days, 0);
-    }
-    now_minutes < end && matches_day_filter(&days, -1)
-}
-
-fn matches_day_filter(days: &[i64], offset_days: i64) -> bool {
-    if days.is_empty() {
-        return true;
-    }
-    let shifted = Local::now() + chrono::Duration::days(offset_days);
-    let day = match shifted.weekday().number_from_monday() {
-        1..=7 => shifted.weekday().number_from_monday() as i64,
-        _ => 1,
+    let start_day = if start == end || now_minutes >= start {
+        now.date_naive()
+    } else if end < start && now_minutes < end {
+        now.date_naive().pred_opt()?
+    } else {
+        return None;
     };
-    days.contains(&day)
+    if end > start && now_minutes >= end {
+        return None;
+    }
+    let days = int_array_field(condition, "days");
+    if !days.is_empty() && !days.contains(&(start_day.weekday().number_from_monday() as i64)) {
+        return None;
+    }
+    Some(if start == end {
+        start_day.to_string()
+    } else {
+        format!("{start_day} {start}")
+    })
 }
 
 pub(super) fn force_game_running_condition(rule: Value) -> Value {
