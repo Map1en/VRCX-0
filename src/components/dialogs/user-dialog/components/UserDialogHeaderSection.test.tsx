@@ -166,6 +166,7 @@ function createHeaderCommands(): UserHeaderCommands {
         onShowInstanceHistory: noop,
         onToggleBadgeShowcased: noop,
         onToggleBadgeVisibility: noop,
+        onToggleSelfAgeVerification: noop,
         onToggleSelfAvatarCopying: noop,
         onToggleSelfBooping: noop,
         onToggleSelfDiscordConnections: noop,
@@ -273,6 +274,61 @@ describe('UserDialogHeaderSection age verification', () => {
             );
 
             expect(Boolean(screen.queryByText('18+'))).toBe(showsAdultLabel);
+        }
+    );
+
+    function ageVerificationToggle() {
+        const label = screen.queryByText(
+            'dialog.user.info.show_age_verification'
+        );
+        return label?.parentElement
+            ? within(label.parentElement).getByRole('button')
+            : null;
+    }
+
+    it.each([false, undefined])(
+        'hides the own age verification toggle when ageVerified is %s',
+        (ageVerified) => {
+            const headerModel = createHeaderModel();
+            headerModel.profile.ageVerified = ageVerified;
+            headerModel.profile.ageVerificationStatus = '18+';
+
+            render(
+                <UserDialogHeaderSection
+                    headerModel={headerModel}
+                    headerCommands={createHeaderCommands()}
+                />
+            );
+
+            expect(ageVerificationToggle()).toBeNull();
+        }
+    );
+
+    it.each([
+        ['18+', 'true'],
+        ['hidden', 'false']
+    ])(
+        'shows the own age verification toggle for a verified user (%s)',
+        (ageVerificationStatus, pressed) => {
+            const headerModel = createHeaderModel();
+            headerModel.profile.ageVerified = true;
+            headerModel.profile.ageVerificationStatus = ageVerificationStatus;
+            const headerCommands = createHeaderCommands();
+            headerCommands.onToggleSelfAgeVerification = vi.fn();
+
+            render(
+                <UserDialogHeaderSection
+                    headerModel={headerModel}
+                    headerCommands={headerCommands}
+                />
+            );
+
+            const toggle = ageVerificationToggle();
+            expect(toggle?.getAttribute('aria-pressed')).toBe(pressed);
+            fireEvent.click(toggle as HTMLButtonElement);
+            expect(
+                headerCommands.onToggleSelfAgeVerification
+            ).toHaveBeenCalledOnce();
         }
     );
 });

@@ -184,6 +184,46 @@ describe('useUserDialogSelfActions', () => {
     });
 
     it.each([
+        ['18+', 'hidden'],
+        ['hidden', '18+']
+    ] as const)(
+        'switches the age verification visibility from %s to %s',
+        async (currentStatus, nextStatus) => {
+            mocks.updateCurrentUser.mockResolvedValue({
+                ...profile,
+                ageVerified: true,
+                ageVerificationStatus: nextStatus
+            });
+            const rendered = renderActions({
+                ...profile,
+                ageVerified: true,
+                ageVerificationStatus: currentStatus
+            });
+
+            await act(async () =>
+                rendered.result.current.actions.toggleSelfAgeVerification()
+            );
+
+            expect(mocks.updateCurrentUser).toHaveBeenCalledWith({
+                userId: 'usr_self',
+                params: { ageVerificationStatus: nextStatus }
+            });
+            expect(mocks.setAuthBootstrap).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    currentUserSnapshot: expect.objectContaining({
+                        ageVerificationStatus: nextStatus
+                    })
+                })
+            );
+            expect(mocks.toastSuccess).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    title: 'dialog.user.success.age_verification_setting_updated'
+                })
+            );
+        }
+    );
+
+    it.each([
         [
             'userIcon',
             { userIcon: 'https://api.vrchat.cloud/api/1/file/file_new/1' }

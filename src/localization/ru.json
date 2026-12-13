@@ -4933,6 +4933,7 @@
                 "instance_age_restricted": "Ограниченные",
                 "instance_age_restricted_tooltip": "В возрастной категории",
                 "show_mutual_friends": "Показать общих друзей",
+                "show_age_verification": "Показать подтверждение возраста",
                 "show_discord_connections": "Показать Discord Связи"
             },
             "groups": {
@@ -5097,6 +5098,7 @@
                 "avatar_cloning_setting_updated": "Настройка клонирования аватара обновлена",
                 "booping_setting_updated": "Настройка бупа обновлена",
                 "shared_connections_setting_updated": "Настройка общих подключений обновлена",
+                "age_verification_setting_updated": "Настройка подтверждения возраста обновлена",
                 "discord_connections_setting_updated": "Настройка подключений Discord обновлена",
                 "report_sent": "Направлено сообщение",
                 "profile_details_updated": "Сведения профиля обновлены",
@@ -5139,6 +5141,7 @@
                 "failed_to_update_avatar_cloning_setting": "Не удалось обновить настройку клонирования аватара",
                 "failed_to_update_booping_setting": "Не удалось обновить настройку бупа",
                 "failed_to_update_shared_connections_setting": "Не удалось обновить настройку общих подключений",
+                "failed_to_update_age_verification_setting": "Не удалось обновить настройку подтверждения возраста",
                 "failed_to_update_discord_connections_setting": "Не удалось обновить настройку подключений Discord",
                 "failed_to_update_badge": "Ошибка обновления значка",
                 "failed_to_unfriend_user": "Не удалось удалить пользователя из друзей",

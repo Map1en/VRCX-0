@@ -4891,6 +4891,7 @@
                 "instance_age_restricted": "年龄限制",
                 "instance_age_restricted_tooltip": "位于年龄限制房间",
                 "show_mutual_friends": "是否允许查看共同好友",
+                "show_age_verification": "是否允许查看年龄验证状态",
                 "show_discord_connections": "是否允许查看绑定的 Discord 账号信息"
             },
             "groups": {
@@ -5055,6 +5056,7 @@
                 "avatar_cloning_setting_updated": "模型克隆设置已更新",
                 "booping_setting_updated": "戳一戳设置已更新",
                 "shared_connections_setting_updated": "共享连接设置已更新",
+                "age_verification_setting_updated": "年龄验证设置已更新",
                 "discord_connections_setting_updated": "Discord 连接设置已更新",
                 "report_sent": "举报已发送",
                 "profile_details_updated": "个人资料详情已更新",
@@ -5097,6 +5099,7 @@
                 "failed_to_update_avatar_cloning_setting": "更新模型克隆设置失败",
                 "failed_to_update_booping_setting": "更新戳一戳设置失败",
                 "failed_to_update_shared_connections_setting": "更新共同好友设置失败",
+                "failed_to_update_age_verification_setting": "更新年龄验证设置失败",
                 "failed_to_update_discord_connections_setting": "更新 Discord 连接设置失败",
                 "failed_to_update_badge": "更新徽章失败",
                 "failed_to_unfriend_user": "移除好友失败",

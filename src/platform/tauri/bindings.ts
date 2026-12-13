@@ -2860,6 +2860,8 @@ export type ActivityViewOutput = {
     builtAt: string;
 };
 
+export type AgeVerificationStatus = '18+' | 'hidden';
+
 export type AncillaryRuntimeSnapshot = {
     communityThemeState: CommunityThemeProjection | null;
     profileBackupCurrentStatus: ProfileBackupStatus;
@@ -4289,6 +4291,7 @@ export type CurrentUserUpdateRequest = {
     isBoopingEnabled?: boolean | null;
     hasSharedConnectionsOptOut?: boolean | null;
     hasDiscordFriendsOptOut?: boolean | null;
+    ageVerificationStatus?: AgeVerificationStatus | null;
     contentFilters?: ContentFilter[] | null;
 };
 

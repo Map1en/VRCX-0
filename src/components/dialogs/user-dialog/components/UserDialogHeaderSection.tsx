@@ -265,6 +265,7 @@ export interface UserHeaderCommands {
         showcased: boolean
     ) => void;
     onToggleBadgeVisibility: (badge: UserBadgeRecord, hidden: boolean) => void;
+    onToggleSelfAgeVerification: () => void;
     onToggleSelfAvatarCopying: () => void;
     onToggleSelfBooping: () => void;
     onToggleSelfDiscordConnections: () => void;
@@ -391,6 +392,7 @@ function UserDialogHeaderFacts({
         | 'onOpenLink'
         | 'onOpenDiscordProfile'
         | 'onOpenUserUrl'
+        | 'onToggleSelfAgeVerification'
         | 'onToggleSelfAvatarCopying'
         | 'onToggleSelfBooping'
         | 'onToggleSelfDiscordConnections'
@@ -424,6 +426,7 @@ function UserDialogHeaderFacts({
         onOpenLink,
         onOpenDiscordProfile,
         onOpenUserUrl,
+        onToggleSelfAgeVerification,
         onToggleSelfAvatarCopying,
         onToggleSelfBooping,
         onToggleSelfDiscordConnections,
@@ -455,6 +458,14 @@ function UserDialogHeaderFacts({
                         disabled={actionsDisabled}
                         onToggle={onToggleSelfSharedConnections}
                     />
+                    {profile.ageVerified === true ? (
+                        <HeaderPreferenceRow
+                            label={t('dialog.user.info.show_age_verification')}
+                            checked={profile.ageVerificationStatus === '18+'}
+                            disabled={actionsDisabled}
+                            onToggle={onToggleSelfAgeVerification}
+                        />
+                    ) : null}
                     <HeaderPreferenceRow
                         label={t('dialog.user.info.show_discord_connections')}
                         checked={!profile.hasDiscordFriendsOptOut}
@@ -622,6 +633,7 @@ export function UserDialogHeaderSection({
         onShowInstanceHistory,
         onToggleBadgeShowcased,
         onToggleBadgeVisibility,
+        onToggleSelfAgeVerification,
         onToggleSelfAvatarCopying,
         onToggleSelfBooping,
         onToggleSelfDiscordConnections,
@@ -684,6 +696,7 @@ export function UserDialogHeaderSection({
         onOpenLink,
         onOpenDiscordProfile,
         onOpenUserUrl,
+        onToggleSelfAgeVerification,
         onToggleSelfAvatarCopying,
         onToggleSelfBooping,
         onToggleSelfDiscordConnections,

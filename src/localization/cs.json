@@ -4938,6 +4938,7 @@
                 "instance_age_restricted": "Omezeno",
                 "instance_age_restricted_tooltip": "Ve věkově omezené instanci",
                 "show_mutual_friends": "Zobrazit společné přátele",
+                "show_age_verification": "Zobrazit ověření věku",
                 "show_discord_connections": "Zobrazit propojení s Discordem"
             },
             "groups": {
@@ -5102,6 +5103,7 @@
                 "avatar_cloning_setting_updated": "Nastavení klonování avatarů aktualizováno",
                 "booping_setting_updated": "Nastavení Boopů aktualizováno",
                 "shared_connections_setting_updated": "Nastavení sdílených propojení aktualizováno",
+                "age_verification_setting_updated": "Nastavení ověření věku aktualizováno",
                 "discord_connections_setting_updated": "Nastavení propojení s Discordem aktualizováno",
                 "report_sent": "Nahlášení odesláno",
                 "profile_details_updated": "Údaje profilu aktualizovány",
@@ -5144,6 +5146,7 @@
                 "failed_to_update_avatar_cloning_setting": "Nepodařilo se aktualizovat nastavení klonování avatarů",
                 "failed_to_update_booping_setting": "Nepodařilo se aktualizovat nastavení Boopů",
                 "failed_to_update_shared_connections_setting": "Nepodařilo se aktualizovat nastavení sdílených propojení",
+                "failed_to_update_age_verification_setting": "Nepodařilo se aktualizovat nastavení ověření věku",
                 "failed_to_update_discord_connections_setting": "Nepodařilo se aktualizovat nastavení propojení s Discordem",
                 "failed_to_update_badge": "Nepodařilo se aktualizovat odznak",
                 "failed_to_unfriend_user": "Nepodařilo se odebrat uživatele z přátel",

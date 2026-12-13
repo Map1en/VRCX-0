@@ -567,6 +567,23 @@ export function useUserDialogSelfActions({
         );
     }
 
+    async function toggleSelfAgeVerification() {
+        await saveCurrentUserPatch(
+            {
+                ageVerificationStatus:
+                    profile?.ageVerificationStatus === '18+' ? 'hidden' : '18+'
+            },
+            {
+                successMessage: t(
+                    'dialog.user.success.age_verification_setting_updated'
+                ),
+                errorMessage: t(
+                    'dialog.user.toast.failed_to_update_age_verification_setting'
+                )
+            }
+        );
+    }
+
     async function toggleSelfDiscordConnections() {
         await saveCurrentUserPatch(
             { hasDiscordFriendsOptOut: !profile?.hasDiscordFriendsOptOut },
@@ -648,6 +665,7 @@ export function useUserDialogSelfActions({
             toggleSelfAvatarCopying,
             toggleSelfBooping,
             toggleSelfSharedConnections,
+            toggleSelfAgeVerification,
             toggleSelfDiscordConnections,
             toggleBadgeVisibility,
             toggleBadgeShowcased

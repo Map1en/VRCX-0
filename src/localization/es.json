@@ -4903,6 +4903,7 @@
                 "instance_age_restricted": "Restringida",
                 "instance_age_restricted_tooltip": "En una instancia con restricción de edad",
                 "show_mutual_friends": "Mostrar amigos en común",
+                "show_age_verification": "Mostrar verificación de edad",
                 "show_discord_connections": "Mostrar conexiones de Discord"
             },
             "groups": {
@@ -5067,6 +5068,7 @@
                 "avatar_cloning_setting_updated": "Ajuste de clonación de avatar actualizado",
                 "booping_setting_updated": "Ajuste de boop actualizado",
                 "shared_connections_setting_updated": "Ajuste de conexiones compartidas actualizado",
+                "age_verification_setting_updated": "Ajuste de verificación de edad actualizado",
                 "discord_connections_setting_updated": "Ajuste de conexiones de Discord actualizado",
                 "report_sent": "Denuncia enviada",
                 "profile_details_updated": "Detalles del perfil actualizados",
@@ -5109,6 +5111,7 @@
                 "failed_to_update_avatar_cloning_setting": "No se pudo actualizar el ajuste de clonación de avatar",
                 "failed_to_update_booping_setting": "No se pudo actualizar el ajuste de boop",
                 "failed_to_update_shared_connections_setting": "No se pudo actualizar el ajuste de conexiones compartidas",
+                "failed_to_update_age_verification_setting": "No se pudo actualizar el ajuste de verificación de edad",
                 "failed_to_update_discord_connections_setting": "No se pudo actualizar el ajuste de conexiones de Discord",
                 "failed_to_update_badge": "No se pudo actualizar la insignia",
                 "failed_to_unfriend_user": "No se pudo eliminar al usuario de tus amigos",

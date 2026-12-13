@@ -4905,6 +4905,7 @@
                 "instance_age_restricted": "Restricted",
                 "instance_age_restricted_tooltip": "In an age-restricted instance",
                 "show_mutual_friends": "Show Mutual Friends",
+                "show_age_verification": "Show Age Verification",
                 "show_discord_connections": "Show Discord Connections"
             },
             "groups": {
@@ -5069,6 +5070,7 @@
                 "avatar_cloning_setting_updated": "Avatar cloning setting updated",
                 "booping_setting_updated": "Booping setting updated",
                 "shared_connections_setting_updated": "Shared connections setting updated",
+                "age_verification_setting_updated": "Age verification setting updated",
                 "discord_connections_setting_updated": "Discord connections setting updated",
                 "report_sent": "Report sent",
                 "profile_details_updated": "Profile details updated",
@@ -5111,6 +5113,7 @@
                 "failed_to_update_avatar_cloning_setting": "Failed to update avatar cloning setting",
                 "failed_to_update_booping_setting": "Failed to update booping setting",
                 "failed_to_update_shared_connections_setting": "Failed to update shared connections setting",
+                "failed_to_update_age_verification_setting": "Failed to update age verification setting",
                 "failed_to_update_discord_connections_setting": "Failed to update Discord connections setting",
                 "failed_to_update_badge": "Failed to update badge",
                 "failed_to_unfriend_user": "Failed to unfriend user",

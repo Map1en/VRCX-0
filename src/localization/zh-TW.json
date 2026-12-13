@@ -4891,6 +4891,7 @@
                 "instance_age_restricted": "年齡限制",
                 "instance_age_restricted_tooltip": "在有年齡限制的房間中",
                 "show_mutual_friends": "顯示共同好友",
+                "show_age_verification": "顯示年齡驗證",
                 "show_discord_connections": "顯示 Discord 連結"
             },
             "groups": {
@@ -5055,6 +5056,7 @@
                 "avatar_cloning_setting_updated": "角色複製設定已更新",
                 "booping_setting_updated": "戳戳設定已更新",
                 "shared_connections_setting_updated": "共享連線設定已更新",
+                "age_verification_setting_updated": "年齡驗證設定已更新",
                 "discord_connections_setting_updated": "Discord 連線設定已更新",
                 "report_sent": "檢舉已傳送",
                 "profile_details_updated": "個人資料詳細資訊已更新",
@@ -5097,6 +5099,7 @@
                 "failed_to_update_avatar_cloning_setting": "更新角色複製設定失敗",
                 "failed_to_update_booping_setting": "更新戳戳設定失敗",
                 "failed_to_update_shared_connections_setting": "更新共享連線設定失敗",
+                "failed_to_update_age_verification_setting": "更新年齡驗證設定失敗",
                 "failed_to_update_discord_connections_setting": "更新 Discord 連線設定失敗",
                 "failed_to_update_badge": "更新徽章失敗",
                 "failed_to_unfriend_user": "解除用戶的好友關係失敗",

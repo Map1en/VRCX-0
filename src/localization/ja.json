@@ -4884,6 +4884,7 @@
                 "instance_age_restricted": "年齢制限あり",
                 "instance_age_restricted_tooltip": "年齢制限のあるインスタンス",
                 "show_mutual_friends": "共通のフレンドを公開",
+                "show_age_verification": "年齢確認を公開",
                 "show_discord_connections": "連携した Discord を公開"
             },
             "groups": {
@@ -5048,6 +5049,7 @@
                 "avatar_cloning_setting_updated": "アバタークローン設定を更新しました",
                 "booping_setting_updated": "つっつき設定を更新しました",
                 "shared_connections_setting_updated": "共通のフレンドの公開設定を更新しました",
+                "age_verification_setting_updated": "年齢確認の公開設定を更新しました",
                 "discord_connections_setting_updated": "Discord 連携の公開設定を更新しました",
                 "report_sent": "通報を送信しました",
                 "profile_details_updated": "プロフィール詳細を更新しました",
@@ -5090,6 +5092,7 @@
                 "failed_to_update_avatar_cloning_setting": "アバタークローン設定を更新できませんでした",
                 "failed_to_update_booping_setting": "つっつき設定を更新できませんでした",
                 "failed_to_update_shared_connections_setting": "共通のフレンドの公開設定を更新できませんでした",
+                "failed_to_update_age_verification_setting": "年齢確認の公開設定を更新できませんでした",
                 "failed_to_update_discord_connections_setting": "Discord 連携の公開設定を更新できませんでした",
                 "failed_to_update_badge": "バッジを更新できませんでした",
                 "failed_to_unfriend_user": "ユーザーのフレンド解除に失敗しました",

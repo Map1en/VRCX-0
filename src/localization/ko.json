@@ -4825,6 +4825,7 @@
                 "instance_age_restricted": "제한됨",
                 "instance_age_restricted_tooltip": "연령 제한 인스턴스에 있음",
                 "show_mutual_friends": "공통 친구 표시",
+                "show_age_verification": "연령 인증 표시",
                 "show_discord_connections": "Discord 연결 표시"
             },
             "groups": {
@@ -4989,6 +4990,7 @@
                 "avatar_cloning_setting_updated": "아바타 복제 설정이 업데이트되었습니다.",
                 "booping_setting_updated": "콕찌르기 설정이 업데이트되었습니다.",
                 "shared_connections_setting_updated": "공유 연결 설정이 업데이트되었습니다.",
+                "age_verification_setting_updated": "연령 인증 표시 설정이 업데이트되었습니다.",
                 "discord_connections_setting_updated": "Discord 연결 설정이 업데이트되었습니다.",
                 "report_sent": "신고가 전송되었습니다.",
                 "profile_details_updated": "프로필 세부정보가 업데이트되었습니다.",
@@ -5031,6 +5033,7 @@
                 "failed_to_update_avatar_cloning_setting": "아바타 복제 설정을 업데이트하지 못했습니다.",
                 "failed_to_update_booping_setting": "콕찌르기 설정을 업데이트하지 못했습니다.",
                 "failed_to_update_shared_connections_setting": "공유 연결 설정을 업데이트하지 못했습니다.",
+                "failed_to_update_age_verification_setting": "연령 인증 표시 설정을 업데이트하지 못했습니다.",
                 "failed_to_update_discord_connections_setting": "Discord 연결 설정을 업데이트하지 못했습니다.",
                 "failed_to_update_badge": "배지를 업데이트하지 못했습니다.",
                 "failed_to_unfriend_user": "친구를 삭제하지 못했습니다.",

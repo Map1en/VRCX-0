@@ -937,6 +937,14 @@ pub enum ContentFilter {
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, specta::Type)]
+pub enum AgeVerificationStatus {
+    #[serde(rename = "18+")]
+    EighteenPlus,
+    #[serde(rename = "hidden")]
+    Hidden,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum ProfileBackgroundType {
     Default,
@@ -996,6 +1004,8 @@ pub struct CurrentUserUpdateRequest {
     pub has_shared_connections_opt_out: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub has_discord_friends_opt_out: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub age_verification_status: Option<AgeVerificationStatus>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content_filters: Option<Vec<ContentFilter>>,
 }
