@@ -490,7 +490,7 @@ pub fn run() {
             "tray-rebuild-ui" => {
                 let app_handle = app.clone();
                 tauri::async_runtime::spawn(async move {
-                    if let Err(error) = bootstrap::rebuild_main_window(&app_handle).await {
+                    if let Err(error) = bootstrap::rebuild_main_window(&app_handle, true).await {
                         tracing::warn!(error = %error, "failed to rebuild main window from tray");
                     }
                 });

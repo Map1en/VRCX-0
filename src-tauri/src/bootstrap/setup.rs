@@ -242,7 +242,7 @@ fn create_startup_main_window(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut attempt = 0;
     loop {
-        match create_main_window(app, proxy_url) {
+        match create_main_window(app, proxy_url, true) {
             Err(error)
                 if attempt < WEBVIEW_DATA_FOLDER_IN_USE_RETRIES
                     && is_webview_data_folder_in_use(error.as_ref()) =>

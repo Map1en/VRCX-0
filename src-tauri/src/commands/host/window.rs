@@ -122,6 +122,10 @@ pub(crate) fn tray_icon_image(notify: bool) -> Option<&'static tauri::image::Ima
         .as_ref()
 }
 
+pub(crate) fn is_application_exit_started() -> bool {
+    APPLICATION_EXIT_STARTED.load(Ordering::Acquire)
+}
+
 fn request_application_exit_with(
     exit_started: &AtomicBool,
     hide_main_window: impl FnOnce(),
