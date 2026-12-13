@@ -481,6 +481,11 @@ impl AppUpdateRuntime {
         self.with_download_state(|state| state.snapshot())
     }
 
+    /// `None` routes releases to the manual (open release page) path.
+    fn install_target(&self) -> Option<String> {
+        (self.inner.target_resolver)().filter(|_| self.inner.port.supports_install())
+    }
+
     pub async fn check_now(&self) -> AppUpdateStatusSnapshot {
         self.run_check_cycle(false).await
     }
@@ -489,7 +494,7 @@ impl AppUpdateRuntime {
         &self,
         channel: AppUpdateChannel,
     ) -> Result<Option<AppUpdateReleaseSnapshot>> {
-        let target = (self.inner.target_resolver)();
+        let target = self.install_target();
         fetch_latest_release(
             self.inner.release_catalog.as_ref(),
             channel,
@@ -935,7 +940,7 @@ impl AppUpdateRuntime {
             .background_jobs
             .mark_running(APP_UPDATE_CHECK_JOB, "Checking for VRCX-0 updates.");
 
-        let target = (self.inner.target_resolver)();
+        let target = self.install_target();
         let proxy = load_updater_proxy_url(self.inner.config.as_ref());
         let context = AppUpdateCheckContext {
             release_catalog: self.inner.release_catalog.as_ref(),

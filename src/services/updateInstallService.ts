@@ -190,7 +190,8 @@ export function installUpdateRelease(
                     error,
                     i18n.t('message.vrcx_updater.failed_install')
                 ),
-                id: toastId,
+                // Own id: the "update available" toast re-adds under toastId and would replace it.
+                id: `${toastId}-error`,
                 timeout: 0,
                 position: 'bottom-right',
                 data: { closeButton: true }

@@ -189,7 +189,9 @@ describe('openOrInstallLatestAvailableUpdate', () => {
         expect(useRuntimeStore.getState().updateLoop.downloadedVersion).toBe(
             null
         );
-        expect(mocks.toastError).toHaveBeenCalled();
+        expect(mocks.toastError).toHaveBeenCalledWith(
+            expect.objectContaining({ id: 'vrcx-update-available-error' })
+        );
         expect(mocks.restartApplication).not.toHaveBeenCalled();
     });
 

@@ -355,7 +355,11 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_updater::Builder::new()
-                .pubkey(bootstrap::updater_public_key())
+                // A keyless build keeps a placeholder key so it trusts no update.
+                .pubkey(
+                    bootstrap::updater_public_key()
+                        .unwrap_or("TAURI_UPDATER_PUBLIC_KEY_NOT_CONFIGURED"),
+                )
                 .build(),
         )
         .plugin(

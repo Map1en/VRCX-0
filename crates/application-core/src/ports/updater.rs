@@ -57,6 +57,10 @@ pub trait UpdaterPort: Send + Sync {
         on_progress: UpdaterProgressCallback,
     ) -> Result<UpdaterDownloadOutcome>;
     async fn install(&self, handle: UpdaterInstallHandle) -> Result<()>;
+    /// False when this build cannot install updates in-app (e.g. no updater signing key).
+    fn supports_install(&self) -> bool {
+        true
+    }
 }
 
 pub struct NoopUpdaterPort;

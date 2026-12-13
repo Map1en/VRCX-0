@@ -1,6 +1,6 @@
 use std::cmp::Ordering;
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering as AtomicOrdering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -41,6 +41,7 @@ struct MockUpdaterPort {
     install_count: AtomicUsize,
     install_outcomes: Mutex<VecDeque<InstallOutcome>>,
     download_requests: Mutex<Vec<UpdaterCheckRequest>>,
+    supports_install: AtomicBool,
 }
 
 impl MockUpdaterPort {
@@ -51,12 +52,17 @@ impl MockUpdaterPort {
             install_count: AtomicUsize::new(0),
             install_outcomes: Mutex::new(install_outcomes.into_iter().collect()),
             download_requests: Mutex::new(Vec::new()),
+            supports_install: AtomicBool::new(true),
         }
     }
 }
 
 #[async_trait]
 impl UpdaterPort for MockUpdaterPort {
+    fn supports_install(&self) -> bool {
+        self.supports_install.load(AtomicOrdering::Relaxed)
+    }
+
     async fn check(
         &self,
         request: UpdaterCheckRequest,
@@ -686,6 +692,38 @@ async fn only_the_startup_check_auto_installs_an_available_update() {
 
     context.runtime.run_check_cycle(true).await;
     assert_eq!(context.port.install_count.load(AtomicOrdering::Relaxed), 1);
+}
+
+#[tokio::test]
+async fn build_without_install_support_offers_a_manual_update_only() {
+    let mut context = app_update_test_context([]);
+    context
+        .port
+        .supports_install
+        .store(false, AtomicOrdering::Relaxed);
+    let inner = Arc::get_mut(&mut context.runtime.inner).unwrap();
+    inner.release_catalog = Arc::new(TestAppUpdateReleaseCatalog {
+        releases: vec![release(
+            "v2.15.1",
+            false,
+            vec![asset(
+                "latest_windows.json",
+                "uploaded",
+                "https://example.test/latest_windows.json",
+            )],
+        )],
+    });
+
+    let status = context.runtime.run_check_cycle(true).await;
+
+    assert!(status.has_available_update);
+    assert_eq!(
+        status.release.expect("release").updater_type,
+        AppUpdateDeliveryKind::Manual
+    );
+    assert_eq!(context.port.check_count.load(AtomicOrdering::Relaxed), 0);
+    assert_eq!(context.port.download_count.load(AtomicOrdering::Relaxed), 0);
+    assert_eq!(context.port.install_count.load(AtomicOrdering::Relaxed), 0);
 }
 
 #[tokio::test]

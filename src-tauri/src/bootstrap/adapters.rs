@@ -633,6 +633,10 @@ async fn find_update(
 
 #[async_trait]
 impl UpdaterPort for TauriUpdaterPort {
+    fn supports_install(&self) -> bool {
+        super::updater_public_key().is_some()
+    }
+
     async fn check(
         &self,
         request: UpdaterCheckRequest,
