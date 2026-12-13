@@ -223,6 +223,10 @@ function groupActor(
     };
 }
 
+export function getNotificationGroupId(notification: NotificationRow) {
+    return groupActor(notification).id;
+}
+
 function userActor(
     notification: NotificationRow,
     includeNotificationImage = true

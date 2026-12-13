@@ -1,4 +1,5 @@
 mod group_ban_import;
+mod join_request_count;
 mod member_role_ids;
 mod membership_batch;
 mod moderation_batch;
@@ -6,6 +7,7 @@ mod permissions;
 mod quick_moderation;
 mod remote_request;
 mod service;
+mod throttled_lookup;
 mod types;
 mod user_groups_overview;
 
@@ -13,6 +15,7 @@ pub use group_ban_import::{
     GroupBanImportActions, GroupBanImportFuture, GroupBanImportItemResult, GroupBanImportItemState,
     GroupBanImportRuntime, GroupBanImportStartInput, GroupBanImportState, GroupBanImportStatus,
 };
+pub use join_request_count::get_join_request_count;
 pub use member_role_ids::get_member_role_ids;
 pub use membership_batch::{
     run_group_membership_batch, GroupMembershipBatchAction, GroupMembershipBatchCoordinator,

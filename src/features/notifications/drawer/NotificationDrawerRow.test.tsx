@@ -32,6 +32,7 @@ function renderNotification(notification: NotificationRow, isUnseen = true) {
         onHideNotification: vi.fn(),
         onJoinQueueReady: vi.fn(),
         onMarkSeen: vi.fn(),
+        onOpenGroupModeration: vi.fn(),
         onSendInviteResponseWithMessage: vi.fn(),
         onSendNotificationResponse: vi.fn()
     };

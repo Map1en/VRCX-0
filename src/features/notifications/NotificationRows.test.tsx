@@ -78,6 +78,7 @@ function actionHandlers() {
         onHideNotification: vi.fn(),
         onIgnoreNotificationLocally: vi.fn(),
         onMarkSeen: vi.fn(),
+        onOpenGroupModeration: vi.fn(),
         onSendInviteResponseWithMessage: vi.fn(),
         onSendNotificationResponse: vi.fn()
     };

@@ -2138,7 +2138,8 @@
                 "decline": "拒绝",
                 "ignore": "忽略",
                 "delete_log": "删除通知",
-                "decline_with_message": "拒绝并回复"
+                "decline_with_message": "拒绝并回复",
+                "open_moderation": "打开群组管理"
             },
             "filters": {
                 "requestInvite": "申请加入",
@@ -7993,7 +7994,9 @@
                 "select_a_group_title": "选择群组",
                 "select_a_group_description": "从列表中选择一个群组，以管理成员、封禁、邀请与加入申请。",
                 "moderator_hint": "你在此群组拥有管理权限",
-                "member_online_count": "{members} 名成员 · 在线 {online}"
+                "member_online_count": "{members} 名成员 · 在线 {online}",
+                "join_request_count": "待处理的加入申请：{value}",
+                "refresh_join_request_counts": "刷新加入申请数量"
             }
         }
     },

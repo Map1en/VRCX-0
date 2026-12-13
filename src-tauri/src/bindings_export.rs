@@ -494,6 +494,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             commands::vrchat::groups::service::app__vrchat_group_block,
             commands::vrchat::groups::service::app__vrchat_group_gallery_get,
             commands::vrchat::groups::service::app__vrchat_group_get,
+            commands::vrchat::groups::service::app__vrchat_group_join_request_count_get,
             commands::vrchat::groups::service::app__vrchat_group_member_role_ids_get,
             commands::vrchat::groups::service::app__vrchat_group_invite_delete,
             commands::vrchat::groups::service::app__vrchat_group_invite_send,

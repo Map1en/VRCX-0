@@ -2138,7 +2138,8 @@
                 "decline": "拒絕",
                 "ignore": "忽略",
                 "delete_log": "刪除通知",
-                "decline_with_message": "拒絕並附上訊息"
+                "decline_with_message": "拒絕並附上訊息",
+                "open_moderation": "開啟群組管理"
             },
             "filters": {
                 "requestInvite": "請求邀請",
@@ -7984,7 +7985,9 @@
                 "select_a_group_title": "選擇群組",
                 "select_a_group_description": "從列表中選擇一個群組，以管理成員、停權、邀請與加入申請。",
                 "moderator_hint": "你在此群組擁有管理權限",
-                "member_online_count": "{members} 名成員 · 線上 {online}"
+                "member_online_count": "{members} 名成員 · 線上 {online}",
+                "join_request_count": "待處理的加入請求：{value}",
+                "refresh_join_request_counts": "重新整理加入請求數量"
             }
         }
     },

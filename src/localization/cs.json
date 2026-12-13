@@ -2170,7 +2170,8 @@
                 "decline": "Odmítnout",
                 "ignore": "Ignorovat",
                 "delete_log": "Smazat upozornění",
-                "decline_with_message": "Odmítnout se zprávou"
+                "decline_with_message": "Odmítnout se zprávou",
+                "open_moderation": "Otevřít moderaci"
             },
             "filters": {
                 "requestInvite": "Žádost o pozvánku",
@@ -7954,7 +7955,9 @@
                 "select_a_group_title": "Select a group",
                 "select_a_group_description": "Choose a group from the list to manage members, bans, invites, and join requests.",
                 "moderator_hint": "You have moderation access in this group",
-                "member_online_count": "{members} members · {online} online"
+                "member_online_count": "{members} members · {online} online",
+                "join_request_count": "Čekající žádosti o vstup: {value}",
+                "refresh_join_request_counts": "Obnovit počet žádostí o vstup"
             }
         }
     },

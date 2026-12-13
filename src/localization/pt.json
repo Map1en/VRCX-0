@@ -2144,7 +2144,8 @@
                 "decline": "Recusar",
                 "ignore": "Ignorar",
                 "delete_log": "Excluir notificação",
-                "decline_with_message": "Recusar com mensagem"
+                "decline_with_message": "Recusar com mensagem",
+                "open_moderation": "Abrir moderação"
             },
             "filters": {
                 "requestInvite": "Solicitar Convite",
@@ -7919,7 +7920,9 @@
                 "select_a_group_title": "Select a group",
                 "select_a_group_description": "Choose a group from the list to manage members, bans, invites, and join requests.",
                 "moderator_hint": "You have moderation access in this group",
-                "member_online_count": "{members} members · {online} online"
+                "member_online_count": "{members} members · {online} online",
+                "join_request_count": "Solicitações de entrada pendentes: {value}",
+                "refresh_join_request_counts": "Atualizar contagem de solicitações"
             }
         }
     },

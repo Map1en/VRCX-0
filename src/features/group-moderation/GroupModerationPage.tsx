@@ -1,5 +1,5 @@
-import { ShieldUserIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Loader2Icon, ShieldUserIcon } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 
@@ -7,6 +7,11 @@ import { hasGroupModerationPermission } from '@/components/dialogs/group-dialog/
 import { GroupModerationWorkspace } from '@/components/dialogs/group-dialog/GroupModerationWorkspace';
 import { GroupMemberCount } from '@/components/groups/GroupMemberCount';
 import { GroupModerationGroupIcon } from '@/components/hosts/tools-dialogs/group-moderation/GroupModerationGroupIcon';
+import {
+    formatGroupJoinRequestCount,
+    useGroupJoinRequestCounts,
+    type GroupJoinRequestCount
+} from '@/components/hosts/tools-dialogs/group-moderation/useGroupJoinRequestCounts';
 import { useModeratableGroups } from '@/components/hosts/tools-dialogs/group-moderation/useModeratableGroups';
 import {
     EmptyState,
@@ -15,6 +20,10 @@ import {
     PageHeader,
     PageScaffold
 } from '@/components/layout/PageScaffold';
+import {
+    ToolbarRefreshButton,
+    ToolbarSearch
+} from '@/components/layout/ToolbarControls';
 import { ToolPageHeader } from '@/components/layout/ToolPageHeader';
 import { FadeInImage } from '@/components/media/FadeInImage';
 import type { GroupProfileRecord } from '@/domain/entities/group';
@@ -25,14 +34,72 @@ import type { UserGroupsOverviewGroup } from '@/platform/tauri/bindings';
 import groupProfileRepository from '@/repositories/groupProfileRepository';
 import { convertFileUrlToImageUrl } from '@/services/entityMediaService';
 import { useRuntimeStore } from '@/state/runtimeStore';
+import { Badge } from '@/ui/shadcn/badge';
 import { Button } from '@/ui/shadcn/button';
+import {
+    ResizableHandle,
+    ResizablePanel,
+    ResizablePanelGroup
+} from '@/ui/shadcn/resizable';
 import { ScrollArea } from '@/ui/shadcn/scroll-area';
 
 type ProfileStatus = LoadStatus;
 
+const RAIL_DEFAULT_SIZE_PX = 240;
+const RAIL_MIN_SIZE_PX = 200;
+const RAIL_MAX_SIZE_PX = 420;
+const MAIN_MIN_SIZE_PX = 320;
+
+export function filterModerationGroups(
+    groups: readonly UserGroupsOverviewGroup[],
+    search: string
+) {
+    const query = search.trim().toLowerCase();
+    if (!query) {
+        return groups;
+    }
+    return groups.filter((group) =>
+        (group.name || group.groupId).toLowerCase().includes(query)
+    );
+}
+
+function GroupJoinRequestBadge({
+    joinRequests
+}: {
+    joinRequests: GroupJoinRequestCount | undefined;
+}) {
+    const { t } = useTranslation();
+    if (!joinRequests) {
+        return null;
+    }
+    if (joinRequests.count === null) {
+        return joinRequests.loading ? (
+            <Loader2Icon className="text-muted-foreground size-3.5 shrink-0 animate-spin" />
+        ) : null;
+    }
+    if (joinRequests.count <= 0) {
+        return null;
+    }
+    const label = formatGroupJoinRequestCount(joinRequests.count);
+    return (
+        <Badge
+            className="shrink-0 tabular-nums"
+            aria-label={t(
+                'host.tools_dialogs.group_moderation.join_request_count',
+                { value: label }
+            )}
+        >
+            {label}
+        </Badge>
+    );
+}
+
 function GroupModerationRail({
     activeGroupId,
     groups,
+    joinRequestCounts,
+    joinRequestsRefreshing,
+    onRefreshJoinRequests,
     onSelectGroup,
     status,
     error,
@@ -41,6 +108,9 @@ function GroupModerationRail({
 }: {
     activeGroupId: string;
     groups: UserGroupsOverviewGroup[];
+    joinRequestCounts: ReadonlyMap<string, GroupJoinRequestCount>;
+    joinRequestsRefreshing: boolean;
+    onRefreshJoinRequests: () => void;
     onSelectGroup: (groupId: string) => void;
     status: ProfileStatus;
     error: string;
@@ -48,14 +118,38 @@ function GroupModerationRail({
     onRetry: () => void;
 }) {
     const { t } = useTranslation();
+    const [search, setSearch] = useState('');
+    const visibleGroups = useMemo(
+        () => filterModerationGroups(groups, search),
+        [groups, search]
+    );
 
     return (
-        <div className="bg-muted/30 flex h-full w-60 shrink-0 flex-col border-r">
-            <div className="shrink-0 px-3 py-2.5">
-                <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+        <div className="bg-muted/30 flex h-full min-w-0 flex-col">
+            <div className="flex shrink-0 items-center justify-between gap-2 py-1.5 pr-1.5 pl-3">
+                <span className="text-muted-foreground truncate text-xs font-semibold tracking-wide uppercase">
                     {t('host.tools_dialogs.group_moderation.rail_title')}
                 </span>
+                {joinRequestCounts.size ? (
+                    <ToolbarRefreshButton
+                        label={t(
+                            'host.tools_dialogs.group_moderation.refresh_join_request_counts'
+                        )}
+                        loading={joinRequestsRefreshing}
+                        onRefresh={onRefreshJoinRequests}
+                    />
+                ) : null}
             </div>
+            {groups.length ? (
+                <div className="shrink-0 px-1.5 pb-1.5">
+                    <ToolbarSearch
+                        className="w-full sm:w-full"
+                        value={search}
+                        onValueChange={setSearch}
+                        placeholder={t('dialog.user.action.search_groups')}
+                    />
+                </div>
+            ) : null}
             {permissionsDegraded ? (
                 <p className="text-muted-foreground px-3 pb-2 text-xs">
                     {t(
@@ -87,7 +181,12 @@ function GroupModerationRail({
             ) : groups.length ? (
                 <ScrollArea className="min-h-0 flex-1">
                     <div className="flex flex-col gap-1 p-1.5">
-                        {groups.map((group) => (
+                        {visibleGroups.length ? null : (
+                            <p className="text-muted-foreground px-1.5 py-2 text-xs">
+                                {t('view.my_groups.empty_search')}
+                            </p>
+                        )}
+                        {visibleGroups.map((group) => (
                             <Button
                                 key={group.groupId}
                                 type="button"
@@ -111,6 +210,11 @@ function GroupModerationRail({
                                         />
                                     ) : null}
                                 </span>
+                                <GroupJoinRequestBadge
+                                    joinRequests={joinRequestCounts.get(
+                                        group.groupId
+                                    )}
+                                />
                             </Button>
                         ))}
                     </div>
@@ -254,6 +358,11 @@ export function GroupModerationPage() {
         permissionsDegraded,
         reload: reloadList
     } = useModeratableGroups({ currentUserId, endpoint });
+    const joinRequests = useGroupJoinRequestCounts({
+        groups,
+        currentUserId,
+        endpoint
+    });
 
     const [profileStatus, setProfileStatus] = useState<ProfileStatus>('idle');
     const [profileError, setProfileError] = useState('');
@@ -304,25 +413,54 @@ export function GroupModerationPage() {
         <PageScaffold className="group-moderation" flushBottom>
             <ToolPageHeader toolKey="group-moderation" />
             <PageBody className="min-h-0 flex-1 flex-row gap-0 overflow-hidden">
-                <GroupModerationRail
-                    activeGroupId={groupId}
-                    groups={groups}
-                    status={listStatus}
-                    error={listError}
-                    permissionsDegraded={permissionsDegraded}
-                    onRetry={reloadList}
-                    onSelectGroup={(nextGroupId) =>
-                        navigate(`/tools/group-moderation/${nextGroupId}`)
-                    }
-                />
-                <GroupModerationMain
-                    endpoint={endpoint}
-                    groupId={groupId}
-                    profile={profile}
-                    status={profileStatus}
-                    error={profileError}
-                    onRetry={() => setProfileReloadToken((value) => value + 1)}
-                />
+                <ResizablePanelGroup
+                    id="group-moderation-splitter"
+                    orientation="horizontal"
+                    className="h-full min-h-0 min-w-0 flex-1"
+                >
+                    <ResizablePanel
+                        id="group-moderation-groups"
+                        defaultSize={RAIL_DEFAULT_SIZE_PX}
+                        minSize={RAIL_MIN_SIZE_PX}
+                        maxSize={RAIL_MAX_SIZE_PX}
+                        className="min-w-0"
+                        groupResizeBehavior="preserve-pixel-size"
+                    >
+                        <GroupModerationRail
+                            activeGroupId={groupId}
+                            groups={groups}
+                            joinRequestCounts={joinRequests.counts}
+                            joinRequestsRefreshing={joinRequests.refreshing}
+                            onRefreshJoinRequests={joinRequests.refresh}
+                            status={listStatus}
+                            error={listError}
+                            permissionsDegraded={permissionsDegraded}
+                            onRetry={reloadList}
+                            onSelectGroup={(nextGroupId) =>
+                                navigate(
+                                    `/tools/group-moderation/${nextGroupId}`
+                                )
+                            }
+                        />
+                    </ResizablePanel>
+                    <ResizableHandle withHandle />
+                    <ResizablePanel
+                        id="group-moderation-main"
+                        minSize={MAIN_MIN_SIZE_PX}
+                        className="flex min-w-0"
+                    >
+                        <GroupModerationMain
+                            endpoint={endpoint}
+                            groupId={groupId}
+                            profile={profile}
+                            status={profileStatus}
+                            error={profileError}
+                            onRetry={() =>
+                                setProfileReloadToken((value) => value + 1)
+                            }
+                        />
+                    </ResizablePanel>
+                </ResizablePanelGroup>
             </PageBody>
         </PageScaffold>
     );

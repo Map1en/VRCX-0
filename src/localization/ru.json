@@ -2168,7 +2168,8 @@
                 "decline": "Отклонить",
                 "ignore": "Игнорировать",
                 "delete_log": "Удалить уведомление",
-                "decline_with_message": "Отклонить с сообщением"
+                "decline_with_message": "Отклонить с сообщением",
+                "open_moderation": "Открыть модерацию"
             },
             "filters": {
                 "requestInvite": "Запрос на приглашение",
@@ -7949,7 +7950,9 @@
                 "select_a_group_title": "Select a group",
                 "select_a_group_description": "Choose a group from the list to manage members, bans, invites, and join requests.",
                 "moderator_hint": "You have moderation access in this group",
-                "member_online_count": "{members} members · {online} online"
+                "member_online_count": "{members} members · {online} online",
+                "join_request_count": "Необработанные заявки: {value}",
+                "refresh_join_request_counts": "Обновить число заявок"
             }
         }
     },

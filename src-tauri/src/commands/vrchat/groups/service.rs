@@ -61,6 +61,20 @@ pub async fn app__vrchat_group_posts_get(
 
 #[tauri::command]
 #[specta::specta]
+pub async fn app__vrchat_group_join_request_count_get(
+    state: State<'_, AppState>,
+    input: VrchatGroupIdInput,
+) -> Result<Option<u32>, AppError> {
+    state
+        .runtime_host()
+        .groups()
+        .join_request_count(input)
+        .await
+        .map_err(AppError::from)
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn app__vrchat_group_member_role_ids_get(
     state: State<'_, AppState>,
     input: VrchatGroupUserInput,

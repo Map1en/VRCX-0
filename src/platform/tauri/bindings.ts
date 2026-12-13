@@ -1357,6 +1357,11 @@ export const commands = {
         __TAURI_INVOKE<HttpApiExecuteResponse>('app__vrchat_group_get', {
             input
         }),
+    appVrchatGroupJoinRequestCountGet: (input: VrchatGroupIdInput) =>
+        __TAURI_INVOKE<number | null>(
+            'app__vrchat_group_join_request_count_get',
+            { input }
+        ),
     appVrchatGroupMemberRoleIdsGet: (input: VrchatGroupUserInput) =>
         __TAURI_INVOKE<string[] | null>(
             'app__vrchat_group_member_role_ids_get',

@@ -129,6 +129,10 @@ impl DesktopGroupRuntime {
         Ok(application::get_member_role_ids(self.api_deps(), input).await?)
     }
 
+    pub async fn join_request_count(&self, input: VrchatGroupIdInput) -> Result<Option<u32>> {
+        Ok(application::get_join_request_count(self.api_deps(), input).await?)
+    }
+
     pub async fn members(&self, input: VrchatGroupMembersInput) -> Result<VrchatResponse> {
         Ok(application::get_members(self.api_deps(), input).await?)
     }

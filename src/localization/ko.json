@@ -2075,7 +2075,8 @@
                 "decline": "거절",
                 "ignore": "무시",
                 "delete_log": "알림 삭제",
-                "decline_with_message": "메시지로 거절"
+                "decline_with_message": "메시지로 거절",
+                "open_moderation": "그룹 관리 열기"
             },
             "filters": {
                 "requestInvite": "참가 요청",
@@ -7905,7 +7906,9 @@
                 "select_a_group_title": "그룹 선택",
                 "select_a_group_description": "목록에서 그룹을 선택하여 멤버, 밴, 초대 및 가입 요청을 관리하세요.",
                 "moderator_hint": "이 그룹의 관리 권한이 있습니다",
-                "member_online_count": "멤버 {members}명 · 온라인 {online}명"
+                "member_online_count": "멤버 {members}명 · 온라인 {online}명",
+                "join_request_count": "대기 중인 가입 요청: {value}",
+                "refresh_join_request_counts": "가입 요청 수 새로 고침"
             }
         }
     },

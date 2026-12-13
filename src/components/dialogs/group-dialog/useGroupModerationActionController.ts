@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { invalidateGroupJoinRequestCount } from '@/components/hosts/tools-dialogs/group-moderation/useGroupJoinRequestCounts';
 import type { EntityRecord } from '@/domain/entities/shared';
 import groupProfileRepository from '@/repositories/groupProfileRepository';
 import { toast } from '@/services/toastService';
@@ -103,6 +104,9 @@ export function useGroupModerationActionController({
                 removeMemberRow(userId);
             } else {
                 removeTabRow(userId);
+            }
+            if (activeTab === 'requests') {
+                void invalidateGroupJoinRequestCount(groupId);
             }
             toast.add({
                 type: 'success',

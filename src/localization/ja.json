@@ -2134,7 +2134,8 @@
                 "decline": "断る",
                 "ignore": "無視",
                 "delete_log": "通知を削除",
-                "decline_with_message": "メッセージを添えて断る"
+                "decline_with_message": "メッセージを添えて断る",
+                "open_moderation": "グループの管理を開く"
             },
             "filters": {
                 "requestInvite": "招待リクエスト",
@@ -7963,7 +7964,9 @@
                 "select_a_group_title": "グループを選択",
                 "select_a_group_description": "リストからグループを選択して、メンバー・BAN・招待・参加リクエストを管理します。",
                 "moderator_hint": "このグループの管理権限があります",
-                "member_online_count": "メンバー {members} 人・オンライン {online} 人"
+                "member_online_count": "メンバー {members} 人・オンライン {online} 人",
+                "join_request_count": "未対応の参加リクエスト：{value}",
+                "refresh_join_request_counts": "参加リクエスト数を更新"
             }
         }
     },

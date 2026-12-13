@@ -17,6 +17,7 @@ function createHandlers(): NotificationRowActionHandlers {
         onAcceptRequestInvite: vi.fn(),
         onHideNotification: vi.fn(),
         onMarkSeen: vi.fn(),
+        onOpenGroupModeration: vi.fn(),
         onSendInviteResponseWithMessage: vi.fn(),
         onSendNotificationResponse: vi.fn()
     };
@@ -187,6 +188,36 @@ describe('buildOrderedActions', () => {
         );
 
         expect(actions.map((action) => action.key)).toEqual(['reply-boop']);
+    });
+
+    it('opens group moderation for a join request of a known group', () => {
+        const handlers = createHandlers();
+        const actions = buildActions(
+            {
+                id: 'notif_join_request',
+                type: 'group.joinRequest',
+                senderUserId: 'usr_sender',
+                data: { groupId: 'grp_1', groupName: 'Group' }
+            },
+            handlers
+        );
+
+        expect(actions.map((action) => action.key)).toEqual([
+            'open-moderation'
+        ]);
+        expect(actions[0]?.scope).toBe('local');
+        actions[0]?.onClick();
+        expect(handlers.onOpenGroupModeration).toHaveBeenCalledWith('grp_1');
+        expect(
+            buildActions(
+                {
+                    id: 'notif_join_request',
+                    type: 'group.joinRequest',
+                    senderUserId: 'usr_sender'
+                },
+                createHandlers()
+            )
+        ).toEqual([]);
     });
 
     it('keeps actions hidden for other expired notifications', () => {
