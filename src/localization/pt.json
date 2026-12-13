@@ -7922,7 +7922,8 @@
                 "moderator_hint": "You have moderation access in this group",
                 "member_online_count": "{members} members · {online} online",
                 "join_request_count": "Solicitações de entrada pendentes: {value}",
-                "refresh_join_request_counts": "Atualizar contagem de solicitações"
+                "refresh_join_request_counts": "Atualizar contagem de solicitações",
+                "feedback_hint": "Muitas destas ferramentas surgiram de sugestões de moderadores. Se faltar algo ou algo atrapalhar seu trabalho, conte para nós."
             }
         }
     },

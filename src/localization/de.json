@@ -7917,7 +7917,8 @@
                 "moderator_hint": "You have moderation access in this group",
                 "member_online_count": "{members} members · {online} online",
                 "join_request_count": "Offene Beitrittsanfragen: {value}",
-                "refresh_join_request_counts": "Anzahl der Beitrittsanfragen aktualisieren"
+                "refresh_join_request_counts": "Anzahl der Beitrittsanfragen aktualisieren",
+                "feedback_hint": "Viele dieser Werkzeuge gehen auf Vorschläge von Moderatoren zurück. Wenn dir etwas fehlt oder dich ausbremst, sag uns Bescheid."
             }
         }
     },

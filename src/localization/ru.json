@@ -7952,7 +7952,8 @@
                 "moderator_hint": "You have moderation access in this group",
                 "member_online_count": "{members} members · {online} online",
                 "join_request_count": "Необработанные заявки: {value}",
-                "refresh_join_request_counts": "Обновить число заявок"
+                "refresh_join_request_counts": "Обновить число заявок",
+                "feedback_hint": "Многие из этих инструментов появились по предложениям модераторов. Если чего-то не хватает или что-то мешает работать, расскажите нам."
             }
         }
     },

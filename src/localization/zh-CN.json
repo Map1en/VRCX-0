@@ -7996,7 +7996,8 @@
                 "moderator_hint": "你在此群组拥有管理权限",
                 "member_online_count": "{members} 名成员 · 在线 {online}",
                 "join_request_count": "待处理的加入申请：{value}",
-                "refresh_join_request_counts": "刷新加入申请数量"
+                "refresh_join_request_counts": "刷新加入申请数量",
+                "feedback_hint": "群组管理的不少功能来自管理员的建议。缺什么或哪里不顺手，欢迎告诉我们。"
             }
         }
     },

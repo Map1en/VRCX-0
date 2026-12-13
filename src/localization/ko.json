@@ -7908,7 +7908,8 @@
                 "moderator_hint": "이 그룹의 관리 권한이 있습니다",
                 "member_online_count": "멤버 {members}명 · 온라인 {online}명",
                 "join_request_count": "대기 중인 가입 요청: {value}",
-                "refresh_join_request_counts": "가입 요청 수 새로 고침"
+                "refresh_join_request_counts": "가입 요청 수 새로 고침",
+                "feedback_hint": "그룹 관리 기능의 상당수는 관리자들의 제안에서 나왔습니다. 부족한 기능이나 불편한 점이 있으면 알려 주세요."
             }
         }
     },

@@ -7957,7 +7957,8 @@
                 "moderator_hint": "You have moderation access in this group",
                 "member_online_count": "{members} members · {online} online",
                 "join_request_count": "Čekající žádosti o vstup: {value}",
-                "refresh_join_request_counts": "Obnovit počet žádostí o vstup"
+                "refresh_join_request_counts": "Obnovit počet žádostí o vstup",
+                "feedback_hint": "Mnoho z těchto nástrojů vzniklo z návrhů moderátorů. Pokud vám něco chybí nebo vás něco zdržuje, dejte nám vědět."
             }
         }
     },

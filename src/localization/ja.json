@@ -7966,7 +7966,8 @@
                 "moderator_hint": "このグループの管理権限があります",
                 "member_online_count": "メンバー {members} 人・オンライン {online} 人",
                 "join_request_count": "未対応の参加リクエスト：{value}",
-                "refresh_join_request_counts": "参加リクエスト数を更新"
+                "refresh_join_request_counts": "参加リクエスト数を更新",
+                "feedback_hint": "グループの管理の機能の多くは、管理者からの提案をもとに作られています。足りない機能や使いにくい点があれば、ぜひ教えてください。"
             }
         }
     },

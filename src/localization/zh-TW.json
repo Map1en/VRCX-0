@@ -7987,7 +7987,8 @@
                 "moderator_hint": "你在此群組擁有管理權限",
                 "member_online_count": "{members} 名成員 · 線上 {online}",
                 "join_request_count": "待處理的加入請求：{value}",
-                "refresh_join_request_counts": "重新整理加入請求數量"
+                "refresh_join_request_counts": "重新整理加入請求數量",
+                "feedback_hint": "群組管理的不少功能來自管理員的建議。缺什麼或哪裡不順手，歡迎告訴我們。"
             }
         }
     },

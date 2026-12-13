@@ -7978,7 +7978,8 @@
                 "moderator_hint": "Tienes acceso de moderación en este grupo",
                 "member_online_count": "{members} miembros · {online} en línea",
                 "join_request_count": "Solicitudes para unirse pendientes: {value}",
-                "refresh_join_request_counts": "Actualizar el número de solicitudes"
+                "refresh_join_request_counts": "Actualizar el número de solicitudes",
+                "feedback_hint": "Muchas de estas herramientas nacieron de sugerencias de moderadores. Si echas algo en falta o algo te frena, cuéntanoslo."
             }
         }
     },

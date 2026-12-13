@@ -8011,7 +8011,8 @@
                 "moderator_hint": "You have moderation access in this group",
                 "member_online_count": "{members} members · {online} online",
                 "join_request_count": "Pending join requests: {value}",
-                "refresh_join_request_counts": "Refresh join request counts"
+                "refresh_join_request_counts": "Refresh join request counts",
+                "feedback_hint": "Many of these tools came from moderators' suggestions. If something's missing or slows you down, let us know."
             }
         }
     },

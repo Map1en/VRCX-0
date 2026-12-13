@@ -1,4 +1,4 @@
-import { Loader2Icon, ShieldUserIcon } from 'lucide-react';
+import { Loader2Icon, MessageSquareIcon, ShieldUserIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
@@ -21,6 +21,7 @@ import {
     PageScaffold
 } from '@/components/layout/PageScaffold';
 import {
+    ToolbarIconButton,
     ToolbarRefreshButton,
     ToolbarSearch
 } from '@/components/layout/ToolbarControls';
@@ -33,6 +34,7 @@ import { cn } from '@/lib/utils';
 import type { UserGroupsOverviewGroup } from '@/platform/tauri/bindings';
 import groupProfileRepository from '@/repositories/groupProfileRepository';
 import { convertFileUrlToImageUrl } from '@/services/entityMediaService';
+import { useFeedbackDraftStore } from '@/state/feedbackDraftStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { Badge } from '@/ui/shadcn/badge';
 import { Button } from '@/ui/shadcn/button';
@@ -49,6 +51,14 @@ const RAIL_DEFAULT_SIZE_PX = 240;
 const RAIL_MIN_SIZE_PX = 200;
 const RAIL_MAX_SIZE_PX = 420;
 const MAIN_MIN_SIZE_PX = 320;
+const FEEDBACK_DRAFT_PREFIX = 'Group moderation: ';
+
+export function prefillGroupModerationFeedback() {
+    const { draft, setDraft } = useFeedbackDraftStore.getState();
+    if (!draft.trim()) {
+        setDraft(FEEDBACK_DRAFT_PREFIX);
+    }
+}
 
 export function filterModerationGroups(
     groups: readonly UserGroupsOverviewGroup[],
@@ -239,7 +249,8 @@ function GroupModerationMain({
     profile,
     status,
     error,
-    onRetry
+    onRetry,
+    onSendFeedback
 }: {
     endpoint: string;
     groupId: string;
@@ -247,6 +258,7 @@ function GroupModerationMain({
     status: ProfileStatus;
     error: string;
     onRetry: () => void;
+    onSendFeedback: () => void;
 }) {
     const { t } = useTranslation();
 
@@ -260,7 +272,19 @@ function GroupModerationMain({
                 description={t(
                     'host.tools_dialogs.group_moderation.select_a_group_description'
                 )}
-            />
+            >
+                <p className="text-muted-foreground max-w-sm text-xs">
+                    {t('host.tools_dialogs.group_moderation.feedback_hint')}{' '}
+                    <Button
+                        type="button"
+                        variant="link"
+                        className="h-auto p-0 text-xs"
+                        onClick={onSendFeedback}
+                    >
+                        {t('app_menu.send_feedback')}
+                    </Button>
+                </p>
+            </EmptyState>
         );
     }
 
@@ -368,6 +392,10 @@ export function GroupModerationPage() {
     const [profileError, setProfileError] = useState('');
     const [profile, setProfile] = useState<GroupProfileRecord | null>(null);
     const [profileReloadToken, setProfileReloadToken] = useState(0);
+    const sendFeedback = () => {
+        prefillGroupModerationFeedback();
+        navigate('/settings?tab=feedback');
+    };
 
     useEffect(() => {
         if (!groupId) {
@@ -411,7 +439,16 @@ export function GroupModerationPage() {
 
     return (
         <PageScaffold className="group-moderation" flushBottom>
-            <ToolPageHeader toolKey="group-moderation" />
+            <ToolPageHeader
+                toolKey="group-moderation"
+                actions={
+                    <ToolbarIconButton
+                        icon={MessageSquareIcon}
+                        label={t('app_menu.send_feedback')}
+                        onClick={sendFeedback}
+                    />
+                }
+            />
             <PageBody className="min-h-0 flex-1 flex-row gap-0 overflow-hidden">
                 <ResizablePanelGroup
                     id="group-moderation-splitter"
@@ -458,6 +495,7 @@ export function GroupModerationPage() {
                             onRetry={() =>
                                 setProfileReloadToken((value) => value + 1)
                             }
+                            onSendFeedback={sendFeedback}
                         />
                     </ResizablePanel>
                 </ResizablePanelGroup>
