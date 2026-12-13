@@ -1078,6 +1078,27 @@ mod tests {
     }
 
     #[test]
+    fn group_profile_update_leaves_list_limits_to_vrchat() {
+        let languages: Vec<String> = (0..10).map(|index| format!("l{index}")).collect();
+        let links: Vec<String> = (0..4)
+            .map(|index| format!("https://{index}.test"))
+            .collect();
+        let (_, request) = profile_update_input(
+            "grp_1".into(),
+            GroupProfileUpdate {
+                languages: languages.clone(),
+                links: links.clone(),
+                ..profile_update()
+            },
+        )
+        .unwrap();
+
+        let body = request.body.as_json().unwrap();
+        assert_eq!(body["languages"], serde_json::json!(languages));
+        assert_eq!(body["links"], serde_json::json!(links));
+    }
+
+    #[test]
     fn group_profile_update_rejects_invalid_fields() {
         let invalid = [
             GroupProfileUpdate {
@@ -1086,10 +1107,6 @@ mod tests {
             },
             GroupProfileUpdate {
                 short_code: "grp1".into(),
-                ..profile_update()
-            },
-            GroupProfileUpdate {
-                links: vec!["a".into(), "b".into(), "c".into(), "d".into()],
                 ..profile_update()
             },
             GroupProfileUpdate {

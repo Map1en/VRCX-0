@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { normalize } from '@/repositories/group-profile/profile';
 
 import {
+    groupConfigLimits,
     groupProfileUpdateFromGroup,
     hasGroupModerationPermission,
     hasGroupPermission
@@ -153,7 +154,7 @@ describe('group profile update', () => {
             shortCode: 'GRP',
             description: 'Description',
             joinState: 'request',
-            languages: ['eng', 'jpn', 'kor'],
+            languages: ['eng', 'jpn', 'kor', 'zho'],
             rules: 'Rules',
             links: ['https://example.com'],
             iconId: 'file_icon',
@@ -168,5 +169,26 @@ describe('group profile update', () => {
                 normalize({ id: 'grp_1', name: 'Group', joinState: '' })
             )
         ).toBeNull();
+    });
+});
+
+describe('group config limits', () => {
+    it('reads link, language and role limits from the VRChat config', () => {
+        expect(
+            groupConfigLimits({
+                GROUPS: { MAX_LINKS: 3, MAX_LANGUAGES: 10, MAX_ROLES: 50 }
+            })
+        ).toEqual({ links: 3, languages: 10, roles: 50 });
+    });
+
+    it('falls back to 3 links, 3 languages and 50 roles', () => {
+        const fallback = { links: 3, languages: 3, roles: 50 };
+        expect(groupConfigLimits(undefined)).toEqual(fallback);
+        expect(groupConfigLimits({ GROUPS: null })).toEqual(fallback);
+        expect(
+            groupConfigLimits({
+                GROUPS: { MAX_LINKS: '5', MAX_LANGUAGES: 0, MAX_ROLES: 2.5 }
+            })
+        ).toEqual(fallback);
     });
 });

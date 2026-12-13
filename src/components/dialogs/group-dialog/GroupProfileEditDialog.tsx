@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { GroupProfileRecord } from '@/domain/entities/group';
 import type { GroupProfileUpdate } from '@/platform/tauri/bindings';
+import { useVrchatConfigStore } from '@/state/vrchatConfigStore';
 import { Button } from '@/ui/shadcn/button';
 import { Checkbox } from '@/ui/shadcn/checkbox';
 import {
@@ -41,6 +42,7 @@ import {
 import { useSpokenLanguageSelection } from '../useSpokenLanguageSelection';
 import {
     GROUP_JOIN_STATES,
+    groupConfigLimits,
     groupProfileUpdateFromGroup,
     isGroupJoinState
 } from './groupDialogUtils';
@@ -63,6 +65,9 @@ export function GroupProfileEditDialog({
     const { t } = useTranslation();
     const [draft, setDraft] = useState(() =>
         groupProfileUpdateFromGroup(group)
+    );
+    const limits = groupConfigLimits(
+        useVrchatConfigStore((state) => state.snapshot?.constants)
     );
     const languageSelection = useSpokenLanguageSelection(
         draft?.languages ?? NO_LANGUAGES
@@ -191,6 +196,7 @@ export function GroupProfileEditDialog({
                                 languageSelection.languageOptionsStatus
                             }
                             busy={saving}
+                            limit={limits.languages}
                             onChange={(languages) => updateDraft({ languages })}
                         />
                         <ProfileLinksField
@@ -199,6 +205,7 @@ export function GroupProfileEditDialog({
                             removeLabel={t('dialog.group.edit.remove_link')}
                             links={draft.links}
                             busy={saving}
+                            limit={limits.links}
                             onChange={(links) => updateDraft({ links })}
                         />
                         <Separator className="-my-1" />

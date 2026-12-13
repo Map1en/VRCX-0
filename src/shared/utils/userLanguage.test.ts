@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { createLanguageNamer, languageShortCode } from './userLanguage';
+import {
+    createLanguageNamer,
+    languageShortCode,
+    normalizeProfileLanguageKeys
+} from './userLanguage';
 
 describe('languageShortCode', () => {
     it('shortens VRChat ISO 639-3 keys to two-letter codes when one exists', () => {
@@ -32,5 +36,23 @@ describe('createLanguageNamer', () => {
     it('uses app translations for sign languages and Mandarin', () => {
         expect(name('jsl')).toBe('日本手话');
         expect(name('cmn')).toBe('普通话');
+    });
+});
+
+describe('normalizeProfileLanguageKeys', () => {
+    const keys = ['eng', 'jpn', 'kor', 'zho', 'fra', 'deu'];
+
+    it('keeps user profiles at three languages', () => {
+        expect(normalizeProfileLanguageKeys(keys)).toEqual([
+            'eng',
+            'jpn',
+            'kor'
+        ]);
+    });
+
+    it('accepts a larger limit for groups', () => {
+        expect(
+            normalizeProfileLanguageKeys(['language_eng', ...keys], 10)
+        ).toEqual(keys);
     });
 });

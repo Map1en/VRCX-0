@@ -157,7 +157,10 @@ export function normalizeLanguageKey(value: unknown): string {
         .replace(/^language_/, '');
 }
 
-export function normalizeProfileLanguageKeys(values: unknown): string[] {
+export function normalizeProfileLanguageKeys(
+    values: unknown,
+    limit = PROFILE_LIST_LIMIT
+): string[] {
     const keys: string[] = [];
     const seen = new Set<string>();
     for (const value of Array.isArray(values) ? values : []) {
@@ -167,7 +170,7 @@ export function normalizeProfileLanguageKeys(values: unknown): string[] {
         }
         keys.push(key);
         seen.add(key);
-        if (keys.length >= PROFILE_LIST_LIMIT) {
+        if (keys.length >= limit) {
             break;
         }
     }

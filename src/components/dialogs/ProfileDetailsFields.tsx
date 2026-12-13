@@ -35,12 +35,14 @@ export function ProfileLanguagesField({
     availableLanguageOptions,
     languageOptionsStatus,
     busy,
+    limit = PROFILE_LIST_LIMIT,
     onChange
 }: {
     languageRows: LanguageOption[];
     availableLanguageOptions: LanguageOption[];
     languageOptionsStatus: string;
     busy: boolean;
+    limit?: number;
     onChange: (languageKeys: string[]) => void;
 }) {
     const { t } = useTranslation();
@@ -53,13 +55,13 @@ export function ProfileLanguagesField({
         ])
     );
     const selectableLanguageKeys =
-        selectedLanguageKeys.length >= PROFILE_LIST_LIMIT
+        selectedLanguageKeys.length >= limit
             ? []
             : availableLanguageOptions.map((option) => option.key);
     const languageInputDisabled =
         busy ||
         languageOptionsStatus === 'running' ||
-        selectedLanguageKeys.length >= PROFILE_LIST_LIMIT ||
+        selectedLanguageKeys.length >= limit ||
         !availableLanguageOptions.length;
     const languageInputPlaceholder =
         languageOptionsStatus === 'running'
@@ -71,7 +73,7 @@ export function ProfileLanguagesField({
             <div className="flex items-center justify-between gap-2">
                 <FieldLabel>{t('dialog.user.label.languages')}</FieldLabel>
                 <span className="text-muted-foreground text-xs tabular-nums">
-                    {languageRows.length}/{PROFILE_LIST_LIMIT}
+                    {languageRows.length}/{limit}
                 </span>
             </div>
             <Combobox
@@ -81,7 +83,7 @@ export function ProfileLanguagesField({
                 value={selectedLanguageKeys}
                 itemToStringLabel={(key) => languageLabelByKey.get(key) || key}
                 onValueChange={(values: string[]) =>
-                    onChange(normalizeProfileLanguageKeys(values))
+                    onChange(normalizeProfileLanguageKeys(values, limit))
                 }
             >
                 <ComboboxChips ref={languageComboboxAnchor} className="w-full">
@@ -144,6 +146,7 @@ export function ProfileLinksField({
     removeLabel,
     links,
     busy,
+    limit = PROFILE_LIST_LIMIT,
     onChange
 }: {
     label: string;
@@ -151,6 +154,7 @@ export function ProfileLinksField({
     removeLabel: string;
     links: string[];
     busy: boolean;
+    limit?: number;
     onChange: (links: string[]) => void;
 }) {
     const rows = links.length ? links : [''];
@@ -161,9 +165,9 @@ export function ProfileLinksField({
                 <FieldLabel>{label}</FieldLabel>
                 <div className="flex items-center gap-2">
                     <span className="text-muted-foreground text-xs tabular-nums">
-                        {rows.length}/{PROFILE_LIST_LIMIT}
+                        {rows.length}/{limit}
                     </span>
-                    {rows.length < PROFILE_LIST_LIMIT ? (
+                    {rows.length < limit ? (
                         <Button
                             type="button"
                             variant="outline"

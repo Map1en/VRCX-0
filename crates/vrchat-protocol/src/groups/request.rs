@@ -42,8 +42,6 @@ pub(super) fn validated_role(
     Ok(role)
 }
 
-const GROUP_PROFILE_LIST_LIMIT: usize = 3;
-
 pub(super) fn validated_profile_update(
     mut profile: GroupProfileUpdate,
 ) -> Result<GroupProfileUpdate, HttpApiError> {
@@ -62,13 +60,6 @@ pub(super) fn validated_profile_update(
     {
         return Err(HttpApiError::Custom(
             "VrchatGroupUpdate shortCode must be 3-6 uppercase letters or digits.".into(),
-        ));
-    }
-    if profile.languages.len() > GROUP_PROFILE_LIST_LIMIT
-        || profile.links.len() > GROUP_PROFILE_LIST_LIMIT
-    {
-        return Err(HttpApiError::Custom(
-            "VrchatGroupUpdate allows at most 3 languages and 3 links.".into(),
         ));
     }
     for value in profile.languages.iter_mut().chain(profile.links.iter_mut()) {

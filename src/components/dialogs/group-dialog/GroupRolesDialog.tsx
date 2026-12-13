@@ -41,6 +41,7 @@ import { unwrapVrchatResponse } from '@/repositories/vrchatRequest';
 import { toast } from '@/services/toastService';
 import { isRecord } from '@/shared/utils/record';
 import { useModalStore } from '@/state/modalStore';
+import { useVrchatConfigStore } from '@/state/vrchatConfigStore';
 import { HintTooltip } from '@/ui/hint-tooltip';
 import { Badge } from '@/ui/shadcn/badge';
 import { Button } from '@/ui/shadcn/button';
@@ -65,7 +66,7 @@ import { ScrollArea } from '@/ui/shadcn/scroll-area';
 import { Spinner } from '@/ui/shadcn/spinner';
 import { Textarea } from '@/ui/shadcn/textarea';
 
-import { hasGroupPermission } from './groupDialogUtils';
+import { groupConfigLimits, hasGroupPermission } from './groupDialogUtils';
 import {
     canToggleOwnRole,
     GROUP_ROLE_DESCRIPTION_MAX,
@@ -269,6 +270,9 @@ export function GroupRolesDialog({
         'group-default-role-manage'
     );
     const canEditRoles = canManage || canManageDefaultRole;
+    const maxRoles = groupConfigLimits(
+        useVrchatConfigStore((state) => state.snapshot?.constants)
+    ).roles;
     const [roles, setRoles] = useState<GroupRoleRecord[]>([]);
     const [permissions, setPermissions] = useState<GroupPermissionDefinition[]>(
         []
@@ -595,16 +599,25 @@ export function GroupRolesDialog({
                     <div className="flex min-h-0 flex-col gap-2 md:border-r md:pr-3">
                         <div className="flex items-center gap-2">
                             {canManage ? (
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={loading || saving}
-                                    onClick={() => selectRole(NEW_ROLE)}
-                                >
-                                    <PlusIcon data-icon="inline-start" />
-                                    {t(`${I18N}.new_role`)}
-                                </Button>
+                                <>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={
+                                            loading ||
+                                            saving ||
+                                            roles.length >= maxRoles
+                                        }
+                                        onClick={() => selectRole(NEW_ROLE)}
+                                    >
+                                        <PlusIcon data-icon="inline-start" />
+                                        {t(`${I18N}.new_role`)}
+                                    </Button>
+                                    <span className="text-muted-foreground text-xs tabular-nums">
+                                        {roles.length}/{maxRoles}
+                                    </span>
+                                </>
                             ) : null}
                             <HintTooltip label={t('common.actions.refresh')}>
                                 <Button
