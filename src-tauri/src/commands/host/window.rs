@@ -122,6 +122,7 @@ pub(crate) fn tray_icon_image(notify: bool) -> Option<&'static tauri::image::Ima
         .as_ref()
 }
 
+#[cfg(target_os = "windows")]
 pub(crate) fn is_application_exit_started() -> bool {
     APPLICATION_EXIT_STARTED.load(Ordering::Acquire)
 }
