@@ -228,6 +228,14 @@ impl Recorder {
                     last_inbound_at = Instant::now();
                     match classify_websocket_frame(frame) {
                         RealtimeFrame::Text(text) => {
+                            if let Some(error) = serde_json::from_str::<Value>(&text)
+                                .ok()
+                                .filter(|json| json.get("type").is_none())
+                                .and_then(|json| json.get("err").cloned())
+                            {
+                                tracing::warn!(%error, "websocket error message");
+                                continue;
+                            }
                             heard = true;
                             self.write(FrameKind::Message, Utc::now(), &text);
                         }
@@ -531,6 +539,17 @@ mod tests {
     async fn a_connection_vrchat_drops_before_sending_anything_is_marked_unheard() {
         assert!(matches!(
             connection_ending_after(&[]).await,
+            ConnectionEnd::Disconnected { heard: false, .. }
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_connection_vrchat_closes_after_only_an_error_message_is_marked_unheard() {
+        assert!(matches!(
+            connection_ending_after(&[
+                "{\"err\":\"authToken doesn't correspond with an active session\"}"
+            ])
+            .await,
             ConnectionEnd::Disconnected { heard: false, .. }
         ));
     }
