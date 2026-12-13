@@ -103,6 +103,24 @@ describe('useMutualFriendsGraphFetch', () => {
         useRoomMutualScanStore.getState().setRunning(false);
     });
 
+    it('does not start a fetch while the account has opted out of mutual friend sharing', async () => {
+        setLoadedFriendRoster();
+        useRuntimeStore.getState().setAuthBootstrap({
+            currentUserSnapshot: {
+                id: 'usr_self',
+                hasSharedConnectionsOptOut: true
+            }
+        });
+        const { result } = renderGraphFetch();
+
+        await act(async () => {
+            await result.current.handleFetchGraph();
+        });
+
+        expect(mocks.bootstrapFriendRoster).not.toHaveBeenCalled();
+        expect(mocks.startMutualGraphFetch).not.toHaveBeenCalled();
+    });
+
     it('loads the friend roster before starting an empty mutual graph fetch', async () => {
         mocks.bootstrapFriendRoster.mockImplementation(async () => {
             setLoadedFriendRoster();
