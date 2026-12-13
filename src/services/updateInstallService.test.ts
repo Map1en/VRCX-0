@@ -192,6 +192,10 @@ describe('openOrInstallLatestAvailableUpdate', () => {
         expect(mocks.toastError).toHaveBeenCalledWith(
             expect.objectContaining({ id: 'vrcx-update-available-error' })
         );
+        // A retry clears the previous error toast.
+        expect(mocks.toastDismiss).toHaveBeenCalledWith(
+            'vrcx-update-available-error'
+        );
         expect(mocks.restartApplication).not.toHaveBeenCalled();
     });
 

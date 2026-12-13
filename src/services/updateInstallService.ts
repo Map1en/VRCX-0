@@ -177,6 +177,7 @@ export function installUpdateRelease(
     }
 
     toast.close(toastId);
+    toast.close(`${toastId}-error`);
 
     directInstallInFlight = (async () => {
         try {
