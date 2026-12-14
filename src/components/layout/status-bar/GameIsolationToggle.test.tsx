@@ -407,7 +407,7 @@ describe('status bar game isolation', () => {
         fireEvent.click(switchButton()!);
 
         expect(activateSavedAccount).toHaveBeenCalledWith(alt);
-        expect(useGameIsolationCardStore.getState().open).toBe(true);
+        expect(useGameIsolationCardStore.getState().open).toBe(false);
         expect(toast.close).not.toHaveBeenCalled();
     });
 

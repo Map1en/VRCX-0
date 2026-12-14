@@ -219,9 +219,10 @@ export function GameIsolationToggle(): ReactElement | null {
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() =>
-                                void activateSavedAccount(switchTarget)
-                            }
+                            onClick={() => {
+                                setOpen(false);
+                                void activateSavedAccount(switchTarget);
+                            }}
                         >
                             {t('game_isolation.switch_to_account', {
                                 name: gameAccount?.displayName
