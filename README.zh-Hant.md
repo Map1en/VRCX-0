@@ -62,7 +62,7 @@ VRCX 的其他功能，VRCX-0 也幾乎都有。
 
 #### 遊戲中
 
-- **Chatbox** — 內建類似 [VRCOSC](https://github.com/VolcanicArts/VRCOSC) 的 Chatbox 功能，不必另開軟體：輪播狀態與正在播放的歌曲；透過電腦藍牙直連手環或心率帶顯示心率；送出的訊息可自動翻譯
+- **Chatbox** — 內建類似 [VRCOSC](https://github.com/VolcanicArts/VRCOSC) 的 Chatbox 功能，不必另開軟體：輪播狀態與正在播放的歌曲；透過電腦藍牙直連手環或心率帶顯示心率，Apple Watch、Galaxy Watch 等手錶也能透過 [Pulsoid](https://pulsoid.net/) 接入（預計 2.38.0 發布）；送出的訊息可自動翻譯
 - **把世界固定到側邊欄** — 隨時查看它的公開房間與好友所在房間，直接加入
 
 #### 桌面
