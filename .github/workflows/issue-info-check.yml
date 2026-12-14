@@ -12,7 +12,9 @@ jobs:
         if: >-
             github.event.issue.user.login != github.repository_owner &&
             github.event.issue.user.type != 'Bot' &&
-            !contains(github.event.issue.labels.*.name, 'enhancement')
+            !contains(github.event.issue.labels.*.name, 'enhancement') &&
+            (contains(github.event.issue.labels.*.name, 'bug') ||
+            contains(github.event.issue.body, '### What happened?'))
         runs-on: ubuntu-latest
         steps:
             - uses: actions/github-script@v8
@@ -23,23 +25,23 @@ jobs:
                           return;
                       }
                       const message = [
-                          'Thanks for the report! If this is a bug report, please edit the issue to add:',
+                          'Thanks for the report! Please edit the issue to add:',
                           '',
                           '1. **VRCX-0 version**: Help → About VRCX-0 (the version is shown next to it).',
                           '2. **Operating system**: e.g. Windows 11.',
                           '3. **What you were doing and what went wrong**, plus screenshots if you have any.',
                           '',
-                          'Without the version we usually can\'t investigate. If this is a feature request, you can ignore this message.',
+                          'Without the version we usually can\'t investigate.',
                           '',
                           '---',
                           '',
-                          'ご報告ありがとうございます！不具合の報告の場合は、issue を編集して次の内容を追加してください。',
+                          'ご報告ありがとうございます！issue を編集して次の内容を追加してください。',
                           '',
                           '1. **VRCX-0 のバージョン**：ヘルプ → VRCX-0 について（横にバージョンが表示されます）',
                           '2. **OS**：例：Windows 11',
                           '3. **何をしていて、何が起きたか**（スクリーンショットがあれば添えてください）',
                           '',
-                          'バージョンがわからないと、多くの場合調査できません。機能のご要望の場合は、このメッセージは無視してください。',
+                          'バージョンがわからないと、多くの場合調査できません。',
                       ].join('\n');
                       await github.rest.issues.createComment({
                           ...context.repo,
