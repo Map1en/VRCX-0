@@ -12,6 +12,7 @@ import type { ProfileDecorationEquipSlot } from '@/platform/tauri/bindings';
 import vrchatMediaRepository, {
     type InventoryItemRecord
 } from '@/repositories/vrchatMediaRepository';
+import { useDialogStore } from '@/state/dialogStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 
 const DECORATION_FADE_OUT_MS = 500;
@@ -115,6 +116,13 @@ function DecorationImage({
             ) : null}
         </span>
     );
+}
+
+export function useUnobscuredDecorationActive(active: boolean): boolean {
+    const entityDialogOpen = useDialogStore(
+        (state) => state.activeDialog !== null
+    );
+    return active && !entityDialogOpen;
 }
 
 export function useDecorationHover() {

@@ -6,14 +6,20 @@ import {
     cleanup,
     fireEvent,
     render,
+    renderHook,
     screen
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { useDialogStore } from '@/state/dialogStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 
-import { ProfileAvatarFrame, useDecorationHover } from './ProfileDecorations';
+import {
+    ProfileAvatarFrame,
+    useDecorationHover,
+    useUnobscuredDecorationActive
+} from './ProfileDecorations';
 
 const decorationItem = {
     metadata: {
@@ -37,6 +43,7 @@ afterEach(() => {
     usePreferencesStore.getState().patchPreferences({
         reducedMotionAndBlur: false
     });
+    useDialogStore.getState().clearDialogState();
 });
 
 function HoverProbe() {
@@ -73,6 +80,29 @@ describe('useDecorationHover', () => {
         movePointerTo(document.body);
 
         expect(row.dataset.active).toBe('false');
+    });
+});
+
+describe('useUnobscuredDecorationActive', () => {
+    it('pauses background decorations while an entity dialog covers them and resumes after it closes', () => {
+        const { result } = renderHook(() =>
+            useUnobscuredDecorationActive(true)
+        );
+        expect(result.current).toBe(true);
+
+        act(() => {
+            useDialogStore.getState().openDialog({
+                kind: 'user',
+                entityId: 'usr_other',
+                title: 'Other'
+            });
+        });
+        expect(result.current).toBe(false);
+
+        act(() => {
+            useDialogStore.getState().clearDialogState();
+        });
+        expect(result.current).toBe(true);
     });
 });
 

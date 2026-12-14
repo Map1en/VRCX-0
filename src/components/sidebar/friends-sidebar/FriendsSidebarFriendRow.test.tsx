@@ -49,7 +49,8 @@ vi.mock('@/components/ProfileDecorations', () => ({
         templateId: string;
         active: boolean;
     }) => <span data-nameplate={templateId} data-active={active} />,
-    useDecorationHover: () => ({ active: false, hoverProps: {} })
+    useDecorationHover: () => ({ active: false, hoverProps: {} }),
+    useUnobscuredDecorationActive: (active: boolean) => active
 }));
 
 vi.mock('@/ui/shadcn/context-menu', () => ({

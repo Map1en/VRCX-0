@@ -15,7 +15,8 @@ import { FadeInImage } from '@/components/media/FadeInImage';
 import {
     ProfileAvatarFrame,
     ProfileNameplate,
-    useDecorationHover
+    useDecorationHover,
+    useUnobscuredDecorationActive
 } from '@/components/ProfileDecorations';
 import { UserHoverCard } from '@/components/user-hover-card/UserHoverCard';
 import { UserStatusDot } from '@/components/UserStatusDot';
@@ -73,8 +74,9 @@ const FriendChip = memo(function FriendChip({
     const nameplateId = showNameplate ? friend.nameplateEffect?.trim() : '';
     const avatarUrl = userImage(friend);
     const isTraveling = Boolean(presenceTravelingTag(friend.$presence));
-    const decorationActive =
-        decorationHover.active || recentlyOnline || isTraveling;
+    const decorationActive = useUnobscuredDecorationActive(
+        decorationHover.active || recentlyOnline || isTraveling
+    );
     const isPendingOffline = friend.$presence?.kind === 'pendingOffline';
     const chipRef = usePendingOfflineBlink<HTMLButtonElement>(isPendingOffline);
     const statusDescription = !twoLine
