@@ -25,7 +25,7 @@ pub use protocol::{
 pub use setup::{
     app_update_build_badge, app_update_build_label, app_update_check_disabled,
     configure_webview2_environment, init_error_logging, init_tls_crypto_provider,
-    setup_app_with_data_dir, updater_public_key,
+    setup_app_with_data_dir,
 };
 pub use window::{
     capture_background_resume_route, destroy_main_window_for_background_mode, ensure_main_window,

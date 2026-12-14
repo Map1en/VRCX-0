@@ -176,7 +176,9 @@ export function installUpdateRelease(
         return Promise.resolve(false);
     }
 
+    const errorToastId = `${toastId}-error`;
     toast.close(toastId);
+    toast.close(errorToastId);
 
     directInstallInFlight = (async () => {
         try {
@@ -190,7 +192,7 @@ export function installUpdateRelease(
                     error,
                     i18n.t('message.vrcx_updater.failed_install')
                 ),
-                id: toastId,
+                id: errorToastId,
                 timeout: 0,
                 position: 'bottom-right',
                 data: { closeButton: true }

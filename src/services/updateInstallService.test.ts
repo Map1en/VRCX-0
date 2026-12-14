@@ -189,8 +189,24 @@ describe('openOrInstallLatestAvailableUpdate', () => {
         expect(useRuntimeStore.getState().updateLoop.downloadedVersion).toBe(
             null
         );
-        expect(mocks.toastError).toHaveBeenCalled();
+        expect(mocks.toastError).toHaveBeenCalledWith(
+            expect.objectContaining({ id: 'vrcx-update-available-error' })
+        );
         expect(mocks.restartApplication).not.toHaveBeenCalled();
+    });
+
+    it('closes the previous install error toast when an install is retried', async () => {
+        mocks.confirmInstall.mockRejectedValueOnce(new Error('access denied'));
+        await installUpdateRelease(tauriRelease());
+        mocks.toastDismiss.mockClear();
+        mocks.confirmInstall.mockResolvedValueOnce({});
+
+        const installed = await installUpdateRelease(tauriRelease());
+
+        expect(installed).toBe(true);
+        expect(mocks.toastDismiss).toHaveBeenCalledWith(
+            'vrcx-update-available-error'
+        );
     });
 
     it('rejects a passed manual update release without installing', async () => {
