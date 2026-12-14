@@ -891,6 +891,7 @@
         "confirm": "Turn on",
         "close": "Close",
         "turn_off": "Turn off Game Isolation",
+        "switch_to_account": "Switch to {name}",
         "toast_on": "Game Isolation turned on",
         "toast_off": "Game Isolation turned off",
         "toast_off_running": "Game Isolation turned off · Recording resumes from the next room",
