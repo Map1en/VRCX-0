@@ -437,3 +437,76 @@ fn stored_parameters_fill_missing_slots_with_defaults() {
         HeartRateParameters::default()
     );
 }
+
+#[test]
+fn pulsoid_source_ignores_missing_bluetooth_and_names_itself() {
+    let config = HeartRateConfig::default()
+        .with_source(HeartRateSource::Pulsoid)
+        .with_pulsoid_token("token")
+        .connect();
+
+    let status = heart_rate_status(HeartRateStatusInput {
+        config: &config,
+        bluetooth_available: false,
+        link: HeartRateLink::Connected,
+        reading: Some(HeartRateReading {
+            bpm: 64,
+            average: 64,
+        }),
+        problem: None,
+    });
+
+    assert_eq!(status.phase, HeartRatePhase::Connected);
+    assert_eq!(status.bpm, Some(64));
+    assert_eq!(status.device_name.as_deref(), Some("Pulsoid"));
+    assert!(status.pulsoid_token_set);
+}
+
+#[test]
+fn pulsoid_token_is_trimmed_and_blank_clears_it() {
+    let config = HeartRateConfig::default().with_pulsoid_token("  abc  ");
+    assert_eq!(config.pulsoid_token.as_deref(), Some("abc"));
+
+    assert_eq!(config.with_pulsoid_token("   ").pulsoid_token, None);
+}
+
+#[test]
+fn signing_out_of_pulsoid_forgets_the_token_and_stops_a_pulsoid_connection() {
+    let pulsoid = HeartRateConfig::default()
+        .with_source(HeartRateSource::Pulsoid)
+        .with_pulsoid_token("token")
+        .connect()
+        .signed_out_of_pulsoid();
+    assert_eq!(pulsoid.pulsoid_token, None);
+    assert!(!pulsoid.enabled);
+
+    let bluetooth = HeartRateConfig::default()
+        .with_pulsoid_token("token")
+        .connect()
+        .signed_out_of_pulsoid();
+    assert_eq!(bluetooth.pulsoid_token, None);
+    assert!(bluetooth.enabled);
+}
+
+#[test]
+fn stored_pulsoid_source_and_token_survive_a_restart() {
+    let config = HeartRateConfig::default()
+        .with_source(HeartRateSource::Pulsoid)
+        .with_pulsoid_token("token")
+        .connect();
+
+    let stored = serde_json::to_string(&config).unwrap();
+
+    assert_eq!(HeartRateConfig::from_stored(&stored), config);
+}
+
+#[test]
+fn config_saved_before_pulsoid_keeps_using_bluetooth() {
+    let config = HeartRateConfig::from_stored(
+        r#"{"enabled":true,"deviceId":"band","deviceName":"Band","sendParameters":true}"#,
+    );
+
+    assert_eq!(config.source, HeartRateSource::Bluetooth);
+    assert_eq!(config.pulsoid_token, None);
+    assert_eq!(config.device_id.as_deref(), Some("band"));
+}

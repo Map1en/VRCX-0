@@ -75,6 +75,7 @@ pub use game_client::{GameClientHostRuntime, GameClientHostRuntimeDeps};
 pub use game_isolation::{GameIsolationRuntime, GameIsolationSnapshot, LocalGameAccount};
 pub use game_log::{GameLogHostRuntime, GameLogHostRuntimeDeps};
 pub use group::DesktopGroupRuntime;
+pub use heart_rate::{PulsoidSignInOutcome, PulsoidSignInStart};
 pub use host_actions::{RuntimeHost, RuntimeHostActions};
 pub use host_file_access::{ensure_vrchat_launch_path_allowed, HostFileAccess};
 pub use integration_api::DesktopIntegrationApiRuntime;

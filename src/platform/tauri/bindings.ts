@@ -155,6 +155,23 @@ export const commands = {
         __TAURI_INVOKE<HeartRateStatus>('app__heart_rate_send_parameters_set', {
             sendParameters
         }),
+    appHeartRateSourceSet: (source: HeartRateSource) =>
+        __TAURI_INVOKE<HeartRateStatus>('app__heart_rate_source_set', {
+            source
+        }),
+    appHeartRatePulsoidSignInStart: () =>
+        __TAURI_INVOKE<PulsoidSignInStart>(
+            'app__heart_rate_pulsoid_sign_in_start'
+        ),
+    appHeartRatePulsoidSignInWait: (attemptId: string) =>
+        __TAURI_INVOKE<PulsoidSignInOutcome>(
+            'app__heart_rate_pulsoid_sign_in_wait',
+            { attemptId }
+        ),
+    appHeartRatePulsoidSignInCancel: () =>
+        __TAURI_INVOKE<void>('app__heart_rate_pulsoid_sign_in_cancel'),
+    appHeartRatePulsoidSignOut: () =>
+        __TAURI_INVOKE<HeartRateStatus>('app__heart_rate_pulsoid_sign_out'),
     appHeartRateParametersGet: () =>
         __TAURI_INVOKE<HeartRateParametersEditor>(
             'app__heart_rate_parameters_get'
@@ -6092,10 +6109,17 @@ export type HeartRateParametersEditor = {
 
 export type HeartRatePhase = 'unavailable' | 'off' | 'waiting' | 'connected';
 
-export type HeartRateProblem = 'incompatible' | 'permissionDenied';
+export type HeartRateProblem =
+    | 'incompatible'
+    | 'permissionDenied'
+    | 'pulsoidUnauthorized';
+
+export type HeartRateSource = 'bluetooth' | 'pulsoid';
 
 export type HeartRateStatus = {
     enabled: boolean;
+    source: HeartRateSource;
+    pulsoidTokenSet: boolean;
     phase: HeartRatePhase;
     deviceName: string | null;
     bpm: number | null;
@@ -7374,6 +7398,18 @@ export type ProxySettingsTestResult = {
     normalizedProxy: string | null;
     status: number;
 };
+
+export type PulsoidSignInOutcome =
+    | { status: 'authorized' }
+    | { status: 'denied' }
+    | { status: 'expired' }
+    | { status: 'cancelled' }
+    | { status: 'failed'; reason: string };
+
+export type PulsoidSignInStart =
+    | { status: 'pending'; attemptId: string; verificationUrl: string }
+    | { status: 'cancelled' }
+    | { status: 'failed'; reason: string };
 
 export type QueryOrder = 'ascending' | 'descending';
 

@@ -1,7 +1,8 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
+use serde::Serialize;
 use tokio::sync::Notify;
 use tokio::time::Instant;
 use vrcx_0_application_core::{
@@ -12,16 +13,20 @@ use vrcx_0_application_game::heart_rate::{
     choose_heart_rate_device, heart_rate_beat_interval, heart_rate_beat_parameters,
     heart_rate_parameters, heart_rate_status, HeartRateBackoff, HeartRateCandidate,
     HeartRateConfig, HeartRateLink, HeartRateMeasurement, HeartRateParameters,
-    HeartRateParametersEditor, HeartRateProblem, HeartRateReading, HeartRateStatus,
-    HeartRateStatusInput, HeartRateTracker, HEART_RATE_ADAPTER_RECHECK, HEART_RATE_BEAT_PULSE,
-    HEART_RATE_CONFIG_KEY, HEART_RATE_FIRST_PICK_WINDOW, HEART_RATE_FRAME_INTERVAL,
-    HEART_RATE_PARAMETERS_CONFIG_KEY, HEART_RATE_RECONNECT_AFTER_SILENCE, HEART_RATE_SEARCH_WINDOW,
+    HeartRateParametersEditor, HeartRateProblem, HeartRateReading, HeartRateSource,
+    HeartRateStatus, HeartRateStatusInput, HeartRateTracker, HEART_RATE_ADAPTER_RECHECK,
+    HEART_RATE_BEAT_PULSE, HEART_RATE_CONFIG_KEY, HEART_RATE_FIRST_PICK_WINDOW,
+    HEART_RATE_FRAME_INTERVAL, HEART_RATE_PARAMETERS_CONFIG_KEY,
+    HEART_RATE_RECONNECT_AFTER_SILENCE, HEART_RATE_SEARCH_WINDOW,
 };
 use vrcx_0_host_desktop::heart_rate_ble::{
     heart_rate_bluetooth_available, HeartRateBleError, HeartRateBleEvent, HeartRateBleLink,
     HeartRateBluetooth,
 };
 use vrcx_0_host_desktop::osc_udp::OscUdpSender;
+use vrcx_0_integrations::pulsoid::{
+    wait_for_pulsoid_token, PulsoidAuthClient, PulsoidError, PulsoidLink, PulsoidSignIn,
+};
 use vrcx_0_osc::{avatar_parameter_message, AvatarParameterValue};
 
 use crate::chatbox::osc_output_gate;
@@ -29,6 +34,38 @@ use crate::game_isolation::GameIsolationRuntime;
 
 const STOP_POLL: Duration = Duration::from_secs(1);
 const IDLE_WAIT: Duration = Duration::from_secs(3600);
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum PulsoidSignInStart {
+    #[serde(rename_all = "camelCase")]
+    Pending {
+        attempt_id: String,
+        verification_url: String,
+    },
+    Cancelled,
+    Failed {
+        reason: String,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum PulsoidSignInOutcome {
+    Authorized,
+    Denied,
+    Expired,
+    Cancelled,
+    Failed { reason: String },
+}
+
+struct PulsoidSignInAttempt {
+    attempt: u64,
+    client: Arc<PulsoidAuthClient>,
+    device_code: String,
+    interval: Duration,
+    deadline: Instant,
+}
 
 pub struct HeartRateRuntime {
     config: Arc<dyn ConfigStore>,
@@ -39,6 +76,9 @@ pub struct HeartRateRuntime {
     watching: AtomicBool,
     wake: Notify,
     state: Mutex<HeartRateState>,
+    sign_in: Mutex<Option<PulsoidSignInAttempt>>,
+    sign_in_attempt: AtomicU64,
+    sign_in_superseded: Notify,
 }
 
 struct HeartRateState {
@@ -91,6 +131,9 @@ impl HeartRateRuntime {
                 status: None,
                 output: None,
             }),
+            sign_in: Mutex::new(None),
+            sign_in_attempt: AtomicU64::new(0),
+            sign_in_superseded: Notify::new(),
         }
     }
 
@@ -125,11 +168,145 @@ impl HeartRateRuntime {
         &self,
         connected: bool,
     ) -> vrcx_0_application_core::Result<HeartRateStatus> {
+        self.reconfigure(|config| {
+            if connected {
+                config.connect()
+            } else {
+                config.disconnected()
+            }
+        })
+    }
+
+    pub fn set_source(
+        &self,
+        source: HeartRateSource,
+    ) -> vrcx_0_application_core::Result<HeartRateStatus> {
+        if source != HeartRateSource::Pulsoid {
+            self.supersede_pulsoid_sign_in();
+        }
+        self.reconfigure(|config| {
+            if config.source == source {
+                config
+            } else {
+                config.with_source(source).disconnected()
+            }
+        })
+    }
+
+    pub async fn start_pulsoid_sign_in(&self) -> PulsoidSignInStart {
+        let attempt = self.supersede_pulsoid_sign_in();
+        let client = match PulsoidAuthClient::new() {
+            Ok(client) => client,
+            Err(reason) => return PulsoidSignInStart::Failed { reason },
+        };
+        let authorization = match client.request_device_authorization().await {
+            Ok(authorization) => authorization,
+            Err(reason) => return PulsoidSignInStart::Failed { reason },
+        };
+        let mut sign_in = self.lock_sign_in();
+        if self.sign_in_attempt.load(Ordering::SeqCst) != attempt {
+            return PulsoidSignInStart::Cancelled;
+        }
+        *sign_in = Some(PulsoidSignInAttempt {
+            attempt,
+            client: Arc::new(client),
+            device_code: authorization.device_code,
+            interval: authorization.interval,
+            deadline: Instant::now() + authorization.expires_in,
+        });
+        PulsoidSignInStart::Pending {
+            attempt_id: attempt.to_string(),
+            verification_url: authorization.verification_url,
+        }
+    }
+
+    pub async fn await_pulsoid_sign_in(
+        &self,
+        attempt_id: &str,
+    ) -> vrcx_0_application_core::Result<PulsoidSignInOutcome> {
+        let pending = {
+            let mut sign_in = self.lock_sign_in();
+            match sign_in.take() {
+                Some(pending) if pending.attempt.to_string() == attempt_id => pending,
+                other => {
+                    *sign_in = other;
+                    return Ok(PulsoidSignInOutcome::Cancelled);
+                }
+            }
+        };
+        let client = Arc::clone(&pending.client);
+        let outcome = wait_for_pulsoid_token(
+            pending.interval,
+            pending.deadline,
+            &self.sign_in_superseded,
+            || self.sign_in_attempt.load(Ordering::SeqCst) == pending.attempt,
+            || {
+                let client = Arc::clone(&client);
+                let device_code = pending.device_code.clone();
+                async move { client.poll_device_token(&device_code).await }
+            },
+        )
+        .await;
+        Ok(match outcome {
+            PulsoidSignIn::Granted(token) => {
+                let applied = self.try_reconfigure(|config| {
+                    (self.sign_in_attempt.load(Ordering::SeqCst) == pending.attempt).then(|| {
+                        config
+                            .with_source(HeartRateSource::Pulsoid)
+                            .with_pulsoid_token(&token)
+                            .connect()
+                    })
+                })?;
+                if applied.is_some() {
+                    PulsoidSignInOutcome::Authorized
+                } else {
+                    PulsoidSignInOutcome::Cancelled
+                }
+            }
+            PulsoidSignIn::Denied => PulsoidSignInOutcome::Denied,
+            PulsoidSignIn::Expired => PulsoidSignInOutcome::Expired,
+            PulsoidSignIn::Failed(reason) => PulsoidSignInOutcome::Failed { reason },
+            PulsoidSignIn::Superseded => PulsoidSignInOutcome::Cancelled,
+        })
+    }
+
+    pub fn cancel_pulsoid_sign_in(&self) {
+        self.supersede_pulsoid_sign_in();
+    }
+
+    pub fn sign_out_of_pulsoid(&self) -> vrcx_0_application_core::Result<HeartRateStatus> {
+        self.supersede_pulsoid_sign_in();
+        self.reconfigure(HeartRateConfig::signed_out_of_pulsoid)
+    }
+
+    fn supersede_pulsoid_sign_in(&self) -> u64 {
+        let attempt = self.sign_in_attempt.fetch_add(1, Ordering::SeqCst) + 1;
+        self.lock_sign_in().take();
+        self.sign_in_superseded.notify_waiters();
+        attempt
+    }
+
+    fn lock_sign_in(&self) -> MutexGuard<'_, Option<PulsoidSignInAttempt>> {
+        self.sign_in
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+    }
+
+    fn reconfigure(
+        &self,
+        change: impl FnOnce(HeartRateConfig) -> HeartRateConfig,
+    ) -> vrcx_0_application_core::Result<HeartRateStatus> {
+        self.try_reconfigure(|config| Some(change(config)))
+            .map(|status| status.unwrap_or_else(|| self.status()))
+    }
+
+    fn try_reconfigure(
+        &self,
+        change: impl FnOnce(HeartRateConfig) -> Option<HeartRateConfig>,
+    ) -> vrcx_0_application_core::Result<Option<HeartRateStatus>> {
         let mut state = self.lock_state();
-        let next = if connected {
-            state.config.clone().connect()
-        } else {
-            state.config.clone().disconnected()
+        let Some(next) = change(state.config.clone()) else {
+            return Ok(None);
         };
         self.persist(&next)?;
         state.config = next;
@@ -138,7 +315,7 @@ impl HeartRateRuntime {
         drop(state);
         self.wake.notify_one();
         self.publish_status();
-        Ok(self.status())
+        Ok(Some(self.status()))
     }
 
     pub fn set_send_parameters(
@@ -206,7 +383,24 @@ impl HeartRateRuntime {
                 }
                 continue;
             }
-            let delay = match self.attempt(&config, generation, &stop).await {
+            let attempted = match config.source {
+                HeartRateSource::Bluetooth => self.attempt(&config, generation, &stop).await,
+                HeartRateSource::Pulsoid => {
+                    match self.attempt_pulsoid(&config, generation, &stop).await {
+                        Ok(attempted) => Ok(attempted),
+                        Err(PulsoidError::Unauthorized) => {
+                            self.stop_with(
+                                generation,
+                                HeartRateProblem::PulsoidUnauthorized,
+                                false,
+                            );
+                            continue;
+                        }
+                        Err(PulsoidError::Failed(error)) => Err(HeartRateBleError::Failed(error)),
+                    }
+                }
+            };
+            let delay = match attempted {
                 Ok(None) => continue,
                 Ok(Some(received)) => {
                     if received {
@@ -272,7 +466,25 @@ impl HeartRateRuntime {
             .find(|device| device.id == chosen.id)
             .ok_or_else(|| HeartRateBleError::Failed("chosen device vanished".into()))?;
         let link = bluetooth.connect(device).await?;
-        if !self.remember(generation, chosen) {
+        if !self.remember(generation, Some(chosen)) {
+            link.close().await;
+            return Ok(None);
+        }
+        Ok(Some(self.pump(link, generation, stop).await))
+    }
+
+    async fn attempt_pulsoid(
+        &self,
+        config: &HeartRateConfig,
+        generation: u64,
+        stop: &TaskStopToken,
+    ) -> Result<Option<bool>, PulsoidError> {
+        let token = config
+            .pulsoid_token
+            .as_deref()
+            .ok_or(PulsoidError::Unauthorized)?;
+        let link = PulsoidLink::connect(token).await?;
+        if !self.remember(generation, None) {
             link.close().await;
             return Ok(None);
         }
@@ -281,7 +493,7 @@ impl HeartRateRuntime {
 
     async fn pump(
         &self,
-        mut link: HeartRateBleLink,
+        mut link: impl HeartRateFeed,
         generation: u64,
         stop: &TaskStopToken,
     ) -> bool {
@@ -289,25 +501,19 @@ impl HeartRateRuntime {
         let mut received = false;
         loop {
             tokio::select! {
-                event = link.next_event() => match event {
-                    HeartRateBleEvent::Measurement(measurement) => {
+                measurement = link.next_measurement() => match measurement {
+                    Some(measurement) => {
                         last_heard = Instant::now();
-                        let accepted = {
-                            let mut state = self.lock_state();
-                            state.tracker.record(
-                                Instant::now().into_std(),
-                                HeartRateMeasurement {
-                                    bpm: measurement.bpm,
-                                    skin_contact: measurement.skin_contact,
-                                },
-                            )
-                        };
+                        let accepted = self
+                            .lock_state()
+                            .tracker
+                            .record(Instant::now().into_std(), measurement);
                         if accepted {
                             received = true;
                             self.publish_status();
                         }
                     }
-                    HeartRateBleEvent::Disconnected => break,
+                    None => break,
                 },
                 () = tokio::time::sleep(STOP_POLL) => {
                     if stop.is_stop_requested() || !self.is_current(generation) {
@@ -449,11 +655,21 @@ impl HeartRateRuntime {
         }
     }
 
-    fn remember(&self, generation: u64, device: &HeartRateCandidate) -> bool {
+    fn remember(&self, generation: u64, device: Option<&HeartRateCandidate>) -> bool {
         let mut state = self.lock_state();
         if state.generation != generation {
             return false;
         }
+        if let Some(device) = device {
+            self.remember_device(&mut state, device);
+        }
+        state.link = HeartRateLink::Connected;
+        drop(state);
+        self.publish_status();
+        true
+    }
+
+    fn remember_device(&self, state: &mut HeartRateState, device: &HeartRateCandidate) {
         let known = state.config.device_id.as_deref() == Some(device.id.as_str())
             && state.config.device_name == device.name;
         if !known {
@@ -466,10 +682,6 @@ impl HeartRateRuntime {
             }
             state.config = next;
         }
-        state.link = HeartRateLink::Connected;
-        drop(state);
-        self.publish_status();
-        true
     }
 
     fn stop_with(&self, generation: u64, problem: HeartRateProblem, forget_device: bool) {
@@ -545,5 +757,39 @@ impl HeartRateRuntime {
         self.state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
+trait HeartRateFeed {
+    async fn next_measurement(&mut self) -> Option<HeartRateMeasurement>;
+    async fn close(self);
+}
+
+impl HeartRateFeed for HeartRateBleLink {
+    async fn next_measurement(&mut self) -> Option<HeartRateMeasurement> {
+        match self.next_event().await {
+            HeartRateBleEvent::Measurement(measurement) => Some(HeartRateMeasurement {
+                bpm: measurement.bpm,
+                skin_contact: measurement.skin_contact,
+            }),
+            HeartRateBleEvent::Disconnected => None,
+        }
+    }
+
+    async fn close(self) {
+        HeartRateBleLink::close(self).await;
+    }
+}
+
+impl HeartRateFeed for PulsoidLink {
+    async fn next_measurement(&mut self) -> Option<HeartRateMeasurement> {
+        self.next_bpm().await.map(|bpm| HeartRateMeasurement {
+            bpm,
+            skin_contact: None,
+        })
+    }
+
+    async fn close(self) {
+        PulsoidLink::close(self).await;
     }
 }

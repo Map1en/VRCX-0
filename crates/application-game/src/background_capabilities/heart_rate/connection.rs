@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 
-use super::config::HeartRateConfig;
+use super::config::{HeartRateConfig, HeartRateSource};
 use super::tracker::HeartRateReading;
 
 pub const HEART_RATE_FIRST_PICK_WINDOW: Duration = Duration::from_secs(3);
@@ -73,6 +73,7 @@ pub enum HeartRatePhase {
 pub enum HeartRateProblem {
     Incompatible,
     PermissionDenied,
+    PulsoidUnauthorized,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,6 +86,8 @@ pub enum HeartRateLink {
 #[serde(rename_all = "camelCase")]
 pub struct HeartRateStatus {
     pub enabled: bool,
+    pub source: HeartRateSource,
+    pub pulsoid_token_set: bool,
     pub phase: HeartRatePhase,
     pub device_name: Option<String>,
     pub bpm: Option<u16>,
@@ -105,7 +108,8 @@ pub struct HeartRateStatusInput<'a> {
 }
 
 pub fn heart_rate_status(input: HeartRateStatusInput<'_>) -> HeartRateStatus {
-    let phase = if !input.bluetooth_available {
+    let source = input.config.source;
+    let phase = if source == HeartRateSource::Bluetooth && !input.bluetooth_available {
         HeartRatePhase::Unavailable
     } else if !input.config.enabled {
         HeartRatePhase::Off
@@ -115,10 +119,16 @@ pub fn heart_rate_status(input: HeartRateStatusInput<'_>) -> HeartRateStatus {
             HeartRateLink::Connected => HeartRatePhase::Connected,
         }
     };
+    let device_name = match source {
+        HeartRateSource::Bluetooth => input.config.device_name.clone(),
+        HeartRateSource::Pulsoid => Some("Pulsoid".to_string()),
+    };
     HeartRateStatus {
         enabled: input.config.enabled,
+        source,
+        pulsoid_token_set: input.config.pulsoid_token.is_some(),
         phase,
-        device_name: input.config.device_name.clone(),
+        device_name,
         bpm: input
             .reading
             .filter(|_| phase == HeartRatePhase::Connected)

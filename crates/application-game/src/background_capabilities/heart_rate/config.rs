@@ -8,12 +8,22 @@ const MAX_NAMES_PER_SLOT: usize = 8;
 const MAX_NAME_CHARS: usize = 64;
 const FORBIDDEN_NAME_CHARS: &[char] = &['#', '*', ',', '?', '[', ']', '{', '}'];
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum HeartRateSource {
+    #[default]
+    Bluetooth,
+    Pulsoid,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct HeartRateConfig {
     pub enabled: bool,
+    pub source: HeartRateSource,
     pub device_id: Option<String>,
     pub device_name: Option<String>,
+    pub pulsoid_token: Option<String>,
     pub send_parameters: bool,
 }
 
@@ -21,8 +31,10 @@ impl Default for HeartRateConfig {
     fn default() -> Self {
         Self {
             enabled: false,
+            source: HeartRateSource::Bluetooth,
             device_id: None,
             device_name: None,
+            pulsoid_token: None,
             send_parameters: true,
         }
     }
@@ -58,6 +70,26 @@ impl HeartRateConfig {
             enabled: false,
             device_id: None,
             device_name: None,
+            ..self
+        }
+    }
+
+    pub fn with_source(self, source: HeartRateSource) -> Self {
+        Self { source, ..self }
+    }
+
+    pub fn with_pulsoid_token(self, token: &str) -> Self {
+        let token = token.trim();
+        Self {
+            pulsoid_token: (!token.is_empty()).then(|| token.to_string()),
+            ..self
+        }
+    }
+
+    pub fn signed_out_of_pulsoid(self) -> Self {
+        Self {
+            enabled: self.enabled && self.source != HeartRateSource::Pulsoid,
+            pulsoid_token: None,
             ..self
         }
     }

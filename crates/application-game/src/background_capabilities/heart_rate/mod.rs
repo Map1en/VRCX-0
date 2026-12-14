@@ -4,8 +4,8 @@ mod parameters;
 mod tracker;
 
 pub use config::{
-    HeartRateConfig, HeartRateParameters, HeartRateParametersEditor, HEART_RATE_CONFIG_KEY,
-    HEART_RATE_PARAMETERS_CONFIG_KEY,
+    HeartRateConfig, HeartRateParameters, HeartRateParametersEditor, HeartRateSource,
+    HEART_RATE_CONFIG_KEY, HEART_RATE_PARAMETERS_CONFIG_KEY,
 };
 pub use connection::{
     choose_heart_rate_device, heart_rate_status, HeartRateBackoff, HeartRateCandidate,
