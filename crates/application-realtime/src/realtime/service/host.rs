@@ -71,7 +71,9 @@ async fn sleep_until(at_ms: i64) {
 }
 
 pub use friend_mutation::SyntheticFriendEventOutcome;
-pub use friend_profile_bulk_load::{FriendProfileBulkLoadStatus, FriendProfileLoadStatusPayload};
+pub use friend_profile_bulk_load::{
+    FriendProfileBioLoader, FriendProfileBulkLoadStatus, FriendProfileLoadStatusPayload,
+};
 pub use state::{
     RealtimeCurrentUserSnapshotSink, RealtimeHostRuntime, RealtimeHostRuntimeDeps,
     RealtimeStopRequest,

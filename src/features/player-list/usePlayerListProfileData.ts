@@ -1,9 +1,10 @@
 import { useQueries } from '@tanstack/react-query';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { UserProfileRecord } from '@/domain/entities/user';
 import { entityQueryPolicies, queryKeys } from '@/lib/entityQueryCache';
 import { useKnownUserFacts } from '@/lib/useKnownUser';
+import { commands } from '@/platform/tauri/bindings';
 import userProfileRepository from '@/repositories/userProfileRepository';
 import { normalizeString } from '@/shared/utils/string';
 import { normalizeLanguageOptionsFromConfig } from '@/shared/utils/userLanguage';
@@ -107,8 +108,32 @@ export function usePlayerListProfileData({
         }),
         combine: combineProfiles
     });
+    const [bioLinksByUserId, setBioLinksByUserId] = useState(
+        () => new Map<string, string[]>()
+    );
+    useEffect(() => {
+        let active = true;
+        if (!currentUserId) {
+            setBioLinksByUserId(new Map());
+            return undefined;
+        }
+        commands
+            .appFriendProfileBioList(currentUserId)
+            .then((rows) => {
+                if (active) {
+                    setBioLinksByUserId(
+                        new Map(rows.map((row) => [row.userId, row.bioLinks]))
+                    );
+                }
+            })
+            .catch(() => {});
+        return () => {
+            active = false;
+        };
+    }, [currentUserId]);
 
     return {
+        bioLinksByUserId,
         knownUsersById,
         languageOptionsMap,
         profilesByUserId

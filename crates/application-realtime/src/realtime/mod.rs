@@ -47,7 +47,8 @@ pub use runtime_types::{
     RealtimeWsStatusPayload, PENDING_OFFLINE_DELAY_MS,
 };
 pub use service::{
-    FriendProfileBulkLoadStatus, FriendProfileLoadStatusPayload, RealtimeCurrentUserSnapshotSink,
-    RealtimeHostRuntime, RealtimeHostRuntimeDeps, RealtimeStopRequest, SyntheticFriendEventOutcome,
+    FriendProfileBioLoader, FriendProfileBulkLoadStatus, FriendProfileLoadStatusPayload,
+    RealtimeCurrentUserSnapshotSink, RealtimeHostRuntime, RealtimeHostRuntimeDeps,
+    RealtimeStopRequest, SyntheticFriendEventOutcome,
 };
 pub use user_query_cache::{UserQueryCachePolicy, UserQueryKind, UserQueryOptions};

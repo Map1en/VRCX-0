@@ -40,6 +40,11 @@ export function useFriendListRows({
     const isFavoritesLoaded = useSessionStore(
         (state) => state.isFavoritesLoaded
     );
+    const isFriendProfileLoadActive = useRuntimeStore(
+        (state) =>
+            state.friendProfileLoad.status === 'running' ||
+            state.friendProfileLoad.status === 'cancelling'
+    );
     const friendLoadStatus = useFriendRosterStore((state) => state.loadStatus);
     const friendDetail = useFriendRosterStore((state) => state.detail);
     const orderedFriendIds = useFriendRosterStore(
@@ -169,7 +174,7 @@ export function useFriendListRows({
         return () => {
             active = false;
         };
-    }, [currentUserId]);
+    }, [currentUserId, isFriendProfileLoadActive]);
 
     return {
         currentUserId,

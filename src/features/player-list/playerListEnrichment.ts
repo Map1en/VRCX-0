@@ -207,6 +207,7 @@ function resolveUserRef({
 }
 
 type EnrichPlayerListRowsInput = {
+    bioLinksByUserId?: ReadonlyMap<string, string[]>;
     clockNow: number;
     context: PlayerListContext;
     currentUserId?: string | null;
@@ -227,6 +228,7 @@ type EnrichPlayerListRowsInput = {
 };
 
 export function enrichPlayerListRows({
+    bioLinksByUserId = new Map(),
     clockNow,
     context,
     currentUserId,
@@ -272,11 +274,16 @@ export function enrichPlayerListRows({
         const languages = userRef
             ? normalizeProfileLanguageRows(userRef, languageOptionsMap)
             : [];
-        const bioLinks = Array.isArray(userRef?.bioLinks)
-            ? userRef.bioLinks.filter(
-                  (link): link is string => typeof link === 'string'
-              )
-            : [];
+        const storedBioLinks = normalizedUserId
+            ? bioLinksByUserId.get(normalizedUserId)
+            : undefined;
+        const bioLinks =
+            storedBioLinks ??
+            (Array.isArray(userRef?.bioLinks)
+                ? userRef.bioLinks.filter(
+                      (link): link is string => typeof link === 'string'
+                  )
+                : []);
         const note =
             typeof userRef?.note === 'string'
                 ? userRef.note

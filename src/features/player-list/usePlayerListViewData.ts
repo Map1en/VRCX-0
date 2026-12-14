@@ -14,6 +14,7 @@ import type {
 } from './playerListTypes';
 
 type PlayerListViewDataInput = {
+    bioLinksByUserId: ReadonlyMap<string, string[]>;
     clockNow: number;
     context: PlayerListContext;
     currentUserId?: string | null;
@@ -37,6 +38,7 @@ type PlayerListViewDataInput = {
 };
 
 export function usePlayerListViewData({
+    bioLinksByUserId,
     clockNow,
     context,
     currentUserId,
@@ -64,6 +66,7 @@ export function usePlayerListViewData({
 
     const enrichedRows = useMemo(() => {
         return enrichPlayerListRows({
+            bioLinksByUserId,
             clockNow,
             context,
             currentUserId,
@@ -77,6 +80,7 @@ export function usePlayerListViewData({
             profilesByUserId
         });
     }, [
+        bioLinksByUserId,
         clockNow,
         context,
         currentUserId,

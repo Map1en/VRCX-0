@@ -53,6 +53,7 @@ export function usePlayerListPageController() {
         playerSourceRows
     });
     const viewData = usePlayerListViewData({
+        bioLinksByUserId: profileData.bioLinksByUserId,
         clockNow,
         context: instanceSnapshot,
         currentUserId: runtime.currentUserId,

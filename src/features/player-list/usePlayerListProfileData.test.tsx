@@ -10,6 +10,9 @@ const mocks = vi.hoisted(() => ({ getUser: vi.fn(), knownUsers: {} }));
 vi.mock('@/repositories/userProfileRepository', () => ({
     default: { getUserProfile: mocks.getUser }
 }));
+vi.mock('@/platform/tauri/bindings', () => ({
+    commands: { appFriendProfileBioList: vi.fn(async () => []) }
+}));
 vi.mock('@/lib/useKnownUser', () => ({
     useKnownUserFacts: () => mocks.knownUsers
 }));

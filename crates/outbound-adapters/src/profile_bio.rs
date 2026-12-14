@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use vrcx_0_application::social::ProfileBioStore;
@@ -39,6 +40,15 @@ impl ProfileBioStore for LocalProfileBioStore {
     fn next_stale_friend(&self, owner: &OwnerId, checked_before: &str) -> Result<Option<String>> {
         profile_bio::profile_bio_next_stale_friend(&self.db, owner, checked_before)
             .map_err(crate::Error::from)
+    }
+
+    fn checked_user_ids(&self, owner: &OwnerId, checked_since: &str) -> Result<HashSet<String>> {
+        Ok(profile_bio::profile_bio_checked_at_list(&self.db, owner)
+            .map_err(crate::Error::from)?
+            .into_iter()
+            .filter(|(_, checked_at)| checked_at.as_str() >= checked_since)
+            .map(|(user_id, _)| user_id)
+            .collect())
     }
 
     fn observe_self_bio(&self, owner: &OwnerId, bio: &str, observed_at: &str) -> Result<()> {

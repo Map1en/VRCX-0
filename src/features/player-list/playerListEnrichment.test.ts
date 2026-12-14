@@ -111,6 +111,33 @@ describe('enrichPlayerListRows', () => {
         expect(row.trustLevel).toBe('Known User');
     });
 
+    it('shows stored profile bio links for friends whose user data has none', () => {
+        const [friendRow, strangerRow] = enrichPlayerListRows({
+            bioLinksByUserId: new Map([
+                ['usr_friend', ['https://x.com/friend']]
+            ]),
+            clockNow: Date.parse('2026-05-01T00:00:00.000Z'),
+            context: { location: 'wrld_live:123' },
+            currentUserId: 'usr_self',
+            currentUserSnapshot: null,
+            favoriteFriendIds: new Set(),
+            friendsById: {
+                usr_friend: { id: 'usr_friend', displayName: 'Friend' }
+            },
+            playerSourceRows: [
+                { userId: 'usr_friend', displayName: 'Friend' },
+                { userId: 'usr_stranger', displayName: 'Stranger' }
+            ],
+            profilesByUserId: {
+                usr_friend: { id: 'usr_friend', displayName: 'Friend' },
+                usr_stranger: { id: 'usr_stranger', displayName: 'Stranger' }
+            }
+        });
+
+        expect(friendRow.bioLinks).toEqual(['https://x.com/friend']);
+        expect(strangerRow.bioLinks).toEqual([]);
+    });
+
     it('summarizes local block and mute moderation for display emphasis', () => {
         const rows = enrichPlayerListRows({
             clockNow: Date.parse('2026-05-01T00:00:00.000Z'),

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
 use chrono::{DateTime, Utc};
@@ -53,6 +53,19 @@ impl ProfileBioStore for MemoryProfileBioStore {
 
     fn next_stale_friend(&self, _owner: &OwnerId, _checked_before: &str) -> Result<Option<String>> {
         Ok(self.candidates.lock().unwrap().first().cloned())
+    }
+
+    fn checked_user_ids(&self, owner: &OwnerId, checked_since: &str) -> Result<HashSet<String>> {
+        Ok(self
+            .records
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|((record_owner, _), record)| {
+                record_owner == owner.as_str() && record.checked_at.as_str() >= checked_since
+            })
+            .map(|((_, user_id), _)| user_id.clone())
+            .collect())
     }
 
     fn observe_self_bio(&self, owner: &OwnerId, bio: &str, observed_at: &str) -> Result<()> {
@@ -408,5 +421,83 @@ async fn scan_checks_the_next_stale_friend_and_pauses_when_vrchat_pushes_back() 
         })
     );
     assert!(!pacer.is_paused(later + PROFILE_BIO_SCAN_INTERVAL));
+    Ok(())
+}
+
+#[tokio::test]
+async fn bulk_loader_refreshes_stale_profiles_with_their_links() -> Result<()> {
+    let (_dir, runtime, owner) = runtime_with_friend("profile-bio-bulk-loader")?;
+    let store = MemoryProfileBioStore::default();
+    store.record(
+        &owner,
+        "usr_fresh",
+        &ProfileBioRecord {
+            checked_at: iso_millis(Utc::now()),
+            ..ProfileBioRecord::default()
+        },
+    )?;
+    store.record(
+        &owner,
+        "usr_friend",
+        &ProfileBioRecord {
+            bio: "hello".into(),
+            bio_links: Vec::new(),
+            checked_at: "2026-01-01T00:00:00.000Z".into(),
+        },
+    )?;
+    let loader = FriendProfileBioBulkLoader::new(
+        store,
+        ScriptedRequestPort {
+            responses: ScriptedResults::new([
+                response(
+                    200,
+                    json!({ "id": "usr_friend", "bio": "hello", "bioLinks": ["https://a.example"] }),
+                ),
+                response(404, json!({})),
+            ]),
+            requests: CallRecorder::default(),
+        },
+    );
+
+    assert_eq!(
+        loader.stale_user_ids(
+            owner.as_str(),
+            vec!["usr_fresh".into(), "usr_friend".into(), "usr_new".into()]
+        )?,
+        HashSet::from(["usr_friend".to_string(), "usr_new".to_string()])
+    );
+    assert_eq!(
+        loader
+            .load(
+                runtime.runtime(),
+                owner.as_str(),
+                "https://api.vrchat.cloud/api/1",
+                "usr_friend"
+            )
+            .await?,
+        200
+    );
+    assert_eq!(
+        loader.remote.requests.snapshot(),
+        ["https://api.vrchat.cloud/api/1 profile/usr%5Ffriend".to_string()]
+    );
+    let record = loader.store.last_seen(&owner, "usr_friend")?.unwrap();
+    assert_eq!(record.bio, "hello");
+    assert_eq!(record.bio_links, vec!["https://a.example".to_string()]);
+
+    assert_eq!(
+        loader
+            .load(
+                runtime.runtime(),
+                owner.as_str(),
+                "https://api.vrchat.cloud/api/1",
+                "usr_new"
+            )
+            .await?,
+        404
+    );
+    assert!(loader
+        .stale_user_ids(owner.as_str(), vec!["usr_new".into()])?
+        .is_empty());
     Ok(())
 }

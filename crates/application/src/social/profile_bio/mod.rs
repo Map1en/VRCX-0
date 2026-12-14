@@ -1,8 +1,10 @@
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
 use chrono::{DateTime, Utc};
+use futures_util::future::BoxFuture;
 use vrcx_0_application_core::Result;
-use vrcx_0_application_realtime::RealtimeHostRuntime;
+use vrcx_0_application_realtime::{FriendProfileBioLoader, RealtimeHostRuntime};
 use vrcx_0_contracts::feed_live::FeedLiveEntry;
 pub use vrcx_0_contracts::profile_bio::{
     ProfileBioObservation, ProfileBioRecord, PROFILE_BIO_SCAN_INTERVAL, PROFILE_BIO_SCAN_MIN_AGE,
@@ -11,7 +13,7 @@ pub use vrcx_0_contracts::profile_bio::{
 use vrcx_0_contracts::vrchat_api::{
     classify_vrchat_response, VrchatJsonResponse, VrchatResponse, VrchatResponseClass, VrchatScope,
 };
-use vrcx_0_core::time::iso_millis;
+use vrcx_0_core::time::{iso_millis, now_iso};
 use vrcx_0_core::OwnerId;
 
 use crate::remote::VrchatRequestPort;
@@ -26,6 +28,7 @@ pub trait ProfileBioStore: Send + Sync {
     fn record(&self, owner: &OwnerId, user_id: &str, record: &ProfileBioRecord) -> Result<()>;
     fn mark_checked(&self, owner: &OwnerId, user_id: &str, checked_at: &str) -> Result<()>;
     fn next_stale_friend(&self, owner: &OwnerId, checked_before: &str) -> Result<Option<String>>;
+    fn checked_user_ids(&self, owner: &OwnerId, checked_since: &str) -> Result<HashSet<String>>;
     fn observe_self_bio(&self, owner: &OwnerId, bio: &str, observed_at: &str) -> Result<()>;
 }
 
@@ -108,6 +111,66 @@ pub fn observe_profile_response(
         return Ok(None);
     }
     observe_profile_bio(store, realtime, owner, &observation, now).map(Some)
+}
+
+pub struct FriendProfileBioBulkLoader<S, R> {
+    store: S,
+    remote: R,
+}
+
+impl<S, R> FriendProfileBioBulkLoader<S, R> {
+    pub fn new(store: S, remote: R) -> Self {
+        Self { store, remote }
+    }
+}
+
+impl<S: ProfileBioStore, R: VrchatRequestPort> FriendProfileBioLoader
+    for FriendProfileBioBulkLoader<S, R>
+{
+    fn stale_user_ids(
+        &self,
+        owner_user_id: &str,
+        friend_ids: Vec<String>,
+    ) -> Result<HashSet<String>> {
+        let checked_since = iso_millis(Utc::now() - PROFILE_BIO_SCAN_MIN_AGE);
+        let fresh = self
+            .store
+            .checked_user_ids(&OwnerId::new(owner_user_id), &checked_since)?;
+        Ok(friend_ids
+            .into_iter()
+            .filter(|user_id| !fresh.contains(user_id))
+            .collect())
+    }
+
+    fn load<'a>(
+        &'a self,
+        realtime: &'a Arc<RealtimeHostRuntime>,
+        owner_user_id: &'a str,
+        endpoint: &'a str,
+        user_id: &'a str,
+    ) -> BoxFuture<'a, Result<i32>> {
+        Box::pin(async move {
+            let request = vrcx_0_vrchat_protocol::users::profile_get_input(
+                endpoint.to_string(),
+                user_id.to_string(),
+                false,
+            )?
+            .1;
+            let response = self.remote.send(request, VrchatScope::Vrchat).await?;
+            let owner = OwnerId::new(owner_user_id);
+            let now = now_iso();
+            let class = classify_vrchat_response(response.status).class;
+            if class == VrchatResponseClass::ClientError
+                || (class == VrchatResponseClass::Ok
+                    && observation_from_response(&response).is_none())
+            {
+                self.store.mark_checked(&owner, user_id, &now)?;
+            } else {
+                observe_profile_response(&self.store, realtime, &owner, &response, &now)?;
+            }
+            Ok(response.status)
+        })
+    }
 }
 
 #[derive(Default)]

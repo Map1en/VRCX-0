@@ -4,6 +4,7 @@ mod host;
 pub use host::test_support;
 
 pub use host::{
-    FriendProfileBulkLoadStatus, FriendProfileLoadStatusPayload, RealtimeCurrentUserSnapshotSink,
-    RealtimeHostRuntime, RealtimeHostRuntimeDeps, RealtimeStopRequest, SyntheticFriendEventOutcome,
+    FriendProfileBioLoader, FriendProfileBulkLoadStatus, FriendProfileLoadStatusPayload,
+    RealtimeCurrentUserSnapshotSink, RealtimeHostRuntime, RealtimeHostRuntimeDeps,
+    RealtimeStopRequest, SyntheticFriendEventOutcome,
 };

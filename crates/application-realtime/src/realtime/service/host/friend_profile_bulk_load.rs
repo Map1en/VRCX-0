@@ -1,8 +1,8 @@
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use futures_util::future::join_all;
+use futures_util::future::{join_all, BoxFuture};
 use tokio::sync::watch;
 
 use vrcx_0_application_core::{
@@ -25,6 +25,28 @@ const FRIEND_PROFILE_BULK_LOAD_BACKOFF: RateLimitBackoff =
 pub(super) const FRIEND_PROFILE_BULK_LOAD_REQUEST_INTERVAL: Duration = Duration::from_secs(1);
 pub(super) const FRIEND_PROFILE_BULK_LOAD_CONCURRENCY: usize = 3;
 pub(super) const FRIEND_PROFILE_BULK_LOAD_REQUEST_SPACING: Duration = Duration::from_millis(333);
+
+pub trait FriendProfileBioLoader: Send + Sync {
+    fn stale_user_ids(
+        &self,
+        owner_user_id: &str,
+        friend_ids: Vec<String>,
+    ) -> Result<HashSet<String>>;
+    fn load<'a>(
+        &'a self,
+        realtime: &'a Arc<RealtimeHostRuntime>,
+        owner_user_id: &'a str,
+        endpoint: &'a str,
+        user_id: &'a str,
+    ) -> BoxFuture<'a, Result<i32>>;
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct FriendProfileBulkLoadTarget {
+    pub(super) user_id: String,
+    pub(super) needs_user: bool,
+    pub(super) needs_profile: bool,
+}
 
 pub(super) struct FriendProfileBulkLoadInitialProgress {
     pub(super) total: u32,
@@ -125,14 +147,20 @@ fn is_active_bulk_load_status(status: FriendProfileBulkLoadStatus) -> bool {
 
 pub(super) fn select_friend_profile_bulk_load_targets(
     friends_by_id: &HashMap<String, FriendRecord>,
-) -> Vec<String> {
-    let mut ids: Vec<String> = friends_by_id
+    stale_profile_ids: &HashSet<String>,
+) -> Vec<FriendProfileBulkLoadTarget> {
+    let mut targets: Vec<FriendProfileBulkLoadTarget> = friends_by_id
         .values()
-        .filter(|friend| !friend.id.trim().is_empty() && friend_missing_date_joined(friend))
-        .map(|friend| friend.id.clone())
+        .filter(|friend| !friend.id.trim().is_empty())
+        .map(|friend| FriendProfileBulkLoadTarget {
+            user_id: friend.id.clone(),
+            needs_user: friend_missing_date_joined(friend),
+            needs_profile: stale_profile_ids.contains(&friend.id),
+        })
+        .filter(|target| target.needs_user || target.needs_profile)
         .collect();
-    ids.sort();
-    ids
+    targets.sort_by(|left, right| left.user_id.cmp(&right.user_id));
+    targets
 }
 
 fn friend_missing_date_joined(friend: &FriendRecord) -> bool {
@@ -152,9 +180,10 @@ pub(super) struct FriendProfileBulkLoader {
 impl RealtimeHostRuntime {
     pub fn start_friend_profile_bulk_load(
         self: &Arc<Self>,
+        profile_bio: Arc<dyn FriendProfileBioLoader>,
     ) -> Result<FriendProfileLoadStatusPayload> {
         self.friend_profile_bulk
-            .start_friend_profile_bulk_load(self)
+            .start_friend_profile_bulk_load(self, profile_bio)
     }
 
     pub fn cancel_friend_profile_bulk_load(&self) -> Result<FriendProfileLoadStatusPayload> {
@@ -181,6 +210,7 @@ impl FriendProfileBulkLoader {
     fn start_friend_profile_bulk_load(
         &self,
         host: &Arc<RealtimeHostRuntime>,
+        profile_bio: Arc<dyn FriendProfileBioLoader>,
     ) -> Result<FriendProfileLoadStatusPayload> {
         let active = {
             let state = host
@@ -200,6 +230,25 @@ impl FriendProfileBulkLoader {
                     "Friend profile bulk load requires the active authenticated scope.".into(),
                 )
             })?;
+        let stale_profile_ids = host
+            .friends
+            .snapshot()
+            .filter(|snapshot| {
+                snapshot.generation == active.generation
+                    && snapshot.current_user_id == active.session.user_id
+            })
+            .map(|snapshot| {
+                profile_bio
+                    .stale_user_ids(
+                        &owner.user_id,
+                        snapshot.friends_by_id.keys().cloned().collect(),
+                    )
+                    .unwrap_or_else(|error| {
+                        tracing::warn!(error = %error, "failed to read stored friend profile bios");
+                        HashSet::new()
+                    })
+            })
+            .unwrap_or_default();
         let (targets, run_id, spawn_worker, stale_run_id) = {
             let mut bulk = self.state.lock().map_err(|error| {
                 Error::Custom(format!("friend profile bulk load lock: {error}"))
@@ -217,7 +266,10 @@ impl FriendProfileBulkLoader {
                 ));
             };
             let stale_run_id = is_active_bulk_load_status(bulk.status).then_some(bulk.run_id);
-            let targets = select_friend_profile_bulk_load_targets(&snapshot.friends_by_id);
+            let targets = select_friend_profile_bulk_load_targets(
+                &snapshot.friends_by_id,
+                &stale_profile_ids,
+            );
             let initial_progress = FriendProfileBulkLoadInitialProgress::new(
                 snapshot.friends_by_id.len(),
                 targets.len(),
@@ -251,7 +303,7 @@ impl FriendProfileBulkLoader {
             host.deps.tasks.spawn(async move {
                 runtime
                     .friend_profile_bulk
-                    .run_friend_profile_bulk_load(&runtime, run_id, owner, targets)
+                    .run_friend_profile_bulk_load(&runtime, run_id, owner, targets, profile_bio)
                     .await;
             });
         }
@@ -444,7 +496,109 @@ impl FriendProfileBulkLoader {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn load_friend_profile_bulk_item(
+        host: &Arc<RealtimeHostRuntime>,
+        run_id: u64,
+        owner: &FriendProfileBulkLoadOwner,
+        target: &FriendProfileBulkLoadTarget,
+        pacer: &RequestPacer,
+        profile_bio: &dyn FriendProfileBioLoader,
+        cancel_rx: &mut tokio::sync::watch::Receiver<u64>,
+        transport_rx: &mut tokio::sync::watch::Receiver<u64>,
+    ) -> Option<FriendProfileBulkLoadItemOutcome> {
+        let user_loaded = !target.needs_user
+            || Self::load_friend_user(
+                host,
+                run_id,
+                owner,
+                &target.user_id,
+                pacer,
+                cancel_rx,
+                transport_rx,
+            )
+            .await?;
+        let profile_loaded = !target.needs_profile
+            || Self::load_friend_profile_bio(
+                host,
+                run_id,
+                owner,
+                &target.user_id,
+                pacer,
+                profile_bio,
+                cancel_rx,
+                transport_rx,
+            )
+            .await?;
+        Some(if user_loaded && profile_loaded {
+            FriendProfileBulkLoadItemOutcome::Loaded
+        } else {
+            FriendProfileBulkLoadItemOutcome::Failed
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn load_friend_profile_bio(
+        host: &Arc<RealtimeHostRuntime>,
+        run_id: u64,
+        owner: &FriendProfileBulkLoadOwner,
+        user_id: &str,
+        pacer: &RequestPacer,
+        profile_bio: &dyn FriendProfileBioLoader,
+        cancel_rx: &mut tokio::sync::watch::Receiver<u64>,
+        transport_rx: &mut tokio::sync::watch::Receiver<u64>,
+    ) -> Option<bool> {
+        let loader = &host.friend_profile_bulk;
+        let mut attempt = 0u32;
+        loop {
+            loader
+                .wait_for_friend_profile_bulk_load_transport(
+                    host,
+                    run_id,
+                    owner,
+                    cancel_rx,
+                    transport_rx,
+                )
+                .await?;
+            tokio::select! {
+                biased;
+                _ = wait_for_friend_profile_bulk_load_cancel(run_id, cancel_rx) => return None,
+                _ = pacer.acquire_slot() => {}
+            }
+            if !loader.friend_profile_bulk_load_is_current(run_id, owner) {
+                return None;
+            }
+            let status = tokio::select! {
+                biased;
+                _ = wait_for_friend_profile_bulk_load_cancel(run_id, cancel_rx) => return None,
+                status = profile_bio.load(host, &owner.user_id, &owner.endpoint, user_id) => status,
+            };
+            if !loader.friend_profile_bulk_load_is_current(run_id, owner) {
+                return None;
+            }
+            match status {
+                Ok(status) if (200..300).contains(&status) => return Some(true),
+                Ok(429) if attempt < FRIEND_PROFILE_BULK_LOAD_BACKOFF.max_retries() => {
+                    let delay = FRIEND_PROFILE_BULK_LOAD_BACKOFF.delay(attempt);
+                    attempt += 1;
+                    pacer.delay_next_slots(delay).await;
+                    tokio::select! {
+                        biased;
+                        _ = wait_for_friend_profile_bulk_load_cancel(run_id, cancel_rx) => return None,
+                        _ = transport_rx.changed() => continue,
+                        _ = tokio::time::sleep(delay) => {}
+                    }
+                }
+                Ok(_) => return Some(false),
+                Err(error) => {
+                    tracing::warn!(error = %error, user_id, "failed to load a friend profile bio");
+                    return Some(false);
+                }
+            }
+        }
+    }
+
+    async fn load_friend_user(
         host: &Arc<RealtimeHostRuntime>,
         run_id: u64,
         owner: &FriendProfileBulkLoadOwner,
@@ -452,7 +606,7 @@ impl FriendProfileBulkLoader {
         pacer: &RequestPacer,
         cancel_rx: &mut tokio::sync::watch::Receiver<u64>,
         transport_rx: &mut tokio::sync::watch::Receiver<u64>,
-    ) -> Option<FriendProfileBulkLoadItemOutcome> {
+    ) -> Option<bool> {
         let loader = &host.friend_profile_bulk;
         let mut attempt = 0u32;
         loop {
@@ -495,7 +649,7 @@ impl FriendProfileBulkLoader {
             }
             match response {
                 Ok(response) if (200..300).contains(&response.status) => {
-                    return Some(FriendProfileBulkLoadItemOutcome::Loaded);
+                    return Some(true);
                 }
                 Ok(response)
                     if response.status == 429
@@ -514,7 +668,7 @@ impl FriendProfileBulkLoader {
                         return None;
                     }
                 }
-                _ => return Some(FriendProfileBulkLoadItemOutcome::Failed),
+                _ => return Some(false),
             }
         }
     }
@@ -554,12 +708,20 @@ impl FriendProfileBulkLoader {
         host: &Arc<RealtimeHostRuntime>,
         run_id: u64,
         owner: FriendProfileBulkLoadOwner,
-        targets: Vec<String>,
+        targets: Vec<FriendProfileBulkLoadTarget>,
+        profile_bio: Arc<dyn FriendProfileBioLoader>,
     ) {
         let queue = Mutex::new(VecDeque::from(targets));
         let pacer = RequestPacer::new(FRIEND_PROFILE_BULK_LOAD_REQUEST_SPACING);
         let workers = (0..FRIEND_PROFILE_BULK_LOAD_CONCURRENCY).map(|_| {
-            self.run_friend_profile_bulk_load_worker(host, run_id, &owner, &queue, &pacer)
+            self.run_friend_profile_bulk_load_worker(
+                host,
+                run_id,
+                &owner,
+                &queue,
+                &pacer,
+                profile_bio.as_ref(),
+            )
         });
         join_all(workers).await;
 
@@ -571,8 +733,9 @@ impl FriendProfileBulkLoader {
         host: &Arc<RealtimeHostRuntime>,
         run_id: u64,
         owner: &FriendProfileBulkLoadOwner,
-        queue: &Mutex<VecDeque<String>>,
+        queue: &Mutex<VecDeque<FriendProfileBulkLoadTarget>>,
         pacer: &RequestPacer,
+        profile_bio: &dyn FriendProfileBioLoader,
     ) {
         let mut cancel_rx = self.cancel_tx.subscribe();
         let mut transport_rx = host.cancel_tx.subscribe();
@@ -580,7 +743,7 @@ impl FriendProfileBulkLoader {
             if !self.friend_profile_bulk_load_is_current(run_id, owner) {
                 return;
             }
-            let Some(user_id) = queue
+            let Some(target) = queue
                 .lock()
                 .ok()
                 .and_then(|mut targets| targets.pop_front())
@@ -591,8 +754,9 @@ impl FriendProfileBulkLoader {
                 host,
                 run_id,
                 owner,
-                &user_id,
+                &target,
                 pacer,
+                profile_bio,
                 &mut cancel_rx,
                 &mut transport_rx,
             )
