@@ -9,6 +9,7 @@ import { useSessionStore } from '@/state/sessionStore';
 import {
     applyAuthenticatedRuntimePhaseSnapshot,
     handleAuthenticatedRuntimeRealtimeStatus,
+    replayDeferredAuthenticatedRuntimePhaseSnapshots,
     resetAuthenticatedRuntimeMirror
 } from './authenticatedRuntimeService';
 
@@ -202,6 +203,126 @@ describe('authenticatedRuntimeService', () => {
         expect(
             Object.keys(useFriendRosterStore.getState().friendsById)
         ).toEqual(['usr_reloaded']);
+    });
+
+    it('applies the current friend baseline after a newer step-only snapshot', () => {
+        applyAuthenticatedRuntimePhaseSnapshot(
+            phaseSnapshot({
+                friendBaseline: null,
+                updatedAt: '2026-07-17T00:00:05.000Z'
+            })
+        );
+        expect(useSessionStore.getState().isFriendsLoaded).toBe(false);
+
+        applyAuthenticatedRuntimePhaseSnapshot(phaseSnapshot());
+
+        expect(useSessionStore.getState().isFriendsLoaded).toBe(true);
+        expect(
+            Object.keys(useFriendRosterStore.getState().friendsById)
+        ).toEqual(['usr_friend']);
+    });
+
+    it('does not apply an older friend baseline revision out of order', () => {
+        applyAuthenticatedRuntimePhaseSnapshot(
+            phaseSnapshot({ friendBaselineRevision: 2, friendBaseline: null })
+        );
+
+        applyAuthenticatedRuntimePhaseSnapshot(phaseSnapshot());
+
+        expect(useSessionStore.getState().isFriendsLoaded).toBe(false);
+        expect(useFriendRosterStore.getState().friendsById).toEqual({});
+    });
+
+    it('replays a friend baseline that arrived before the session was ready', () => {
+        useSessionStore.getState().setSessionState({
+            isLoggedIn: false,
+            sessionPhase: 'bootstrapping'
+        });
+        applyAuthenticatedRuntimePhaseSnapshot(phaseSnapshot());
+        applyAuthenticatedRuntimePhaseSnapshot(
+            phaseSnapshot({
+                friendBaseline: null,
+                updatedAt: '2026-07-17T00:00:05.000Z'
+            })
+        );
+        replayDeferredAuthenticatedRuntimePhaseSnapshots();
+        expect(useSessionStore.getState().isFriendsLoaded).toBe(false);
+
+        useSessionStore.getState().setSessionState({
+            isLoggedIn: true,
+            sessionPhase: 'ready'
+        });
+        replayDeferredAuthenticatedRuntimePhaseSnapshots();
+
+        expect(useSessionStore.getState().isFriendsLoaded).toBe(true);
+        expect(
+            Object.keys(useFriendRosterStore.getState().friendsById)
+        ).toEqual(['usr_friend']);
+    });
+
+    it('drops a deferred friend baseline superseded by a newer run', () => {
+        useSessionStore.getState().setSessionState({
+            isLoggedIn: false,
+            sessionPhase: 'bootstrapping'
+        });
+        applyAuthenticatedRuntimePhaseSnapshot(phaseSnapshot());
+        applyAuthenticatedRuntimePhaseSnapshot(
+            phaseSnapshot({
+                runId: 8,
+                phase: 'starting',
+                friends: {
+                    status: 'running',
+                    attempt: 1,
+                    retryDelaySeconds: null,
+                    detail: 'Friends loading.',
+                    lastError: null
+                },
+                friendBaseline: null
+            })
+        );
+
+        useSessionStore.getState().setSessionState({
+            isLoggedIn: true,
+            sessionPhase: 'ready'
+        });
+        replayDeferredAuthenticatedRuntimePhaseSnapshots();
+
+        expect(useSessionStore.getState().isFriendsLoaded).toBe(false);
+        expect(useFriendRosterStore.getState().friendsById).toEqual({});
+    });
+
+    it('keeps a deferred snapshot for another session deferred after ready', () => {
+        useSessionStore.getState().setSessionState({
+            isLoggedIn: false,
+            sessionPhase: 'bootstrapping'
+        });
+        applyAuthenticatedRuntimePhaseSnapshot(
+            phaseSnapshot({ authScopeGeneration: 2 })
+        );
+
+        useSessionStore.getState().setSessionState({
+            isLoggedIn: true,
+            sessionPhase: 'ready'
+        });
+        replayDeferredAuthenticatedRuntimePhaseSnapshots();
+        expect(useSessionStore.getState().isFriendsLoaded).toBe(false);
+
+        useRuntimeStore.getState().setAuthenticatedSessionProjection({
+            revision: 2,
+            session: {
+                authScopeGeneration: 2,
+                userId: 'usr_self',
+                displayName: 'Self',
+                endpoint: 'https://api.example.test/api/1',
+                websocket: 'wss://pipeline.example.test',
+                currentUserSnapshot: {
+                    id: 'usr_self',
+                    displayName: 'Self'
+                }
+            }
+        });
+        replayDeferredAuthenticatedRuntimePhaseSnapshots();
+        expect(useSessionStore.getState().isFriendsLoaded).toBe(true);
     });
 
     it('ignores a phase snapshot for another authenticated user', () => {

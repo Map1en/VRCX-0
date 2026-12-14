@@ -639,6 +639,45 @@ describe('runtimeEventBridgeService', () => {
         ).toHaveBeenLastCalledWith(projection);
     });
 
+    it('applies a friend baseline that arrived before the session became ready', async () => {
+        const { handlers } = await bindCapturedRuntimeEvents();
+        setBackendRealtimeOwner({ sessionReady: false });
+
+        handlers.get('authenticatedRuntimePhase')?.(
+            createAuthenticatedRuntimePhaseSnapshot({
+                friendBaseline: {
+                    userId: 'usr_owner',
+                    stale: false,
+                    count: 1,
+                    detail: 'Friends ready.',
+                    snapshot: {
+                        friendsById: {
+                            usr_friend: {
+                                id: 'usr_friend',
+                                displayName: 'Friend'
+                            }
+                        },
+                        presenceById: {},
+                        currentUserId: 'usr_owner',
+                        generation: 12
+                    },
+                    friendLogChanged: false
+                }
+            })
+        );
+        expect(useFriendRosterStore.getState().friendsById).toEqual({});
+
+        useSessionStore.getState().setSessionState({
+            isLoggedIn: true,
+            sessionPhase: 'ready'
+        });
+
+        expect(
+            Object.keys(useFriendRosterStore.getState().friendsById)
+        ).toEqual(['usr_friend']);
+        expect(useSessionStore.getState().isFriendsLoaded).toBe(true);
+    });
+
     it('routes only current-scope structured VRChat 401 events to auth recovery', async () => {
         const { handlers } = await bindCapturedRuntimeEvents();
         setBackendRealtimeOwner();

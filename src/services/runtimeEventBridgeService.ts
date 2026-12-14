@@ -15,6 +15,7 @@ import {
     applyAuthenticatedRuntimePhaseSnapshot,
     handleAuthenticatedRuntimeRealtimeStatus,
     matchesAuthenticatedRuntimeAuthFailure,
+    replayDeferredAuthenticatedRuntimePhaseSnapshots,
     resetAuthenticatedRuntimeMirror
 } from './authenticatedRuntimeService';
 import { handleRuntimeAuthFailure } from './authSessionRecoveryService';
@@ -95,6 +96,7 @@ import {
 import { applyVrcStatusSnapshot } from './vrcStatusService';
 
 function reconcilePendingBackendRealtimeProjectionEvents(): void {
+    replayDeferredAuthenticatedRuntimePhaseSnapshots();
     prunePendingBackendRealtimeProjectionEvents();
     flushPendingBackendRealtimeProjectionEvents();
 }
@@ -591,6 +593,16 @@ export async function bindRuntimeEvents(): Promise<() => void> {
         throw error;
     }
 
+    unsubscribers.push(
+        useSessionStore.subscribe((state, previousState) => {
+            if (
+                state.sessionPhase === 'ready' &&
+                previousState.sessionPhase !== 'ready'
+            ) {
+                replayDeferredAuthenticatedRuntimePhaseSnapshots();
+            }
+        })
+    );
     useSessionStore.getState().setTransportStatus('runtime-subscribed');
     await hydrateRuntimeState(
         'Failed to hydrate Integration API status:',
