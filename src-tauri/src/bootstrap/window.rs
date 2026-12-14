@@ -341,6 +341,8 @@ pub(super) fn create_main_window(
     attach_window_chrome_state_events(&main_window);
     #[cfg(target_os = "windows")]
     attach_minimized_state_sync(&main_window);
+    #[cfg(target_os = "windows")]
+    super::webview_visibility::attach(&main_window);
     #[cfg(not(target_os = "windows"))]
     let _ = main_window;
     Ok(())
