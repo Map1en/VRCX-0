@@ -27,24 +27,6 @@ impl Drop for TestDir {
     }
 }
 
-fn insert_gps_rows(db: &DatabaseService, user_prefix: &str, count: usize) {
-    for index in 0..count {
-        db.execute_non_query(
-            &format!(
-                "INSERT INTO {user_prefix}_feed_gps (created_at, user_id, display_name, location) \
-                 VALUES (@created_at, @user_id, @display_name, @location)"
-            ),
-            &ParamsBuilder::new()
-                .set("created_at", format!("2026-08-29T00:00:{:02}Z", index % 60))
-                .set("user_id", format!("usr_{index}"))
-                .set("display_name", format!("friend {index}"))
-                .set("location", "wrld_test:1")
-                .build(),
-        )
-        .unwrap();
-    }
-}
-
 fn insert_current_friends(db: &DatabaseService, user_prefix: &str, count: usize) {
     for index in 0..count {
         db.execute_non_query(
@@ -64,18 +46,16 @@ fn insert_current_friends(db: &DatabaseService, user_prefix: &str, count: usize)
 }
 
 #[test]
-fn scale_estimate_reports_no_rows_until_the_database_is_analyzed() -> Result<(), Error> {
-    let dir = TestDir::new("scale-unanalyzed");
+fn scale_estimate_reports_file_size_and_friend_count() -> Result<(), Error> {
+    let dir = TestDir::new("scale-single-account");
     let db = DatabaseService::new(&dir.path.join("VRCX-0.sqlite3"))?;
     ensure_game_log_tables(&db)?;
     ensure_realtime_tables(&db, "usrtest")?;
-    insert_gps_rows(&db, "usrtest", 3);
     insert_current_friends(&db, "usrtest", 2);
 
     let estimate = database_scale_estimate(&db)?;
 
     assert!(estimate.db_bytes > 0);
-    assert_eq!(estimate.feed_rows, None);
     assert_eq!(estimate.friend_count, Some(2));
     Ok(())
 }
@@ -93,21 +73,17 @@ fn scale_estimate_reports_no_friend_count_without_account_tables() -> Result<(),
 }
 
 #[test]
-fn scale_estimate_sums_feed_tables_of_the_largest_account() -> Result<(), Error> {
-    let dir = TestDir::new("scale-analyzed");
+fn scale_estimate_reports_the_largest_account_friend_count() -> Result<(), Error> {
+    let dir = TestDir::new("scale-two-accounts");
     let db = DatabaseService::new(&dir.path.join("VRCX-0.sqlite3"))?;
     ensure_game_log_tables(&db)?;
     ensure_realtime_tables(&db, "usrsmall")?;
     ensure_realtime_tables(&db, "usrlarge")?;
-    insert_gps_rows(&db, "usrsmall", 2);
-    insert_gps_rows(&db, "usrlarge", 7);
     insert_current_friends(&db, "usrsmall", 5);
     insert_current_friends(&db, "usrlarge", 1);
-    db.execute_non_query("ANALYZE", &Default::default())?;
 
     let estimate = database_scale_estimate(&db)?;
 
-    assert_eq!(estimate.feed_rows, Some(7));
     assert_eq!(estimate.friend_count, Some(5));
     Ok(())
 }

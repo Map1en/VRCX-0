@@ -48,7 +48,6 @@ impl TelemetryOfflineRecord {
 pub struct TelemetryConfigSnapshot {
     pub theme_mode: String,
     pub db_size_bucket: String,
-    pub feed_rows_bucket: String,
     pub friend_count_bucket: String,
     pub vrcx_origin: TelemetryVrcxOrigin,
     pub offline_record: TelemetryOfflineRecord,

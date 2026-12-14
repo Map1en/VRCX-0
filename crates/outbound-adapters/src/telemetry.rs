@@ -76,7 +76,6 @@ impl TelemetryEnvironment for LocalTelemetryEnvironment {
         match database_scale_estimate(&self.database) {
             Ok(estimate) => TelemetryDatabaseScale {
                 db_bytes: estimate.db_bytes,
-                feed_rows: estimate.feed_rows,
                 friend_count: estimate.friend_count,
             },
             Err(error) => {
