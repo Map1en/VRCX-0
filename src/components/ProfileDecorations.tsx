@@ -16,7 +16,7 @@ import vrchatMediaRepository, {
 import { useDialogStore } from '@/state/dialogStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 
-const DECORATION_FADE_OUT_MS = 500;
+export const DECORATION_FADE_OUT_MS = 500;
 
 function useProfileDecorationItem(
     itemType: ProfileDecorationEquipSlot,
@@ -157,6 +157,14 @@ export function useDecorationHover() {
         hoverProps: {
             onPointerEnter: (event: PointerEvent<HTMLElement>) =>
                 setHoverTarget(event.currentTarget),
+            onPointerMove: (event: PointerEvent<HTMLElement>) => {
+                if (
+                    event.target instanceof Node &&
+                    event.currentTarget.contains(event.target)
+                ) {
+                    setHoverTarget(event.currentTarget);
+                }
+            },
             onPointerLeave: () => setHoverTarget(null)
         }
     };

@@ -17,6 +17,7 @@ interface UserDialogHeaderMediaProps {
     collapsed?: boolean;
     fallbackInitial?: string;
     iconFrame?: InventoryItemRecord;
+    iconFrameAnimated: boolean;
     onBannerClick?: () => void;
     onOpenUserIcon: () => void;
     userIconLabel: string;
@@ -31,6 +32,7 @@ export function UserDialogHeaderMedia({
     collapsed = false,
     fallbackInitial = '',
     iconFrame,
+    iconFrameAnimated,
     onBannerClick,
     onOpenUserIcon,
     userIconLabel,
@@ -143,6 +145,7 @@ export function UserDialogHeaderMedia({
                     {hasIconFrame ? (
                         <UserDialogProfileDecorationImage
                             item={iconFrame}
+                            animated={iconFrameAnimated}
                             className="absolute -inset-3 z-10"
                             imageClassName="object-contain"
                         />

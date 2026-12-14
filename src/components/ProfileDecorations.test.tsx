@@ -84,6 +84,20 @@ describe('useDecorationHover', () => {
     });
 });
 
+describe('useDecorationHover re-entry', () => {
+    it('reactivates when the pointer comes back from a portaled popup without a new pointerenter', () => {
+        render(<HoverProbe />);
+        const row = screen.getByTestId('row');
+
+        fireEvent.pointerEnter(row);
+        movePointerTo(document.body);
+        expect(row.dataset.active).toBe('false');
+
+        fireEvent.pointerMove(screen.getByTestId('inner'));
+        expect(row.dataset.active).toBe('true');
+    });
+});
+
 describe('useUnobscuredDecorationActive', () => {
     it('pauses background decorations while an entity dialog covers them and resumes after it closes', () => {
         const { result } = renderHook(() =>

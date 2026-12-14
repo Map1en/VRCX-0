@@ -115,17 +115,22 @@ function EntityOverviewCard({
     className,
     headerClassName,
     contentClassName,
-    style
-}: ClassNameAndChildren & {
-    media?: ReactNode;
-    headerClassName?: string;
-    contentClassName?: string;
-    style?: CSSProperties;
-}) {
+    style,
+    onPointerEnter,
+    onPointerLeave
+}: ClassNameAndChildren &
+    Pick<ComponentProps<'div'>, 'onPointerEnter' | 'onPointerLeave'> & {
+        media?: ReactNode;
+        headerClassName?: string;
+        contentClassName?: string;
+        style?: CSSProperties;
+    }) {
     return (
         <Card
             size="sm"
             style={style}
+            onPointerEnter={onPointerEnter}
+            onPointerLeave={onPointerLeave}
             className={cn(
                 'ring-stroke-subtle min-w-0 overflow-visible border-0 shadow-none',
                 className

@@ -27,6 +27,7 @@ function renderMedia(frame?: typeof iconFrame) {
             bannerFallbackUrl="https://example.test/legacy.webp"
             bannerUrl="https://example.test/banner.webp"
             iconFrame={frame}
+            iconFrameAnimated
             onBannerClick={vi.fn()}
             onOpenUserIcon={vi.fn()}
             userIconLabel="Open user icon"
@@ -72,6 +73,7 @@ describe('UserDialogHeaderMedia', () => {
                 bannerColor=""
                 bannerFallbackUrl="https://example.test/legacy.webp"
                 bannerUrl="https://example.test/next.webp"
+                iconFrameAnimated
                 onBannerClick={vi.fn()}
                 onOpenUserIcon={vi.fn()}
                 userIconLabel="Open user icon"
@@ -99,6 +101,7 @@ describe('UserDialogHeaderMedia', () => {
                 bannerColor=""
                 bannerFallbackUrl="https://example.test/legacy.webp"
                 bannerUrl=""
+                iconFrameAnimated
                 onBannerClick={vi.fn()}
                 onOpenUserIcon={vi.fn()}
                 userIconLabel="Open user icon"
