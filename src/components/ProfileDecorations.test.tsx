@@ -40,6 +40,7 @@ afterEach(() => {
     cleanup();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     usePreferencesStore.getState().patchPreferences({
         reducedMotionAndBlur: false
     });
@@ -161,6 +162,26 @@ describe('ProfileAvatarFrame', () => {
 
         act(() => {
             vi.advanceTimersByTime(500);
+        });
+        expect(frame.animationState()).toBe('on');
+    });
+
+    it('stops the animation while the window is unfocused and resumes on focus', () => {
+        vi.useFakeTimers();
+        const frame = renderFrame(true);
+
+        vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+        act(() => {
+            window.dispatchEvent(new Event('blur'));
+        });
+        act(() => {
+            vi.advanceTimersByTime(500);
+        });
+        expect(frame.animationState()).toBeNull();
+
+        vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+        act(() => {
+            window.dispatchEvent(new Event('focus'));
         });
         expect(frame.animationState()).toBe('on');
     });

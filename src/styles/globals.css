@@ -1588,3 +1588,9 @@ html[data-magicui-theme-vt='active']::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
 }
+
+html[data-window-away]
+    :is([data-vrcx-0-surface='side-panel'], [data-slot='sidebar'])
+    :is(.animate-spin, .animate-pulse) {
+    animation-play-state: paused !important;
+}

@@ -7,6 +7,7 @@ import {
 } from '@/components/dialogs/user-dialog/userDialogProfileAppearance';
 import { FadeInImage } from '@/components/media/FadeInImage';
 import { entityQueryPolicies } from '@/lib/entityQueryCache';
+import { useWindowAway } from '@/lib/useWindowAway';
 import { cn } from '@/lib/utils';
 import type { ProfileDecorationEquipSlot } from '@/platform/tauri/bindings';
 import vrchatMediaRepository, {
@@ -56,7 +57,8 @@ function DecorationImage({
         (animated &&
             window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ===
                 true);
-    const playing = animated && !reducedMotion;
+    const windowAway = useWindowAway();
+    const playing = animated && !reducedMotion && !windowAway;
     const [fadingOut, setFadingOut] = useState(false);
     const [wasPlaying, setWasPlaying] = useState(playing);
     if (wasPlaying !== playing) {

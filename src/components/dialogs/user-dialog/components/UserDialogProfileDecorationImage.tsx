@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { FadeInImage } from '@/components/media/FadeInImage';
+import { useWindowAway } from '@/lib/useWindowAway';
 import { cn } from '@/lib/utils';
 import type { InventoryItemRecord } from '@/repositories/vrchatMediaRepository';
 
@@ -17,7 +18,15 @@ export function UserDialogProfileDecorationImage({
 }) {
     const { animatedUrl, staticUrl } = resolveProfileDecorationAssetUrls(item);
     const [failedAnimatedUrl, setFailedAnimatedUrl] = useState('');
-    const animationFailed = failedAnimatedUrl === animatedUrl;
+    const [loadedAnimatedUrl, setLoadedAnimatedUrl] = useState('');
+    const windowAway = useWindowAway();
+    const showAnimation =
+        Boolean(animatedUrl) &&
+        failedAnimatedUrl !== animatedUrl &&
+        !(windowAway && staticUrl);
+    if (!showAnimation && loadedAnimatedUrl) {
+        setLoadedAnimatedUrl('');
+    }
     if (!animatedUrl && !staticUrl) {
         return null;
     }
@@ -27,7 +36,7 @@ export function UserDialogProfileDecorationImage({
             aria-hidden="true"
             className={cn('pointer-events-none block', className)}
         >
-            {animatedUrl && !animationFailed ? (
+            {showAnimation ? (
                 <FadeInImage
                     src={animatedUrl}
                     alt=""
@@ -35,7 +44,10 @@ export function UserDialogProfileDecorationImage({
                     loading="lazy"
                     decoding="async"
                     fallback={null}
-                    className={cn('size-full', imageClassName)}
+                    className={cn('absolute inset-0 size-full', imageClassName)}
+                    onLoad={() => {
+                        setLoadedAnimatedUrl(animatedUrl);
+                    }}
                     onError={() => {
                         setFailedAnimatedUrl(animatedUrl);
                     }}
@@ -50,7 +62,9 @@ export function UserDialogProfileDecorationImage({
                     decoding="async"
                     className={cn(
                         'size-full',
-                        animatedUrl && !animationFailed && 'hidden',
+                        showAnimation &&
+                            loadedAnimatedUrl === animatedUrl &&
+                            'hidden',
                         imageClassName
                     )}
                 />

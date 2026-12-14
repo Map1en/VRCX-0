@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useWindowAway } from '@/lib/useWindowAway';
 import type { AnnualRecapView } from '@/platform/tauri/bindings';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { Dialog, DialogPortal } from '@/ui/shadcn/dialog';
@@ -132,26 +133,6 @@ function useStageScale() {
         };
     }, [element]);
     return { ref: setElement, scale };
-}
-
-function useWindowAway(): boolean {
-    const [away, setAway] = useState(
-        () => document.hidden || !document.hasFocus()
-    );
-    useEffect(() => {
-        const update = () => {
-            setAway(document.hidden || !document.hasFocus());
-        };
-        document.addEventListener('visibilitychange', update);
-        window.addEventListener('focus', update);
-        window.addEventListener('blur', update);
-        return () => {
-            document.removeEventListener('visibilitychange', update);
-            window.removeEventListener('focus', update);
-            window.removeEventListener('blur', update);
-        };
-    }, []);
-    return away;
 }
 
 function RecapShapes({ shape }: { shape: RecapShape }) {
