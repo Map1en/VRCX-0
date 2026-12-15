@@ -54,6 +54,21 @@ pub enum GameLogQuery {
         max_rows: Option<i64>,
     },
     #[serde(rename_all = "camelCase")]
+    SearchPage {
+        #[serde(default)]
+        search: String,
+        #[serde(default)]
+        current_user_id: String,
+        #[serde(default)]
+        filters: Vec<String>,
+        #[serde(default)]
+        vip_list: Vec<String>,
+        #[serde(default)]
+        limit: i64,
+        #[serde(default)]
+        cursor: Option<GameLogRowCursor>,
+    },
+    #[serde(rename_all = "camelCase")]
     LastVisit {
         #[serde(default)]
         world_id: String,
@@ -195,6 +210,7 @@ pub enum GameLogQueryOutput {
     RowsByLocation(Vec<GameLogRowOutput>),
     LookupRows(Vec<GameLogRowOutput>),
     SearchRows(Vec<GameLogRowOutput>),
+    SearchPage(GameLogSearchPageOutput),
     LastVisit(GameLogLastVisitOutput),
     VisitCount(GameLogVisitCountOutput),
     TimeSpentInWorld(GameLogWorldTimeSpentOutput),
@@ -218,6 +234,21 @@ pub enum GameLogQueryOutput {
     UserIdFromDisplayName(String),
     PreviousInstancesByGroupId(Vec<GameLogPreviousInstanceGroupOutput>),
     PreviousInstancesByWorldId(Vec<GameLogPreviousInstanceWorldOutput>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GameLogRowCursor {
+    pub created_at: String,
+    pub source_rank: i64,
+    pub row_id: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GameLogSearchPageOutput {
+    pub rows: Vec<GameLogRowOutput>,
+    pub next_cursor: Option<GameLogRowCursor>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, specta::Type)]

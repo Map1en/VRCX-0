@@ -31,6 +31,7 @@ import {
 import { resolveGameLogPageSize } from '../gameLogState';
 
 type GameLogTableShellProps = {
+    hasMore: boolean;
     pageCount: number;
     pageSizes: number[];
     rows: readonly GameLogRow[];
@@ -39,6 +40,7 @@ type GameLogTableShellProps = {
 };
 
 export function GameLogTableShell({
+    hasMore,
     pageCount,
     pageSizes,
     rows,
@@ -99,14 +101,18 @@ export function GameLogTableShell({
 
             <PageFooter>
                 <div className="text-muted-foreground text-sm">
-                    <Trans
-                        i18nKey="view.game_log.label.showing_summary"
-                        count={rows.length}
-                        values={{ shown: table.getRowModel().rows.length }}
-                        components={{
-                            b: <span className="text-foreground font-medium" />
-                        }}
-                    />
+                    {hasMore ? null : (
+                        <Trans
+                            i18nKey="view.game_log.label.showing_summary"
+                            count={rows.length}
+                            values={{ shown: table.getRowModel().rows.length }}
+                            components={{
+                                b: (
+                                    <span className="text-foreground font-medium" />
+                                )
+                            }}
+                        />
+                    )}
                 </div>
                 <DataTablePagination
                     table={table}
@@ -114,6 +120,7 @@ export function GameLogTableShell({
                     pageCount={pageCount}
                     pageSize={pagination.pageSize}
                     pageSizes={pageSizes}
+                    totalPagesKnown={!hasMore}
                     pageSizeLabel={t('table.pagination.rows_per_page')}
                     onPageSizeChange={(value: string) => {
                         const nextPageSize = resolveGameLogPageSize(

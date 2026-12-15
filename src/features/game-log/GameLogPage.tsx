@@ -255,6 +255,7 @@ export function GameLogPage({ embedded = false }: { embedded?: boolean } = {}) {
                         )
                     ) : hasRows ? (
                         <GameLogTableShell
+                            hasMore={rowsState.hasMore}
                             table={table}
                             rows={rowsState.rows}
                             pageCount={pageCount}

@@ -15,9 +15,9 @@ use vrcx_0_contracts::game_log_query::{
     GameLogInstanceTimeOutput, GameLogJoinCountOutput, GameLogJoinLeaveRangeOutput,
     GameLogLastGroupVisitOutput, GameLogLastSeenOutput, GameLogLastVisitOutput,
     GameLogLocationBeforeOutput, GameLogOnlineSessionOutput, GameLogPlayerDetailOutput,
-    GameLogPreviousDisplayNameOutput, GameLogQuery, GameLogQueryOutput, GameLogRowOutput,
-    GameLogUserStatsOutput, GameLogUserTimeSpentOutput, GameLogVisitCountOutput,
-    GameLogWorldTimeSpentOutput,
+    GameLogPreviousDisplayNameOutput, GameLogQuery, GameLogQueryOutput, GameLogRowCursor,
+    GameLogRowOutput, GameLogSearchPageOutput, GameLogUserStatsOutput, GameLogUserTimeSpentOutput,
+    GameLogVisitCountOutput, GameLogWorldTimeSpentOutput,
 };
 
 use super::{
@@ -47,11 +47,7 @@ use rows::{
     game_log_row_from_unified_row,
 };
 use sql::{
-    append_i64_in_params, game_log_event_union_select, game_log_external_union_select,
-    game_log_join_leave_union_select, game_log_location_union_select,
-    game_log_portal_spawn_union_select, game_log_recent_select_sql,
-    game_log_resource_load_union_select, game_log_video_play_union_select,
-    GAME_LOG_RECENT_DESCRIPTORS,
+    append_i64_in_params, game_log_recent_select_sql, GameLogTable, GAME_LOG_RECENT_DESCRIPTORS,
 };
 
 pub use mutations::{

@@ -1,4 +1,8 @@
-import { commands } from '@/platform/tauri/bindings';
+import { commands, type GameLogRowCursor } from '@/platform/tauri/bindings';
+import {
+    hasGroupIdPrefix,
+    hasWorldIdPrefix
+} from '@/shared/constants/vrchatIds';
 import { normalizeString } from '@/shared/utils/string';
 
 import configRepository from './configRepository';
@@ -41,6 +45,21 @@ interface QueryGameLogInput {
     filters?: readonly GameLogFilterType[];
     favoriteUserIds?: string[];
     limit?: number;
+}
+
+export const GAME_LOG_SEARCH_PAGE_SIZE = 100;
+
+export function canPageGameLogSearch(search: string) {
+    const normalizedSearch = search.trim();
+    return (
+        normalizedSearch !== '' &&
+        !hasWorldIdPrefix(normalizedSearch) &&
+        !hasGroupIdPrefix(normalizedSearch)
+    );
+}
+
+interface QueryGameLogSearchPageInput extends QueryGameLogInput {
+    cursor: GameLogRowCursor | null;
 }
 
 interface QueryLatestSessionsInput extends QueryGameLogInput {
@@ -145,6 +164,27 @@ async function queryGameLog({
     );
 }
 
+async function queryGameLogSearchPage({
+    currentUserId = '',
+    search = '',
+    filters = [],
+    favoriteUserIds = [],
+    cursor
+}: QueryGameLogSearchPageInput) {
+    return gameLogPersistenceRepository.searchGameLogPage({
+        search: search.trim(),
+        filters: Array.from(new Set(filters)),
+        vipList: Array.from(
+            new Set(
+                favoriteUserIds.map((value) => value.trim()).filter(Boolean)
+            )
+        ),
+        currentUserId,
+        limit: GAME_LOG_SEARCH_PAGE_SIZE,
+        cursor
+    });
+}
+
 async function queryLatestSessions({
     search = '',
     filters = [],
@@ -224,6 +264,7 @@ async function getAllUserStats({
 const gameLogRepository = Object.freeze({
     ...gameLogPersistenceRepository,
     queryGameLog,
+    queryGameLogSearchPage,
     queryLatestSessions,
     deleteGameLogEntry,
     getUserIdFromDisplayName,

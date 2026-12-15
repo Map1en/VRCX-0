@@ -72,88 +72,135 @@ fn game_log_union_select_sql(
     data_expr: &str,
     message_expr: &str,
 ) -> String {
+    game_log_ordered_select_sql(
+        table,
+        base_projection,
+        where_sql,
+        include_extra,
+        data_expr,
+        message_expr,
+        "id DESC",
+    )
+}
+
+fn game_log_ordered_select_sql(
+    table: &str,
+    base_projection: &str,
+    where_sql: &str,
+    include_extra: bool,
+    data_expr: &str,
+    message_expr: &str,
+    order_sql: &str,
+) -> String {
     let projection =
         game_log_union_projection(base_projection, include_extra, data_expr, message_expr);
     format!(
-        "SELECT * FROM (SELECT {projection} FROM {table} WHERE owner_id IN (0, @owner_id) AND ({where_sql}) ORDER BY id DESC LIMIT @per_table)"
+        "SELECT * FROM (SELECT {projection} FROM {table} WHERE owner_id IN (0, @owner_id) AND ({where_sql}) ORDER BY {order_sql} LIMIT @per_table)"
     )
 }
 
-pub(super) fn game_log_location_union_select(where_sql: &str, include_extra: bool) -> String {
-    game_log_union_select_sql(
-        "gamelog_location",
-        GAME_LOG_LOCATION_BASE_PROJECTION,
-        where_sql,
-        include_extra,
-        "NULL",
-        "NULL",
-    )
+#[derive(Clone, Copy)]
+pub(super) enum GameLogTable {
+    Location,
+    JoinLeave,
+    PortalSpawn,
+    Event,
+    External,
+    VideoPlay,
+    ResourceLoad,
 }
 
-pub(super) fn game_log_join_leave_union_select(where_sql: &str, include_extra: bool) -> String {
-    game_log_union_select_sql(
-        "gamelog_join_leave",
-        GAME_LOG_JOIN_LEAVE_BASE_PROJECTION,
-        where_sql,
-        include_extra,
-        "NULL",
-        "NULL",
-    )
-}
+impl GameLogTable {
+    fn rank(self) -> i64 {
+        self as i64
+    }
 
-pub(super) fn game_log_portal_spawn_union_select(where_sql: &str, include_extra: bool) -> String {
-    game_log_union_select_sql(
-        "gamelog_portal_spawn",
-        GAME_LOG_PORTAL_SPAWN_BASE_PROJECTION,
-        where_sql,
-        include_extra,
-        "NULL",
-        "NULL",
-    )
-}
+    fn select_parts(self) -> (&'static str, &'static str, &'static str, &'static str) {
+        match self {
+            Self::Location => (
+                "gamelog_location",
+                GAME_LOG_LOCATION_BASE_PROJECTION,
+                "NULL",
+                "NULL",
+            ),
+            Self::JoinLeave => (
+                "gamelog_join_leave",
+                GAME_LOG_JOIN_LEAVE_BASE_PROJECTION,
+                "NULL",
+                "NULL",
+            ),
+            Self::PortalSpawn => (
+                "gamelog_portal_spawn",
+                GAME_LOG_PORTAL_SPAWN_BASE_PROJECTION,
+                "NULL",
+                "NULL",
+            ),
+            Self::Event => (
+                "gamelog_event",
+                GAME_LOG_EVENT_BASE_PROJECTION,
+                "data",
+                "NULL",
+            ),
+            Self::External => (
+                "gamelog_external",
+                GAME_LOG_EXTERNAL_BASE_PROJECTION,
+                "NULL",
+                "message",
+            ),
+            Self::VideoPlay => (
+                "gamelog_video_play",
+                GAME_LOG_VIDEO_PLAY_BASE_PROJECTION,
+                "NULL",
+                "NULL",
+            ),
+            Self::ResourceLoad => (
+                "gamelog_resource_load",
+                GAME_LOG_RESOURCE_LOAD_BASE_PROJECTION,
+                "NULL",
+                "NULL",
+            ),
+        }
+    }
 
-pub(super) fn game_log_event_union_select(where_sql: &str, include_extra: bool) -> String {
-    game_log_union_select_sql(
-        "gamelog_event",
-        GAME_LOG_EVENT_BASE_PROJECTION,
-        where_sql,
-        include_extra,
-        "data",
-        "NULL",
-    )
-}
+    pub(super) fn select(self, where_sql: &str, include_extra: bool) -> String {
+        let (table, projection, data_expr, message_expr) = self.select_parts();
+        game_log_union_select_sql(
+            table,
+            projection,
+            where_sql,
+            include_extra,
+            data_expr,
+            message_expr,
+        )
+    }
 
-pub(super) fn game_log_external_union_select(where_sql: &str, include_extra: bool) -> String {
-    game_log_union_select_sql(
-        "gamelog_external",
-        GAME_LOG_EXTERNAL_BASE_PROJECTION,
-        where_sql,
-        include_extra,
-        "NULL",
-        "message",
-    )
-}
-
-pub(super) fn game_log_video_play_union_select(where_sql: &str, include_extra: bool) -> String {
-    game_log_union_select_sql(
-        "gamelog_video_play",
-        GAME_LOG_VIDEO_PLAY_BASE_PROJECTION,
-        where_sql,
-        include_extra,
-        "NULL",
-        "NULL",
-    )
-}
-
-pub(super) fn game_log_resource_load_union_select(where_sql: &str, include_extra: bool) -> String {
-    game_log_union_select_sql(
-        "gamelog_resource_load",
-        GAME_LOG_RESOURCE_LOAD_BASE_PROJECTION,
-        where_sql,
-        include_extra,
-        "NULL",
-        "NULL",
-    )
+    pub(super) fn page_select(
+        self,
+        where_sql: &str,
+        include_extra: bool,
+        cursor_rank: Option<i64>,
+    ) -> String {
+        let rank = self.rank();
+        let cursor_sql = match cursor_rank.map(|cursor_rank| rank.cmp(&cursor_rank)) {
+            None => "",
+            Some(std::cmp::Ordering::Less) => "AND created_at <= @cursor_created_at",
+            Some(std::cmp::Ordering::Equal) => {
+                "AND (created_at, id) < (@cursor_created_at, @cursor_row_id)"
+            }
+            Some(std::cmp::Ordering::Greater) => "AND created_at < @cursor_created_at",
+        };
+        let (table, projection, data_expr, message_expr) = self.select_parts();
+        let select = game_log_ordered_select_sql(
+            table,
+            projection,
+            &format!("({where_sql}) {cursor_sql}"),
+            include_extra,
+            data_expr,
+            message_expr,
+            "created_at DESC, id DESC",
+        );
+        format!("SELECT *, {rank} AS source_rank FROM ({select})")
+    }
 }
 
 pub(super) fn append_i64_in_params(

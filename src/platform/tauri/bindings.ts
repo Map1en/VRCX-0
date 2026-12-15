@@ -5513,6 +5513,17 @@ export type GameLogQuery =
           };
       }
     | {
+          kind: 'searchPage';
+          params: {
+              search?: string;
+              currentUserId?: string;
+              filters?: string[];
+              vipList?: string[];
+              limit?: number;
+              cursor?: GameLogRowCursor | null;
+          };
+      }
+    | {
           kind: 'lastVisit';
           params: {
               worldId?: string;
@@ -5659,6 +5670,7 @@ export type GameLogQueryOutput =
     | { kind: 'rowsByLocation'; value: GameLogRowOutput[] }
     | { kind: 'lookupRows'; value: GameLogRowOutput[] }
     | { kind: 'searchRows'; value: GameLogRowOutput[] }
+    | { kind: 'searchPage'; value: GameLogSearchPageOutput }
     | { kind: 'lastVisit'; value: GameLogLastVisitOutput }
     | { kind: 'visitCount'; value: GameLogVisitCountOutput }
     | { kind: 'timeSpentInWorld'; value: GameLogWorldTimeSpentOutput }
@@ -5695,6 +5707,12 @@ export type GameLogQueryOutput =
           value: GameLogPreviousInstanceWorldOutput[];
       };
 
+export type GameLogRowCursor = {
+    createdAt: string;
+    sourceRank: number;
+    rowId: number;
+};
+
 export type GameLogRowOutput = {
     rowId: number;
     created_at: string;
@@ -5713,6 +5731,11 @@ export type GameLogRowOutput = {
     resourceUrl?: string | null;
     data?: string | null;
     message?: string | null;
+};
+
+export type GameLogSearchPageOutput = {
+    rows: GameLogRowOutput[];
+    nextCursor: GameLogRowCursor | null;
 };
 
 export type GameLogSessionDto = {

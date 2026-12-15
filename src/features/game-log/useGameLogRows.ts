@@ -25,7 +25,9 @@ import type {
 import { buildFavoriteIdSet } from '@/domain/favorites/favoriteIdSet';
 import { userFacingErrorMessage } from '@/lib/errorDisplay';
 import { useThrottledValue } from '@/lib/useThrottledValue';
+import type { GameLogRowCursor } from '@/platform/tauri/bindings';
 import gameLogRepository, {
+    canPageGameLogSearch,
     type GameLogFilterType
 } from '@/repositories/gameLogRepository';
 import { useFavoriteStore } from '@/state/favoriteStore';
@@ -37,6 +39,28 @@ type GameLogSessionQuery = NonNullable<
     Parameters<typeof gameLogRepository.queryLatestSessions>[0]
 >;
 
+type GameLogSearchPageQuery = Omit<
+    Parameters<typeof gameLogRepository.queryGameLogSearchPage>[0],
+    'cursor'
+>;
+
+function appendUniqueGameLogRows(
+    currentRows: GameLogRow[],
+    pageRows: readonly GameLogRow[],
+    position: 'start' | 'end'
+) {
+    const seenKeys = new Set(currentRows.map(getGameLogRowKey));
+    const nextRows = pageRows.filter(
+        (row) => !seenKeys.has(getGameLogRowKey(row))
+    );
+    if (nextRows.length === 0) {
+        return currentRows;
+    }
+    return position === 'start'
+        ? [...nextRows, ...currentRows]
+        : [...currentRows, ...nextRows];
+}
+
 function isGameLogRow(value: unknown): value is GameLogRow {
     return Boolean(value && typeof value === 'object' && !Array.isArray(value));
 }
@@ -45,6 +69,7 @@ type UseGameLogRowsOptions = {
     deferredSearchQuery: string;
     favoritesOnly: boolean;
     filters: readonly GameLogFilterType[];
+    loadAllSearchResults: boolean;
     preferencesReady: boolean;
     refreshToken: number;
     sessionDateFrom: string;
@@ -57,6 +82,7 @@ export function useGameLogRows({
     deferredSearchQuery,
     favoritesOnly,
     filters,
+    loadAllSearchResults,
     preferencesReady,
     refreshToken,
     sessionDateFrom,
@@ -95,6 +121,11 @@ export function useGameLogRows({
     const [loadStatus, setLoadStatus] = useState<GameLogLoadStatus>('idle');
     const [detail, setDetail] = useState('');
     const [liveReloadToken, setLiveReloadToken] = useState(0);
+    const [hasMore, setHasMore] = useState(false);
+    const [loadingOlder, setLoadingOlder] = useState(false);
+    const searchPageQueryRef = useRef<GameLogSearchPageQuery | null>(null);
+    const searchCursorRef = useRef<GameLogRowCursor | null>(null);
+    const removedRowKeysRef = useRef(new Set<string>());
     const fullLoadRunningRef = useRef(false);
     const liveReloadQueuedRef = useRef(false);
     const liveSessionQueryRef = useRef<GameLogSessionQuery | null>(null);
@@ -148,10 +179,58 @@ export function useGameLogRows({
         drain();
     });
 
+    const mergeSearchPageHead = useEffectEvent(
+        (headRows: readonly GameLogRow[], headHasMore: boolean) => {
+            const removedKeys = removedRowKeysRef.current;
+            const loadedKeys = new Set(rows.map(getGameLogRowKey));
+            const reachesLoadedRows = headRows.some((row) => {
+                const key = getGameLogRowKey(row);
+                return loadedKeys.has(key) || removedKeys.has(key);
+            });
+            if (headHasMore && rows.length > 0 && !reachesLoadedRows) {
+                setLiveReloadToken((current) => current + 1);
+                return;
+            }
+            setRows((current) =>
+                appendUniqueGameLogRows(
+                    current,
+                    headRows.filter(
+                        (row) => !removedKeys.has(getGameLogRowKey(row))
+                    ),
+                    'start'
+                )
+            );
+        }
+    );
+
+    const refreshSearchPageHead = useEffectEvent(
+        (searchPageQuery: GameLogSearchPageQuery) => {
+            const requestId = requestIdRef.current;
+            void gameLogRepository
+                .queryGameLogSearchPage({ ...searchPageQuery, cursor: null })
+                .then((head) => {
+                    if (requestIdRef.current !== requestId) {
+                        return;
+                    }
+                    mergeSearchPageHead(head.rows, head.nextCursor !== null);
+                })
+                .catch(() => {
+                    if (requestIdRef.current === requestId) {
+                        setLiveReloadToken((current) => current + 1);
+                    }
+                });
+        }
+    );
+
     const handleLiveGameLogEvent = useEffectEvent(() => {
         if (viewMode === 'sessions' && loadStatus !== 'error') {
             headRefreshQueuedRef.current = true;
             drainSessionHeadRefresh();
+            return;
+        }
+        const searchPageQuery = searchPageQueryRef.current;
+        if (searchPageQuery && loadStatus === 'ready') {
+            refreshSearchPageHead(searchPageQuery);
             return;
         }
         if (fullLoadRunningRef.current) {
@@ -175,6 +254,10 @@ export function useGameLogRows({
         fullLoadRunningRef.current = false;
         liveReloadQueuedRef.current = false;
         liveSessionQueryRef.current = null;
+        searchPageQueryRef.current = null;
+        searchCursorRef.current = null;
+        setHasMore(false);
+        setLoadingOlder(false);
         if (!preferencesReady || !currentUserId) {
             if (!currentUserId) {
                 setRows([]);
@@ -220,6 +303,28 @@ export function useGameLogRows({
                 liveSessionQueryRef.current = query;
                 setSessions(nextSessions);
                 setRows([]);
+            } else if (
+                !loadAllSearchResults &&
+                canPageGameLogSearch(query.search)
+            ) {
+                const searchPageQuery = {
+                    currentUserId,
+                    search: query.search,
+                    filters,
+                    favoriteUserIds
+                };
+                const page = await gameLogRepository.queryGameLogSearchPage({
+                    ...searchPageQuery,
+                    cursor: null
+                });
+                if (requestIdRef.current !== requestId) {
+                    return;
+                }
+                searchPageQueryRef.current = searchPageQuery;
+                searchCursorRef.current = page.nextCursor;
+                setHasMore(page.nextCursor !== null);
+                setRows(page.rows);
+                setSessions([]);
             } else {
                 const nextRows = await gameLogRepository.queryGameLog(query);
                 if (requestIdRef.current !== requestId) {
@@ -268,6 +373,7 @@ export function useGameLogRows({
         favoritesOnly,
         filters,
         isFavoritesLoaded,
+        loadAllSearchResults,
         preferencesReady,
         refreshToken,
         sessionDateFrom,
@@ -277,7 +383,46 @@ export function useGameLogRows({
         viewMode
     ]);
 
+    const loadOlder = useCallback(() => {
+        const searchPageQuery = searchPageQueryRef.current;
+        const cursor = searchCursorRef.current;
+        if (
+            loadingOlder ||
+            loadStatus !== 'ready' ||
+            !hasMore ||
+            !searchPageQuery ||
+            !cursor
+        ) {
+            return;
+        }
+        const requestId = requestIdRef.current;
+        setLoadingOlder(true);
+        gameLogRepository
+            .queryGameLogSearchPage({ ...searchPageQuery, cursor })
+            .then((page) => {
+                if (requestIdRef.current !== requestId) {
+                    return;
+                }
+                searchCursorRef.current = page.nextCursor;
+                setHasMore(page.nextCursor !== null);
+                setRows((current) =>
+                    appendUniqueGameLogRows(current, page.rows, 'end')
+                );
+            })
+            .catch(() => {
+                if (requestIdRef.current === requestId) {
+                    setHasMore(false);
+                }
+            })
+            .finally(() => {
+                if (requestIdRef.current === requestId) {
+                    setLoadingOlder(false);
+                }
+            });
+    }, [hasMore, loadStatus, loadingOlder]);
+
     const removeRowByKey = useCallback((rowKey: string) => {
+        removedRowKeysRef.current.add(rowKey);
         setRows((currentRows) =>
             currentRows.filter((entry) => getGameLogRowKey(entry) !== rowKey)
         );
@@ -287,7 +432,9 @@ export function useGameLogRows({
         currentUserId,
         detail,
         gameLogDisabled,
+        hasMore,
         isFavoritesLoaded,
+        loadOlder,
         loadStatus,
         rows,
         sessions,

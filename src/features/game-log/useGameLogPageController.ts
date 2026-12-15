@@ -5,6 +5,7 @@ import type { LogFilterCommands } from '@/components/data-table/LogFilterContext
 import { sortTableRowsByDateAndType } from '@/components/data-table/sortRowsByDateAndType';
 import { GAME_LOG_SESSION_LIMIT_MAX } from '@/components/game-log/gameLogTypes';
 import { useShiftKeyHeld } from '@/components/keyboard/useShiftKeyHeld';
+import { canPageGameLogSearch } from '@/repositories/gameLogRepository';
 import { useRuntimeStore } from '@/state/runtimeStore';
 
 import { useGameLogColumns } from './components/GameLogColumns';
@@ -73,6 +74,12 @@ export function useGameLogPageController() {
         deferredSearchQuery: filters.deferredSearchQuery,
         favoritesOnly: filters.favoritesOnly,
         filters: filters.queryFilterTypes,
+        loadAllSearchResults:
+            filters.viewMode === 'table' &&
+            canPageGameLogSearch(filters.deferredSearchQuery) &&
+            tableState.sorting.some(
+                ({ id, desc }) => id !== 'created_at' || !desc
+            ),
         preferencesReady:
             filters.preferencesReady && tableState.preferencesReady,
         refreshToken: filters.refreshToken,
@@ -171,6 +178,16 @@ export function useGameLogPageController() {
         pagination.pageSize,
         setPagination
     ]);
+
+    const { hasMore, loadOlder } = rowsState;
+    const onLastLoadedPage =
+        (pagination.pageIndex + 1) * pagination.pageSize >=
+        rowsState.rows.length;
+    useEffect(() => {
+        if (filters.viewMode === 'table' && hasMore && onLastLoadedPage) {
+            loadOlder();
+        }
+    }, [filters.viewMode, hasMore, loadOlder, onLastLoadedPage]);
 
     const pageCount = Math.max(1, table.getPageCount());
     const isLoading =

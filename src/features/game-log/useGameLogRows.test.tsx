@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
     favorites: { favoriteFriendIds: [], localFriendFavorites: [] },
     liveEventCount: 0,
     queryGameLog: vi.fn(),
+    queryGameLogSearchPage: vi.fn(),
     queryLatestSessions: vi.fn()
 }));
 
@@ -15,8 +16,11 @@ vi.mock('@/lib/useThrottledValue', () => ({
 }));
 
 vi.mock('@/repositories/gameLogRepository', () => ({
+    canPageGameLogSearch: (search: string) =>
+        search.trim() !== '' && !search.startsWith('wrld_'),
     default: {
         queryGameLog: mocks.queryGameLog,
+        queryGameLogSearchPage: mocks.queryGameLogSearchPage,
         queryLatestSessions: mocks.queryLatestSessions
     }
 }));
@@ -57,7 +61,11 @@ vi.mock('@/state/sessionStore', () => ({
     ) => selector({ isFavoritesLoaded: true })
 }));
 
-import type { GameLogSession } from '@/components/game-log/gameLogTypes';
+import { getGameLogRowKey } from '@/components/game-log/gameLogRows';
+import type {
+    GameLogRow,
+    GameLogSession
+} from '@/components/game-log/gameLogTypes';
 
 import { useGameLogRows } from './useGameLogRows';
 
@@ -76,6 +84,22 @@ function session(id: number): GameLogSession {
     };
 }
 
+function joinRow(rowId: number): GameLogRow {
+    return {
+        rowId,
+        created_at: `2026-09-03T00:${String(rowId).padStart(2, '0')}:00.000Z`,
+        type: 'OnPlayerJoined',
+        displayName: `Alpha ${rowId}`,
+        userId: `usr_${rowId}`
+    };
+}
+
+const cursorAt = (rowId: number) => ({
+    createdAt: joinRow(rowId).created_at,
+    sourceRank: 1,
+    rowId
+});
+
 function deferred<T>() {
     let resolve: (value: T) => void = () => {};
     const promise = new Promise<T>((settle) => {
@@ -88,12 +112,19 @@ const sessionOptions = {
     deferredSearchQuery: '',
     favoritesOnly: false,
     filters: [],
+    loadAllSearchResults: false,
     preferencesReady: true,
     refreshToken: 0,
     sessionDateFrom: '',
     sessionDateTo: '',
     sessionLimit: 20,
     viewMode: 'sessions' as const
+};
+
+const searchTableOptions = {
+    ...sessionOptions,
+    deferredSearchQuery: 'Alpha',
+    viewMode: 'table' as const
 };
 
 describe('useGameLogRows', () => {
@@ -103,6 +134,7 @@ describe('useGameLogRows', () => {
         mocks.liveEventCount = 0;
         mocks.queryGameLog.mockReset();
         mocks.queryGameLog.mockResolvedValue([]);
+        mocks.queryGameLogSearchPage.mockReset();
         mocks.queryLatestSessions.mockReset();
         mocks.queryLatestSessions.mockResolvedValue([]);
     });
@@ -113,6 +145,7 @@ describe('useGameLogRows', () => {
                 deferredSearchQuery: '',
                 favoritesOnly: false,
                 filters: [],
+                loadAllSearchResults: false,
                 preferencesReady: true,
                 refreshToken: 0,
                 sessionDateFrom: '',
@@ -245,5 +278,136 @@ describe('useGameLogRows', () => {
         );
         await act(async () => {});
         expect(mocks.queryGameLog).toHaveBeenCalledTimes(2);
+    });
+
+    it('pages table search results with the returned cursor', async () => {
+        mocks.queryGameLogSearchPage
+            .mockResolvedValueOnce({
+                rows: [joinRow(9), joinRow(8)],
+                nextCursor: cursorAt(8)
+            })
+            .mockResolvedValueOnce({
+                rows: [joinRow(8), joinRow(7)],
+                nextCursor: null
+            });
+        const { result } = renderHook(() => useGameLogRows(searchTableOptions));
+        await waitFor(() => expect(result.current.hasMore).toBe(true));
+
+        expect(mocks.queryGameLogSearchPage).toHaveBeenCalledWith({
+            currentUserId: 'usr_self',
+            search: 'Alpha',
+            filters: [],
+            favoriteUserIds: [],
+            cursor: null
+        });
+        expect(mocks.queryGameLog).not.toHaveBeenCalled();
+
+        act(() => result.current.loadOlder());
+
+        await waitFor(() => expect(result.current.hasMore).toBe(false));
+        expect(mocks.queryGameLogSearchPage).toHaveBeenLastCalledWith(
+            expect.objectContaining({ cursor: cursorAt(8) })
+        );
+        expect(result.current.rows.map((row) => row.rowId)).toEqual([9, 8, 7]);
+    });
+
+    it('loads every search match at once when the table needs a full sort', async () => {
+        renderHook(() =>
+            useGameLogRows({
+                ...searchTableOptions,
+                loadAllSearchResults: true
+            })
+        );
+
+        await waitFor(() => expect(mocks.queryGameLog).toHaveBeenCalled());
+        expect(mocks.queryGameLogSearchPage).not.toHaveBeenCalled();
+    });
+
+    it('prepends new matches on live events instead of reloading paged search results', async () => {
+        mocks.queryGameLogSearchPage
+            .mockResolvedValueOnce({
+                rows: [joinRow(9), joinRow(8)],
+                nextCursor: cursorAt(8)
+            })
+            .mockResolvedValueOnce({
+                rows: [joinRow(10), joinRow(9)],
+                nextCursor: cursorAt(9)
+            });
+        const { result, rerender } = renderHook(
+            (options) => useGameLogRows(options),
+            { initialProps: searchTableOptions }
+        );
+        await waitFor(() => expect(result.current.rows).toHaveLength(2));
+
+        mocks.liveEventCount = 1;
+        rerender(searchTableOptions);
+
+        await waitFor(() =>
+            expect(result.current.rows.map((row) => row.rowId)).toEqual([
+                10, 9, 8
+            ])
+        );
+        expect(result.current.hasMore).toBe(true);
+        expect(mocks.queryGameLogSearchPage).toHaveBeenLastCalledWith(
+            expect.objectContaining({ cursor: null })
+        );
+    });
+
+    it('reloads paged search results when live matches outgrow one head page', async () => {
+        mocks.queryGameLogSearchPage
+            .mockResolvedValueOnce({
+                rows: [joinRow(9), joinRow(8)],
+                nextCursor: cursorAt(8)
+            })
+            .mockResolvedValueOnce({
+                rows: [joinRow(12), joinRow(11)],
+                nextCursor: cursorAt(11)
+            })
+            .mockResolvedValue({
+                rows: [joinRow(12), joinRow(11)],
+                nextCursor: cursorAt(11)
+            });
+        const { result, rerender } = renderHook(
+            (options) => useGameLogRows(options),
+            { initialProps: searchTableOptions }
+        );
+        await waitFor(() => expect(result.current.rows).toHaveLength(2));
+
+        mocks.liveEventCount = 1;
+        rerender(searchTableOptions);
+
+        await waitFor(() =>
+            expect(mocks.queryGameLogSearchPage).toHaveBeenCalledTimes(3)
+        );
+        await waitFor(() =>
+            expect(result.current.rows.map((row) => row.rowId)).toEqual([
+                12, 11
+            ])
+        );
+    });
+
+    it('keeps deleted rows out when a live head refresh still returns them', async () => {
+        mocks.queryGameLogSearchPage
+            .mockResolvedValueOnce({
+                rows: [joinRow(9), joinRow(8)],
+                nextCursor: cursorAt(8)
+            })
+            .mockResolvedValueOnce({
+                rows: [joinRow(10), joinRow(9)],
+                nextCursor: cursorAt(9)
+            });
+        const { result, rerender } = renderHook(
+            (options) => useGameLogRows(options),
+            { initialProps: searchTableOptions }
+        );
+        await waitFor(() => expect(result.current.rows).toHaveLength(2));
+
+        act(() => result.current.removeRowByKey(getGameLogRowKey(joinRow(9))));
+        mocks.liveEventCount = 1;
+        rerender(searchTableOptions);
+
+        await waitFor(() =>
+            expect(result.current.rows.map((row) => row.rowId)).toEqual([10, 8])
+        );
     });
 });

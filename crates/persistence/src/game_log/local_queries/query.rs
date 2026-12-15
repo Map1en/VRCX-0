@@ -18,6 +18,7 @@ enum RowQueryMode {
     ByLocation,
     Lookup,
     Search,
+    SearchPage,
 }
 
 impl RowQueryMode {
@@ -25,6 +26,7 @@ impl RowQueryMode {
         match query {
             GameLogQuery::RowsByLocation { .. } => Self::ByLocation,
             GameLogQuery::LookupRows { .. } => Self::Lookup,
+            GameLogQuery::SearchPage { .. } => Self::SearchPage,
             _ => Self::Search,
         }
     }
@@ -33,7 +35,8 @@ impl RowQueryMode {
         match query {
             GameLogQuery::RowsByLocation { filters, .. }
             | GameLogQuery::LookupRows { filters, .. }
-            | GameLogQuery::SearchRows { filters, .. } => filters,
+            | GameLogQuery::SearchRows { filters, .. }
+            | GameLogQuery::SearchPage { filters, .. } => filters,
             _ => &[],
         }
     }
@@ -42,7 +45,8 @@ impl RowQueryMode {
         match query {
             GameLogQuery::RowsByLocation { vip_list, .. }
             | GameLogQuery::LookupRows { vip_list, .. }
-            | GameLogQuery::SearchRows { vip_list, .. } => vip_list,
+            | GameLogQuery::SearchRows { vip_list, .. }
+            | GameLogQuery::SearchPage { vip_list, .. } => vip_list,
             _ => &[],
         }
     }
@@ -64,6 +68,10 @@ impl RowQueryMode {
                 max_rows,
                 ..
             } => (*max_entries, *max_rows),
+            GameLogQuery::SearchPage { limit, .. } => {
+                let page_rows = Some(page_limit(*limit) + 1);
+                (page_rows, page_rows)
+            }
             _ => (None, None),
         }
     }
@@ -72,9 +80,13 @@ impl RowQueryMode {
         match self {
             Self::ByLocation => GameLogQueryOutput::RowsByLocation(rows),
             Self::Lookup => GameLogQueryOutput::LookupRows(rows),
-            Self::Search => GameLogQueryOutput::SearchRows(rows),
+            Self::Search | Self::SearchPage => GameLogQueryOutput::SearchRows(rows),
         }
     }
+}
+
+fn page_limit(limit: i64) -> i64 {
+    limit.max(1)
 }
 
 fn limit_usize(limit: i64) -> usize {
@@ -116,6 +128,45 @@ fn location_filter_sql(instance_id: &str, db_params: &mut HashMap<String, Value>
             "location LIKE @location_like"
         }
     }
+}
+
+fn game_log_search_page(
+    db: &DatabaseService,
+    selects: &[String],
+    db_params: &HashMap<String, Value>,
+    include_extra: bool,
+    limit: i64,
+) -> Result<GameLogQueryOutput, Error> {
+    let limit = limit_usize(page_limit(limit));
+    let mut rows = Vec::new();
+    let mut ranks = Vec::new();
+    if !selects.is_empty() {
+        let rank_column = game_log_base_columns(include_extra).split(", ").count();
+        for row in db.execute(
+            &format!(
+                "SELECT {}, source_rank FROM ({}) ORDER BY created_at DESC, source_rank DESC, id DESC LIMIT @limit",
+                game_log_base_columns(include_extra),
+                selects.join(" UNION ALL ")
+            ),
+            db_params,
+        )? {
+            ranks.push(strict_row_i64(&row, rank_column)?);
+            rows.push(game_log_row_from_unified_row(&row)?);
+        }
+    }
+    let next_cursor = (rows.len() > limit).then(|| {
+        rows.truncate(limit);
+        let last = &rows[limit - 1];
+        GameLogRowCursor {
+            created_at: last.created_at.clone(),
+            source_rank: ranks[limit - 1],
+            row_id: last.row_id,
+        }
+    });
+    Ok(GameLogQueryOutput::SearchPage(GameLogSearchPageOutput {
+        rows,
+        next_cursor,
+    }))
 }
 
 pub fn game_log_query(
@@ -165,7 +216,8 @@ pub fn game_log_query(
         }
         GameLogQuery::RowsByLocation { .. }
         | GameLogQuery::LookupRows { .. }
-        | GameLogQuery::SearchRows { .. } => {
+        | GameLogQuery::SearchRows { .. }
+        | GameLogQuery::SearchPage { .. } => {
             let mode = RowQueryMode::of(&query);
             let include_extra = mode != RowQueryMode::ByLocation;
             let filters = normalized_list(mode.filters(&query));
@@ -198,7 +250,7 @@ pub fn game_log_query(
                     Value::String(current_user_id.trim().to_string()),
                 );
                 if flags.location {
-                    selects.push(game_log_location_union_select(
+                    selects.push(GameLogTable::Location.select(
                         location_filter,
                         include_extra,
                     ));
@@ -209,19 +261,19 @@ pub fn game_log_query(
                         (false, true) => "AND type = 'OnPlayerLeft'",
                         _ => "",
                     };
-                    selects.push(game_log_join_leave_union_select(
+                    selects.push(GameLogTable::JoinLeave.select(
                         &format!("({location_filter} AND user_id != @current_user_id) {vip_query} {query}"),
                         include_extra,
                     ));
                 }
                 if flags.portalspawn {
-                    selects.push(game_log_portal_spawn_union_select(
+                    selects.push(GameLogTable::PortalSpawn.select(
                         &format!("{location_filter} {vip_query}"),
                         include_extra,
                     ));
                 }
                 if flags.videoplay {
-                    selects.push(game_log_video_play_union_select(
+                    selects.push(GameLogTable::VideoPlay.select(
                         &format!("{location_filter} {vip_query}"),
                         include_extra,
                     ));
@@ -237,14 +289,14 @@ pub fn game_log_query(
                     } else {
                         "AND resource_type != 'ImageLoad'"
                     };
-                    selects.push(game_log_resource_load_union_select(
+                    selects.push(GameLogTable::ResourceLoad.select(
                         &format!("{location_filter} {check_string} {check_image}"),
                         include_extra,
                     ));
                 }
             } else if mode == RowQueryMode::Lookup {
                 if flags.location {
-                    selects.push(game_log_location_union_select("1=1", include_extra));
+                    selects.push(GameLogTable::Location.select("1=1", include_extra));
                 }
                 if flags.onplayerjoined || flags.onplayerleft {
                     let query = match (flags.onplayerjoined, flags.onplayerleft) {
@@ -252,28 +304,28 @@ pub fn game_log_query(
                         (false, true) => "AND type = 'OnPlayerLeft'",
                         _ => "",
                     };
-                    selects.push(game_log_join_leave_union_select(
+                    selects.push(GameLogTable::JoinLeave.select(
                         &format!("1=1 {vip_query} {query}"),
                         include_extra,
                     ));
                 }
                 if flags.portalspawn {
-                    selects.push(game_log_portal_spawn_union_select(
+                    selects.push(GameLogTable::PortalSpawn.select(
                         &format!("1=1 {vip_query}"),
                         include_extra,
                     ));
                 }
                 if flags.event {
-                    selects.push(game_log_event_union_select("1=1", include_extra));
+                    selects.push(GameLogTable::Event.select("1=1", include_extra));
                 }
                 if flags.external {
-                    selects.push(game_log_external_union_select(
+                    selects.push(GameLogTable::External.select(
                         &format!("1=1 {vip_query}"),
                         include_extra,
                     ));
                 }
                 if flags.videoplay {
-                    selects.push(game_log_video_play_union_select(
+                    selects.push(GameLogTable::VideoPlay.select(
                         &format!("1=1 {vip_query}"),
                         include_extra,
                     ));
@@ -289,19 +341,40 @@ pub fn game_log_query(
                     } else {
                         "AND resource_type != 'ImageLoad'"
                     };
-                    selects.push(game_log_resource_load_union_select(
+                    selects.push(GameLogTable::ResourceLoad.select(
                         &format!("1=1 {check_string} {check_image}"),
                         include_extra,
                     ));
                 }
             } else {
-                let GameLogQuery::SearchRows {
-                    search,
-                    current_user_id,
-                    ..
-                } = &query
-                else {
-                    unreachable!("row query mode is exhaustive");
+                let (search, current_user_id, cursor) = match &query {
+                    GameLogQuery::SearchRows {
+                        search,
+                        current_user_id,
+                        ..
+                    } => (search, current_user_id, None),
+                    GameLogQuery::SearchPage {
+                        search,
+                        current_user_id,
+                        cursor,
+                        ..
+                    } => (search, current_user_id, cursor.as_ref()),
+                    _ => unreachable!("row query mode is exhaustive"),
+                };
+                if let Some(cursor) = cursor {
+                    db_params.insert(
+                        "@cursor_created_at".into(),
+                        Value::String(cursor.created_at.clone()),
+                    );
+                    db_params.insert("@cursor_row_id".into(), Value::from(cursor.row_id));
+                }
+                let cursor_rank = cursor.map(|cursor| cursor.source_rank);
+                let table_select = |table: GameLogTable, where_sql: &str| {
+                    if mode == RowQueryMode::SearchPage {
+                        table.page_select(where_sql, include_extra, cursor_rank)
+                    } else {
+                        table.select(where_sql, include_extra)
+                    }
                 };
                 let search = search.trim();
                 db_params.insert("@search_like".into(), Value::String(format!("%{search}%")));
@@ -310,9 +383,8 @@ pub fn game_log_query(
                     Value::String(current_user_id.trim().to_string()),
                 );
                 if flags.location {
-                    selects.push(game_log_location_union_select(
+                    selects.push(table_select(GameLogTable::Location,
                         "(world_name LIKE @search_like OR group_name LIKE @search_like)",
-                        include_extra,
                     ));
                 }
                 if flags.onplayerjoined || flags.onplayerleft {
@@ -321,33 +393,28 @@ pub fn game_log_query(
                         (false, true) => "AND type = 'OnPlayerLeft'",
                         _ => "",
                     };
-                    selects.push(game_log_join_leave_union_select(
+                    selects.push(table_select(GameLogTable::JoinLeave,
                         &format!("((display_name LIKE @search_like OR user_id LIKE @search_like) AND user_id != @current_user_id) {vip_query} {query}"),
-                        include_extra,
                     ));
                 }
                 if flags.portalspawn {
-                    selects.push(game_log_portal_spawn_union_select(
+                    selects.push(table_select(GameLogTable::PortalSpawn,
                         &format!("(display_name LIKE @search_like OR user_id LIKE @search_like OR world_name LIKE @search_like) {vip_query}"),
-                        include_extra,
                     ));
                 }
                 if flags.event {
-                    selects.push(game_log_event_union_select(
+                    selects.push(table_select(GameLogTable::Event,
                         "data LIKE @search_like",
-                        include_extra,
                     ));
                 }
                 if flags.external {
-                    selects.push(game_log_external_union_select(
+                    selects.push(table_select(GameLogTable::External,
                         &format!("(display_name LIKE @search_like OR user_id LIKE @search_like OR message LIKE @search_like) {vip_query}"),
-                        include_extra,
                     ));
                 }
                 if flags.videoplay {
-                    selects.push(game_log_video_play_union_select(
+                    selects.push(table_select(GameLogTable::VideoPlay,
                         &format!("(video_url LIKE @search_like OR video_name LIKE @search_like OR display_name LIKE @search_like OR user_id LIKE @search_like) {vip_query}"),
-                        include_extra,
                     ));
                 }
                 if flags.stringload || flags.imageload {
@@ -361,13 +428,15 @@ pub fn game_log_query(
                     } else {
                         "AND resource_type != 'ImageLoad'"
                     };
-                    selects.push(game_log_resource_load_union_select(
+                    selects.push(table_select(GameLogTable::ResourceLoad,
                         &format!("resource_url LIKE @search_like {check_string} {check_image}"),
-                        include_extra,
                     ));
                 }
             }
 
+            if let GameLogQuery::SearchPage { limit, .. } = &query {
+                return game_log_search_page(db, &selects, &db_params, include_extra, *limit);
+            }
             let rows = if selects.is_empty() {
                 Vec::new()
             } else {

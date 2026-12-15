@@ -3,6 +3,7 @@ import {
     type GameLogAllUserStatsOutput,
     type GameLogQuery,
     type GameLogQueryOutput,
+    type GameLogRowCursor,
     type GameLogRowOutput,
     type GameLogUserStatsOutput,
     type GameLogWriteKind,
@@ -314,6 +315,31 @@ const gameLog = {
             currentUserId: normalizedCurrentUserId,
             maxEntries,
             maxRows
+        });
+    },
+
+    async searchGameLogPage({
+        search,
+        filters,
+        vipList,
+        currentUserId,
+        limit,
+        cursor
+    }: {
+        search: string;
+        filters: string[];
+        vipList: string[];
+        currentUserId: string;
+        limit: number;
+        cursor: GameLogRowCursor | null;
+    }) {
+        return queryGameLog('searchPage', {
+            search,
+            filters,
+            vipList,
+            currentUserId: normalizeCurrentUserId(currentUserId),
+            limit,
+            cursor
         });
     },
 

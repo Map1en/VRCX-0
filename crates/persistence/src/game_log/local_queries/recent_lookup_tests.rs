@@ -281,3 +281,91 @@ fn search_rows_matches_all_searchable_event_families() -> Result<(), crate::Erro
     assert_eq!(result[3]["videoName"], "Needle Video");
     Ok(())
 }
+
+#[test]
+fn search_page_walks_every_match_once_in_stream_order() -> Result<(), crate::Error> {
+    let test_db = test_db("local-query-search-page")?;
+    let location = |created_at: &str| GameLogLocationEntry {
+        created_at: created_at.into(),
+        location: "wrld_tie:1".into(),
+        world_id: "wrld_tie".into(),
+        world_name: "Tie World".into(),
+        time: 0,
+        group_name: String::new(),
+    };
+    let join = |created_at: &str, display_name: &str| GameLogJoinLeaveEntry {
+        created_at: created_at.into(),
+        event_type: "OnPlayerJoined".into(),
+        display_name: display_name.into(),
+        location: "wrld_tie:1".into(),
+        user_id: format!("usr_{display_name}"),
+        world_name: String::new(),
+        time: 0,
+    };
+    write_game_log_batch(
+        &test_db.db,
+        &OwnerId::new("usr_test"),
+        &GameLogWriteBatch {
+            locations: vec![
+                location("2026-05-14T10:00:00Z"),
+                location("2026-05-14T10:05:00Z"),
+            ],
+            join_leave: vec![
+                join("2026-05-14T10:05:00Z", "Tie A"),
+                join("2026-05-14T10:05:00Z", "Tie B"),
+                join("2026-05-14T10:01:00Z", "Tie C"),
+                join("2026-05-14T10:06:00Z", "Other"),
+            ],
+            video_plays: vec![GameLogVideoPlayEntry {
+                created_at: "2026-05-14T10:05:00Z".into(),
+                video_url: "https://video.example/tie".into(),
+                video_name: "Tie Clip".into(),
+                video_id: String::new(),
+                location: "wrld_tie:1".into(),
+                display_name: String::new(),
+                user_id: String::new(),
+            }],
+            ..Default::default()
+        },
+    )?;
+
+    let mut walked = Vec::new();
+    let mut cursor = Value::Null;
+    loop {
+        let page = query(
+            &test_db.db,
+            "searchPage",
+            json!({
+                "search": "Tie",
+                "currentUserId": "usr_self",
+                "filters": ["Location", "OnPlayerJoined", "VideoPlay"],
+                "limit": 2,
+                "cursor": cursor
+            }),
+        )?;
+        let page_rows = rows(page["rows"].clone());
+        assert!(page_rows.len() <= 2);
+        walked.extend(
+            page_rows
+                .iter()
+                .map(|row| format!("{} {}", row["type"].as_str().unwrap(), row["rowId"])),
+        );
+        cursor = page["nextCursor"].clone();
+        if cursor.is_null() {
+            break;
+        }
+    }
+
+    assert_eq!(
+        walked,
+        vec![
+            "VideoPlay 1",
+            "OnPlayerJoined 2",
+            "OnPlayerJoined 1",
+            "Location 2",
+            "OnPlayerJoined 3",
+            "Location 1",
+        ]
+    );
+    Ok(())
+}
