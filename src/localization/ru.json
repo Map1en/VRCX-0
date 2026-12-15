@@ -1425,6 +1425,7 @@
         "notification_center": {
             "title": "Центр уведомления",
             "view_more": "Посмотрите больше",
+            "view_history": "Открыть историю уведомлений",
             "mark_all_read": "Отметить всё как прочитанное",
             "marking_all_read": "Отмечаем как прочитанные…",
             "mark_read_failed": "Не синхронизировано с VRChat",

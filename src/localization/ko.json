@@ -1345,6 +1345,7 @@
         "notification_center": {
             "title": "알림 센터",
             "view_more": "더 많이 보기",
+            "view_history": "알림 기록 보기",
             "mark_all_read": "모두 읽음으로 표시",
             "marking_all_read": "읽음으로 표시하는 중…",
             "mark_read_failed": "VRChat에 동기화하지 못함",

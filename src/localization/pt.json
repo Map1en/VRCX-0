@@ -1411,6 +1411,7 @@
         "notification_center": {
             "title": "Central de Notificações",
             "view_more": "Ver Mais",
+            "view_history": "Ver histórico de notificações",
             "mark_all_read": "Marcar tudo como lido",
             "marking_all_read": "Marcando como lidas…",
             "mark_read_failed": "Não sincronizou com o VRChat",

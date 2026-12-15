@@ -1411,6 +1411,7 @@
         "notification_center": {
             "title": "Benachrichtigungszentrale",
             "view_more": "Mehr anzeigen",
+            "view_history": "Benachrichtigungsverlauf anzeigen",
             "mark_all_read": "Alle als gelesen markieren",
             "marking_all_read": "Wird als gelesen markiert…",
             "mark_read_failed": "Nicht mit VRChat synchronisiert",

@@ -1425,6 +1425,7 @@
         "notification_center": {
             "title": "Centrum oznámení",
             "view_more": "Zobrazit více",
+            "view_history": "Zobrazit historii oznámení",
             "mark_all_read": "Označit vše jako přečtené",
             "marking_all_read": "Označování jako přečtené…",
             "mark_read_failed": "Nesynchronizováno s VRChatem",

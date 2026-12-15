@@ -1404,6 +1404,7 @@
         "notification_center": {
             "title": "通知センター",
             "view_more": "さらに表示",
+            "view_history": "通知履歴を見る",
             "mark_all_read": "すべて既読にする",
             "marking_all_read": "既読にしています…",
             "mark_read_failed": "VRChat に同期できませんでした",
