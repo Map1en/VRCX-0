@@ -55,7 +55,7 @@ use vrcx_0_contracts::mutual_graph::MutualGraphSnapshotOutput;
 use vrcx_0_contracts::notifications::{NotificationListItemOutput, NotificationListQueryInput};
 use vrcx_0_contracts::player_list::InstanceActivityRowOutput;
 use vrcx_0_contracts::profile_bio::ProfileBioOutput;
-use vrcx_0_contracts::social_aggregates::{ResolveUserInput, ResolvedUserRow};
+use vrcx_0_contracts::social_aggregates::ResolvedUserRow;
 use vrcx_0_contracts::vrchat_api::VrchatResponse;
 use vrcx_0_contracts::{
     AvatarCacheOutput, AvatarTagInput, AvatarTagOutput, AvatarTagsPatchInput,
@@ -69,7 +69,7 @@ use vrcx_0_core::json::RawJson;
 use vrcx_0_core::vrchat_endpoints::VRCHAT_API_DEFAULT_ENDPOINT;
 use vrcx_0_core::OwnerId;
 use vrcx_0_outbound_adapters::LocalDataStore;
-use vrcx_0_persistence::{social_aggregates, DatabaseService};
+use vrcx_0_persistence::DatabaseService;
 
 #[derive(Debug, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -637,16 +637,8 @@ impl LocalDataRuntime {
         name_query: String,
         limit: i64,
     ) -> Result<Vec<ResolvedUserRow>> {
-        Ok(social_aggregates::resolve_user_by_name(
-            self.db.as_ref(),
-            ResolveUserInput {
-                owner_user_id: self.current_owner(),
-                name_query,
-                limit: Some(limit),
-                exclude_friends: true,
-            },
-        )?
-        .rows)
+        self.store
+            .seen_players_search(&self.current_owner(), name_query, limit)
     }
 
     pub fn instance_history_query(
