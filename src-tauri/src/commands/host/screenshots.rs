@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use tauri::{AppHandle, Manager, State};
+use vrcx_0_runtime_host_desktop::ScreenshotBackfillReport;
 
 use crate::commands::blocking::run_blocking;
 use crate::error::AppError;
@@ -39,6 +40,74 @@ pub async fn app__get_extra_screenshot_data(
         screenshots.extra_data(&path, carousel_cache)
     })
     .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn app__screenshot_backfill_accounts(
+    state: State<'_, AppState>,
+) -> Result<std::collections::BTreeMap<String, String>, AppError> {
+    require_host_capability(HostCapability::ScreenshotCache)?;
+    let screenshots = state.runtime_host().screenshots().clone();
+    run_blocking("screenshot history accounts", move || {
+        screenshots.backfill_accounts()
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn app__preview_screenshot_backfill(
+    app_handle: AppHandle,
+    state: State<'_, AppState>,
+    folder: Option<String>,
+    account: String,
+) -> Result<Option<ScreenshotBackfillReport>, AppError> {
+    use tauri_plugin_dialog::DialogExt;
+    require_host_capability(HostCapability::ScreenshotCache)?;
+    let picked = if folder.is_none() {
+        let Some(selected) = super::dialog::pick_folder(app_handle.dialog().file()).await else {
+            return Ok(None);
+        };
+        Some(
+            selected
+                .into_path()
+                .map_err(|e| AppError::Custom(e.to_string()))?,
+        )
+    } else {
+        None
+    };
+    let screenshots = state.runtime_host().screenshots().clone();
+    run_blocking("preview screenshot backfill", move || {
+        screenshots
+            .preview_backfill(folder, picked, account)
+            .map(Some)
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn app__run_screenshot_backfill(
+    state: State<'_, AppState>,
+    id: u32,
+) -> Result<ScreenshotBackfillReport, AppError> {
+    require_host_capability(HostCapability::ScreenshotCache)?;
+    let screenshots = state.runtime_host().screenshots().clone();
+    let report = run_blocking("screenshot backfill", move || screenshots.run_backfill(id)).await?;
+    state.runtime_host().start_screenshot_library_scan(true);
+    Ok(report)
+}
+
+#[tauri::command(async)]
+#[specta::specta]
+pub fn app__cancel_screenshot_backfill(
+    state: State<'_, AppState>,
+    id: u32,
+) -> Result<(), AppError> {
+    require_host_capability(HostCapability::ScreenshotCache)?;
+    state.runtime_host().screenshots().cancel_backfill(id);
+    Ok(())
 }
 
 #[tauri::command]

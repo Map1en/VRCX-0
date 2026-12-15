@@ -2431,6 +2431,22 @@ export const commands = {
         }),
     appGetScreenshotMetadata: (path: string) =>
         __TAURI_INVOKE<string>('app__get_screenshot_metadata', { path }),
+    appScreenshotBackfillAccounts: () =>
+        __TAURI_INVOKE<{ [key in string]: string }>(
+            'app__screenshot_backfill_accounts'
+        ),
+    appPreviewScreenshotBackfill: (folder: string | null, account: string) =>
+        __TAURI_INVOKE<ScreenshotBackfillReport | null>(
+            'app__preview_screenshot_backfill',
+            { folder, account }
+        ),
+    appRunScreenshotBackfill: (id: number) =>
+        __TAURI_INVOKE<ScreenshotBackfillReport>(
+            'app__run_screenshot_backfill',
+            { id }
+        ),
+    appCancelScreenshotBackfill: (id: number) =>
+        __TAURI_INVOKE<null>('app__cancel_screenshot_backfill', { id }),
     appStartScreenshotLibraryScan: (force: boolean | null) =>
         __TAURI_INVOKE<ScreenshotLibraryScanStatus>(
             'app__start_screenshot_library_scan',
@@ -7776,6 +7792,22 @@ export type SavedLoginParamsSnapshot = {
     username: string;
 };
 
+export type ScreenshotBackfillReport = {
+    id: number;
+    directory: string;
+    eligible: number;
+    unsupported: number;
+    damaged: number;
+    hasPlayers: number;
+    missingTime: number;
+    unknownAuthor: number;
+    noHistory: number;
+    written: number;
+    failed: number;
+    skipped: number;
+    remaining: number;
+};
+
 export type ScreenshotExportProgress = {
     running: boolean;
     finalizing: boolean;
@@ -7865,7 +7897,8 @@ export type ScreenshotMetadata = {
     version?: number;
     author: AuthorDetail;
     world: WorldDetail;
-    players: PlayerDetail[];
+    players?: PlayerDetail[];
+    inferredFromHistory?: boolean | null;
     timestamp?: string | null;
     note?: string | null;
     pos?: [number | null, number | null, number | null] | null;
