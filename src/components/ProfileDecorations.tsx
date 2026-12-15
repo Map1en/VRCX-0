@@ -13,6 +13,7 @@ import type { ProfileDecorationEquipSlot } from '@/platform/tauri/bindings';
 import vrchatMediaRepository, {
     type InventoryItemRecord
 } from '@/repositories/vrchatMediaRepository';
+import { convertFileUrlToImageUrl } from '@/services/entityMediaService';
 import { useDialogStore } from '@/state/dialogStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 
@@ -41,12 +42,14 @@ function DecorationImage({
     item,
     animated,
     className,
-    imageClassName
+    imageClassName,
+    staticResolution
 }: {
     item: InventoryItemRecord | undefined;
     animated: boolean;
     className: string;
     imageClassName: string;
+    staticResolution?: number;
 }) {
     const [failedAnimatedUrl, setFailedAnimatedUrl] = useState('');
     const reduceEffects = usePreferencesStore(
@@ -76,7 +79,10 @@ function DecorationImage({
         return () => clearTimeout(timer);
     }, [fadingOut]);
     const { animatedUrl, staticUrl } = resolveProfileDecorationAssetUrls(item);
-    const src = staticUrl || animatedUrl;
+    const src =
+        (staticResolution
+            ? convertFileUrlToImageUrl(staticUrl, staticResolution)
+            : staticUrl) || animatedUrl;
     if (!src) {
         return null;
     }
@@ -184,6 +190,7 @@ export function ProfileAvatarFrame({
             animated={active}
             className="absolute -inset-[18.75%] z-5"
             imageClassName="object-contain"
+            staticResolution={128}
         />
     );
 }
@@ -246,6 +253,7 @@ export function ProfileNameplate({
                     animated={active}
                     className="absolute inset-0"
                     imageClassName="object-cover"
+                    staticResolution={256}
                 />
             </span>
         </span>
