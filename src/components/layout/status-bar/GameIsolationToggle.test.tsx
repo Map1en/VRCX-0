@@ -11,6 +11,9 @@ import type { MouseEvent, PropsWithChildren, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { commands } from '@/platform/tauri/bindings';
+import type { SavedCredentialRecord } from '@/repositories/authRepository';
+import { activateSavedAccount } from '@/services/accountSwitchService';
+import { getCachedAuthSnapshot } from '@/services/authSnapshotService';
 import { toast } from '@/services/toastService';
 import { useRuntimeStore } from '@/state/runtimeStore';
 
@@ -31,6 +34,14 @@ vi.mock('@/platform/tauri/client', () => ({
             })
         }
     }
+}));
+
+vi.mock('@/services/accountSwitchService', () => ({
+    activateSavedAccount: vi.fn()
+}));
+
+vi.mock('@/services/authSnapshotService', () => ({
+    getCachedAuthSnapshot: vi.fn()
 }));
 
 vi.mock('@/services/toastService', () => ({
@@ -89,6 +100,35 @@ function isolationIs(enabled: boolean, revision = 1) {
             .getState()
             .setGameIsolation({ revision, enabled, localGameAccount: null })
     );
+}
+
+function savedAccount(
+    id: string,
+    hasLoginCredentials: boolean
+): SavedCredentialRecord {
+    return {
+        user: { id },
+        loginParams: { username: '' },
+        hasLoginCredentials,
+        hasCookies: true
+    };
+}
+
+function savedAccountsAre(...savedCredentialsList: SavedCredentialRecord[]) {
+    vi.mocked(getCachedAuthSnapshot).mockReturnValue({
+        lastUserLoggedIn: null,
+        savedCredentialsList,
+        autoLoginDelayEnabled: false,
+        autoLoginDelaySeconds: 0,
+        autoLoginStatus: 'not-configured',
+        autoLoginReason: ''
+    });
+}
+
+function switchButton() {
+    return screen.queryByRole('button', {
+        name: 'game_isolation.switch_to_account'
+    });
 }
 
 function icon() {
@@ -354,4 +394,39 @@ describe('status bar game isolation', () => {
         );
         expect(useRuntimeStore.getState().gameIsolation.enabled).toBe(false);
     });
+
+    it('offers switching to the account playing when its password is saved', () => {
+        const alt = savedAccount('usr_alt', true);
+        savedAccountsAre(savedAccount('usr_main', true), alt);
+        signedInAs('usr_main');
+        render(<GameIsolationToggle />);
+        gameIs(2, false, 'usr_alt');
+        fireEvent.click(icon());
+        vi.mocked(toast.close).mockClear();
+
+        fireEvent.click(switchButton()!);
+
+        expect(activateSavedAccount).toHaveBeenCalledWith(alt);
+        expect(useGameIsolationCardStore.getState().open).toBe(false);
+        expect(toast.close).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['is not saved', 'usr_alt', [savedAccount('usr_main', true)]],
+        ['has no saved password', 'usr_alt', [savedAccount('usr_alt', false)]],
+        ['is the current account', 'usr_main', [savedAccount('usr_main', true)]]
+    ])(
+        'does not offer switching when the account playing %s',
+        (_case, gameUserId, saved) => {
+            savedAccountsAre(...saved);
+            signedInAs('usr_main');
+            render(<GameIsolationToggle />);
+            gameIs(2, false, gameUserId);
+
+            fireEvent.contextMenu(icon());
+
+            expect(card()).not.toBeNull();
+            expect(switchButton()).toBeNull();
+        }
+    );
 });

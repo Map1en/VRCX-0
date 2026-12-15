@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
 import { tauriClient } from '@/platform/tauri/client';
+import { activateSavedAccount } from '@/services/accountSwitchService';
+import { getCachedAuthSnapshot } from '@/services/authSnapshotService';
 import { setGameIsolationEnabled } from '@/services/gameIsolationService';
 import { toast } from '@/services/toastService';
 import { useRuntimeStore } from '@/state/runtimeStore';
@@ -35,6 +37,10 @@ export function GameIsolationToggle(): ReactElement | null {
     const enabled = useRuntimeStore((state) => state.gameIsolation.enabled);
     const isGameRunning = useRuntimeStore(
         (state) => state.gameState.isGameRunning
+    );
+    const currentUserId = useRuntimeStore((state) => state.auth.currentUserId);
+    const gameAccount = useRuntimeStore(
+        (state) => state.gameIsolation.localGameAccount
     );
     const open = useGameIsolationCardStore((state) => state.open);
     const setOpen = useGameIsolationCardStore((state) => state.setOpen);
@@ -109,6 +115,14 @@ export function GameIsolationToggle(): ReactElement | null {
     const tooltip = enabled
         ? t('status_bar.game_isolation_active')
         : t('status_bar.game_isolation');
+    const switchTarget =
+        gameAccount && gameAccount.userId !== currentUserId
+            ? getCachedAuthSnapshot()?.savedCredentialsList.find(
+                  (entry) =>
+                      entry.user.id === gameAccount.userId &&
+                      entry.hasLoginCredentials
+              )
+            : undefined;
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -199,7 +213,22 @@ export function GameIsolationToggle(): ReactElement | null {
                         </p>
                     </div>
                 </div>
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
+                    {switchTarget ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                                setOpen(false);
+                                void activateSavedAccount(switchTarget);
+                            }}
+                        >
+                            {t('game_isolation.switch_to_account', {
+                                name: gameAccount?.displayName
+                            })}
+                        </Button>
+                    ) : null}
                     <Button
                         type="button"
                         variant="ghost"
