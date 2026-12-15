@@ -18,6 +18,33 @@ function setWindowFocused(focused: boolean) {
 }
 
 describe('UserDialogProfileDecorationImage', () => {
+    it('requests a resized base asset when a static resolution is given', () => {
+        const item = {
+            id: 'invt_frame',
+            metadata: {
+                assets: [
+                    {
+                        type: 'base',
+                        url: 'https://api.vrchat.cloud/api/1/file/file_0a1b-2c3d/2/file'
+                    }
+                ]
+            }
+        };
+        const view = render(
+            <UserDialogProfileDecorationImage
+                item={item}
+                animated={false}
+                staticResolution={256}
+            />
+        );
+
+        expect(
+            view.container
+                .querySelector('[data-profile-decoration-asset="fallback"]')
+                ?.getAttribute('src')
+        ).toBe('https://api.vrchat.cloud/api/1/image/file_0a1b-2c3d/2/256');
+    });
+
     it('cross-fades from the looping animation back to the base asset when playback stops', () => {
         vi.useFakeTimers();
         const item = {

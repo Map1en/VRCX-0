@@ -148,6 +148,7 @@ export function UserDialogHeaderMedia({
                             animated={iconFrameAnimated}
                             className="absolute -inset-3 z-10"
                             imageClassName="object-contain"
+                            staticResolution={256}
                         />
                     ) : null}
                 </div>

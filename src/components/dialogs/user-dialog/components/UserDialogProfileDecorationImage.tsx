@@ -5,6 +5,7 @@ import { DECORATION_FADE_OUT_MS } from '@/components/ProfileDecorations';
 import { useWindowAway } from '@/lib/useWindowAway';
 import { cn } from '@/lib/utils';
 import type { InventoryItemRecord } from '@/repositories/vrchatMediaRepository';
+import { convertFileUrlToImageUrl } from '@/services/entityMediaService';
 
 import { resolveProfileDecorationAssetUrls } from '../userDialogProfileAppearance';
 
@@ -12,14 +13,20 @@ export function UserDialogProfileDecorationImage({
     item,
     animated,
     className,
-    imageClassName
+    imageClassName,
+    staticResolution
 }: {
     item: InventoryItemRecord | null | undefined;
     animated: boolean;
     className?: string;
     imageClassName?: string;
+    staticResolution?: number;
 }) {
-    const { animatedUrl, staticUrl } = resolveProfileDecorationAssetUrls(item);
+    const assetUrls = resolveProfileDecorationAssetUrls(item);
+    const { animatedUrl } = assetUrls;
+    const staticUrl = staticResolution
+        ? convertFileUrlToImageUrl(assetUrls.staticUrl, staticResolution)
+        : assetUrls.staticUrl;
     const [failedAnimatedUrl, setFailedAnimatedUrl] = useState('');
     const [loadedAnimatedUrl, setLoadedAnimatedUrl] = useState('');
     const windowAway = useWindowAway();
