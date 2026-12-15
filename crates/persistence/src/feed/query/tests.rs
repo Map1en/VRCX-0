@@ -3,9 +3,10 @@ use std::path::PathBuf;
 use vrcx_0_contracts::feed_live::FeedLiveEntry;
 
 use super::{
-    feed_latest_query, feed_rows_query, feed_rows_query_interruptible, merge_feed_rows_with_live,
-    FeedCursorInput, FeedFilter, FeedLatestQueryInput, FeedLiveEntryInput, FeedLiveQueryParts,
-    FeedQueryMode, FeedReadModelOutput, FeedRowOutput, FeedRowsQueryInput,
+    feed_latest_query, feed_rows_query, feed_rows_query_interruptible, feed_search_query,
+    merge_feed_rows_with_live, FeedCursorInput, FeedFilter, FeedLatestQueryInput,
+    FeedLiveEntryInput, FeedLiveQueryParts, FeedQueryMode, FeedReadModelOutput, FeedRowOutput,
+    FeedRowsQueryInput, FeedSearchQueryInput,
 };
 use crate::database::DatabaseService;
 use crate::feed::test_support::{seed_feed_avatar_row, seed_feed_bio_row, seed_feed_gps_rows};
@@ -331,8 +332,7 @@ fn live_row_replaces_the_same_persisted_feed_entry() {
 }
 
 #[test]
-fn latest_query_keeps_the_persisted_cursor_when_live_rows_fill_the_result(
-) -> Result<(), crate::Error> {
+fn latest_query_keeps_persisted_rows_when_live_rows_fill_the_page() -> Result<(), crate::Error> {
     let dir = TestDir::new("feed-latest-persisted-cursor");
     let db = DatabaseService::new(&dir.path.join("VRCX-0.sqlite3"))?;
     write_realtime_batch(
@@ -370,11 +370,161 @@ fn latest_query_keeps_the_persisted_cursor_when_live_rows_fill_the_result(
         true,
     )?;
 
-    assert_eq!(output.rows.len(), 1);
-    assert_eq!(output.rows[0].user_id.as_deref(), Some("usr_live"));
-    assert_eq!(output.rows[0].row_id, None);
+    assert_eq!(
+        output
+            .rows
+            .iter()
+            .map(|row| (row.user_id.as_deref(), row.row_id.is_some()))
+            .collect::<Vec<_>>(),
+        vec![(Some("usr_live"), false), (Some("usr_persisted"), true)]
+    );
     assert!(output.persisted_has_more);
-    assert!(output.persisted_cursor.is_some());
+    assert_eq!(
+        output
+            .persisted_cursor
+            .as_ref()
+            .map(|cursor| cursor.created_at.as_str()),
+        Some("2026-05-15T00:00:00Z")
+    );
+    Ok(())
+}
+
+#[test]
+fn search_query_pages_through_matches_with_its_persisted_cursor() -> Result<(), crate::Error> {
+    let dir = TestDir::new("feed-search-persisted-cursor");
+    let db = DatabaseService::new(&dir.path.join("VRCX-0.sqlite3"))?;
+    write_realtime_batch(
+        &db,
+        &OwnerId::new("usr_self"),
+        &RealtimePersistenceBatch {
+            feed_entries: vec![
+                gps_world_entry("2026-05-15T00:00:00Z", "usr_a", "A", "wrld_1:a", "Lake"),
+                gps_world_entry("2026-05-15T00:00:01Z", "usr_b", "B", "wrld_2:b", "Other"),
+                gps_world_entry("2026-05-15T00:00:02Z", "usr_c", "C", "wrld_1:c", "Lake"),
+                gps_world_entry("2026-05-15T00:00:03Z", "usr_d", "D", "wrld_1:d", "Lake"),
+            ],
+            ..RealtimePersistenceBatch::default()
+        },
+    )?;
+
+    let first = feed_search_query(
+        &db,
+        FeedSearchQueryInput {
+            user_id: "usr_self".into(),
+            search: "Lake".into(),
+            filters: vec![FeedFilter::Gps],
+            favorite_user_ids: Vec::new(),
+            scoped_user_ids: Vec::new(),
+            excluded_user_ids: Vec::new(),
+            location_hidden_user_ids: Vec::new(),
+            favorites_only: false,
+            date_from: String::new(),
+            date_to: String::new(),
+            max_rows: 2,
+        },
+        Vec::new(),
+        0,
+        true,
+    )?;
+    assert_eq!(
+        first
+            .rows
+            .iter()
+            .map(|row| row.user_id.as_deref())
+            .collect::<Vec<_>>(),
+        vec![Some("usr_d"), Some("usr_c")]
+    );
+    assert!(first.persisted_has_more);
+
+    let next = feed_rows_query(
+        &db,
+        FeedRowsQueryInput {
+            user_id: "usr_self".into(),
+            mode: FeedQueryMode::Search,
+            search: "Lake".into(),
+            filters: vec![FeedFilter::Gps],
+            vip_list: Vec::new(),
+            scoped_user_ids: Vec::new(),
+            excluded_user_ids: Vec::new(),
+            location_hidden_user_ids: Vec::new(),
+            max_entries: 2,
+            date_from: String::new(),
+            date_to: String::new(),
+            cursor: first.persisted_cursor,
+        },
+    )?;
+    assert_eq!(
+        next.iter()
+            .map(|row| row.user_id.as_deref())
+            .collect::<Vec<_>>(),
+        vec![Some("usr_a")]
+    );
+    Ok(())
+}
+
+#[test]
+fn search_page_keeps_every_persisted_row_and_drops_live_rows_older_than_the_page(
+) -> Result<(), crate::Error> {
+    let dir = TestDir::new("feed-search-live-page-boundary");
+    let db = DatabaseService::new(&dir.path.join("VRCX-0.sqlite3"))?;
+    write_realtime_batch(
+        &db,
+        &OwnerId::new("usr_self"),
+        &RealtimePersistenceBatch {
+            feed_entries: vec![
+                gps_world_entry("2026-05-15T00:00:01Z", "usr_a", "A", "wrld_1:a", "Lake"),
+                gps_world_entry("2026-05-15T00:00:02Z", "usr_b", "B", "wrld_1:b", "Lake"),
+                gps_world_entry("2026-05-15T00:00:03Z", "usr_c", "C", "wrld_1:c", "Lake"),
+            ],
+            ..RealtimePersistenceBatch::default()
+        },
+    )?;
+
+    let output = feed_search_query(
+        &db,
+        FeedSearchQueryInput {
+            user_id: "usr_self".into(),
+            search: "Lake".into(),
+            filters: vec![FeedFilter::Gps],
+            favorite_user_ids: Vec::new(),
+            scoped_user_ids: Vec::new(),
+            excluded_user_ids: Vec::new(),
+            location_hidden_user_ids: Vec::new(),
+            favorites_only: false,
+            date_from: String::new(),
+            date_to: String::new(),
+            max_rows: 2,
+        },
+        vec![
+            live(
+                1,
+                gps_world_entry("2026-05-15T00:00:00Z", "usr_old", "Old", "wrld_1:o", "Lake"),
+            ),
+            live(
+                2,
+                gps_world_entry("2026-05-15T00:00:05Z", "usr_new", "New", "wrld_1:n", "Lake"),
+            ),
+        ],
+        2,
+        true,
+    )?;
+
+    assert_eq!(
+        output
+            .rows
+            .iter()
+            .map(|row| row.user_id.as_deref())
+            .collect::<Vec<_>>(),
+        vec![Some("usr_new"), Some("usr_c"), Some("usr_b")]
+    );
+    assert_eq!(
+        output
+            .persisted_cursor
+            .as_ref()
+            .map(|cursor| cursor.created_at.as_str()),
+        Some("2026-05-15T00:00:02Z")
+    );
+    assert!(output.persisted_has_more);
     Ok(())
 }
 

@@ -99,7 +99,10 @@ export function useFeedPageController({
         deferredSearchQuery: filters.deferredSearchQuery,
         favoritesOnly: filters.favoritesOnly,
         scopedUserIds: filters.deferredScopedUserIds,
-        preferencesReady: tableModel.preferencesReady
+        preferencesReady: tableModel.preferencesReady,
+        loadAllSearchResults: tableModel.sorting.some(
+            ({ id, desc }) => id !== 'created_at' || !desc
+        )
     });
     const previousInstancesDialog = useFeedPreviousInstancesDialog();
     const friendActions = useFeedFriendActions();
@@ -150,6 +153,16 @@ export function useFeedPageController({
         pagination.pageSize,
         setPagination
     ]);
+
+    const { hasMore, loadOlder, searchMode } = feedRows;
+    const onLastSearchPage =
+        (pagination.pageIndex + 1) * pagination.pageSize >=
+        feedRows.rows.length;
+    useEffect(() => {
+        if (searchMode && hasMore && onLastSearchPage) {
+            loadOlder();
+        }
+    }, [hasMore, loadOlder, onLastSearchPage, searchMode]);
 
     const table = useAppTable({
         data: pageRows,

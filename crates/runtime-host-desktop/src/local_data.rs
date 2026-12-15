@@ -195,7 +195,7 @@ impl LocalDataRuntime {
         self.realtime.query_feed_latest(query)
     }
 
-    pub fn query_feed_search(&self, query: FeedSearchQueryInput) -> Result<Vec<FeedRowOutput>> {
+    pub fn query_feed_search(&self, query: FeedSearchQueryInput) -> Result<FeedReadModelOutput> {
         self.realtime.query_feed_search(query)
     }
 

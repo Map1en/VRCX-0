@@ -55,7 +55,7 @@ pub async fn app__feed_latest_query(
 pub async fn app__feed_search_query(
     state: State<'_, AppState>,
     query: FeedSearchQueryInput,
-) -> Result<Vec<FeedRowOutput>, AppError> {
+) -> Result<FeedReadModelOutput, AppError> {
     let local_data = state.runtime_host().local_data().clone();
     tauri::async_runtime::spawn_blocking(move || local_data.query_feed_search(query))
         .await

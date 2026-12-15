@@ -8,7 +8,7 @@ import type { FavoriteGroup, FavoriteGroupMap } from '@/domain/favorites/types';
 const mocks = vi.hoisted(() => ({
     queryFeedLatest: vi.fn(),
     queryFeedPage: vi.fn(),
-    queryFeed: vi.fn(),
+    queryFeedSearch: vi.fn(),
     getFriendLogCurrent: vi.fn(),
     getAllUserStats: vi.fn(),
     runtime: { auth: { currentUserId: 'usr_self' } },
@@ -38,7 +38,7 @@ vi.mock('@/repositories/feedRepository', async (importOriginal) => ({
     default: {
         queryFeedLatest: mocks.queryFeedLatest,
         queryFeedPage: mocks.queryFeedPage,
-        queryFeed: mocks.queryFeed
+        queryFeedSearch: mocks.queryFeedSearch
     }
 }));
 
@@ -93,6 +93,7 @@ type FeedRowsProps = {
     favoritesOnly: boolean;
     scopedUserIds: readonly string[];
     preferencesReady: boolean;
+    loadAllSearchResults: boolean;
 };
 
 const BASE_PROPS: FeedRowsProps = {
@@ -102,7 +103,8 @@ const BASE_PROPS: FeedRowsProps = {
     deferredSearchQuery: '',
     favoritesOnly: false,
     scopedUserIds: [],
-    preferencesReady: true
+    preferencesReady: true,
+    loadAllSearchResults: false
 };
 
 function renderFeedRows() {
@@ -124,7 +126,7 @@ describe('useFeedRows', () => {
         mocks.getAllUserStats.mockResolvedValue([]);
         mocks.queryFeedLatest.mockResolvedValue({ rows: [], maxSequence: 0 });
         mocks.queryFeedPage.mockResolvedValue([]);
-        mocks.queryFeed.mockResolvedValue([]);
+        mocks.queryFeedSearch.mockResolvedValue({ rows: [], maxSequence: 0 });
     });
 
     afterEach(() => {
@@ -148,7 +150,7 @@ describe('useFeedRows', () => {
             'usr_base'
         ]);
         expect(mocks.queryFeedLatest).toHaveBeenCalledTimes(1);
-        expect(mocks.queryFeed).not.toHaveBeenCalled();
+        expect(mocks.queryFeedSearch).not.toHaveBeenCalled();
     });
 
     it('counts rows that arrive while the reader is away from the latest edge', async () => {
@@ -421,7 +423,10 @@ describe('useFeedRows', () => {
     });
 
     it('keeps search results static while realtime entries continue arriving', async () => {
-        mocks.queryFeed.mockResolvedValue([{ userId: 'usr_search' }]);
+        mocks.queryFeedSearch.mockResolvedValue({
+            rows: [{ userId: 'usr_search' }],
+            maxSequence: 0
+        });
         const { result } = renderHook(
             (props: FeedRowsProps) => useFeedRows(props),
             {
@@ -440,11 +445,8 @@ describe('useFeedRows', () => {
         await flush();
 
         expect(result.current.rows).toEqual([{ userId: 'usr_search' }]);
-        expect(mocks.queryFeed).toHaveBeenCalledWith(
-            expect.objectContaining({ search: 'needle' })
-        );
-        expect(mocks.queryFeed.mock.calls[0]?.[0]).not.toHaveProperty(
-            'maxEntries'
+        expect(mocks.queryFeedSearch).toHaveBeenCalledWith(
+            expect.objectContaining({ search: 'needle', maxRows: 80 })
         );
         expect(mocks.queryFeedLatest).not.toHaveBeenCalled();
     });
@@ -462,17 +464,99 @@ describe('useFeedRows', () => {
         await flush();
 
         expect(result.current.loadStatus).toBe('ready');
-        expect(mocks.queryFeed).toHaveBeenCalledWith(
+        expect(mocks.queryFeedSearch).toHaveBeenCalledWith(
             expect.objectContaining({ scopedUserIds: ['usr_friend'] })
-        );
-        expect(mocks.queryFeed.mock.calls[0]?.[0]).not.toHaveProperty(
-            'maxEntries'
         );
         expect(mocks.queryFeedLatest).not.toHaveBeenCalled();
     });
 
+    it('pages search results with the search cursor and keeps every loaded page', async () => {
+        const searchRow = (index: number) => ({
+            created_at: `2026-05-15T00:00:${String(index % 60).padStart(2, '0')}.000Z`,
+            rowId: 1000 - index,
+            sourceRank: 60,
+            type: 'GPS',
+            userId: `usr_match_${index}`
+        });
+        const firstPage = Array.from({ length: 80 }, (_, index) =>
+            searchRow(index)
+        );
+        const persistedCursor = {
+            createdAt: firstPage[79].created_at,
+            sourceRank: 60,
+            rowId: firstPage[79].rowId
+        };
+        mocks.queryFeedSearch.mockResolvedValue({
+            rows: firstPage,
+            maxSequence: 0,
+            persistedCursor,
+            persistedHasMore: true
+        });
+        mocks.queryFeedPage.mockResolvedValue(
+            Array.from({ length: 80 }, (_, index) => searchRow(80 + index))
+        );
+        const { result } = renderHook(
+            (props: FeedRowsProps) => useFeedRows(props),
+            {
+                initialProps: {
+                    ...BASE_PROPS,
+                    deferredSearchQuery: 'match',
+                    dateFrom: '2026-05-01'
+                }
+            }
+        );
+        await flush();
+        expect(result.current.hasMore).toBe(true);
+
+        act(() => result.current.loadOlder());
+        await flush();
+
+        expect(mocks.queryFeedPage).toHaveBeenCalledWith(
+            expect.objectContaining({
+                search: 'match',
+                dateFrom: expect.stringMatching(/^2026-0[45]-/),
+                cursor: persistedCursor,
+                maxEntries: 80
+            })
+        );
+        expect(result.current.rows).toHaveLength(160);
+        expect(result.current.rows[0].userId).toBe('usr_match_0');
+    });
+
+    it('loads every search result without paging when a column sort needs them', async () => {
+        mocks.queryFeedSearch.mockResolvedValue({
+            rows: [{ userId: 'usr_search' }],
+            maxSequence: 0,
+            persistedCursor: {
+                createdAt: '2026-05-15T00:00:00.000Z',
+                sourceRank: 60,
+                rowId: 1
+            },
+            persistedHasMore: true
+        });
+        const { result } = renderHook(
+            (props: FeedRowsProps) => useFeedRows(props),
+            {
+                initialProps: {
+                    ...BASE_PROPS,
+                    deferredSearchQuery: 'needle',
+                    loadAllSearchResults: true
+                }
+            }
+        );
+        await flush();
+
+        expect(mocks.queryFeedSearch).toHaveBeenCalledWith(
+            expect.objectContaining({ search: 'needle', maxRows: undefined })
+        );
+        expect(result.current.hasMore).toBe(false);
+    });
+
     it('reloads the latest snapshot after search is cleared', async () => {
-        mocks.queryFeed.mockResolvedValue([{ userId: 'usr_search' }]);
+        mocks.queryFeedSearch.mockResolvedValue({
+            rows: [{ userId: 'usr_search' }],
+            maxSequence: 0
+        });
         mocks.queryFeedLatest.mockResolvedValue({
             rows: [{ userId: 'usr_latest' }],
             maxSequence: 4
@@ -496,8 +580,11 @@ describe('useFeedRows', () => {
     });
 
     it('does not let a stale search response overwrite the resynced latest rows', async () => {
-        const search = createDeferred<FeedRow[]>();
-        mocks.queryFeed.mockReturnValue(search.promise);
+        const search = createDeferred<{
+            rows: FeedRow[];
+            maxSequence: number;
+        }>();
+        mocks.queryFeedSearch.mockReturnValue(search.promise);
         mocks.queryFeedLatest.mockResolvedValue({
             rows: [{ userId: 'usr_latest' }],
             maxSequence: 0
@@ -515,7 +602,7 @@ describe('useFeedRows', () => {
         rerender(BASE_PROPS);
         await flush();
         await act(async () => {
-            search.resolve([{ userId: 'usr_stale' }]);
+            search.resolve({ rows: [{ userId: 'usr_stale' }], maxSequence: 0 });
         });
         await flush();
 
@@ -542,7 +629,7 @@ describe('useFeedRows', () => {
             'usr_cached'
         ]);
         expect(mocks.queryFeedLatest).toHaveBeenCalledTimes(1);
-        expect(mocks.queryFeed).not.toHaveBeenCalled();
+        expect(mocks.queryFeedSearch).not.toHaveBeenCalled();
         expect(result.current.hasMore).toBe(false);
         act(() => result.current.loadOlder());
         await flush();

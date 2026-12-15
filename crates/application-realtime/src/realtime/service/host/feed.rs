@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use vrcx_0_application_core::{Error, Result, RuntimeEventBus};
 use vrcx_0_contracts::feed::{
     FeedLatestQueryInput, FeedLiveEntryInput, FeedLiveQueryMatcher, FeedReadModelOutput,
-    FeedRowOutput, FeedSearchQueryInput,
+    FeedSearchQueryInput,
 };
 use vrcx_0_contracts::feed_live::FeedLiveEntry;
 
@@ -288,20 +288,17 @@ impl RealtimeHostRuntime {
         )
     }
 
-    pub fn query_feed_search(&self, query: FeedSearchQueryInput) -> Result<Vec<FeedRowOutput>> {
+    pub fn query_feed_search(&self, query: FeedSearchQueryInput) -> Result<FeedReadModelOutput> {
         let matcher = FeedLiveQueryMatcher::for_search(&query);
         let (live_entries, watermark) = self
             .feed
             .snapshot(&OwnerId::new(query.user_id.clone()), &matcher)?;
-        self.deps
-            .store
-            .feed_search(
-                query,
-                live_entries,
-                watermark,
-                !self.feed.persistence_disabled(),
-            )
-            .map(|output| output.rows)
+        self.deps.store.feed_search(
+            query,
+            live_entries,
+            watermark,
+            !self.feed.persistence_disabled(),
+        )
     }
 
     fn active_feed_scope(&self) -> Option<(u64, OwnerId)> {

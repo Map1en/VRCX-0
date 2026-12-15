@@ -864,7 +864,9 @@ export const commands = {
             query
         }),
     appFeedSearchQuery: (query: FeedSearchQueryInput) =>
-        __TAURI_INVOKE<FeedRowOutput[]>('app__feed_search_query', { query }),
+        __TAURI_INVOKE<FeedReadModelOutput>('app__feed_search_query', {
+            query
+        }),
     appFeedRowsQuery: (query: FeedRowsQueryInput) =>
         __TAURI_INVOKE<FeedRowOutput[]>('app__feed_rows_query', { query }),
     appGameLogEntriesAdd: (kind: GameLogWriteKind, entries: JsonValue[]) =>

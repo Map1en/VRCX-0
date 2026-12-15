@@ -41,6 +41,7 @@ type FeedTableShellProps = {
     emptyFilterModel: FeedEmptyFilterModel;
     favoritesOnly: boolean;
     filterCommands: LogFilterCommands;
+    hasMore: boolean;
     isFavoritesLoaded: boolean;
     loadStatus: FeedLoadStatus;
     loadingPreviousInstancesKey: string;
@@ -62,6 +63,7 @@ export function FeedTableShell({
     emptyFilterModel,
     favoritesOnly,
     filterCommands,
+    hasMore,
     isFavoritesLoaded,
     loadStatus,
     loadingPreviousInstancesKey,
@@ -209,7 +211,8 @@ export function FeedTableShell({
 
             <PageFooter>
                 <div className="text-muted-foreground text-sm">
-                    {rows.length} {t('view.feed.label.rows')}
+                    {rows.length}
+                    {hasMore ? '+' : ''} {t('view.feed.label.rows')}
                     {favoritesOnly
                         ? ` · ${t('view.feed.label.favorites_only')}`
                         : ''}
