@@ -291,6 +291,25 @@ pub fn get_user_id_from_display_name(
         .to_string())
 }
 
+pub fn screenshot_history_accounts(db: &DatabaseService) -> Result<Vec<(String, String)>, Error> {
+    if !game_log_location_table_exists(db)? {
+        return Ok(Vec::new());
+    }
+    Ok(db
+        .execute(
+            "SELECT o.user_id, COALESCE((
+            SELECT j.display_name FROM gamelog_join_leave j
+            WHERE j.owner_id = o.id AND j.user_id = o.user_id AND j.display_name <> ''
+            ORDER BY j.created_at DESC LIMIT 1
+        ), '')
+        FROM owners o WHERE o.user_id <> '' ORDER BY o.id",
+            &Default::default(),
+        )?
+        .iter()
+        .map(|row| (row_string(row, 0), row_string(row, 1)))
+        .collect())
+}
+
 pub fn get_location_before_or_at(
     db: &DatabaseService,
     owner_user_id: &OwnerId,

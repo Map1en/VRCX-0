@@ -21,6 +21,7 @@ pub use query::{
     get_previous_instances_by_world_id, get_session_events_for_range,
     get_session_location_segments, get_session_location_segments_by_date_range,
     get_session_player_duration_rows, get_user_id_from_display_name, get_visit_span_at,
+    screenshot_history_accounts,
 };
 pub use tables::ensure_game_log_tables;
 pub use types::{
