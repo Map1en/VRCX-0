@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { FadeInImage } from '@/components/media/FadeInImage';
 import { cn } from '@/lib/utils';
 import type { InventoryItemRecord } from '@/repositories/vrchatMediaRepository';
+import { convertFileUrlToImageUrl } from '@/services/entityMediaService';
 import { Button } from '@/ui/shadcn/button';
 
 import { resolveProfileDecorationAssetUrls } from '../userDialogProfileAppearance';
@@ -137,7 +138,7 @@ export function UserDialogHeaderMedia({
                         onClick={onOpenUserIcon}
                     >
                         <FadeInImage
-                            src={userIconUrl}
+                            src={convertFileUrlToImageUrl(userIconUrl, 256)}
                             alt=""
                             className="size-full object-cover"
                         />
