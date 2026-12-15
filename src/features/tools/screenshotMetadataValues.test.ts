@@ -33,6 +33,7 @@ describe('screenshotMetadataValues', () => {
                 world: { id: 'wrld_1', name: 'Great World' },
                 author: { id: 'usr_author', displayName: 'Author' },
                 players: [{ id: 'usr_ava', displayName: 'Ava' }],
+                inferredFromHistory: true,
                 timestamp: '2026-04-16T01:02:03.000Z'
             },
             {
@@ -47,6 +48,7 @@ describe('screenshotMetadataValues', () => {
         );
 
         expect(metadata).toMatchObject({
+            inferredFromHistory: true,
             filePath: 'D:\\VRChat\\renamed.png',
             fileName: 'renamed.png',
             previousFilePath: 'prev.png',

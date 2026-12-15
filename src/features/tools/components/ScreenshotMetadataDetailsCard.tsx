@@ -29,6 +29,11 @@ export function ScreenshotMetadataDetailsCard({
                 </pre>
             ) : metadata ? (
                 <>
+                    {metadata.inferredFromHistory && (
+                        <span className="text-muted-foreground text-xs">
+                            {t('dialog.screenshot_metadata.backfill.inferred')}
+                        </span>
+                    )}
                     <section className="flex flex-col gap-2">
                         <div className="text-muted-foreground text-xs font-medium tracking-[0.08em] uppercase">
                             {t('dialog.screenshot_metadata.section_location')}
