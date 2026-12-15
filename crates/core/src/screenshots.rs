@@ -387,10 +387,7 @@ pub fn checked_vrc_image(xml_string: &str) -> Option<ScreenshotMetadata> {
 }
 
 fn read_xmp(xml_string: &str, strict: bool) -> Option<ScreenshotMetadata> {
-    let idx = match xml_string.find("<x:xmpmeta") {
-        Some(i) => i,
-        None => return None,
-    };
+    let idx = xml_string.find("<x:xmpmeta")?;
     let xml = &xml_string[idx..];
 
     let mut creator_tool: Option<String> = None;
