@@ -1381,7 +1381,7 @@
                 "display_icon_only": "アイコンのみ",
                 "tab_layout": "タブ",
                 "tab_name": "タブ名",
-                "visible": "表示範囲: 全員",
+                "visible": "表示中",
                 "hide_tab": "タブを非表示",
                 "hide_groups": "グループを非表示",
                 "add_favorite_tab": "お気に入りタブを追加",
@@ -1727,7 +1727,7 @@
                 "delete_game_log_row": "ゲームログ項目を削除しますか？"
             },
             "dynamic": {
-                "no_user_id_was_found_for_value": "{value} のユーザー ID が見つかりません"
+                "no_user_id_was_found_for_value": "{value} のユーザーID が見つかりません"
             }
         },
         "instance_history": {
@@ -2913,10 +2913,10 @@
                 "models_clear": "選択を解除",
                 "models_remove": "{model} を削除",
                 "models_no_matches": "一致するモデルはありません。",
-                "models_manual": "モデル ID を手動で追加",
+                "models_manual": "モデルID を手動で追加",
                 "models_manual_hint": "複数の ID はカンマで区切ります。Enter キーか「追加」で追加できます。そのまま保存しても構いません。",
                 "models_add": "追加",
-                "models_empty": "モデルを検出するか、モデル ID を手動で追加してください。",
+                "models_empty": "モデルを検出するか、モデルID を手動で追加してください。",
                 "unusable": "モデルがないため、このエンドポイントはまだ使えません。",
                 "key_saved": "保存済み",
                 "key_empty": "未設定",
@@ -3083,20 +3083,20 @@
                     "source_bluetooth": "Bluetooth",
                     "source_pulsoid": "Pulsoid",
                     "off": "未接続",
-                    "unavailable": "Bluetoothが見つからないか、オフになっています",
-                    "waiting": "{device}を待っています…",
-                    "connected": "{device}に接続中",
+                    "unavailable": "Bluetooth が見つからないか、オフになっています",
+                    "waiting": "{device} を待っています…",
+                    "connected": "{device} に接続中",
                     "bpm_unit": "bpm",
-                    "no_reading": "{device}に接続中 · 測定値なし",
+                    "no_reading": "{device} に接続中 · 測定値なし",
                     "incompatible": "このデバイスは心拍数に対応していません。もう一度接続すると別のデバイスを選びます",
-                    "permission_denied": "Bluetoothへのアクセスが許可されていません。システム設定で許可してから、もう一度接続してください",
+                    "permission_denied": "Bluetooth へのアクセスが許可されていません。システム設定で許可してから、もう一度接続してください",
                     "pulsoid_unauthorized": "Pulsoid のログインが無効になりました。ログインし直してください",
                     "device": "心拍計",
-                    "hint": "Chatbox に表示するには、ステータスの行に{variable}を入れてください。",
+                    "hint": "Chatbox に表示するには、ステータスの行に {variable} を入れてください。",
                     "save_failed": "心拍数の設定を保存できませんでした。",
                     "send_parameters": "アバターパラメーターに送信",
                     "send_parameters_hint": "既定では HR・isHRBeat（Pulsoid や BOOTH の多くのプレハブ）と VRCOSC の VRCOSC/Heartrate 系を送信します。「VRChat に送信」がオンのときだけ送ります。",
-                    "devices": "標準のBluetooth心拍計に対応しています。胸ベルト・アームバンド、Garmin、COROS、Huawei、Amazfit、Xiaomi Smart Band 10 など。デバイス側で心拍数のブロードキャストをオンにしてください。同時に1台しかつながらないデバイスでは、スマホのアプリが切断されることがあります。",
+                    "devices": "標準の Bluetooth 心拍計に対応しています。胸ベルト・アームバンド、Garmin、COROS、Huawei、Amazfit、Xiaomi Smart Band 10 など。デバイス側で心拍数のブロードキャストをオンにしてください。同時に1台しかつながらないデバイスでは、スマホのアプリが切断されることがあります。",
                     "pulsoid_devices": "Pulsoid から心拍数を受け取るので、Apple Watch や Galaxy Watch など Pulsoid アプリが対応するデバイスが使えます。Pulsoid を起動したまま、心拍数を送信し続けてください。",
                     "pulsoid_account": "Pulsoid アカウント",
                     "pulsoid_sign_in": "Pulsoid にログイン",
@@ -3630,6 +3630,8 @@
                         "notification_filters": "デスクトップ通知フィルター",
                         "desktop_notification_while_afk": "AFK 中でもデスクトップに通知",
                         "notification_sound": "通知音",
+                        "queue_ready_sound_follows_notification_sound": "インスタンスキュー準備完了の音を通知音に合わせる",
+                        "queue_ready_sound_follows_notification_sound_description": "オフにすると、インスタンスキュー準備完了の通知では常に専用の音が鳴ります。",
                         "friend_icons": "フレンドのアイコン画像を表示"
                     },
                     "desktop_widget": {
@@ -3723,7 +3725,7 @@
                 "discord_presence": {
                     "header": "Discord でのゲームステータス表示",
                     "enable": "有効化する",
-                    "enable_tooltip": "競合を防ぐため、VRChat 側の Discord Rich Presence を無効化します。",
+                    "enable_tooltip": "競合を防ぐため、VRChat 側の Discord Rich Presence を無効にしてください。",
                     "instance_type_player_count": "インスタンスタイプ",
                     "join_button": "Join ボタン",
                     "join_button_description": "パブリックインスタンスでのみ表示されます。",
@@ -3897,7 +3899,7 @@
                         "description_tooltip": "残念ながら、Windows は PNG メタデータの表示をサポートしていません。表示するには ExifTool や、PNG インスペクター等を使用してください。",
                         "enable": "メタデータを追加する",
                         "modify_filename": "ファイル名を変更",
-                        "modify_filename_tooltip": "ファイルのメタデータに加えて、スクリーンショットのファイル名にもワールド ID を追加します。",
+                        "modify_filename_tooltip": "ファイルのメタデータに加えて、スクリーンショットのファイル名にもワールドID を追加します。",
                         "copy_to_clipboard": "クリップボードにコピー"
                     },
                     "data_directory": {
@@ -4056,7 +4058,7 @@
                 "notifications": "通知",
                 "panel_not_configured": "パネル未設定",
                 "sign_in_before_the_dashboard_can_query_feed_rows": "このダッシュボードでフィードのアクティビティを表示するにはログインしてください",
-                "recent_rows": "最近行",
+                "recent_rows": "最近の行",
                 "type_column_enabled": "タイプ列が有効です",
                 "favorite": "お気に入り",
                 "sign_in_before_the_dashboard_can_query_game_log_rows": "このダッシュボードでゲームログのアクティビティを表示するにはログインしてください",
@@ -4133,7 +4135,7 @@
             "group_roles": {
                 "automatic": "現在のインスタンスのグループ（自動）",
                 "group": "ロールを表示するグループ",
-                "placeholder": "グループを検索、またはグループ ID を入力",
+                "placeholder": "グループを検索、またはグループID を入力",
                 "refresh": "グループロールを更新"
             },
             "success": {
@@ -5141,7 +5143,7 @@
                 "send_invite": "招待を送信しますか？",
                 "request_invite": "招待をリクエストしますか？",
                 "send": "送信",
-                "enter_the_vrchat_group_id_to_invite_this_user_to": "このユーザーを招待する VRChat グループ ID を入力してください",
+                "enter_the_vrchat_group_id_to_invite_this_user_to": "このユーザーを招待する VRChat グループID を入力してください",
                 "leave_group": "グループを退出",
                 "leave": "退出",
                 "leave_selected_groups": "選択したグループを退出",
@@ -5235,8 +5237,8 @@
                 "content_violence": "写実的な暴力",
                 "content_adult": "成人向けの言葉やテーマ",
                 "content_sex": "性的なものを思わせる",
-                "pedestals": "台座",
-                "emoji_disabled": "エモジ無効",
+                "pedestals": "ペデスタル",
+                "emoji_disabled": "絵文字無効",
                 "stickers_disabled": "ステッカー無効",
                 "pedestals_disabled": "ペデスタル無効",
                 "prints_disabled": "プリント無効",
@@ -5308,8 +5310,8 @@
                 "copy_vrcx_url": "共有リンクをコピー",
                 "youtube_preview": "YouTube プレビュー動画",
                 "author_tags": "作者タグ",
-                "ai_tags": "AIタグ",
-                "ai_disclosure": "AI使用についての説明",
+                "ai_tags": "AI タグ",
+                "ai_disclosure": "AI 使用についての説明",
                 "players": "プレイヤー数",
                 "favorites": "お気に入り数",
                 "visits": "総参加回数",
@@ -5355,7 +5357,7 @@
             "label": {
                 "access": "アクセス",
                 "world": "ワールド",
-                "role_ids": "ロール ID",
+                "role_ids": "ロールID",
                 "queue_enabled": "キュー有効",
                 "age_gate": "年齢制限",
                 "user_id": "ユーザーID",
@@ -5400,7 +5402,7 @@
                 "world_profile_unavailable": "ワールドプロフィールを取得できません",
                 "unable_to_open_this_instance_in_vrchat": "このインスタンスを VRChat で開けませんでした",
                 "world_cache_location_unavailable": "ワールドキャッシュの場所を利用できません",
-                "group_id_is_required_for_group_instances": "グループインスタンスにはグループ ID が必要です",
+                "group_id_is_required_for_group_instances": "グループインスタンスにはグループID が必要です",
                 "cannot_self_invite_location_is_not_a_concrete_instance": "自分を招待できません: 参加可能なインスタンスにいません",
                 "cannot_open_in_vrchat_location_is_not_a_concrete_instance": "VRChat で開けません: 参加可能なインスタンスにいません",
                 "failed_open_instance_in_vrchat_falling_back_to_self_invite": "VRChat でインスタンスを開けなかったため、自分への招待に切り替えます",
@@ -5418,7 +5420,7 @@
                 "world_deleted": "ワールドを削除しました",
                 "instance_created": "インスタンスを作成しました",
                 "instance_created_and_self_invite_sent": "インスタンスを作成し、自分への招待を送信しました",
-                "instance_url_copied": "インスタンス URL をコピーしました",
+                "instance_url_copied": "インスタンスURL をコピーしました",
                 "world_details_updated": "ワールド詳細を更新しました",
                 "world_image_updated": "ワールド画像を更新しました",
                 "world_description_updated": "ワールド説明を更新しました",
@@ -5775,7 +5777,7 @@
                 "links": "リンク",
                 "name": "グループ名",
                 "id": "グループID",
-                "url": "グループ URL",
+                "url": "グループURL",
                 "id_tooltip": "ID をコピー",
                 "roles": "ロール",
                 "role": "ロール:",
@@ -5924,7 +5926,7 @@
             "modal": {
                 "leave_group": "グループを退出しますか？",
                 "leave": "退出",
-                "enter_the_vrchat_user_id_to_invite": "招待する VRChat ユーザー ID を入力してください",
+                "enter_the_vrchat_user_id_to_invite": "招待する VRChat ユーザーID を入力してください",
                 "delete_group_post": "グループ投稿を削除しますか？",
                 "block_group": "グループをブロックしますか？",
                 "unblock_group": "グループのブロックを解除しますか？",
@@ -5968,7 +5970,7 @@
                     "inactive": "未参加",
                     "requested": "申請中",
                     "invited": "招待済み",
-                    "banned": "BAN済み",
+                    "banned": "BAN 済み",
                     "userblocked": "ブロック中"
                 }
             }
@@ -6093,7 +6095,7 @@
             },
             "copy": {
                 "vrchat_link": "VRChat リンク",
-                "instance_id": "インスタンス ID",
+                "instance_id": "インスタンスID",
                 "failed": "コピーできませんでした"
             }
         },
@@ -6905,7 +6907,7 @@
             "event_card": {
                 "export_to_calendar": "カレンダーにエクスポート",
                 "download_ics": ".ics ファイルをダウンロード",
-                "copied_event_link": "イベント URL をクリップボードにコピーしました",
+                "copied_event_link": "イベントURL をクリップボードにコピーしました",
                 "untitled_event": "無題のイベント"
             },
             "featured_events": "注目のイベント",
@@ -6971,13 +6973,13 @@
         },
         "open_source": {
             "header": "オープンソースライセンス",
-            "loading": "サードパーティーの通知を読み込んでいます",
-            "unavailable": "サードパーティーの通知を読み込めませんでした。プロダクションのビルドを行い、再生成してください。",
+            "loading": "オープンソースライセンスを読み込んでいます",
+            "unavailable": "オープンソースライセンスを読み込めませんでした。プロダクションのビルドを行い、再生成してください。",
             "search_placeholder": "パッケージ、ライセンス、またはバージョンで検索",
             "notice_location_prefix": "完全なライセンス通知ファイルは、アプリのインストールディレクトリにあります:",
             "open_project": "プロジェクトを開く",
             "open_license_url": "ライセンスURL を開く",
-            "notice_unavailable": "この項目にはローカルのライセンステキストがありません。完全な通知ファイルでこのパッケージのライセンス表記を確認できます。",
+            "notice_unavailable": "この項目にはローカルのライセンステキストがありません。完全なライセンス表記ファイルでこのパッケージのライセンス表記を確認できます。",
             "select_package": "詳細を表示するパッケージを選択",
             "no_results": "一致するパッケージが見つかりません。",
             "no_version": "バージョン不明"
@@ -7588,7 +7590,7 @@
             "type": "種類",
             "user": "ユーザー",
             "group": "グループ",
-            "photo": "画像",
+            "photo": "写真",
             "message": "メッセージ",
             "action": "アクション"
         },
@@ -7712,7 +7714,7 @@
             "desktop_widget_right_click": "最前面表示やクリック透過など",
             "background_mode": "バックグラウンドモード",
             "background_mode_description": "ウィンドウを閉じてバックグラウンドで動作し、メモリ使用量を約10分の1に抑えます。戻したときに一部の画面がリセットされることがあります。",
-            "game_isolation_description": "このPCのゲームに別のアカウントでログインしているときに使います。ローカルのゲームに関するログ・ステータス・自動化との連携を止めます。",
+            "game_isolation_description": "この PC のゲームに別のアカウントでログインしているときに使います。ローカルのゲームに関するログ・ステータス・自動化との連携を止めます。",
             "game_isolation_click": "説明を見てオンにする",
             "game_isolation_right_click": "説明を表示",
             "proxy_click": "プロキシ設定を変更",
