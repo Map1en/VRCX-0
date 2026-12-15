@@ -19,7 +19,7 @@ tracing = { workspace = true }
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 openvr = { version = "0.9", optional = true }
 openvr_sys = { version = "2.1.4", optional = true }
-openxr = { version = "0.22", optional = true, default-features = false, features = [
+openxr = { version = "0.23", optional = true, default-features = false, features = [
     "loaded"
 ] }
 ash = { version = "0.38", optional = true }
