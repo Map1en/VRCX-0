@@ -1748,7 +1748,8 @@
                 "self": "自分",
                 "date_range": "日付範囲",
                 "start": "開始",
-                "end": "終了"
+                "end": "終了",
+                "last_seen": "最後に会った日：{date}"
             },
             "action": {
                 "open_full": "インスタンス履歴をすべて表示"

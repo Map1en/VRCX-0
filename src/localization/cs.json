@@ -1771,7 +1771,8 @@
                 "self": "Já",
                 "date_range": "Časové rozmezí",
                 "start": "Začátek",
-                "end": "Konec"
+                "end": "Konec",
+                "last_seen": "Naposledy viděn {date}"
             },
             "action": {
                 "open_full": "Otevřít celou historii instancí"

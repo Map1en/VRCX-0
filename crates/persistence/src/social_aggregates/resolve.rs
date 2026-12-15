@@ -22,16 +22,22 @@ pub fn resolve_user_by_name(
     let limit = clamped_optional_limit(input.limit, 8, 25);
     let friend_ids = current_friend_id_set(db, &input.owner_user_id)?;
     let owner_id = owner_id_for_filter(db, &input.owner_user_id)?;
-    let pattern = format!("%{query}%");
+    let pattern = format!(
+        "%{}%",
+        query
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_")
+    );
 
     let mut acc: BTreeMap<String, Candidate> = BTreeMap::new();
 
     // Source A: names observed in the local game log (friends and non-friends).
     let rows = db.execute(
         "SELECT user_id, display_name, COUNT(*) AS hits, MAX(created_at) AS last_seen
-         FROM gamelog_join_leave
+         FROM gamelog_join_leave NOT INDEXED
          WHERE owner_id IN (0, @owner_id)
-           AND trim(user_id) <> '' AND display_name LIKE @pattern
+           AND trim(user_id) <> '' AND display_name LIKE @pattern ESCAPE '\\'
          GROUP BY user_id, display_name",
         &ParamsBuilder::new()
             .set("pattern", pattern.clone())
@@ -62,10 +68,15 @@ pub fn resolve_user_by_name(
     }
 
     // Source B: current friends whose current name matches (covers rarely-seen friends).
-    if let Some(table_name) = friend_current_table_name(db, &input.owner_user_id)? {
+    let friend_table_name = if input.exclude_friends {
+        None
+    } else {
+        friend_current_table_name(db, &input.owner_user_id)?
+    };
+    if let Some(table_name) = friend_table_name {
         let rows = db.execute(
             &format!(
-                "SELECT user_id, display_name FROM {table_name} WHERE display_name LIKE @pattern"
+                "SELECT user_id, display_name FROM {table_name} WHERE display_name LIKE @pattern ESCAPE '\\'"
             ),
             &ParamsBuilder::new().set("pattern", pattern).build(),
         )?;
@@ -96,6 +107,7 @@ pub fn resolve_user_by_name(
                 || candidate.matched_name.to_lowercase() == query_lower;
             (exact, is_friend, candidate)
         })
+        .filter(|(_, is_friend, _)| !(input.exclude_friends && *is_friend))
         .collect::<Vec<_>>();
     ranked.sort_by(|left, right| {
         right

@@ -10,6 +10,7 @@ import { userImage } from '@/services/entityMediaService';
 type UserPickerOption = {
     degree?: number;
     label?: ReactNode;
+    subline?: ReactNode;
     user?: Record<string, unknown> | null;
     value?: ReactNode;
 };
@@ -37,7 +38,7 @@ export function UserPickerRow({
                 subline={
                     Number.isFinite(option?.degree)
                         ? `${option?.degree} ${t('view.charts.label.connections')}`
-                        : undefined
+                        : option?.subline
                 }
             />
             {showSelection ? (

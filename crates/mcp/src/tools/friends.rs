@@ -72,6 +72,7 @@ impl VrcxMcpServer {
                 owner_user_id: owner_user_id.clone(),
                 name_query: name.clone(),
                 limit: input.limit,
+                exclude_friends: false,
             })
             .map_err(map_application_query_error)?;
         let summary = output.rows.is_empty().then(|| not_found_summary(&name));

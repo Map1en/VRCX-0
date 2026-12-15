@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
     confirm: vi.fn(),
     deleteGameLogInstance: vi.fn(),
     getPreviousInstancesByUserId: vi.fn(),
+    seenPlayersSearch: vi.fn(),
     toastError: vi.fn(),
     toastSuccess: vi.fn(),
     runtimeState: {
@@ -47,6 +49,11 @@ vi.mock('@/services/toastService', () => ({
             }
         }
     }
+}));
+
+vi.mock('@/platform/tauri/bindings', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/platform/tauri/bindings')>()),
+    commands: { appSeenPlayersSearch: mocks.seenPlayersSearch }
 }));
 
 vi.mock('@/repositories/gameLogRepository', () => ({
@@ -319,9 +326,11 @@ function row(
 
 function renderPage() {
     return render(
-        <MemoryRouter>
-            <InstanceHistoryPage />
-        </MemoryRouter>
+        <QueryClientProvider client={new QueryClient()}>
+            <MemoryRouter>
+                <InstanceHistoryPage />
+            </MemoryRouter>
+        </QueryClientProvider>
     );
 }
 
@@ -339,6 +348,50 @@ describe('InstanceHistoryPage', () => {
         mocks.confirm.mockResolvedValue({ ok: true, reason: 'ok' });
         mocks.deleteGameLogInstance.mockResolvedValue(undefined);
         mocks.getPreviousInstancesByUserId.mockResolvedValue([]);
+        mocks.seenPlayersSearch.mockReset();
+        mocks.seenPlayersSearch.mockResolvedValue([]);
+    });
+
+    it('offers players seen in the game log that are not already known', async () => {
+        const user = userEvent.setup();
+        mocks.seenPlayersSearch.mockResolvedValue([
+            {
+                userId: 'usr_other',
+                displayName: 'Other User',
+                matchedName: 'Other User',
+                isFriend: false,
+                encounterCount: 3,
+                lastSeen: '2026-05-01T00:00:00.000Z'
+            },
+            {
+                userId: 'usr_stranger',
+                displayName: 'Old Stranger',
+                matchedName: 'Old Stranger',
+                isFriend: false,
+                encounterCount: 20,
+                lastSeen: '2025-05-09T02:33:59.000Z'
+            }
+        ]);
+        renderPage();
+        await waitFor(() =>
+            expect(mocks.getPreviousInstancesByUserId).toHaveBeenCalledTimes(1)
+        );
+
+        await user.type(screen.getByPlaceholderText(/placeholder.user/), 'er');
+
+        await user.click(
+            await screen.findByRole('button', { name: 'Old Stranger' })
+        );
+        expect(mocks.seenPlayersSearch).toHaveBeenLastCalledWith('er', 25);
+        expect(
+            screen.getAllByRole('button', { name: 'Other User' })
+        ).toHaveLength(1);
+        await waitFor(() =>
+            expect(mocks.getPreviousInstancesByUserId).toHaveBeenLastCalledWith(
+                { id: 'usr_stranger' },
+                expect.anything()
+            )
+        );
     });
 
     it('ignores stale failures after a user switch and stale successes after a range switch', async () => {

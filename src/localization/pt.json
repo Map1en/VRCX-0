@@ -1755,7 +1755,8 @@
                 "self": "Eu",
                 "date_range": "Intervalo de datas",
                 "start": "Início",
-                "end": "Fim"
+                "end": "Fim",
+                "last_seen": "Visto por último em {date}"
             },
             "action": {
                 "open_full": "Abrir histórico completo de instâncias"

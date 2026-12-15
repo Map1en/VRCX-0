@@ -1756,7 +1756,8 @@
                 "self": "Me",
                 "date_range": "Date range",
                 "start": "Start",
-                "end": "End"
+                "end": "End",
+                "last_seen": "Last seen {date}"
             },
             "action": {
                 "open_full": "Open full instance history"

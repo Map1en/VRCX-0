@@ -558,6 +558,7 @@ pub(super) fn resolve_target(
             owner_user_id: owner_user_id.clone(),
             name_query: value.to_string(),
             limit: Some(5),
+            exclude_friends: false,
         })
         .map_err(map_application_query_error)?
         .rows;

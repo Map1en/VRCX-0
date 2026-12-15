@@ -38,6 +38,7 @@ fn resolve_user_ranks_exact_then_friend_then_seen() {
             owner_user_id: OwnerId::new("usr_self"),
             name_query: "Alic".into(),
             limit: None,
+            exclude_friends: false,
         },
     )
     .unwrap();
@@ -213,4 +214,51 @@ fn recall_encounter_filters_by_name_and_copresence_including_non_friends() {
     .unwrap();
     assert!(anchored.rows.iter().all(|row| row.user_id != "usr_anchor"));
     assert!(anchored.rows.iter().any(|row| row.user_id == "usr_luna"));
+}
+
+#[test]
+fn resolve_user_can_leave_out_friends_and_matches_wildcards_literally() {
+    let (_dir, db) = test_db("resolve-user-strangers");
+    create_game_log_tables(&db);
+    ensure_realtime_tables(&db, "usrself").unwrap();
+    db.execute_non_query(
+        "INSERT INTO usrself_friend_log_current (user_id, display_name, trust_level, friend_number)
+             VALUES ('usr_friend', 'Neko_Friend', 'Trusted', 1)",
+        &Default::default(),
+    )
+    .unwrap();
+    for (created_at, display_name, user_id) in [
+        ("2026-06-01T20:00:00Z", "Neko_Friend", "usr_friend"),
+        ("2026-06-02T20:00:00Z", "Neko_Stranger", "usr_stranger"),
+        ("2026-06-03T20:00:00Z", "NekoXStranger", "usr_lookalike"),
+    ] {
+        insert_join_leave(
+            &db,
+            created_at,
+            "OnPlayerJoined",
+            display_name,
+            user_id,
+            "wrld_a:1",
+            0,
+        );
+    }
+    let resolve = |name_query: &str, exclude_friends: bool| {
+        resolve_user_by_name(
+            &db,
+            ResolveUserInput {
+                owner_user_id: OwnerId::new("usr_self"),
+                name_query: name_query.into(),
+                limit: None,
+                exclude_friends,
+            },
+        )
+        .unwrap()
+        .rows
+        .into_iter()
+        .map(|row| row.user_id)
+        .collect::<Vec<_>>()
+    };
+
+    assert_eq!(resolve("Neko_", false), ["usr_friend", "usr_stranger"]);
+    assert_eq!(resolve("Neko_", true), ["usr_stranger"]);
 }

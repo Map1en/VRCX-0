@@ -1756,7 +1756,8 @@
                 "self": "Yo",
                 "date_range": "Rango de fechas",
                 "start": "Inicio",
-                "end": "Fin"
+                "end": "Fin",
+                "last_seen": "Visto por última vez el {date}"
             },
             "action": {
                 "open_full": "Abrir historial completo de instancias"

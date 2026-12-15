@@ -8,6 +8,8 @@ pub struct ResolveUserInput {
     pub name_query: String,
     #[serde(default)]
     pub limit: Option<i64>,
+    #[serde(default)]
+    pub exclude_friends: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -17,7 +19,7 @@ pub struct ResolveUserOutput {
     pub caveats: Vec<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ResolvedUserRow {
     pub user_id: String,

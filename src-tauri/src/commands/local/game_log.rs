@@ -16,6 +16,7 @@ use vrcx_0_contracts::game_log::{
     GameLogWriteKind,
 };
 use vrcx_0_contracts::game_log_query::{GameLogQuery, GameLogQueryOutput};
+use vrcx_0_contracts::social_aggregates::ResolvedUserRow;
 use vrcx_0_host_desktop::host_capabilities::{require_host_capability_supported, HostCapability};
 
 #[tauri::command(async)]
@@ -130,6 +131,20 @@ pub async fn app__game_log_sessions_query(
     let local_data = state.runtime_host().local_data().clone();
     run_blocking("game log sessions query", move || {
         local_data.game_log_sessions_query(input)
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn app__seen_players_search(
+    state: State<'_, AppState>,
+    name_query: String,
+    limit: i64,
+) -> Result<Vec<ResolvedUserRow>, AppError> {
+    let local_data = state.runtime_host().local_data().clone();
+    run_blocking("seen players search", move || {
+        local_data.seen_players_search(name_query, limit)
     })
     .await
 }

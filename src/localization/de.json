@@ -1755,7 +1755,8 @@
                 "self": "Ich",
                 "date_range": "Zeitraum",
                 "start": "Start",
-                "end": "Ende"
+                "end": "Ende",
+                "last_seen": "Zuletzt gesehen am {date}"
             },
             "action": {
                 "open_full": "Vollständigen Instanzverlauf öffnen"

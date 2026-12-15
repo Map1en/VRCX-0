@@ -1689,7 +1689,8 @@
                 "self": "나",
                 "date_range": "날짜 범위",
                 "start": "시작",
-                "end": "종료"
+                "end": "종료",
+                "last_seen": "마지막으로 본 날: {date}"
             },
             "action": {
                 "open_full": "전체 인스턴스 기록 열기"

@@ -916,6 +916,11 @@ export const commands = {
             'app__instance_history_query',
             { input }
         ),
+    appSeenPlayersSearch: (nameQuery: string, limit: number) =>
+        __TAURI_INVOKE<ResolvedUserRow[]>('app__seen_players_search', {
+            nameQuery,
+            limit
+        }),
     appPlayerListCurrentSnapshot: (currentLocation: string) =>
         __TAURI_INVOKE<PlayerListSnapshotOutput>(
             'app__player_list_current_snapshot',
@@ -7621,6 +7626,15 @@ export type RequestInviteRequest = {
 export type ResolvedFriendLogName = {
     userId: string;
     displayName: string;
+};
+
+export type ResolvedUserRow = {
+    userId: string;
+    displayName: string;
+    matchedName: string;
+    isFriend: boolean;
+    encounterCount: number;
+    lastSeen: string;
 };
 
 export type Role = 'user' | 'assistant' | 'tool_call' | 'tool_result';

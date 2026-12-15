@@ -1752,7 +1752,8 @@
                 "self": "自己",
                 "date_range": "日期范围",
                 "start": "开始",
-                "end": "结束"
+                "end": "结束",
+                "last_seen": "最近见到：{date}"
             },
             "action": {
                 "open_full": "打开完整房间历史"

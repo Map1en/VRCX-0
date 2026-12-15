@@ -381,6 +381,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             commands::local::game_log::app__game_log_previous_instances_by_world_id,
             commands::local::game_log::app__game_log_sessions_query,
             commands::local::game_log::app__instance_history_query,
+            commands::local::game_log::app__seen_players_search,
             commands::local::player_list::app__player_list_current_snapshot,
             commands::local::player_list::app__instance_activity_dates_get,
             commands::local::player_list::app__instance_activity_rows_get,

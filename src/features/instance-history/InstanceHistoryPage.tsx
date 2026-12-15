@@ -1,3 +1,4 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronsUpDownIcon, ChevronUpIcon, UserRoundIcon } from 'lucide-react';
 import type { ChangeEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -56,6 +57,7 @@ import {
     findPreviousInstanceRowForVisit,
     sanitizeInstanceHistoryMode
 } from '@/features/instance-history/instanceHistoryDayMode';
+import { formatDateFilter } from '@/lib/dateTime';
 import { formatCompactDateTime, timeToText } from '@/lib/dateTime';
 import { useKnownUserFact } from '@/lib/useKnownUser';
 import {
@@ -65,6 +67,7 @@ import {
 } from '@/lib/useKnownUserOptions';
 import { useTodayDate } from '@/lib/useTodayDate';
 import { cn } from '@/lib/utils';
+import { commands } from '@/platform/tauri/bindings';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { Button } from '@/ui/shadcn/button';
 import { Field, FieldContent, FieldGroup, FieldLabel } from '@/ui/shadcn/field';
@@ -100,10 +103,13 @@ import { useInstanceHistoryRowsController } from './useInstanceHistoryRowsContro
 type TargetOption = {
     value: string;
     label: string;
+    subline?: string;
     user: KnownUserOption;
 };
 
 const CHART_LOADING_INDICATOR_DELAY_MS = 150;
+const SEEN_PLAYER_SEARCH_DELAY_MS = 250;
+const SEEN_PLAYER_SEARCH_LIMIT = 25;
 
 export function InstanceHistoryPage({
     embedded = false
@@ -122,6 +128,11 @@ export function InstanceHistoryPage({
     const isDayMode = mode === 'day';
     const [targetPickerOpen, setTargetPickerOpen] = useState(false);
     const [targetSearch, setTargetSearch] = useState('');
+    const [seenPlayerQuery, setSeenPlayerQuery] = useState('');
+    const [pickedSeenPlayer, setPickedSeenPlayer] = useState<{
+        id: string;
+        name: string;
+    } | null>(null);
     const [search, setSearch] = useState('');
     const [dateRangeState, setDateRangeState] =
         useState<InstanceHistoryDateRangeState>(() => ({
@@ -178,11 +189,38 @@ export function InstanceHistoryPage({
     );
     const activeKnownUser = useKnownUserFact(activeUserId, { endpoint });
 
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            setSeenPlayerQuery(targetPickerOpen ? targetSearch.trim() : '');
+        }, SEEN_PLAYER_SEARCH_DELAY_MS);
+        return () => {
+            window.clearTimeout(timer);
+        };
+    }, [targetPickerOpen, targetSearch]);
+    const seenPlayersQuery = useQuery({
+        queryKey: [
+            'instance-history',
+            'seen-players',
+            currentUserId,
+            seenPlayerQuery
+        ],
+        queryFn: () =>
+            commands.appSeenPlayersSearch(
+                seenPlayerQuery,
+                SEEN_PLAYER_SEARCH_LIMIT
+            ),
+        enabled: seenPlayerQuery !== '',
+        placeholderData: keepPreviousData,
+        staleTime: 60_000
+    });
+    const seenPlayers = seenPlayerQuery ? seenPlayersQuery.data : undefined;
+
     const activeUserLabel =
         (activeUserId && activeUserId === normalizeUserId(currentUserId)
             ? t('view.instance_history.label.self')
             : knownUserName(activeKnownUser)) ||
         (activeUserId === currentUserId ? currentUserDisplayName : '') ||
+        (pickedSeenPlayer?.id === activeUserId ? pickedSeenPlayer.name : '') ||
         t('view.instance_history.label.selected_user');
 
     const targetOptions = useMemo(() => {
@@ -218,8 +256,33 @@ export function InstanceHistoryPage({
             const [selfOption] = options.splice(selfIndex, 1);
             options.unshift(selfOption);
         }
+        const listedIds = new Set(options.map((option) => option.value));
+        for (const player of seenPlayers ?? []) {
+            const userId = normalizeUserId(player.userId);
+            if (
+                !userId ||
+                listedIds.has(userId) ||
+                !(
+                    player.displayName.toLowerCase().includes(query) ||
+                    player.matchedName.toLowerCase().includes(query)
+                )
+            ) {
+                continue;
+            }
+            listedIds.add(userId);
+            options.push({
+                value: userId,
+                label: player.displayName,
+                subline: player.lastSeen
+                    ? t('view.instance_history.label.last_seen', {
+                          date: formatDateFilter(player.lastSeen, 'date')
+                      })
+                    : undefined,
+                user: { id: userId, endpoint, displayName: player.displayName }
+            });
+        }
         return options;
-    }, [currentUserId, knownUsers, targetSearch, t]);
+    }, [currentUserId, endpoint, knownUsers, seenPlayers, targetSearch, t]);
 
     const reloadDayData = useCallback(() => {
         setReloadToken((value) => value + 1);
@@ -649,6 +712,12 @@ export function InstanceHistoryPage({
                                                         variant="ghost"
                                                         className="h-auto justify-start p-0"
                                                         onClick={() => {
+                                                            setPickedSeenPlayer(
+                                                                {
+                                                                    id: option.value,
+                                                                    name: option.label
+                                                                }
+                                                            );
                                                             applyTarget(
                                                                 option.value
                                                             );
