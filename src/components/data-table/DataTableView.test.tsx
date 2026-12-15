@@ -6,8 +6,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ContextMenu, ContextMenuTrigger } from '@/ui/shadcn/context-menu';
 import { Table, TableBody, TableCell } from '@/ui/shadcn/table';
 
-import type { AppColumnDef } from './appTable';
-import { DataTableRow, DataTableView } from './DataTableView';
+import { useAppTable, type AppColumnDef } from './appTable';
+import {
+    DataTablePagination,
+    DataTableRow,
+    DataTableView
+} from './DataTableView';
 
 describe('DataTableRow', () => {
     afterEach(cleanup);
@@ -72,5 +76,26 @@ describe('DataTableView', () => {
             .getByText('Count')
             .closest('th')?.classList;
         expect(headClassList).toContain('text-right');
+    });
+});
+
+function UnknownTotalPagination() {
+    const table = useAppTable({
+        columns: [{ accessorKey: 'id' }],
+        data: [{ id: 1 }, { id: 2 }],
+        initialState: { pagination: { pageIndex: 1, pageSize: 1 } }
+    });
+    return <DataTablePagination table={table} totalPagesKnown={false} />;
+}
+
+describe('DataTablePagination', () => {
+    afterEach(cleanup);
+
+    it('shows only the current page when the total page count is not known yet', () => {
+        const { container } = render(<UnknownTotalPagination />);
+
+        const pager = container.querySelector('[data-vrcx-0-pagination]');
+        expect(pager?.textContent).toContain('table.pagination.page_number');
+        expect(pager?.textContent).not.toContain('/');
     });
 });

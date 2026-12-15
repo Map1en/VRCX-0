@@ -408,6 +408,7 @@ export function DataTablePagination<TData extends RowData>({
     summary,
     pageIndex,
     pageCount,
+    totalPagesKnown = true,
     pageSize,
     pageSizes = [],
     pageSizeLabel,
@@ -420,6 +421,7 @@ export function DataTablePagination<TData extends RowData>({
     summary?: ReactNode;
     pageIndex?: number;
     pageCount?: number;
+    totalPagesKnown?: boolean;
     pageSize?: number;
     pageSizes?: readonly number[];
     pageSizeLabel?: string;
@@ -521,7 +523,11 @@ export function DataTablePagination<TData extends RowData>({
                     </PaginationItem>
                     <PaginationItem>
                         <div className="text-content-secondary mx-1 font-medium">
-                            {resolvedPageIndex + 1} / {resolvedPageCount}
+                            {totalPagesKnown
+                                ? `${resolvedPageIndex + 1} / ${resolvedPageCount}`
+                                : t('table.pagination.page_number', {
+                                      page: resolvedPageIndex + 1
+                                  })}
                         </div>
                     </PaginationItem>
                     <PaginationItem>
