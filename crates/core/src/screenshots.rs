@@ -13,7 +13,10 @@ pub struct ScreenshotMetadata {
     pub version: i32,
     pub author: AuthorDetail,
     pub world: WorldDetail,
+    #[serde(default)]
     pub players: Vec<PlayerDetail>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inferred_from_history: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timestamp: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -376,9 +379,17 @@ impl ScreenshotMetadata {
 }
 
 pub fn parse_vrc_image(xml_string: &str) -> ScreenshotMetadata {
+    read_xmp(xml_string, false).unwrap_or_default()
+}
+
+pub fn checked_vrc_image(xml_string: &str) -> Option<ScreenshotMetadata> {
+    read_xmp(xml_string, true)
+}
+
+fn read_xmp(xml_string: &str, strict: bool) -> Option<ScreenshotMetadata> {
     let idx = match xml_string.find("<x:xmpmeta") {
         Some(i) => i,
-        None => return ScreenshotMetadata::default(),
+        None => return None,
     };
     let xml = &xml_string[idx..];
 
@@ -428,6 +439,8 @@ pub fn parse_vrc_image(xml_string: &str) -> ScreenshotMetadata {
                     _ => {}
                 }
             }
+            Ok(Event::End(e)) if e.name().as_ref() == b"x:xmpmeta" => break,
+            Ok(Event::Eof) | Err(_) if strict => return None,
             Ok(Event::Eof) => break,
             Err(_) => break,
             _ => {}
@@ -435,11 +448,7 @@ pub fn parse_vrc_image(xml_string: &str) -> ScreenshotMetadata {
         buf.clear();
     }
 
-    if author_id.is_none() {
-        author_id = author_name.take();
-    }
-
-    ScreenshotMetadata {
+    Some(ScreenshotMetadata {
         application: creator_tool,
         version: 1,
         author: AuthorDetail {
@@ -454,7 +463,7 @@ pub fn parse_vrc_image(xml_string: &str) -> ScreenshotMetadata {
         timestamp: date_time,
         note,
         ..Default::default()
-    }
+    })
 }
 
 pub fn parse_lfs_picture(metadata_string: &str) -> ScreenshotMetadata {
@@ -687,15 +696,18 @@ pub fn screenshot_captured_at_ms(
     file_name: &str,
     modified_at: i64,
 ) -> i64 {
-    captured_at_ms_in(&chrono::Local, timestamp, file_name, modified_at)
+    screenshot_capture_time(timestamp, file_name).unwrap_or(modified_at)
+}
+
+pub fn screenshot_capture_time(timestamp: Option<&str>, file_name: &str) -> Option<i64> {
+    captured_at_ms_in(&chrono::Local, timestamp, file_name)
 }
 
 fn captured_at_ms_in<Tz: chrono::TimeZone>(
     tz: &Tz,
     timestamp: Option<&str>,
     file_name: &str,
-    modified_at: i64,
-) -> i64 {
+) -> Option<i64> {
     timestamp
         .and_then(|value| chrono::DateTime::parse_from_rfc3339(value.trim()).ok())
         .map(|value| value.timestamp_millis())
@@ -703,7 +715,6 @@ fn captured_at_ms_in<Tz: chrono::TimeZone>(
             file_name_local_time(file_name)
                 .map(|local| crate::game_log_parser::log_time_to_utc(tz, local).timestamp_millis())
         })
-        .unwrap_or(modified_at)
 }
 
 fn file_name_local_time(file_name: &str) -> Option<chrono::NaiveDateTime> {
