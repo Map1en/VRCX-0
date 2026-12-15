@@ -1,5 +1,5 @@
 use crate::ports::TestGameStateStore;
-use crate::GameLogWriter;
+use crate::{GameLogSessionQueries, GameLogWriter};
 use vrcx_0_contracts::game_log::{
     GameLogJoinLeaveEntry, GameLogLocationEntry, GameLogVideoPlayEntry, GameLogWriteBatch,
 };
@@ -336,4 +336,196 @@ fn marks_sessions_without_local_log_events_as_remote() {
             .collect::<Vec<_>>(),
         vec![("wrld_quest", 0, true), ("wrld_pc", 0, false)]
     );
+}
+
+fn rebuild_every_batch(
+    store: &TestGameStateStore,
+    search: &SessionSearch<'_>,
+) -> Vec<SessionSegmentOut> {
+    let owner = OwnerId::new("");
+    let fetch_count = search.batch_size + 1;
+    let mut all_locations: Vec<SessionLocationInput> = Vec::new();
+    let mut all_events: Vec<SessionEventInput> = Vec::new();
+    let mut before_id: Option<i64> = None;
+    let mut has_more = true;
+    let mut accumulated_locations: i64 = 0;
+    let mut latest: Vec<SessionSegmentOut> = Vec::new();
+    while has_more
+        && (latest.len() as i64) < search.limit
+        && accumulated_locations < search.search_limit
+    {
+        let batch = store
+            .session_location_segments(&owner, before_id, fetch_count)
+            .unwrap();
+        let has_extra_tail = batch.len() as i64 >= fetch_count;
+        let effective = if has_extra_tail {
+            &batch[..batch.len() - 1]
+        } else {
+            &batch[..]
+        };
+        if effective.is_empty() {
+            break;
+        }
+        let location_inputs = build_location_inputs(effective);
+        let batch_events =
+            load_session_events(store, &owner, &location_inputs, search.favorite_user_ids).unwrap();
+        before_id = effective.last().map(|row| row.id);
+        accumulated_locations += effective.len() as i64;
+        all_locations.extend(location_inputs);
+        all_events.extend(batch_events);
+        has_more = has_extra_tail && accumulated_locations < search.search_limit;
+        let built = build_game_log_sessions(&all_locations, &all_events);
+        latest = filter_sessions(
+            built,
+            search.filters,
+            search.favorite_user_ids,
+            search.search,
+        );
+        latest.truncate(search.limit as usize);
+    }
+    latest
+}
+
+fn write_shuffled_history(store: &TestGameStateStore) {
+    let mut seed: u64 = 0x2545_f491_4f6c_dd1d;
+    let mut next = move |bound: u64| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed % bound
+    };
+    let base = 1_767_261_600_000_i64;
+    let mut locations = Vec::new();
+    let mut join_leave = Vec::new();
+    let mut video_plays = Vec::new();
+    let mut previous_location = String::new();
+    let mut earlier_location = String::new();
+    let mut previous_at = base;
+    for index in 0..120_i64 {
+        let at = match next(8) {
+            0 => base + (index - 6) * 60_000,
+            1 | 2 => previous_at,
+            _ => base + index * 60_000,
+        };
+        let world = index % 5;
+        let instance = format!("wrld_{world}:{index}");
+        locations.push(location(
+            &epoch_to_iso(at),
+            &instance,
+            &format!("wrld_{world}"),
+            &format!("World {world}"),
+        ));
+        for _ in 0..next(6) {
+            let event_at = epoch_to_iso(at + [0, 0, 5_000, 30_000, 59_000][next(5) as usize]);
+            let event_location = match next(5) {
+                0 => previous_location.clone(),
+                1 => earlier_location.clone(),
+                2 => String::new(),
+                _ => instance.clone(),
+            };
+            let user = next(10);
+            let user_id = format!("usr_{user}");
+            let name = format!("Name {user}");
+            match next(3) {
+                0 => join_leave.push(join(&event_at, &name, &event_location, &user_id)),
+                1 => join_leave.push(leave(&event_at, &name, &event_location, &user_id, 1_000)),
+                _ => video_plays.push(video(
+                    &event_at,
+                    &format!("https://v.test/{}", next(4)),
+                    &event_location,
+                )),
+            }
+        }
+        earlier_location = std::mem::replace(&mut previous_location, instance);
+        previous_at = at;
+    }
+    write_rows(store, locations, join_leave, video_plays);
+}
+
+#[test]
+fn batched_search_matches_rebuilding_every_accumulated_batch() {
+    let store = test_store("sessions-batched-search");
+    write_shuffled_history(&store);
+    let owner = OwnerId::new("");
+    let favorites: HashSet<String> = ["usr_3".to_string()].into_iter().collect();
+    let no_favorites = HashSet::new();
+    let filter_sets: [Vec<String>; 4] = [
+        Vec::new(),
+        vec!["OnPlayerJoined".to_string()],
+        vec!["Location".to_string(), "VideoPlay".to_string()],
+        vec!["PortalSpawn".to_string()],
+    ];
+    let mut compared = 0;
+    for (batch_index, batch_size) in [2, 3, 7, 40, 500].into_iter().enumerate() {
+        for (search_index, search) in ["a", "World 2", "usr_7", "name 3", "clip", "zzqxv"]
+            .into_iter()
+            .enumerate()
+        {
+            for variant in 0..4 {
+                let rotation = batch_index + search_index + variant;
+                let input = SessionSearch {
+                    batch_size,
+                    limit: [1, 3, 10, 1000][rotation % 4],
+                    search_limit: if variant == 3 { 9 } else { 50_000 },
+                    filters: &filter_sets[rotation % filter_sets.len()],
+                    favorite_user_ids: if variant % 2 == 0 {
+                        &no_favorites
+                    } else {
+                        &favorites
+                    },
+                    search,
+                };
+                let expected = rebuild_every_batch(&store, &input);
+                let actual = search_sessions_by_batches(&store, &owner, input).unwrap();
+                assert_eq!(
+                    actual, expected,
+                    "batch {batch_size}, search {search:?}, variant {variant}"
+                );
+                compared += usize::from(!expected.is_empty());
+            }
+        }
+    }
+    assert!(compared > 40);
+}
+
+#[test]
+fn batched_search_keeps_events_of_a_same_second_neighbour_out_of_the_rebuilt_sessions() {
+    let store = test_store("sessions-batched-same-second");
+    let at = |minute: i64| epoch_to_iso(1_767_261_600_000 + minute * 60_000);
+    let fillers = (0..6)
+        .map(|index| join(&at(0), "Filler", "wrld_0:0", &format!("usr_f{index}")))
+        .collect::<Vec<_>>();
+    write_rows(
+        &store,
+        [(0, 0), (1, 1), (2, 2), (3, 3), (4, 3), (5, 4)]
+            .into_iter()
+            .map(|(index, minute)| {
+                location(
+                    &at(minute),
+                    &format!("wrld_{index}:{index}"),
+                    &format!("wrld_{index}"),
+                    &format!("World {index}"),
+                )
+            })
+            .collect(),
+        fillers
+            .into_iter()
+            .chain([join(&at(3), "Late", "wrld_2:2", "usr_late")])
+            .collect(),
+        Vec::new(),
+    );
+    let no_favorites = HashSet::new();
+    let input = SessionSearch {
+        batch_size: 1,
+        limit: 1000,
+        search_limit: 50_000,
+        filters: &[],
+        favorite_user_ids: &no_favorites,
+        search: "world",
+    };
+
+    let expected = rebuild_every_batch(&store, &input);
+    let actual = search_sessions_by_batches(&store, &OwnerId::new(""), input).unwrap();
+
+    assert_eq!(actual, expected);
 }

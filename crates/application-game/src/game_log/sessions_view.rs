@@ -434,49 +434,183 @@ fn header_matches_search(segment: &SessionSegmentOut, query: &str) -> bool {
     .any(|value| contains_lowercase_query_case_insensitive(value, query))
 }
 
+struct SessionFilter<'a> {
+    filters: &'a [String],
+    favorite_user_ids: &'a HashSet<String>,
+    search_query: String,
+    has_location_filter: bool,
+    event_filters: Vec<String>,
+}
+
+impl<'a> SessionFilter<'a> {
+    fn new(filters: &'a [String], favorite_user_ids: &'a HashSet<String>, search: &str) -> Self {
+        Self {
+            filters,
+            favorite_user_ids,
+            search_query: search.trim().to_lowercase(),
+            has_location_filter: filters.iter().any(|filter| filter == "Location"),
+            event_filters: filters
+                .iter()
+                .filter(|filter| SESSION_EVENT_FILTER_TYPES.contains(&filter.as_str()))
+                .cloned()
+                .collect(),
+        }
+    }
+
+    fn apply(&self, mut segment: SessionSegmentOut) -> Option<SessionSegmentOut> {
+        if !self.filters.is_empty() && !self.has_location_filter && self.event_filters.is_empty() {
+            return None;
+        }
+        let header_matches = header_matches_search(&segment, &self.search_query);
+        let event_search = if header_matches {
+            ""
+        } else {
+            self.search_query.as_str()
+        };
+        let next_events = filter_session_events(
+            std::mem::take(&mut segment.events),
+            &self.event_filters,
+            self.favorite_user_ids,
+            event_search,
+        );
+        let matches_filter =
+            self.filters.is_empty() || self.has_location_filter || !next_events.is_empty();
+        let matches_favorites = self.favorite_user_ids.is_empty() || !next_events.is_empty();
+        let matches_search =
+            self.search_query.is_empty() || header_matches || !next_events.is_empty();
+
+        if matches_filter && matches_favorites && matches_search {
+            segment.events = next_events;
+            Some(segment)
+        } else {
+            None
+        }
+    }
+}
+
 fn filter_sessions(
     segments: Vec<SessionSegmentOut>,
     filters: &[String],
     favorite_user_ids: &HashSet<String>,
     search: &str,
 ) -> Vec<SessionSegmentOut> {
-    let search_query = search.trim().to_lowercase();
-    let has_location_filter = filters.iter().any(|filter| filter == "Location");
-    let event_filters: Vec<String> = filters
-        .iter()
-        .filter(|filter| SESSION_EVENT_FILTER_TYPES.contains(&filter.as_str()))
-        .cloned()
-        .collect();
-    let has_unsupported_only_filter =
-        !filters.is_empty() && !has_location_filter && event_filters.is_empty();
-    if has_unsupported_only_filter {
-        return Vec::new();
-    }
+    let filter = SessionFilter::new(filters, favorite_user_ids, search);
+    segments
+        .into_iter()
+        .filter_map(|segment| filter.apply(segment))
+        .collect()
+}
 
-    let mut result = Vec::new();
-    for mut segment in segments {
-        let header_matches = header_matches_search(&segment, &search_query);
-        let event_search = if header_matches {
-            ""
+type StreamKey = (i64, i64);
+
+fn location_key(location: &SessionLocationInput) -> StreamKey {
+    (location.epoch, location.sort_id)
+}
+
+fn event_key(event: &SessionEventInput) -> StreamKey {
+    (event.epoch, event.sort_id)
+}
+
+struct SessionSearch<'a> {
+    batch_size: i64,
+    limit: i64,
+    search_limit: i64,
+    filters: &'a [String],
+    favorite_user_ids: &'a HashSet<String>,
+    search: &'a str,
+}
+
+fn search_sessions_by_batches(
+    store: &dyn crate::GameLogSessionQueries,
+    owner_user_id: &OwnerId,
+    search: SessionSearch<'_>,
+) -> Result<Vec<SessionSegmentOut>> {
+    let filter = SessionFilter::new(search.filters, search.favorite_user_ids, search.search);
+    let fetch_count = search.batch_size + 1;
+    let mut locations: Vec<SessionLocationInput> = Vec::new();
+    let mut events: Vec<SessionEventInput> = Vec::new();
+    let mut seen_events: HashSet<(String, i64)> = HashSet::new();
+    let mut sessions: Vec<(StreamKey, Option<SessionSegmentOut>)> = Vec::new();
+    let mut matched: i64 = 0;
+    let mut before_id: Option<i64> = None;
+    let mut has_more = true;
+    let mut accumulated_locations: i64 = 0;
+
+    while has_more && matched < search.limit && accumulated_locations < search.search_limit {
+        let batch = store.session_location_segments(owner_user_id, before_id, fetch_count)?;
+        let has_extra_tail = batch.len() as i64 >= fetch_count;
+        let effective = if has_extra_tail {
+            &batch[..batch.len() - 1]
         } else {
-            search_query.as_str()
+            &batch[..]
         };
-        let next_events = filter_session_events(
-            std::mem::take(&mut segment.events),
-            &event_filters,
-            favorite_user_ids,
-            event_search,
-        );
-        let matches_filter = filters.is_empty() || has_location_filter || !next_events.is_empty();
-        let matches_favorites = favorite_user_ids.is_empty() || !next_events.is_empty();
-        let matches_search = search_query.is_empty() || header_matches || !next_events.is_empty();
+        let Some(last) = effective.last() else {
+            break;
+        };
+        before_id = Some(last.id);
+        accumulated_locations += effective.len() as i64;
+        has_more = has_extra_tail && accumulated_locations < search.search_limit;
 
-        if matches_filter && matches_favorites && matches_search {
-            segment.events = next_events;
-            result.push(segment);
+        let batch_locations = build_location_inputs(effective);
+        let batch_events = load_session_events(
+            store,
+            owner_user_id,
+            &batch_locations,
+            search.favorite_user_ids,
+        )?;
+        let mut changed_key = batch_locations.iter().map(location_key).max();
+        for event in batch_events {
+            if seen_events.insert((event.type_.clone(), event.sort_id)) {
+                changed_key = changed_key.max(Some(event_key(&event)));
+                events.push(event);
+            }
         }
+        locations.extend(batch_locations);
+        locations.sort_by_key(location_key);
+        events.sort_by_key(event_key);
+
+        let first_kept = changed_key
+            .map(|key| locations.partition_point(|location| location_key(location) <= key) + 1)
+            .filter(|index| *index < locations.len());
+        let (rebuild_locations, rebuild_events, kept) = match first_kept {
+            Some(index) => {
+                let kept_key = location_key(&locations[index]);
+                let event_end = locations.get(index + 1).map_or(events.len(), |next| {
+                    let next_key = location_key(next);
+                    events.partition_point(|event| event_key(event) < next_key)
+                });
+                let kept_start = sessions.partition_point(|(key, _)| *key < kept_key);
+                (
+                    &locations[..=index],
+                    &events[..event_end],
+                    sessions.split_off(kept_start),
+                )
+            }
+            None => (&locations[..], &events[..], Vec::new()),
+        };
+        let skip_newest = usize::from(!kept.is_empty());
+        let mut rebuilt: Vec<(StreamKey, Option<SessionSegmentOut>)> =
+            build_game_log_sessions(rebuild_locations, rebuild_events)
+                .into_iter()
+                .zip(rebuild_locations.iter().rev().map(location_key))
+                .skip(skip_newest)
+                .map(|(segment, key)| (key, filter.apply(segment)))
+                .collect();
+        rebuilt.reverse();
+        rebuilt.extend(kept);
+        sessions = rebuilt;
+        matched = sessions
+            .iter()
+            .filter(|(_, session)| session.is_some())
+            .count() as i64;
     }
-    result
+
+    Ok(sessions
+        .into_iter()
+        .rev()
+        .filter_map(|(_, session)| session)
+        .take(usize::try_from(search.limit).unwrap_or(0))
+        .collect())
 }
 
 pub fn game_log_sessions_query(
@@ -506,47 +640,18 @@ pub fn game_log_sessions_query(
         resolve_session_fetch_limit(limit, has_filtering, max_table_size, search_limit);
 
     let segments = if !search.is_empty() && date_from.is_empty() && date_to.is_empty() {
-        let fetch_count = SESSION_GLOBAL_SEARCH_INITIAL_LOCATIONS + 1;
-        let mut all_locations: Vec<SessionLocationInput> = Vec::new();
-        let mut all_events: Vec<SessionEventInput> = Vec::new();
-        let mut before_id: Option<i64> = None;
-        let mut has_more = true;
-        let mut accumulated_locations: i64 = 0;
-        let mut latest: Vec<SessionSegmentOut> = Vec::new();
-
-        // Rebuild sessions over the whole accumulated set each round (O(n^2)):
-        // this mirrors the frontend's incremental "pull until `limit` filtered
-        // rows" convergence and must not be flattened into a single build pass.
-        // Bounded by `search_limit` (locations scanned) and `limit` (rows kept).
-        while has_more && (latest.len() as i64) < limit && accumulated_locations < search_limit {
-            let batch = store.session_location_segments(owner_user_id, before_id, fetch_count)?;
-            if batch.is_empty() {
-                break;
-            }
-            let has_extra_tail = batch.len() as i64 >= fetch_count;
-            let effective = if has_extra_tail {
-                &batch[..batch.len() - 1]
-            } else {
-                &batch[..]
-            };
-            if effective.is_empty() {
-                break;
-            }
-
-            let location_inputs = build_location_inputs(effective);
-            let batch_events =
-                load_session_events(store, owner_user_id, &location_inputs, &favorite_user_ids)?;
-            before_id = effective.last().map(|row| row.id);
-            accumulated_locations += effective.len() as i64;
-            all_locations.extend(location_inputs);
-            all_events.extend(batch_events);
-            has_more = has_extra_tail && accumulated_locations < search_limit;
-
-            let built = build_game_log_sessions(&all_locations, &all_events);
-            latest = filter_sessions(built, &filters, &favorite_user_ids, &search);
-            latest.truncate(limit as usize);
-        }
-        latest
+        search_sessions_by_batches(
+            store,
+            owner_user_id,
+            SessionSearch {
+                batch_size: SESSION_GLOBAL_SEARCH_INITIAL_LOCATIONS,
+                limit,
+                search_limit,
+                filters: &filters,
+                favorite_user_ids: &favorite_user_ids,
+                search: &search,
+            },
+        )?
     } else {
         let locations = if !date_from.is_empty() || !date_to.is_empty() {
             let from = if date_from.is_empty() {
