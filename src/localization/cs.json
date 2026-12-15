@@ -901,6 +901,7 @@
         "confirm": "Zapnout",
         "close": "Zavřít",
         "turn_off": "Vypnout oddělení od hry",
+        "switch_to_account": "Přepnout na účet {name}",
         "toast_on": "Oddělení od hry zapnuto",
         "toast_off": "Oddělení od hry vypnuto",
         "toast_off_running": "Oddělení od hry vypnuto · Záznam se obnoví od další místnosti",

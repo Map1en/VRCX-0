@@ -886,6 +886,7 @@
         "confirm": "オンにする",
         "close": "閉じる",
         "turn_off": "ゲーム分離モードを解除",
+        "switch_to_account": "{name} に切り替え",
         "toast_on": "ゲーム分離モードをオンにしました",
         "toast_off": "ゲーム分離モードを解除しました",
         "toast_off_running": "ゲーム分離モードを解除しました · 次のルームから記録を再開します",

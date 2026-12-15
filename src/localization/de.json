@@ -891,6 +891,7 @@
         "confirm": "Einschalten",
         "close": "Schließen",
         "turn_off": "Spielentkopplung ausschalten",
+        "switch_to_account": "Zu {name} wechseln",
         "toast_on": "Spielentkopplung eingeschaltet",
         "toast_off": "Spielentkopplung ausgeschaltet",
         "toast_off_running": "Spielentkopplung ausgeschaltet · Aufzeichnung ab dem nächsten Raum",

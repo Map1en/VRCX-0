@@ -891,6 +891,7 @@
         "confirm": "Activar",
         "close": "Cerrar",
         "turn_off": "Desactivar aislamiento del juego",
+        "switch_to_account": "Cambiar a {name}",
         "toast_on": "Aislamiento del juego activado",
         "toast_off": "Aislamiento del juego desactivado",
         "toast_off_running": "Aislamiento del juego desactivado · El registro se reanuda en la siguiente sala",

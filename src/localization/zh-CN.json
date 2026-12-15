@@ -890,6 +890,7 @@
         "confirm": "开启",
         "close": "收起",
         "turn_off": "关闭隔离模式",
+        "switch_to_account": "切换到 {name}",
         "toast_on": "已开启隔离模式",
         "toast_off": "已关闭隔离模式",
         "toast_off_running": "已关闭隔离模式 · 下次进房起恢复记录",

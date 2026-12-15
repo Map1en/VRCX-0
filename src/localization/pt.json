@@ -891,6 +891,7 @@
         "confirm": "Ativar",
         "close": "Fechar",
         "turn_off": "Desativar isolamento do jogo",
+        "switch_to_account": "Trocar para {name}",
         "toast_on": "Isolamento do jogo ativado",
         "toast_off": "Isolamento do jogo desativado",
         "toast_off_running": "Isolamento do jogo desativado · A gravação volta a partir da próxima sala",

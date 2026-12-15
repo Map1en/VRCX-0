@@ -890,6 +890,7 @@
         "confirm": "켜기",
         "close": "닫기",
         "turn_off": "게임 분리 모드 끄기",
+        "switch_to_account": "{name} 계정으로 전환",
         "toast_on": "게임 분리 모드를 켰습니다",
         "toast_off": "게임 분리 모드를 껐습니다",
         "toast_off_running": "게임 분리 모드를 껐습니다 · 다음 방부터 기록을 다시 시작합니다",
