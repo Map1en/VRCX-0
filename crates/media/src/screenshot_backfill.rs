@@ -139,9 +139,11 @@ impl Candidate {
         }
         let saved: ScreenshotMetadata = serde_json::from_value(original.clone())?;
         if saved.error.is_some()
-            || (!native.author.id.is_empty()
-                && !saved.author.id.is_empty()
-                && native.author.id != saved.author.id)
+        let native_id = native.author.id;
+        let saved_id = saved.author.id;
+            || (native_id.starts_with("usr_")
+                && saved_id.starts_with("usr_")
+                && native_id != saved_id)
         {
             return Ok(Err(Skip::Damaged));
         }
@@ -156,12 +158,11 @@ impl Candidate {
         ) else {
             return Ok(Err(Skip::MissingTime));
         };
-        let author_id = if native.author.id.is_empty() {
-            saved.author.id
-        } else {
-            native.author.id
-        };
-        fill(&mut original["author"]["id"], author_id.clone().into());
+        let author_id = [native_id, saved_id]
+            .into_iter()
+            .find(|id| id.starts_with("usr_"))
+            .unwrap_or_default();
+        original["author"]["id"] = author_id.clone().into();
         fill(
             &mut original["author"]["displayName"],
             native.author.display_name.into(),

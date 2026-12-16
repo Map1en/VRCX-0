@@ -109,6 +109,24 @@ fn invalid_or_changed_files_are_never_replaced() {
 }
 
 #[test]
+fn legacy_xmp_author_survives_backfill_with_a_different_selected_account() {
+    let xml = r#"<x:xmpmeta xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreatorTool>VRChat</xmp:CreatorTool><xmp:Author>usr_legacy</xmp:Author></x:xmpmeta>"#;
+    let Fixture(ref path) = Fixture::new(NAME, &[("XML:com.adobe.xmp", xml)]);
+    let name = path.to_str().unwrap();
+    let gallery = || screenshot_metadata::get_screenshot_metadata(name).unwrap();
+    assert_eq!(gallery().author.id, "usr_legacy");
+    let candidate = Candidate::inspect(path).unwrap();
+    assert_eq!(candidate.author_id, "usr_legacy");
+    candidate.write(path, metadata()).unwrap();
+    let saved = screenshot_metadata::read_text_metadata(name)
+        .into_iter()
+        .find_map(|text| serde_json::from_str::<Value>(&text).ok())
+        .unwrap();
+    assert_eq!(saved["author"]["id"], "usr_legacy");
+    assert_eq!(gallery().author.id, "usr_legacy");
+}
+
+#[test]
 fn display_name_alone_does_not_select_an_account() {
     let xml = "<x:xmpmeta><Author>Photographer</Author><WorldID>wrld_a:456</WorldID></x:xmpmeta>";
     let Fixture(ref path) = Fixture::new(NAME, &[("XML:com.adobe.xmp", xml)]);
@@ -122,6 +140,21 @@ fn display_name_alone_does_not_select_an_account() {
 }
 
 #[test]
+#[test]
+fn invalid_author_ids_do_not_override_the_selected_account() {
+    let xml = "<x:xmpmeta><AuthorID>Photographer</AuthorID></x:xmpmeta>";
+    let description = r#"{"application":"VRCX","author":{"id":"Name"}}"#;
+    let Fixture(ref path) = Fixture::new(
+        NAME,
+        &[("XML:com.adobe.xmp", xml), ("Description", description)],
+    );
+    let candidate = Candidate::inspect(path).unwrap();
+    assert!(candidate.author_id.is_empty());
+    candidate.write(path, metadata()).unwrap();
+    let saved = screenshot_metadata::get_screenshot_metadata(path.to_str().unwrap()).unwrap();
+    assert_eq!(saved.author.id, "usr_selected");
+}
+
 fn broken_xmp_or_corrupt_image_cannot_replace_the_original() {
     let Fixture(ref path) =
         Fixture::new(NAME, &[("XML:com.adobe.xmp", "<x:xmpmeta><Author>broken")]);

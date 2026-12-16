@@ -449,7 +449,15 @@ fn read_xmp(xml_string: &str, strict: bool) -> Option<ScreenshotMetadata> {
         application: creator_tool,
         version: 1,
         author: AuthorDetail {
-            id: author_id.unwrap_or_default(),
+            // Older VRChat screenshots stored the user ID in Author.
+            id: author_id
+                .or_else(|| {
+                    author_name
+                        .as_ref()
+                        .filter(|name| name.starts_with("usr_"))
+                        .cloned()
+                })
+                .unwrap_or_default(),
             display_name: author_name,
         },
         world: WorldDetail {

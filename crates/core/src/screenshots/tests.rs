@@ -31,17 +31,29 @@ fn parse_vrc_image_reads_standard_metadata() {
 }
 
 #[test]
-fn parse_vrc_image_keeps_display_name_when_author_id_is_missing() {
+fn parse_vrc_image_recovers_legacy_author_id() {
     let metadata = parse_vrc_image(
         r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
   <Author>usr_fallback</Author>
 </x:xmpmeta>"#,
     );
 
-    assert_eq!(metadata.author.id, "");
+    assert_eq!(metadata.author.id, "usr_fallback");
     assert_eq!(
         metadata.author.display_name.as_deref(),
         Some("usr_fallback")
+    );
+}
+
+#[test]
+fn parse_vrc_image_prefers_explicit_author_id_over_id_like_name() {
+    let metadata = parse_vrc_image(
+        "<x:xmpmeta><Author>usr_nickname</Author><AuthorID>usr_real</AuthorID></x:xmpmeta>",
+    );
+    assert_eq!(metadata.author.id, "usr_real");
+    assert_eq!(
+        metadata.author.display_name.as_deref(),
+        Some("usr_nickname")
     );
 }
 

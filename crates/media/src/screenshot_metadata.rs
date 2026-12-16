@@ -180,7 +180,10 @@ pub fn get_screenshot_metadata(path: &str) -> Option<ScreenshotMetadata> {
                 vrcx.source_file = Some(path.into());
                 if got_vrchat {
                     result.inferred_from_history = vrcx.inferred_from_history;
-                    if result.author.id.is_empty() {
+                    if result.author.id.is_empty()
+                        || (!result.author.id.starts_with("usr_")
+                            && vrcx.author.id.starts_with("usr_"))
+                    {
                         result.author.id = vrcx.author.id;
                     }
                     result.author.display_name =
