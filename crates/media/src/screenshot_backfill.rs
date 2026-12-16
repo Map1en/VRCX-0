@@ -1,5 +1,9 @@
-use std::fs::{self, File};
+use std::fs::{self, File, FileTimes};
 use std::io::{self, Read, Seek, SeekFrom, Write};
+#[cfg(target_os = "macos")]
+use std::os::macos::fs::FileTimesExt;
+#[cfg(windows)]
+use std::os::windows::fs::FileTimesExt;
 use std::path::Path;
 use std::time::SystemTime;
 
@@ -23,6 +27,8 @@ pub struct Candidate {
     pub author_id: String,
     pub xmp_world_id: String,
     modified: SystemTime,
+    #[cfg(any(windows, target_os = "macos"))]
+    created: Option<SystemTime>,
     size: u64,
     description: Option<(u64, u64)>,
     original: Value,
@@ -186,6 +192,8 @@ impl Candidate {
             author_id,
             xmp_world_id,
             modified: stat.modified()?,
+            #[cfg(any(windows, target_os = "macos"))]
+            created: stat.created().ok(),
             size: stat.len(),
             description,
             original,
@@ -242,7 +250,7 @@ impl Candidate {
             {
                 return Err(io::Error::other("screenshot verification failed"));
             }
-            output.set_modified(self.modified)?;
+            output.set_times(self.times())?;
             drop(output);
             if Self::inspect(path).as_ref() != Ok(self) {
                 return Err(io::Error::other("screenshot changed"));
@@ -253,6 +261,17 @@ impl Candidate {
             let _ = fs::remove_file(temp);
         }
         result
+    }
+}
+
+impl Candidate {
+    fn times(&self) -> FileTimes {
+        let times = FileTimes::new().set_modified(self.modified);
+        #[cfg(any(windows, target_os = "macos"))]
+        if let Some(created) = self.created {
+            return times.set_created(created);
+        }
+        times
     }
 }
 

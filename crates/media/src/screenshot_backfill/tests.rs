@@ -42,6 +42,17 @@ fn metadata() -> Value {
 fn xmp_survives_replacement_and_gallery_round_trip() {
     let Fixture(ref path) = Fixture::new(NAME, &[("XML:com.adobe.xmp", XML)]);
     let before = path.metadata().unwrap().modified().unwrap();
+    #[cfg(any(windows, target_os = "macos"))]
+    let created = {
+        let created = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+        fs::File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_times(FileTimes::new().set_created(created))
+            .unwrap();
+        created
+    };
     let candidate = Candidate::inspect(path).unwrap();
     assert_eq!(
         candidate.captured_at,
@@ -50,6 +61,8 @@ fn xmp_survives_replacement_and_gallery_round_trip() {
     assert_eq!(candidate.author_id, "usr_original");
     candidate.write(path, metadata()).unwrap();
     assert_eq!(path.metadata().unwrap().modified().unwrap(), before);
+    #[cfg(any(windows, target_os = "macos"))]
+    assert_eq!(path.metadata().unwrap().created().unwrap(), created);
     let gallery = screenshot_metadata::get_screenshot_metadata(path.to_str().unwrap()).unwrap();
     assert_eq!(gallery.author.id, "usr_original");
     assert_eq!(gallery.world.name.as_deref(), Some("Original world"));
