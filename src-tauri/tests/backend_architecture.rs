@@ -1117,6 +1117,12 @@ fn ipc_commands_that_take_paths_declare_where_the_path_is_checked() {
             "prepare_app_data_dir_migration_target",
         ),
         (
+            "app__preview_screenshot_backfill",
+            "crates/runtime-host-desktop/src/screenshot/backfill.rs",
+            "preview_backfill",
+            "self.folder_tree()",
+        ),
+        (
             "app__profile_backup_run_manual",
             "crates/runtime-host-desktop/src/profile_backup.rs",
             "run_manual",

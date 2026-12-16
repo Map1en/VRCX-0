@@ -31,6 +31,9 @@ use vrcx_0_application_core::WebClient;
 
 use crate::{HostFileAccess, Result};
 
+mod backfill;
+pub use backfill::ScreenshotBackfillReport;
+
 pub struct ScreenshotExportPlan {
     pub entries: Vec<ScreenshotZipEntry>,
     pub file_name: String,
@@ -61,6 +64,8 @@ fn ensure_export_space(output_path: &Path, required_bytes: u64) -> Result<()> {
 
 #[derive(Clone)]
 pub struct DesktopScreenshotRuntime {
+    db: Arc<DatabaseService>,
+    backfill: Arc<backfill::Batch>,
     cache: MetadataCacheDb,
     favorites: ScreenshotFavorites,
     host_file_access: HostFileAccess,
@@ -86,13 +91,15 @@ impl DesktopScreenshotRuntime {
         let share =
             ScreenshotShareService::new(Arc::clone(&db), cache.clone(), directories.clone(), web);
         let favorites = ScreenshotFavorites::new(
-            Arc::new(LocalScreenshotFavoriteStore::new(db)),
+            Arc::new(LocalScreenshotFavoriteStore::new(db.clone())),
             Arc::new(LocalScreenshotLibraryAdapter::new(
                 cache.clone(),
                 paths.screenshot_thumbs.clone(),
             )),
         );
         Self {
+            db,
+            backfill: Default::default(),
             cache,
             favorites,
             host_file_access,

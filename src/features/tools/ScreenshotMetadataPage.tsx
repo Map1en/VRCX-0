@@ -43,6 +43,7 @@ import { useModalStore } from '@/state/modalStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { Badge } from '@/ui/shadcn/badge';
 
+import { ScreenshotBackfillDialog } from './components/ScreenshotBackfillDialog';
 import { ScreenshotDetailViewer } from './components/ScreenshotDetailViewer';
 import { ScreenshotExternalDirectoriesDialog } from './components/ScreenshotExternalDirectoriesDialog';
 import {
@@ -967,11 +968,14 @@ export function ScreenshotMetadataPage() {
             <ToolPageHeader
                 toolKey="screenshot-metadata"
                 actions={
-                    <ScreenshotExternalDirectoriesDialog
-                        directories={externalDirectories}
-                        scanRunning={Boolean(scanStatus?.running)}
-                        onChange={refreshScreenshotDirectories}
-                    />
+                    <>
+                        <ScreenshotBackfillDialog tree={folderTree} />
+                        <ScreenshotExternalDirectoriesDialog
+                            directories={externalDirectories}
+                            scanRunning={Boolean(scanStatus?.running)}
+                            onChange={refreshScreenshotDirectories}
+                        />
+                    </>
                 }
                 status={
                     <>

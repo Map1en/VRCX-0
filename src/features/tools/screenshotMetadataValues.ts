@@ -153,6 +153,7 @@ export type ScreenshotSearchRow = Record<string, unknown> & {
 };
 
 export type NormalizedScreenshotMetadata = {
+    inferredFromHistory?: boolean;
     filePath: string;
     fileName: string;
     previousFilePath: string;
@@ -469,6 +470,7 @@ export function normalizeScreenshotMetadata(
         world,
         author,
         players,
+        inferredFromHistory: source.inferredFromHistory === true,
         note: stringValue(source.note),
         application: stringValue(source.application)
     };

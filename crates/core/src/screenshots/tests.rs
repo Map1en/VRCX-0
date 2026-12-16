@@ -31,7 +31,7 @@ fn parse_vrc_image_reads_standard_metadata() {
 }
 
 #[test]
-fn parse_vrc_image_uses_author_as_id_when_author_id_is_missing() {
+fn parse_vrc_image_recovers_legacy_author_id() {
     let metadata = parse_vrc_image(
         r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
   <Author>usr_fallback</Author>
@@ -39,7 +39,22 @@ fn parse_vrc_image_uses_author_as_id_when_author_id_is_missing() {
     );
 
     assert_eq!(metadata.author.id, "usr_fallback");
-    assert_eq!(metadata.author.display_name, None);
+    assert_eq!(
+        metadata.author.display_name.as_deref(),
+        Some("usr_fallback")
+    );
+}
+
+#[test]
+fn parse_vrc_image_prefers_explicit_author_id_over_id_like_name() {
+    let metadata = parse_vrc_image(
+        "<x:xmpmeta><Author>usr_nickname</Author><AuthorID>usr_real</AuthorID></x:xmpmeta>",
+    );
+    assert_eq!(metadata.author.id, "usr_real");
+    assert_eq!(
+        metadata.author.display_name.as_deref(),
+        Some("usr_nickname")
+    );
 }
 
 #[test]
@@ -52,8 +67,8 @@ fn parse_vrc_image_handles_malformed_xml_without_panicking() {
     );
 
     assert_eq!(metadata.application.as_deref(), Some("VRChat"));
-    assert_eq!(metadata.author.id, "Alice");
-    assert_eq!(metadata.author.display_name, None);
+    assert_eq!(metadata.author.id, "");
+    assert_eq!(metadata.author.display_name.as_deref(), Some("Alice"));
 }
 
 #[test]
@@ -216,8 +231,8 @@ fn captured_at_prefers_offset_timestamp_from_vrchat_metadata() {
         &tz,
         Some("2026-09-17T17:49:28.1279419+09:00"),
         "VRChat_2026-09-17_17-49-27.719_3840x2160.png",
-        1,
-    );
+    )
+    .unwrap();
 
     let expected = chrono::DateTime::parse_from_rfc3339("2026-09-17T08:49:28.127Z")
         .unwrap()
@@ -233,7 +248,7 @@ fn captured_at_reads_file_name_as_local_time() {
         .timestamp_millis();
 
     assert_eq!(
-        captured_at_ms_in(&tz, None, "VRChat_2026-09-17_17-49-27.719_3840x2160.png", 1),
+        captured_at_ms_in(&tz, None, "VRChat_2026-09-17_17-49-27.719_3840x2160.png").unwrap(),
         expected
     );
     assert_eq!(
@@ -241,15 +256,14 @@ fn captured_at_reads_file_name_as_local_time() {
             &tz,
             Some("not a time"),
             "VRChat_3840x2160_2026-09-17_17-49-27.7190.png",
-            1
-        ),
+        )
+        .unwrap(),
         expected
     );
 }
 
 #[test]
 fn captured_at_falls_back_to_modified_time() {
-    let tz = chrono::FixedOffset::east_opt(0).unwrap();
-
-    assert_eq!(captured_at_ms_in(&tz, None, "holiday.png", 42), 42);
+    assert_eq!(screenshot_capture_time(None, "holiday.png"), None);
+    assert_eq!(screenshot_captured_at_ms(None, "holiday.png", 42), 42);
 }

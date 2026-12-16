@@ -179,6 +179,20 @@ pub fn get_screenshot_metadata(path: &str) -> Option<ScreenshotMetadata> {
             if let Ok(mut vrcx) = serde_json::from_str::<ScreenshotMetadata>(metadata_string) {
                 vrcx.source_file = Some(path.into());
                 if got_vrchat {
+                    result.inferred_from_history = vrcx.inferred_from_history;
+                    if result.author.id.is_empty()
+                        || (!result.author.id.starts_with("usr_")
+                            && vrcx.author.id.starts_with("usr_"))
+                    {
+                        result.author.id = vrcx.author.id;
+                    }
+                    result.author.display_name =
+                        result.author.display_name.or(vrcx.author.display_name);
+                    if result.world.id.is_empty() {
+                        result.world.id = vrcx.world.id;
+                    }
+                    result.world.name = result.world.name.or(vrcx.world.name);
+                    result.application = result.application.or(vrcx.application);
                     result.players = vrcx.players;
                     result.world.instance_id = vrcx.world.instance_id;
                 } else {

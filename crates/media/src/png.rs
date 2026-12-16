@@ -21,7 +21,7 @@ fn make_crc_table() -> [u32; 256] {
     table
 }
 
-fn crc32(data: &[u8], init: u32) -> u32 {
+pub(crate) fn crc32(data: &[u8], init: u32) -> u32 {
     static CRC_TABLE: std::sync::OnceLock<[u32; 256]> = std::sync::OnceLock::new();
     let table = CRC_TABLE.get_or_init(make_crc_table);
     let mut c = init ^ 0xFFFF_FFFF;

@@ -2,7 +2,7 @@ use vrcx_0_contracts::game_log::{GameLogJoinLeaveEntry, GameLogLocationEntry, Ga
 
 use crate::game_log::runtime_state::{PlayerState, RuntimeSnapshot};
 use crate::ports::TestGameStateStore;
-use crate::GameLogWriter;
+use crate::{GameLogLocationQueries, GameLogWriter};
 
 use super::*;
 
@@ -336,4 +336,35 @@ fn screenshot_side_effects_use_the_host_path_of_a_logged_wine_path() {
         [HOST_SCREENSHOT_PATH]
     );
     assert_eq!(*processed.0.lock().unwrap(), [HOST_SCREENSHOT_PATH]);
+}
+
+#[test]
+fn historical_replay_matches_live_and_does_not_invent_players() {
+    let store = test_store("historical");
+    let owner = OwnerId::new("");
+    let author = RuntimeAuthIdentity {
+        user_id: "usr_me".into(),
+        display_name: "Me".into(),
+    };
+    write_visited_location(
+        &store,
+        vec![
+            join_leave_entry(LOCATION_AT, "OnPlayerJoined", "Me", "usr_me"),
+            join_leave_entry(LOCATION_AT, "OnPlayerJoined", "Other", "usr_other"),
+            join_leave_entry(SHOT_AT, "OnPlayerLeft", "Other", "usr_other"),
+        ],
+    );
+    let location = store
+        .location_before_or_at(&owner, SHOT_AT)
+        .unwrap()
+        .unwrap();
+    let entries = store
+        .join_leave_for_location(&owner, LOCATION, LOCATION_AT, SHOT_AT)
+        .unwrap();
+    let historical = historical_screenshot_metadata(&author, location.clone(), entries).unwrap();
+    let live = build_metadata(&author, &context_at(&store, SHOT_AT).unwrap(), "wrld_live");
+    assert_eq!(historical["players"], live["players"]);
+    assert_eq!(historical["players"].as_array().unwrap().len(), 1);
+    assert_eq!(historical["author"], live["author"]);
+    assert!(historical_screenshot_metadata(&author, location, vec![]).is_none());
 }
