@@ -132,6 +132,7 @@ fn display_name_alone_does_not_select_an_account() {
     let Fixture(ref path) = Fixture::new(NAME, &[("XML:com.adobe.xmp", xml)]);
     let candidate = Candidate::inspect(path).unwrap();
     assert!(candidate.author_id.is_empty());
+    assert_eq!(candidate.xmp_world_id, "wrld_a");
     candidate.write(path, metadata()).unwrap();
     let saved = screenshot_metadata::get_screenshot_metadata(path.to_str().unwrap()).unwrap();
     assert_eq!(saved.author.id, "usr_selected");
@@ -139,7 +140,6 @@ fn display_name_alone_does_not_select_an_account() {
     assert_eq!(saved.world.instance_id, "wrld_a:456");
 }
 
-#[test]
 #[test]
 fn invalid_author_ids_do_not_override_the_selected_account() {
     let xml = "<x:xmpmeta><AuthorID>Photographer</AuthorID></x:xmpmeta>";
@@ -155,6 +155,7 @@ fn invalid_author_ids_do_not_override_the_selected_account() {
     assert_eq!(saved.author.id, "usr_selected");
 }
 
+#[test]
 fn broken_xmp_or_corrupt_image_cannot_replace_the_original() {
     let Fixture(ref path) =
         Fixture::new(NAME, &[("XML:com.adobe.xmp", "<x:xmpmeta><Author>broken")]);

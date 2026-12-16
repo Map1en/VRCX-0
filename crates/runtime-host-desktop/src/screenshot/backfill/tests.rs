@@ -1,7 +1,10 @@
 use super::*;
-use game_log::{GameLogJoinLeaveEntry, GameLogLocationEntry, GameLogWriteBatch};
 use std::fs;
+use vrcx_0_core::OwnerId;
 use vrcx_0_media::screenshot_metadata::{get_screenshot_metadata, write_vrcx_metadata};
+use vrcx_0_persistence::game_log::{
+    self, GameLogJoinLeaveEntry, GameLogLocationEntry, GameLogWriteBatch,
+};
 
 #[test]
 fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
@@ -19,35 +22,42 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
         .unwrap()
         .to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let location = "wrld_test:1";
-    game_log::write_batch(
-        &db,
-        &OwnerId::new("usr_me"),
-        &GameLogWriteBatch {
-            locations: vec![GameLogLocationEntry {
-                created_at: start.clone(),
-                location: location.into(),
-                world_id: "wrld_test".into(),
-                world_name: "Test".into(),
-                time: 3601000,
-                group_name: String::new(),
-            }],
-            join_leave: vec![GameLogJoinLeaveEntry {
-                created_at: start,
-                event_type: "OnPlayerJoined".into(),
-                display_name: "Me".into(),
-                location: location.into(),
-                user_id: "usr_me".into(),
-                world_name: "Test".into(),
-                time: 0,
-            }],
-            ..Default::default()
-        },
-    )?;
+    let mut batch = GameLogWriteBatch {
+        locations: vec![GameLogLocationEntry {
+            created_at: start.clone(),
+            location: location.into(),
+            world_id: "wrld_test".into(),
+            world_name: "Test".into(),
+            time: 3601000,
+            group_name: String::new(),
+        }],
+        join_leave: vec![GameLogJoinLeaveEntry {
+            created_at: start,
+            event_type: "OnPlayerJoined".into(),
+            display_name: "Me".into(),
+            location: location.into(),
+            user_id: "usr_me".into(),
+            world_name: "Test".into(),
+            time: 0,
+        }],
+        ..Default::default()
+    };
+    let owner = OwnerId::new("usr_me");
+    game_log::write_batch(&db, &owner, &batch)?;
     assert!(
-        DesktopScreenshotRuntime::backfill_metadata(&db, time + 1000, "usr_me", "Me")?.is_none()
+        DesktopScreenshotRuntime::backfill_metadata(&db, time + 1000, "usr_me", "Me", "")?
+            .is_none()
     );
     assert!(
-        DesktopScreenshotRuntime::backfill_metadata(&db, time, "usr_other", "Other")?.is_none()
+        DesktopScreenshotRuntime::backfill_metadata(&db, time, "usr_other", "Other", "")?.is_none()
+    );
+    assert!(
+        DesktopScreenshotRuntime::backfill_metadata(&db, time, "usr_me", "Me", "wrld_test")?
+            .is_some()
+    );
+    assert!(
+        DesktopScreenshotRuntime::backfill_metadata(&db, time, "usr_me", "Me", "wrld_other")?
+            .is_none()
     );
     for suffix in ["a", "b", "c", "other", "absent"] {
         let path = folder.join(format!("{shot}_{suffix}.png"));
@@ -69,9 +79,7 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
         folder.join("nested").join(format!("{shot}.png")),
     )?;
     let plan = || {
-        let mut accounts: BTreeMap<_, _> = game_log::screenshot_history_accounts(&db)?
-            .into_iter()
-            .collect();
+        let mut accounts = screenshot::backfill_accounts(&db)?;
         assert_eq!(accounts["usr_me"], "Me");
         accounts.insert("usr_other".into(), "Other".into());
         DesktopScreenshotRuntime::plan_backfill(&db, folder.clone(), accounts, "usr_me".into(), 1)
@@ -91,6 +99,14 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
     assert_eq!(saved.players.len(), 1);
     assert_eq!(saved.inferred_from_history, Some(true));
     assert_eq!(plan()?.report.has_players, 2);
+    drop(db);
+    let db = DatabaseService::new(&dir.join("interrupted.sqlite3"))?;
+    batch.locations[0].time = 0;
+    game_log::write_batch(&db, &owner, &batch)?;
+    assert!(
+        DesktopScreenshotRuntime::backfill_metadata(&db, time, "usr_me", "Me", "wrld_test")?
+            .is_none()
+    );
     drop(db);
     let _ = fs::remove_dir_all(dir);
     Ok(())

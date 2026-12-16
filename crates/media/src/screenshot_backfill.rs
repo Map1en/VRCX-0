@@ -21,6 +21,7 @@ pub enum Skip {
 pub struct Candidate {
     pub captured_at: i64,
     pub author_id: String,
+    pub xmp_world_id: String,
     modified: SystemTime,
     size: u64,
     description: Option<(u64, u64)>,
@@ -138,9 +139,9 @@ impl Candidate {
             }
         }
         let saved: ScreenshotMetadata = serde_json::from_value(original.clone())?;
-        if saved.error.is_some()
         let native_id = native.author.id;
         let saved_id = saved.author.id;
+        if saved.error.is_some()
             || (native_id.starts_with("usr_")
                 && saved_id.starts_with("usr_")
                 && native_id != saved_id)
@@ -167,6 +168,13 @@ impl Candidate {
             &mut original["author"]["displayName"],
             native.author.display_name.into(),
         );
+        let xmp_world_id = native
+            .world
+            .id
+            .split(':')
+            .next()
+            .unwrap_or_default()
+            .to_owned();
         if native.world.instance_id.contains(':') {
             fill(
                 &mut original["world"]["instanceId"],
@@ -178,6 +186,7 @@ impl Candidate {
         Ok(Ok(Self {
             captured_at,
             author_id,
+            xmp_world_id,
             modified: stat.modified()?,
             size: stat.len(),
             description,

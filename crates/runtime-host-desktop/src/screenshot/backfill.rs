@@ -4,9 +4,7 @@ use std::io;
 use std::sync::atomic::AtomicU32;
 use vrcx_0_application_core::RuntimeAuthIdentity;
 use vrcx_0_application_game::historical_screenshot_metadata;
-use vrcx_0_core::OwnerId;
 use vrcx_0_media::screenshot_backfill::{Candidate, Skip};
-use vrcx_0_persistence::game_log;
 
 #[derive(Clone, Default, serde::Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -57,9 +55,7 @@ impl Plan {
 
 impl DesktopScreenshotRuntime {
     pub fn backfill_accounts(&self) -> Result<BTreeMap<String, String>> {
-        Ok(game_log::screenshot_history_accounts(&self.db)?
-            .into_iter()
-            .collect())
+        Ok(screenshot::backfill_accounts(&self.db)?)
     }
 
     fn backfill_metadata(
@@ -67,42 +63,20 @@ impl DesktopScreenshotRuntime {
         captured_at: i64,
         id: &str,
         name: &str,
+        xmp_world_id: &str,
     ) -> Result<Option<serde_json::Value>> {
-        let owner = OwnerId::new(id);
-        let Some(time) = chrono::DateTime::from_timestamp_millis(captured_at) else {
+        let Some(history) = screenshot::backfill_history(db, captured_at, id, xmp_world_id)? else {
             return Ok(None);
         };
-        let at = time.to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-        // The latest location at capture excludes all earlier sessions. A recorded
-        // duration also closes the session on game shutdown, before any next visit.
-        let Some(span) = game_log::get_visit_span_at(db, &owner, &at)? else {
-            return Ok(None);
-        };
-        let Ok(start) = chrono::DateTime::parse_from_rfc3339(&span.created_at) else {
-            return Ok(None);
-        };
-        let elapsed = captured_at - start.timestamp_millis();
-        if elapsed < 0 || (span.time_ms > 0 && elapsed >= span.time_ms) {
-            return Ok(None);
-        }
-        let Some(location) = game_log::get_location_before_or_at(db, &owner, &at)? else {
-            return Ok(None);
-        };
-        if location.created_at != span.created_at || location.location.is_empty() {
-            return Ok(None);
-        }
-        let events = game_log::get_join_leave_entries_for_location_range(
-            db,
-            &owner,
-            &location.location,
-            &location.created_at,
-            &at,
-        )?;
         let author = RuntimeAuthIdentity {
             user_id: id.into(),
             display_name: name.into(),
         };
-        Ok(historical_screenshot_metadata(&author, location, events))
+        Ok(historical_screenshot_metadata(
+            &author,
+            history.location,
+            history.events,
+        ))
     }
 
     pub fn preview_backfill(
@@ -175,9 +149,13 @@ impl DesktopScreenshotRuntime {
                         report.unknown_author += 1;
                         continue;
                     };
-                    if let Some(metadata) =
-                        Self::backfill_metadata(db, candidate.captured_at, id, name)?
-                    {
+                    if let Some(metadata) = Self::backfill_metadata(
+                        db,
+                        candidate.captured_at,
+                        id,
+                        name,
+                        &candidate.xmp_world_id,
+                    )? {
                         files.push((path, candidate, metadata));
                     } else {
                         report.no_history += 1;
@@ -193,10 +171,6 @@ impl DesktopScreenshotRuntime {
             + report.unknown_author
             + report.no_history;
         Ok(Plan { report, files })
-    }
-
-    pub fn should_scan_after_backfill(&self, report: &ScreenshotBackfillReport) -> bool {
-        report.written > 0 && self.folder_root(&report.directory).is_some()
     }
 
     pub fn run_backfill(&self, id: u32) -> Result<ScreenshotBackfillReport> {
@@ -219,6 +193,10 @@ impl DesktopScreenshotRuntime {
         let report = plan.execute(&cancelled);
         *self.backfill.running.lock().unwrap() = None;
         Ok(report)
+    }
+
+    pub fn should_scan_after_backfill(&self, report: &ScreenshotBackfillReport) -> bool {
+        report.written > 0 && self.folder_root(&report.directory).is_some()
     }
 
     pub fn cancel_backfill(&self, id: u32) {
