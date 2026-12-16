@@ -43,16 +43,7 @@ fn xmp_survives_replacement_and_gallery_round_trip() {
     let Fixture(ref path) = Fixture::new(NAME, &[("XML:com.adobe.xmp", XML)]);
     let before = path.metadata().unwrap().modified().unwrap();
     #[cfg(any(windows, target_os = "macos"))]
-    let created = {
-        let created = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
-        fs::File::options()
-            .write(true)
-            .open(path)
-            .unwrap()
-            .set_times(FileTimes::new().set_created(created))
-            .unwrap();
-        created
-    };
+    let created = path.metadata().unwrap().created().unwrap();
     let candidate = Candidate::inspect(path).unwrap();
     assert_eq!(
         candidate.captured_at,

@@ -250,7 +250,12 @@ impl Candidate {
             {
                 return Err(io::Error::other("screenshot verification failed"));
             }
-            output.set_times(self.times())?;
+            let times = FileTimes::new().set_modified(self.modified);
+            #[cfg(any(windows, target_os = "macos"))]
+            let times = self
+                .created
+                .map_or(times, |created| times.set_created(created));
+            output.set_times(times)?;
             drop(output);
             if Self::inspect(path).as_ref() != Ok(self) {
                 return Err(io::Error::other("screenshot changed"));
@@ -261,17 +266,6 @@ impl Candidate {
             let _ = fs::remove_file(temp);
         }
         result
-    }
-}
-
-impl Candidate {
-    fn times(&self) -> FileTimes {
-        let times = FileTimes::new().set_modified(self.modified);
-        #[cfg(any(windows, target_os = "macos"))]
-        if let Some(created) = self.created {
-            return times.set_created(created);
-        }
-        times
     }
 }
 
