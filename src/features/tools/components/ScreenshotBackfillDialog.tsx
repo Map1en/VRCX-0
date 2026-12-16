@@ -28,7 +28,9 @@ import {
 
 import { screenshotExternalDirectoryForPath } from '../screenshotExternalDirectories';
 
-const reasons = [
+const previewKeys = [
+    'eligible',
+    'skipped',
     'missingTime',
     'noHistory',
     'hasPlayers',
@@ -283,14 +285,7 @@ export function ScreenshotBackfillDialog({
                                 {report.directory}
                             </p>
                             <dl className="grid grid-cols-[1fr_auto] gap-2 tabular-nums">
-                                {(done
-                                    ? totals
-                                    : ([
-                                          'eligible',
-                                          'skipped',
-                                          ...reasons
-                                      ] as const)
-                                ).map((key) => (
+                                {(done ? totals : previewKeys).map((key) => (
                                     <div key={key} className="contents">
                                         <dt>{label(key)}</dt>
                                         <dd>{report[key]}</dd>

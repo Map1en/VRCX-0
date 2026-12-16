@@ -202,28 +202,28 @@ impl Candidate {
             fill(&mut merged[field], metadata[field].take());
         }
         for field in ["author", "world"] {
-            let data = metadata[field]
-                .as_object()
-                .ok_or_else(|| io::Error::other("invalid history metadata"))?;
+            let Value::Object(data) = metadata[field].take() else {
+                return Err(io::Error::other("invalid history metadata"));
+            };
             for (key, value) in data {
-                fill(&mut merged[field][key], value.clone());
+                fill(&mut merged[field][&key], value);
             }
         }
         merged["players"] = metadata["players"].take();
         merged["inferredFromHistory"] = true.into();
-        let expected: ScreenshotMetadata = serde_json::from_value(merged.clone())?;
+        let text = merged.to_string();
+        let expected: ScreenshotMetadata = serde_json::from_value(merged)?;
         if expected.players.is_empty() {
             return Err(io::Error::other("empty roster"));
         }
         let temp = path.with_extension(format!("{}.backfill.tmp", std::process::id()));
         let mut output = File::create_new(&temp)?;
-        let tmp = temp.as_path();
-        let result = (move || {
+        let result = (|| {
             let mut input = File::open(path)?;
             let mut head = [0; 33];
             input.read_exact(&mut head)?;
             output.write_all(&head)?;
-            let chunk = png::generate_text_chunk("Description", &merged.to_string()).to_bytes();
+            let chunk = png::generate_text_chunk("Description", &text).to_bytes();
             output.write_all(&chunk)?;
             if let Some((start, end)) = self.description {
                 io::copy(&mut (&mut input).take(start - 33), &mut output)?;
@@ -232,13 +232,13 @@ impl Candidate {
             io::copy(&mut input, &mut output)?;
             drop(input);
             output.sync_all()?;
-            let name = tmp
+            let name = temp
                 .to_str()
                 .ok_or_else(|| io::Error::other("invalid path"))?;
             let texts = screenshot_metadata::read_text_metadata(name);
-            if !texts.contains(&merged.to_string())
+            if !texts.contains(&text)
                 || self.xmp.as_ref().is_some_and(|xml| !texts.contains(xml))
-                || !screenshot_metadata::can_decode_image(tmp)
+                || !screenshot_metadata::can_decode_image(&temp)
             {
                 return Err(io::Error::other("screenshot verification failed"));
             }
@@ -247,7 +247,7 @@ impl Candidate {
             if Self::inspect(path).as_ref() != Ok(self) {
                 return Err(io::Error::other("screenshot changed"));
             }
-            fs::rename(tmp, path)
+            fs::rename(&temp, path)
         })();
         if result.is_err() {
             let _ = fs::remove_file(temp);

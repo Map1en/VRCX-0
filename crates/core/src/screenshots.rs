@@ -446,8 +446,7 @@ fn read_xmp(xml_string: &str, strict: bool) -> Option<ScreenshotMetadata> {
             }
             Ok(Event::End(e)) if e.name().as_ref() == b"x:xmpmeta" => break,
             Ok(Event::Eof) | Err(_) if strict => return None,
-            Ok(Event::Eof) => break,
-            Err(_) => break,
+            Ok(Event::Eof) | Err(_) => break,
             _ => {}
         }
         buf.clear();

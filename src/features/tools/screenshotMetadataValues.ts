@@ -153,7 +153,7 @@ export type ScreenshotSearchRow = Record<string, unknown> & {
 };
 
 export type NormalizedScreenshotMetadata = {
-    inferredFromHistory?: boolean;
+    inferredFromHistory: boolean;
     filePath: string;
     fileName: string;
     previousFilePath: string;

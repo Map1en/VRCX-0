@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use chrono::Utc;
 use sea_query::{Expr, ExprTrait, Order, Query, SqliteQueryBuilder};
@@ -291,34 +291,25 @@ pub fn get_user_id_from_display_name(
         .to_string())
 }
 
-pub fn screenshot_history_accounts(db: &DatabaseService) -> Result<Vec<(String, String)>, Error> {
+pub fn screenshot_history_accounts(
+    db: &DatabaseService,
+) -> Result<BTreeMap<String, String>, Error> {
     if !game_log_location_table_exists(db)? {
-        return Ok(Vec::new());
+        return Ok(BTreeMap::new());
     }
-    let owners = db.execute(
-        "SELECT id, user_id FROM owners WHERE user_id <> '' ORDER BY id",
-        &Default::default(),
-    )?;
-    let mut accounts = Vec::with_capacity(owners.len());
-    for owner in owners {
-        let user_id = row_string(&owner, 1);
-        let args = ParamsBuilder::new()
-            .set("ownerId", row_i64(&owner, 0))
-            .set("userId", user_id.as_str())
-            .build();
-        let name = db.execute(
-            "SELECT display_name FROM gamelog_join_leave
-             WHERE owner_id = @ownerId AND user_id = @userId AND display_name <> ''
-             ORDER BY created_at DESC, id DESC LIMIT 1",
-            &args,
-        )?;
-        let display_name = name
-            .first()
-            .map(|row| row_string(row, 0))
-            .unwrap_or_default();
-        accounts.push((user_id, display_name));
-    }
-    Ok(accounts)
+    Ok(db
+        .execute(
+            "SELECT o.user_id, COALESCE((
+                SELECT j.display_name FROM gamelog_join_leave j
+                WHERE j.owner_id = o.id AND j.user_id = o.user_id AND j.display_name <> ''
+                ORDER BY j.created_at DESC, j.id DESC LIMIT 1
+            ), '')
+             FROM owners o WHERE o.user_id <> '' ORDER BY o.id",
+            &Default::default(),
+        )?
+        .iter()
+        .map(|row| (row_string(row, 0), row_string(row, 1)))
+        .collect())
 }
 
 pub fn get_location_before_or_at(
@@ -829,10 +820,10 @@ mod tests {
 
         assert_eq!(
             screenshot_history_accounts(&db)?,
-            vec![
+            BTreeMap::from([
                 ("usr_a".into(), "Alice".into()),
                 ("usr_b".into(), String::new())
-            ]
+            ])
         );
         Ok(())
     }

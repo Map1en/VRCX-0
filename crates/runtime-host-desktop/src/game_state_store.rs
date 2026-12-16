@@ -25,9 +25,7 @@ impl PersistenceGameStateStore {
     pub(crate) fn screenshot_history_accounts(
         &self,
     ) -> vrcx_0_application_core::Result<std::collections::BTreeMap<String, String>> {
-        Ok(game_log::screenshot_history_accounts(self.db.as_ref())?
-            .into_iter()
-            .collect())
+        Ok(game_log::screenshot_history_accounts(self.db.as_ref())?)
     }
 }
 

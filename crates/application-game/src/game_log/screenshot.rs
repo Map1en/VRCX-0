@@ -186,7 +186,7 @@ fn history_metadata(
     let Some(span) = store.visit_span_at(&owner, &at)? else {
         return Ok(None);
     };
-    if span.time_ms == 0 || (!xmp_world_id.is_empty() && xmp_world_id != span.world_id) {
+    if !xmp_world_id.is_empty() && xmp_world_id != span.world_id {
         return Ok(None);
     }
     let Ok(start) = DateTime::parse_from_rfc3339(&span.created_at) else {
@@ -208,9 +208,11 @@ fn history_metadata(
     if context.players.is_empty() {
         return Ok(None);
     }
-    let mut metadata = build_metadata(author, &context, &world_id_from_location(&context.location));
-    metadata["inferredFromHistory"] = true.into();
-    Ok(Some(metadata))
+    Ok(Some(build_metadata(
+        author,
+        &context,
+        &world_id_from_location(&context.location),
+    )))
 }
 
 fn replay(

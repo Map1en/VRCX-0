@@ -84,12 +84,13 @@ impl DesktopScreenshotRuntime {
             (None, Some(path)) => path,
             _ => return Err(io::Error::other("Missing screenshot folder").into()),
         };
-        let accounts = self.backfill_accounts()?;
+        let store = PersistenceGameStateStore::new(Arc::clone(&self.db));
+        let accounts = store.screenshot_history_accounts()?;
         if !accounts.contains_key(&account) {
             return Err(io::Error::other("Unknown account").into());
         }
         let plan = Self::plan_backfill(
-            &PersistenceGameStateStore::new(Arc::clone(&self.db)),
+            &store,
             directory,
             accounts,
             account,

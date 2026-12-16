@@ -6,30 +6,6 @@ use vrcx_0_persistence::game_log::{
     self, GameLogJoinLeaveEntry, GameLogLocationEntry, GameLogWriteBatch,
 };
 
-fn history(
-    db: &Arc<DatabaseService>,
-    captured_at: i64,
-    author_id: &str,
-    xmp_world_id: &str,
-) -> Result<ScreenshotHistoryBackfill> {
-    let accounts = BTreeMap::from([
-        ("usr_me".to_string(), "Me".to_string()),
-        ("usr_other".to_string(), "Other".to_string()),
-    ]);
-    Ok(screenshot_history_backfill(
-        &PersistenceGameStateStore::new(Arc::clone(db)),
-        &accounts,
-        "usr_me",
-        author_id,
-        captured_at,
-        xmp_world_id,
-    )?)
-}
-
-fn has_history(result: Result<ScreenshotHistoryBackfill>) -> Result<bool> {
-    Ok(matches!(result?, ScreenshotHistoryBackfill::Metadata(_)))
-}
-
 #[test]
 fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
     let dir = std::env::temp_dir().join(format!(
@@ -46,7 +22,7 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
         .unwrap()
         .to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let location = "wrld_test:1";
-    let mut batch = GameLogWriteBatch {
+    let batch = GameLogWriteBatch {
         locations: vec![GameLogLocationEntry {
             created_at: start.clone(),
             location: location.into(),
@@ -68,14 +44,6 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
     };
     let owner = OwnerId::new("usr_me");
     game_log::write_batch(&db, &owner, &batch)?;
-    assert!(!has_history(history(&db, time + 1000, "", ""))?);
-    assert!(!has_history(history(&db, time, "usr_other", ""))?);
-    assert!(has_history(history(&db, time, "", "wrld_test"))?);
-    assert!(!has_history(history(&db, time, "", "wrld_other"))?);
-    assert_eq!(
-        history(&db, time, "usr_absent", "")?,
-        ScreenshotHistoryBackfill::UnknownAuthor
-    );
     for suffix in ["a", "b", "c", "other", "absent"] {
         let path = folder.join(format!("{shot}_{suffix}.png"));
         fs::write(
@@ -95,13 +63,13 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
         folder.join(format!("{shot}_a.png")),
         folder.join("nested").join(format!("{shot}.png")),
     )?;
+    let store = PersistenceGameStateStore::new(Arc::clone(&db));
     let plan = || {
-        let mut accounts =
-            PersistenceGameStateStore::new(Arc::clone(&db)).screenshot_history_accounts()?;
+        let mut accounts = store.screenshot_history_accounts()?;
         assert_eq!(accounts["usr_me"], "Me");
         accounts.insert("usr_other".into(), "Other".into());
         DesktopScreenshotRuntime::plan_backfill(
-            &PersistenceGameStateStore::new(Arc::clone(&db)),
+            &store,
             folder.clone(),
             accounts,
             "usr_me".into(),
@@ -127,11 +95,7 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
     assert_eq!(saved.players.len(), 1);
     assert_eq!(saved.inferred_from_history, Some(true));
     assert_eq!(plan()?.report.has_players, 2);
-    drop(db);
-    let db = Arc::new(DatabaseService::new(&dir.join("interrupted.sqlite3"))?);
-    batch.locations[0].time = 0;
-    game_log::write_batch(&db, &owner, &batch)?;
-    assert!(!has_history(history(&db, time, "", "wrld_test"))?);
+    drop(store);
     drop(db);
     let _ = fs::remove_dir_all(dir);
     Ok(())

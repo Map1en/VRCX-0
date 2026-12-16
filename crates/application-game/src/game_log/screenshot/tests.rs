@@ -31,14 +31,18 @@ fn join_leave_entry(
     }
 }
 
-fn write_visited_location(store: &TestGameStateStore, join_leave: Vec<GameLogJoinLeaveEntry>) {
+fn write_visited_location(
+    store: &TestGameStateStore,
+    time: i64,
+    join_leave: Vec<GameLogJoinLeaveEntry>,
+) {
     let batch = GameLogWriteBatch {
         locations: vec![GameLogLocationEntry {
             created_at: LOCATION_AT.to_string(),
             location: LOCATION.to_string(),
             world_id: "wrld_live".to_string(),
             world_name: "Live World".to_string(),
-            time: 0,
+            time,
             group_name: String::new(),
         }],
         join_leave,
@@ -96,7 +100,7 @@ fn no_location_history_returns_none() {
 #[test]
 fn location_exactly_at_max_age_boundary_is_still_used() {
     let store = test_store("screenshot-boundary-included");
-    write_visited_location(&store, vec![]);
+    write_visited_location(&store, 0, vec![]);
 
     let context = context_at(&store, SHOT_AT).unwrap();
 
@@ -107,7 +111,7 @@ fn location_exactly_at_max_age_boundary_is_still_used() {
 #[test]
 fn location_one_ms_past_max_age_boundary_is_rejected() {
     let store = test_store("screenshot-boundary-excluded");
-    write_visited_location(&store, vec![]);
+    write_visited_location(&store, 0, vec![]);
 
     assert!(context_at(&store, "2026-04-30T10:15:00.001Z").is_none());
 }
@@ -117,6 +121,7 @@ fn join_events_dedupe_by_user_id_key() {
     let store = test_store("screenshot-join-dedupe-id");
     write_visited_location(
         &store,
+        0,
         vec![
             join_leave_entry(
                 "2026-04-30T10:01:00.000Z",
@@ -144,6 +149,7 @@ fn join_events_dedupe_by_display_name_when_user_id_missing() {
     let store = test_store("screenshot-join-dedupe-name");
     write_visited_location(
         &store,
+        0,
         vec![
             join_leave_entry("2026-04-30T10:01:00.000Z", "OnPlayerJoined", "NoId", ""),
             join_leave_entry("2026-04-30T10:02:00.000Z", "OnPlayerJoined", "NoId", ""),
@@ -161,6 +167,7 @@ fn distinct_user_ids_with_the_same_display_name_are_not_merged() {
     let store = test_store("screenshot-join-distinct-ids");
     write_visited_location(
         &store,
+        0,
         vec![
             join_leave_entry(
                 "2026-04-30T10:01:00.000Z",
@@ -187,6 +194,7 @@ fn leave_removes_player_by_user_id_key() {
     let store = test_store("screenshot-leave-by-id");
     write_visited_location(
         &store,
+        0,
         vec![
             join_leave_entry(
                 "2026-04-30T10:01:00.000Z",
@@ -208,6 +216,7 @@ fn leave_removes_anonymous_player_by_display_name_key() {
     let store = test_store("screenshot-leave-by-name");
     write_visited_location(
         &store,
+        0,
         vec![
             join_leave_entry("2026-04-30T10:01:00.000Z", "OnPlayerJoined", "Bob", ""),
             join_leave_entry("2026-04-30T10:02:00.000Z", "OnPlayerLeft", "Bob", ""),
@@ -339,23 +348,15 @@ fn screenshot_side_effects_use_the_host_path_of_a_logged_wine_path() {
 }
 
 fn write_finished_visit(store: &TestGameStateStore, time: i64) {
-    let batch = GameLogWriteBatch {
-        locations: vec![GameLogLocationEntry {
-            created_at: LOCATION_AT.to_string(),
-            location: LOCATION.to_string(),
-            world_id: "wrld_live".to_string(),
-            world_name: "Live World".to_string(),
-            time,
-            group_name: String::new(),
-        }],
-        join_leave: vec![
+    write_visited_location(
+        store,
+        time,
+        vec![
             join_leave_entry(LOCATION_AT, "OnPlayerJoined", "Me", "usr_me"),
             join_leave_entry(LOCATION_AT, "OnPlayerJoined", "Other", "usr_other"),
             join_leave_entry(SHOT_AT, "OnPlayerLeft", "Other", "usr_other"),
         ],
-        ..Default::default()
-    };
-    store.write_game_log(&OwnerId::new(""), &batch).unwrap();
+    );
 }
 
 fn backfill_at(
@@ -395,7 +396,6 @@ fn history_backfill_matches_live_and_does_not_invent_players() {
     assert_eq!(historical["players"], live["players"]);
     assert_eq!(historical["players"].as_array().unwrap().len(), 1);
     assert_eq!(historical["author"], live["author"]);
-    assert_eq!(historical["inferredFromHistory"], true);
 }
 
 #[test]
@@ -436,18 +436,7 @@ fn history_backfill_rejects_unknown_end_world_mismatch_and_unknown_author() {
 #[test]
 fn history_backfill_skips_a_visit_without_players() {
     let store = test_store("historical-empty");
-    let batch = GameLogWriteBatch {
-        locations: vec![GameLogLocationEntry {
-            created_at: LOCATION_AT.to_string(),
-            location: LOCATION.to_string(),
-            world_id: "wrld_live".to_string(),
-            world_name: "Live World".to_string(),
-            time: 60 * 60 * 1000,
-            group_name: String::new(),
-        }],
-        ..Default::default()
-    };
-    store.write_game_log(&OwnerId::new(""), &batch).unwrap();
+    write_visited_location(&store, 60 * 60 * 1000, vec![]);
     assert_eq!(
         backfill_at(&store, "", SHOT_AT, ""),
         ScreenshotHistoryBackfill::NoHistory
