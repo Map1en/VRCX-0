@@ -76,12 +76,12 @@ function CountList({
 
 export function ScreenshotBackfillDialog({
     open,
-    onOpenChange,
+    onClose,
     rootPath: galleryRoot,
     externalDirectories = []
 }: {
     open: boolean;
-    onOpenChange: (open: boolean) => void;
+    onClose: () => void;
     rootPath?: string;
     externalDirectories?: readonly ScreenshotExternalDirectory[];
 }) {
@@ -233,7 +233,7 @@ export function ScreenshotBackfillDialog({
         if (step === 'writing') return;
         if (checking) cancelCheck();
         void discardPreview().catch(() => undefined);
-        onOpenChange(false);
+        onClose();
     }
 
     const folderItems = [

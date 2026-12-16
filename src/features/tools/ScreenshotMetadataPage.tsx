@@ -998,23 +998,6 @@ export function ScreenshotMetadataPage() {
                             }}
                             onAskAssistant={askAssistant}
                         />
-                        <ScreenshotBackfillDialog
-                            open={openDialog === 'backfill'}
-                            onOpenChange={(open) => {
-                                if (!open) setOpenDialog(null);
-                            }}
-                            rootPath={folderTree?.rootPath}
-                            externalDirectories={activeExternalDirectories}
-                        />
-                        <ScreenshotExternalDirectoriesDialog
-                            open={openDialog === 'externalDirectories'}
-                            onOpenChange={(open) => {
-                                if (!open) setOpenDialog(null);
-                            }}
-                            directories={externalDirectories}
-                            scanRunning={Boolean(scanStatus?.running)}
-                            onChange={refreshScreenshotDirectories}
-                        />
                         <Button
                             variant="outline"
                             size="sm"
@@ -1054,43 +1037,55 @@ export function ScreenshotMetadataPage() {
                     </>
                 }
             />
+            <ScreenshotBackfillDialog
+                open={openDialog === 'backfill'}
+                onClose={() => setOpenDialog(null)}
+                rootPath={folderTree?.rootPath}
+                externalDirectories={activeExternalDirectories}
+            />
+            <ScreenshotExternalDirectoriesDialog
+                open={openDialog === 'externalDirectories'}
+                onClose={() => setOpenDialog(null)}
+                directories={externalDirectories}
+                scanRunning={Boolean(scanStatus?.running)}
+                onChange={refreshScreenshotDirectories}
+            />
 
             {showSearchResults ? (
-                <ScreenshotSearchResultBar
-                    scope={searchScope}
-                    searchLayout={searchLayout}
-                    searchRowsCount={searchRows.length}
-                    withoutPeopleCount={withoutPeopleCount}
-                    onPeopleMatchChange={(peopleMatch) =>
-                        updateSearchScope({ peopleMatch })
-                    }
-                    onSearchLayoutChange={setSearchLayout}
-                />
-            ) : null}
-
-            {showSearchResults ? (
-                <ScreenshotSearchResultsView
-                    externalDirectories={activeExternalDirectories}
-                    isSearchLoading={isSearchLoading}
-                    layout={searchLayout}
-                    images={sortedSearchImages}
-                    rows={sortedSearchRows}
-                    showMatch={Boolean(
-                        searchScope.people.length || searchScope.text.trim()
-                    )}
-                    searchSort={searchSort}
-                    searchKey={searchKey}
-                    selectedPath={selectedPath}
-                    isDeleteRunning={bulkDeleteRunning}
-                    onToggleSearchSort={toggleSearchSort}
-                    onOpenResultPath={openSearchResultPath}
-                    onDeleteSelection={(paths) => {
-                        deleteScreenshots(paths);
-                    }}
-                    onExportSelection={(paths, groupByFolder) => {
-                        exportScreenshots(paths, groupByFolder);
-                    }}
-                />
+                <>
+                    <ScreenshotSearchResultBar
+                        scope={searchScope}
+                        searchLayout={searchLayout}
+                        searchRowsCount={searchRows.length}
+                        withoutPeopleCount={withoutPeopleCount}
+                        onPeopleMatchChange={(peopleMatch) =>
+                            updateSearchScope({ peopleMatch })
+                        }
+                        onSearchLayoutChange={setSearchLayout}
+                    />
+                    <ScreenshotSearchResultsView
+                        externalDirectories={activeExternalDirectories}
+                        isSearchLoading={isSearchLoading}
+                        layout={searchLayout}
+                        images={sortedSearchImages}
+                        rows={sortedSearchRows}
+                        showMatch={Boolean(
+                            searchScope.people.length || searchScope.text.trim()
+                        )}
+                        searchSort={searchSort}
+                        searchKey={searchKey}
+                        selectedPath={selectedPath}
+                        isDeleteRunning={bulkDeleteRunning}
+                        onToggleSearchSort={toggleSearchSort}
+                        onOpenResultPath={openSearchResultPath}
+                        onDeleteSelection={(paths) => {
+                            deleteScreenshots(paths);
+                        }}
+                        onExportSelection={(paths, groupByFolder) => {
+                            exportScreenshots(paths, groupByFolder);
+                        }}
+                    />
+                </>
             ) : isGalleryMode ? (
                 <ScreenshotGalleryView
                     externalDirectories={activeExternalDirectories}

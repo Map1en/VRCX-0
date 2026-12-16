@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -21,13 +21,13 @@ const strings = 'dialog.screenshot_metadata.external_directories';
 
 export function ScreenshotExternalDirectoriesDialog({
     open,
-    onOpenChange,
+    onClose,
     directories,
     scanRunning,
     onChange
 }: {
     open: boolean;
-    onOpenChange: (open: boolean) => void;
+    onClose: () => void;
     directories: readonly ScreenshotExternalDirectory[];
     scanRunning: boolean;
     onChange: () => Promise<void>;
@@ -35,6 +35,10 @@ export function ScreenshotExternalDirectoriesDialog({
     const { t } = useTranslation();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+
+    useEffect(() => {
+        if (open) setError('');
+    }, [open]);
 
     async function update(
         operation: () => Promise<ScreenshotExternalDirectoryChange | null>
@@ -64,8 +68,7 @@ export function ScreenshotExternalDirectoriesDialog({
         <Dialog
             open={open}
             onOpenChange={(value) => {
-                if (!value) setError('');
-                onOpenChange(value);
+                if (!value) onClose();
             }}
         >
             <DialogContent className="sm:max-w-lg">

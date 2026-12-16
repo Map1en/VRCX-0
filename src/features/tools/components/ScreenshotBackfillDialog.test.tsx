@@ -67,7 +67,7 @@ describe('screenshot backfill', () => {
         render(
             <ScreenshotBackfillDialog
                 open
-                onOpenChange={vi.fn()}
+                onClose={vi.fn()}
                 rootPath="/photos"
                 externalDirectories={[
                     { path: '/archive', online: true, overlapsPrimary: false }
@@ -154,7 +154,7 @@ describe('screenshot backfill', () => {
             })
         );
         const user = userEvent.setup();
-        render(<ScreenshotBackfillDialog open onOpenChange={vi.fn()} />);
+        render(<ScreenshotBackfillDialog open onClose={vi.fn()} />);
         await screen.findByText('author_single');
         await user.click(screen.getByText('browse'));
         await screen.findByText('/elsewhere');
