@@ -6406,6 +6406,7 @@
                 "none": "No local accounts available.",
                 "check": "Check photos",
                 "checking": "Checking…",
+                "checking_label": "Checked",
                 "review_ready_one": "{count} photo can be updated",
                 "review_ready_other": "{count} photos can be updated",
                 "review_none": "Nothing to update",

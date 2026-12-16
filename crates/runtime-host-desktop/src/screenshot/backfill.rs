@@ -82,24 +82,29 @@ impl DesktopScreenshotRuntime {
     ) -> Result<ScreenshotBackfillReport> {
         let directory = PathBuf::from(&folder);
         let picked = self.backfill.picked.lock().unwrap().as_ref() == Some(&directory);
-        if !picked {
-            let tree = self.folder_tree()?;
-            if folder != tree.root_path && !tree.folders.iter().any(|f| f.path == folder) {
-                return Err(io::Error::other("Unknown screenshot folder").into());
-            }
+        if !picked && !self.directories.paths().contains(&folder) {
+            return Err(io::Error::other("Unknown screenshot folder").into());
         }
         let store = PersistenceGameStateStore::new(Arc::clone(&self.db));
         let accounts = store.screenshot_history_accounts()?;
         if !accounts.contains_key(&account) {
             return Err(io::Error::other("Unknown account").into());
         }
+        let id = self.backfill.next.fetch_add(1, Ordering::Relaxed) + 1;
         let plan = Self::plan_backfill(
             &store,
             directory,
             include_subfolders,
             accounts,
             account,
-            self.backfill.next.fetch_add(1, Ordering::Relaxed) + 1,
+            id,
+            |processed, total| {
+                self.event_bus.emit(ScreenshotBackfillProgress {
+                    id,
+                    processed,
+                    total,
+                });
+            },
         )?;
         let report = plan.report.clone();
         *self.backfill.pending.lock().unwrap() = Some(plan);
@@ -113,13 +118,14 @@ impl DesktopScreenshotRuntime {
         accounts: BTreeMap<String, String>,
         account: String,
         id: u32,
+        on_progress: impl Fn(u32, u32),
     ) -> Result<Plan> {
         let mut report = ScreenshotBackfillReport {
             directory: directory.to_string_lossy().into_owned(),
             id,
             ..Default::default()
         };
-        let mut files = Vec::new();
+        let mut paths = Vec::new();
         let mut entries: Vec<_> = std::fs::read_dir(&directory)?.collect();
         while let Some(entry) = entries.pop() {
             let Ok(entry) = entry else {
@@ -135,6 +141,15 @@ impl DesktopScreenshotRuntime {
                     }
                 }
                 continue;
+            }
+            paths.push(path);
+        }
+        let total = paths.len() as u32;
+        let mut files = Vec::new();
+        for (index, path) in paths.into_iter().enumerate() {
+            let processed = index as u32 + 1;
+            if processed.is_multiple_of(50) || processed == total {
+                on_progress(processed, total);
             }
             match Candidate::inspect(&path) {
                 Err(Skip::Unsupported) => report.unsupported += 1,

@@ -1120,7 +1120,7 @@ fn ipc_commands_that_take_paths_declare_where_the_path_is_checked() {
             "app__preview_screenshot_backfill",
             "crates/runtime-host-desktop/src/screenshot/backfill.rs",
             "preview_backfill",
-            "self.folder_tree()",
+            "self.directories.paths()",
         ),
         (
             "app__profile_backup_run_manual",

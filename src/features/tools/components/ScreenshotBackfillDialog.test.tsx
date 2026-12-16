@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -37,7 +37,7 @@ const folder = (path: string, parentPath: string | null) => ({
 });
 const tree = {
     rootPath: '/photos',
-    folders: [folder('/photos/sub', '/photos'), folder('/archive', null)]
+    folders: [folder('/photos/sub', '/photos')]
 };
 const report = {
     id: 4,
@@ -98,18 +98,25 @@ describe('screenshot backfill', () => {
             true
         );
         await choose(user, 'account', /Bob/);
+        expect(screen.getByText('/photos')).toBeTruthy();
+        expect(screen.queryByText('cloud')).toBeNull();
         await user.click(screen.getByRole('combobox', { name: 'folder' }));
         expect(
-            await screen.findByRole('option', { name: 'external · /archive' })
-        ).toBeTruthy();
-        await user.click(screen.getByRole('option', { name: '/photos/sub' }));
-        expect(screen.queryByText('cloud')).toBeNull();
+            (await screen.findAllByRole('option')).map(
+                (option) => option.textContent
+            )
+        ).toEqual(['main', 'archive · external']);
+        await user.click(
+            screen.getByRole('option', { name: 'archive · external' })
+        );
+        expect(screen.getByText('/archive')).toBeTruthy();
+        expect(screen.getByText('cloud')).toBeTruthy();
         await user.click(screen.getByRole('switch'));
         await user.click(screen.getByText('check'));
 
         await screen.findByText('review_ready 3');
         expect(commands.appPreviewScreenshotBackfill).toHaveBeenCalledWith(
-            '/photos/sub',
+            '/archive',
             false,
             'usr_b'
         );
@@ -155,24 +162,37 @@ describe('screenshot backfill', () => {
         commands.appPickScreenshotBackfillFolder.mockResolvedValue(
             '/elsewhere'
         );
-        commands.appPreviewScreenshotBackfill.mockResolvedValue({
-            ...report,
-            eligible: 0
-        });
+        let previewed!: (value: unknown) => void;
+        commands.appPreviewScreenshotBackfill.mockReturnValue(
+            new Promise((resolve) => {
+                previewed = resolve;
+            })
+        );
         const user = userEvent.setup();
         render(<ScreenshotBackfillDialog />);
         await user.click(screen.getByText('title'));
         await screen.findByText('author_single');
         await user.click(screen.getByText('browse'));
-        await waitFor(() =>
-            expect(
-                screen.getByRole('combobox', { name: 'folder' }).textContent
-            ).toContain('/elsewhere')
-        );
+        await screen.findByText('/elsewhere');
+        expect(
+            screen.getByRole('combobox', { name: 'folder' }).textContent
+        ).toContain('elsewhere');
         expect(screen.getByText('cloud')).toBeTruthy();
         expect(commands.appPreviewScreenshotBackfill).not.toHaveBeenCalled();
 
         await user.click(screen.getByText('check'));
+        await screen.findByText('checking');
+        act(() => {
+            handleScreenshotBackfillProgressEvent({
+                id: 11,
+                processed: 50,
+                total: 200
+            });
+        });
+        expect(screen.getByText('50 / 200')).toBeTruthy();
+        await act(async () => {
+            previewed({ ...report, eligible: 0 });
+        });
         await screen.findByText('review_none');
         expect(commands.appPreviewScreenshotBackfill).toHaveBeenCalledWith(
             '/elsewhere',

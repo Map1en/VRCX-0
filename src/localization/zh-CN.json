@@ -6391,6 +6391,7 @@
                 "none": "没有可用的本地账号。",
                 "check": "检查图片",
                 "checking": "正在检查…",
+                "checking_label": "已检查",
                 "review_ready_other": "可以补全 {count} 张图片",
                 "review_none": "没有需要补全的图片",
                 "review_checked_other": "共检查了 {count} 张图片。",

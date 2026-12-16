@@ -75,9 +75,21 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
             accounts,
             "usr_me".into(),
             1,
+            |_, _| {},
         )
     };
     assert_eq!(plan(true)?.report.eligible, 4);
+    let scanned = std::cell::Cell::new((0, 0));
+    DesktopScreenshotRuntime::plan_backfill(
+        &store,
+        folder.clone(),
+        false,
+        store.screenshot_history_accounts()?,
+        "usr_me".into(),
+        1,
+        |processed, total| scanned.set((processed, total)),
+    )?;
+    assert_eq!(scanned.get(), (5, 5));
     let preview = plan(false)?;
     assert_eq!(preview.report.eligible, 3);
     assert_eq!(preview.report.unknown_author, 1);

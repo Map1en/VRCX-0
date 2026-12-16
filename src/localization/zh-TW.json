@@ -6382,6 +6382,7 @@
                 "none": "沒有可用的本機帳號。",
                 "check": "檢查照片",
                 "checking": "正在檢查…",
+                "checking_label": "已檢查",
                 "review_ready_other": "可以補全 {count} 張照片",
                 "review_none": "沒有需要補全的照片",
                 "review_checked_other": "共檢查了 {count} 張照片。",

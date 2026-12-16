@@ -51,6 +51,10 @@ const reasons = [
 const outcomes = ['failed', 'remaining'] as const;
 type CountKey = (typeof reasons)[number] | (typeof outcomes)[number];
 
+function folderName(path: string) {
+    return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
+}
+
 function CountList({
     rows
 }: {
@@ -96,16 +100,17 @@ export function ScreenshotBackfillDialog({
         null
     );
     const [busy, setBusy] = useState(false);
+    const [checking, setChecking] = useState(false);
     const [stopping, setStopping] = useState(false);
     const [error, setError] = useState('');
     const reportId = report?.id;
 
     useEffect(() => {
-        if (reportId === undefined) return;
+        if (!checking && step !== 'writing') return;
         return subscribeScreenshotBackfillProgress((value) => {
-            if (value.id === reportId) setProgress(value);
+            if (checking || value.id === reportId) setProgress(value);
         });
-    }, [reportId]);
+    }, [checking, step, reportId]);
 
     async function run(task: () => Promise<void>) {
         setBusy(true);
@@ -149,15 +154,21 @@ export function ScreenshotBackfillDialog({
     }
 
     function check() {
+        setProgress(null);
+        setChecking(true);
         void run(async () => {
-            setReport(
-                await commands.appPreviewScreenshotBackfill(
-                    folder,
-                    includeSubfolders,
-                    account
-                )
-            );
-            setStep('review');
+            try {
+                setReport(
+                    await commands.appPreviewScreenshotBackfill(
+                        folder,
+                        includeSubfolders,
+                        account
+                    )
+                );
+                setStep('review');
+            } finally {
+                setChecking(false);
+            }
         });
     }
 
@@ -209,26 +220,16 @@ export function ScreenshotBackfillDialog({
 
     const folderItems = [
         ...(tree?.rootPath
-            ? [
-                  {
-                      value: tree.rootPath,
-                      label: text('main') + ' · ' + tree.rootPath
-                  }
-              ]
+            ? [{ value: tree.rootPath, label: text('main') }]
             : []),
-        ...(tree?.folders ?? [])
-            .filter((f) => f.path !== tree?.rootPath)
-            .map((f) => ({
-                value: f.path,
-                label: screenshotExternalDirectoryForPath(
-                    f.path,
-                    externalDirectories
-                )
-                    ? text('external') + ' · ' + f.path
-                    : f.path
-            })),
-        ...(picked && picked !== tree?.rootPath
-            ? [{ value: picked, label: picked }]
+        ...externalDirectories.map((directory) => ({
+            value: directory.path,
+            label: folderName(directory.path) + ' · ' + text('external')
+        })),
+        ...(picked &&
+        picked !== tree?.rootPath &&
+        !externalDirectories.some((directory) => directory.path === picked)
+            ? [{ value: picked, label: folderName(picked) }]
             : [])
     ];
     const accountItems = accounts.map(([id, name]) => ({
@@ -302,7 +303,7 @@ export function ScreenshotBackfillDialog({
                                             }
                                             onClick={check}
                                         >
-                                            {busy
+                                            {checking
                                                 ? text('checking')
                                                 : text('check')}
                                         </Button>
@@ -348,6 +349,9 @@ export function ScreenshotBackfillDialog({
                                             {text('browse')}
                                         </Button>
                                     </div>
+                                    <FieldDescription className="break-all">
+                                        {folder}
+                                    </FieldDescription>
                                     {outsideLibrary && (
                                         <FieldDescription className="text-amber-600 dark:text-amber-400">
                                             {text('cloud')}
@@ -423,6 +427,31 @@ export function ScreenshotBackfillDialog({
                                             {text('none')}
                                         </p>
                                     )
+                                )}
+                                {checking && (
+                                    <Progress
+                                        value={
+                                            progress
+                                                ? (progress.processed /
+                                                      Math.max(
+                                                          progress.total,
+                                                          1
+                                                      )) *
+                                                  100
+                                                : null
+                                        }
+                                    >
+                                        <ProgressLabel className="text-muted-foreground text-sm font-normal">
+                                            {text('checking_label')}
+                                        </ProgressLabel>
+                                        <ProgressValue>
+                                            {() =>
+                                                progress
+                                                    ? `${progress.processed} / ${progress.total}`
+                                                    : ''
+                                            }
+                                        </ProgressValue>
+                                    </Progress>
                                 )}
                             </WizardStep>
                         )}
