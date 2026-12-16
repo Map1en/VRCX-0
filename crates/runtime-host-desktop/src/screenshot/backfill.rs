@@ -37,6 +37,7 @@ struct Plan {
 pub(super) struct Batch {
     next: AtomicU32,
     pending: Mutex<Option<Plan>>,
+    picked: Mutex<Option<PathBuf>>,
     running: Mutex<Option<(u32, Arc<AtomicBool>)>>,
 }
 
@@ -67,23 +68,26 @@ impl DesktopScreenshotRuntime {
         Ok(PersistenceGameStateStore::new(Arc::clone(&self.db)).screenshot_history_accounts()?)
     }
 
+    pub fn grant_backfill_folder(&self, path: PathBuf) -> String {
+        let display = path.to_string_lossy().into_owned();
+        *self.backfill.picked.lock().unwrap() = Some(path);
+        display
+    }
+
     pub fn preview_backfill(
         &self,
-        folder: Option<String>,
-        picked: Option<PathBuf>,
+        folder: String,
+        include_subfolders: bool,
         account: String,
     ) -> Result<ScreenshotBackfillReport> {
-        let directory = match (folder, picked) {
-            (Some(folder), None) => {
-                let tree = self.folder_tree()?;
-                if folder != tree.root_path && !tree.folders.iter().any(|f| f.path == folder) {
-                    return Err(io::Error::other("Unknown screenshot folder").into());
-                }
-                PathBuf::from(folder)
+        let directory = PathBuf::from(&folder);
+        let picked = self.backfill.picked.lock().unwrap().as_ref() == Some(&directory);
+        if !picked {
+            let tree = self.folder_tree()?;
+            if folder != tree.root_path && !tree.folders.iter().any(|f| f.path == folder) {
+                return Err(io::Error::other("Unknown screenshot folder").into());
             }
-            (None, Some(path)) => path,
-            _ => return Err(io::Error::other("Missing screenshot folder").into()),
-        };
+        }
         let store = PersistenceGameStateStore::new(Arc::clone(&self.db));
         let accounts = store.screenshot_history_accounts()?;
         if !accounts.contains_key(&account) {
@@ -92,6 +96,7 @@ impl DesktopScreenshotRuntime {
         let plan = Self::plan_backfill(
             &store,
             directory,
+            include_subfolders,
             accounts,
             account,
             self.backfill.next.fetch_add(1, Ordering::Relaxed) + 1,
@@ -104,6 +109,7 @@ impl DesktopScreenshotRuntime {
     fn plan_backfill(
         store: &dyn GameLogLocationQueries,
         directory: PathBuf,
+        include_subfolders: bool,
         accounts: BTreeMap<String, String>,
         account: String,
         id: u32,
@@ -114,15 +120,22 @@ impl DesktopScreenshotRuntime {
             ..Default::default()
         };
         let mut files = Vec::new();
-        for entry in std::fs::read_dir(directory)? {
+        let mut entries: Vec<_> = std::fs::read_dir(&directory)?.collect();
+        while let Some(entry) = entries.pop() {
             let Ok(entry) = entry else {
                 report.damaged += 1;
                 continue;
             };
+            let path = entry.path();
             if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                if include_subfolders {
+                    match std::fs::read_dir(&path) {
+                        Ok(children) => entries.extend(children),
+                        Err(_) => report.damaged += 1,
+                    }
+                }
                 continue;
             }
-            let path = entry.path();
             match Candidate::inspect(&path) {
                 Err(Skip::Unsupported) => report.unsupported += 1,
                 Err(Skip::Damaged) => report.damaged += 1,

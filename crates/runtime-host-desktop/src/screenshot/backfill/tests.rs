@@ -64,24 +64,26 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
         folder.join("nested").join(format!("{shot}.png")),
     )?;
     let store = PersistenceGameStateStore::new(Arc::clone(&db));
-    let plan = || {
+    let plan = |include_subfolders| {
         let mut accounts = store.screenshot_history_accounts()?;
         assert_eq!(accounts["usr_me"], "Me");
         accounts.insert("usr_other".into(), "Other".into());
         DesktopScreenshotRuntime::plan_backfill(
             &store,
             folder.clone(),
+            include_subfolders,
             accounts,
             "usr_me".into(),
             1,
         )
     };
-    let preview = plan()?;
+    assert_eq!(plan(true)?.report.eligible, 4);
+    let preview = plan(false)?;
     assert_eq!(preview.report.eligible, 3);
     assert_eq!(preview.report.unknown_author, 1);
     assert_eq!(preview.report.no_history, 1);
     assert_eq!(preview.execute(&AtomicBool::new(true), |_| {}).remaining, 3);
-    let preview = plan()?;
+    let preview = plan(false)?;
     fs::remove_file(&preview.files[0].0)?;
     let good = preview.files[1].0.clone();
     let progress = std::cell::RefCell::new(Vec::new());
@@ -94,7 +96,7 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
     assert_eq!(saved.author.id, "usr_me");
     assert_eq!(saved.players.len(), 1);
     assert_eq!(saved.inferred_from_history, Some(true));
-    assert_eq!(plan()?.report.has_players, 2);
+    assert_eq!(plan(false)?.report.has_players, 2);
     drop(store);
     drop(db);
     let _ = fs::remove_dir_all(dir);

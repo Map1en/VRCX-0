@@ -2435,10 +2435,16 @@ export const commands = {
         __TAURI_INVOKE<{ [key in string]: string }>(
             'app__screenshot_backfill_accounts'
         ),
-    appPreviewScreenshotBackfill: (folder: string | null, account: string) =>
-        __TAURI_INVOKE<ScreenshotBackfillReport | null>(
+    appPickScreenshotBackfillFolder: () =>
+        __TAURI_INVOKE<string | null>('app__pick_screenshot_backfill_folder'),
+    appPreviewScreenshotBackfill: (
+        folder: string,
+        includeSubfolders: boolean,
+        account: string
+    ) =>
+        __TAURI_INVOKE<ScreenshotBackfillReport>(
             'app__preview_screenshot_backfill',
-            { folder, account }
+            { folder, includeSubfolders, account }
         ),
     appRunScreenshotBackfill: (id: number) =>
         __TAURI_INVOKE<ScreenshotBackfillReport>(

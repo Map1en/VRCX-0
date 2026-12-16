@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@/lib/utils';
+import { WizardProgress, WizardStep } from '@/components/WizardSteps';
 import type { FeedLoggerSession } from '@/platform/tauri/bindings';
 import { Button } from '@/ui/shadcn/button';
 import { Field, FieldLabel } from '@/ui/shadcn/field';
@@ -13,62 +13,6 @@ import {
     type SetupStep
 } from './offlineRecordModel';
 import { VrchatLoginForm } from './VrchatLoginForm';
-
-function SetupProgress({ step }: { step: SetupStep }) {
-    const { t } = useTranslation();
-    const label = t('offline_record.setup.progress', {
-        current: step,
-        total: SETUP_STEPS
-    });
-    return (
-        <div className="flex flex-col gap-2">
-            <span className="text-muted-foreground text-xs">{label}</span>
-            <div
-                role="progressbar"
-                aria-label={label}
-                aria-valuemin={1}
-                aria-valuemax={SETUP_STEPS}
-                aria-valuenow={step}
-                className="grid grid-cols-4 gap-1.5"
-            >
-                {Array.from({ length: SETUP_STEPS }, (_, index) => (
-                    <span
-                        key={index}
-                        className={cn(
-                            'h-1 rounded-full transition-colors',
-                            index < step ? 'bg-primary' : 'bg-muted'
-                        )}
-                    />
-                ))}
-            </div>
-        </div>
-    );
-}
-
-function SetupStepFrame({
-    title,
-    description,
-    children,
-    actions
-}: {
-    title: string;
-    description: string;
-    children?: ReactNode;
-    actions: ReactNode;
-}) {
-    return (
-        <section className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-                <h3 className="text-base font-medium">{title}</h3>
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                    {description}
-                </p>
-            </div>
-            {children}
-            <div className="flex justify-end gap-2">{actions}</div>
-        </section>
-    );
-}
 
 export function SetupWizard({
     step,
@@ -99,9 +43,16 @@ export function SetupWizard({
 
     return (
         <div className="flex flex-col gap-5">
-            <SetupProgress step={currentStep} />
+            <WizardProgress
+                step={currentStep}
+                total={SETUP_STEPS}
+                label={t('offline_record.setup.progress', {
+                    current: currentStep,
+                    total: SETUP_STEPS
+                })}
+            />
             {currentStep === 1 ? (
-                <SetupStepFrame
+                <WizardStep
                     title={t('offline_record.setup.backup_title')}
                     description={t('offline_record.setup.backup_description')}
                     actions={
@@ -112,7 +63,7 @@ export function SetupWizard({
                 />
             ) : null}
             {currentStep === 2 ? (
-                <SetupStepFrame
+                <WizardStep
                     title={t('offline_record.setup.address_title')}
                     description={t('offline_record.setup.address_description')}
                     actions={
@@ -136,10 +87,10 @@ export function SetupWizard({
                             onChange={(event) => setAddress(event.target.value)}
                         />
                     </Field>
-                </SetupStepFrame>
+                </WizardStep>
             ) : null}
             {currentStep === 3 ? (
-                <SetupStepFrame
+                <WizardStep
                     title={t('offline_record.setup.password_title')}
                     description={t('offline_record.setup.password_description')}
                     actions={
@@ -183,10 +134,10 @@ export function SetupWizard({
                             {error}
                         </p>
                     ) : null}
-                </SetupStepFrame>
+                </WizardStep>
             ) : null}
             {currentStep === 4 && session ? (
-                <SetupStepFrame
+                <WizardStep
                     title={t('offline_record.setup.login_title')}
                     description={t('offline_record.setup.login_description')}
                     actions={
@@ -208,7 +159,7 @@ export function SetupWizard({
                         savedCredentialsAvailable={savedCredentialsAvailable}
                         run={run}
                     />
-                </SetupStepFrame>
+                </WizardStep>
             ) : null}
         </div>
     );

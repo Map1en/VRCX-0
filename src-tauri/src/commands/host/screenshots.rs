@@ -57,31 +57,38 @@ pub async fn app__screenshot_backfill_accounts(
 
 #[tauri::command]
 #[specta::specta]
-pub async fn app__preview_screenshot_backfill(
+pub async fn app__pick_screenshot_backfill_folder(
     app_handle: AppHandle,
     state: State<'_, AppState>,
-    folder: Option<String>,
-    account: String,
-) -> Result<Option<ScreenshotBackfillReport>, AppError> {
+) -> Result<Option<String>, AppError> {
     use tauri_plugin_dialog::DialogExt;
     require_host_capability(HostCapability::ScreenshotCache)?;
-    let picked = if folder.is_none() {
-        let Some(selected) = super::dialog::pick_folder(app_handle.dialog().file()).await else {
-            return Ok(None);
-        };
-        Some(
-            selected
-                .into_path()
-                .map_err(|e| AppError::Custom(e.to_string()))?,
-        )
-    } else {
-        None
+    let Some(selected) = super::dialog::pick_folder(app_handle.dialog().file()).await else {
+        return Ok(None);
     };
+    let path = selected
+        .into_path()
+        .map_err(|e| AppError::Custom(e.to_string()))?;
+    Ok(Some(
+        state
+            .runtime_host()
+            .screenshots()
+            .grant_backfill_folder(path),
+    ))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn app__preview_screenshot_backfill(
+    state: State<'_, AppState>,
+    folder: String,
+    include_subfolders: bool,
+    account: String,
+) -> Result<ScreenshotBackfillReport, AppError> {
+    require_host_capability(HostCapability::ScreenshotCache)?;
     let screenshots = state.runtime_host().screenshots().clone();
     run_blocking("preview screenshot backfill", move || {
-        screenshots
-            .preview_backfill(folder, picked, account)
-            .map(Some)
+        screenshots.preview_backfill(folder, include_subfolders, account)
     })
     .await
 }

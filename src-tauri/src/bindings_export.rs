@@ -738,6 +738,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             commands::host::screenshots::app__get_extra_screenshot_data,
             commands::host::screenshots::app__get_screenshot_metadata,
             commands::host::screenshots::app__screenshot_backfill_accounts,
+            commands::host::screenshots::app__pick_screenshot_backfill_folder,
             commands::host::screenshots::app__preview_screenshot_backfill,
             commands::host::screenshots::app__run_screenshot_backfill,
             commands::host::screenshots::app__cancel_screenshot_backfill,
