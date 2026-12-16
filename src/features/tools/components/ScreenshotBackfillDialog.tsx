@@ -1,5 +1,5 @@
 import { FolderOpenIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { WizardProgress, WizardStep } from '@/components/WizardSteps';
@@ -98,6 +98,7 @@ export function ScreenshotBackfillDialog({
     );
     const [busy, setBusy] = useState(false);
     const [checking, setChecking] = useState(false);
+    const checkRun = useRef(0);
     const [stopping, setStopping] = useState(false);
     const [error, setError] = useState('');
     const reportId = report?.id;
@@ -152,6 +153,7 @@ export function ScreenshotBackfillDialog({
     }
 
     function check() {
+        const attempt = ++checkRun.current;
         setProgress(null);
         setChecking(true);
         void run(async () => {
@@ -162,6 +164,10 @@ export function ScreenshotBackfillDialog({
                     account
                 );
                 if (!result) return;
+                if (attempt !== checkRun.current) {
+                    await commands.appCancelScreenshotBackfill(result.id);
+                    return;
+                }
                 setReport(result);
                 setStep('review');
             } finally {
@@ -211,6 +217,7 @@ export function ScreenshotBackfillDialog({
     }
 
     function cancelCheck() {
+        checkRun.current++;
         commands
             .appCancelScreenshotBackfillCheck()
             .catch((e) => setError(String(e)));

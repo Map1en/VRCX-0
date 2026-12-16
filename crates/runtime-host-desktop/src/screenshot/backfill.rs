@@ -38,7 +38,7 @@ pub(super) struct Batch {
     next: AtomicU32,
     pending: Mutex<Option<Plan>>,
     picked: Mutex<Option<PathBuf>>,
-    checking: Mutex<Option<Arc<AtomicBool>>>,
+    checking: Mutex<Arc<AtomicBool>>,
     running: Mutex<Option<(u32, Arc<AtomicBool>)>>,
 }
 
@@ -93,8 +93,8 @@ impl DesktopScreenshotRuntime {
         }
         let id = self.backfill.next.fetch_add(1, Ordering::Relaxed) + 1;
         let cancelled = Arc::new(AtomicBool::new(false));
-        *self.backfill.checking.lock().unwrap() = Some(Arc::clone(&cancelled));
-        let plan = Self::plan_backfill(
+        *self.backfill.checking.lock().unwrap() = Arc::clone(&cancelled);
+        let Some(mut plan) = Self::plan_backfill(
             &store,
             directory,
             include_subfolders,
@@ -108,13 +108,8 @@ impl DesktopScreenshotRuntime {
                     total,
                 });
             },
-        );
-        self.backfill
-            .checking
-            .lock()
-            .unwrap()
-            .take_if(|active| Arc::ptr_eq(active, &cancelled));
-        let Some(mut plan) = plan? else {
+        )?
+        else {
             return Ok(None);
         };
         plan.report.id = id;
@@ -124,9 +119,11 @@ impl DesktopScreenshotRuntime {
     }
 
     pub fn cancel_backfill_check(&self) {
-        if let Some(cancelled) = self.backfill.checking.lock().unwrap().as_ref() {
-            cancelled.store(true, Ordering::Release);
-        }
+        self.backfill
+            .checking
+            .lock()
+            .unwrap()
+            .store(true, Ordering::Release);
     }
 
     fn plan_backfill(

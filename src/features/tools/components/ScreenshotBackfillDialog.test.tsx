@@ -177,10 +177,12 @@ describe('screenshot backfill', () => {
         commands.appCancelScreenshotBackfillCheck.mockResolvedValue(null);
         await user.click(screen.getByText('cancel'));
         expect(commands.appCancelScreenshotBackfillCheck).toHaveBeenCalled();
+        commands.appCancelScreenshotBackfill.mockResolvedValue(null);
         await act(async () => {
-            previewed(null);
+            previewed({ ...report, id: 6 });
         });
         await screen.findByText('check');
+        expect(commands.appCancelScreenshotBackfill).toHaveBeenCalledWith(6);
         expect(screen.getByText('setup_title')).toBeTruthy();
 
         commands.appPreviewScreenshotBackfill.mockResolvedValue({
