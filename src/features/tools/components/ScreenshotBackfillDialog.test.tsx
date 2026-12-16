@@ -66,13 +66,14 @@ describe('screenshot backfill', () => {
         const user = userEvent.setup();
         render(
             <ScreenshotBackfillDialog
+                open
+                onOpenChange={vi.fn()}
                 rootPath="/photos"
                 externalDirectories={[
                     { path: '/archive', online: true, overlapsPrimary: false }
                 ]}
             />
         );
-        await user.click(screen.getByText('title'));
         await screen.findByRole('combobox', { name: 'account' });
         expect(screen.getByText('check').closest('button')?.disabled).toBe(
             true
@@ -153,8 +154,7 @@ describe('screenshot backfill', () => {
             })
         );
         const user = userEvent.setup();
-        render(<ScreenshotBackfillDialog />);
-        await user.click(screen.getByText('title'));
+        render(<ScreenshotBackfillDialog open onOpenChange={vi.fn()} />);
         await screen.findByText('author_single');
         await user.click(screen.getByText('browse'));
         await screen.findByText('/elsewhere');

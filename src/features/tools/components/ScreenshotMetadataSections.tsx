@@ -66,22 +66,16 @@ const SEARCH_LAYOUT_OPTIONS = [
     }
 ] as const;
 
-export function ScreenshotSearchToolbar({
+export function ScreenshotSearchControls({
     scope,
     draft,
     peopleFacets,
     worldFacets,
     isSearching,
-    searchLayout,
-    showResultControls,
-    searchRowsCount,
-    withoutPeopleCount,
     onDraftChange,
     onScopeChange,
     onCommitText,
     onDateRangeChange,
-    onPeopleMatchChange,
-    onSearchLayoutChange,
     onClearSearch,
     onAskAssistant
 }: {
@@ -90,18 +84,71 @@ export function ScreenshotSearchToolbar({
     peopleFacets: ScreenshotFacet[];
     worldFacets: ScreenshotFacet[];
     isSearching: boolean;
-    searchLayout: ScreenshotSearchLayout;
-    showResultControls: boolean;
-    searchRowsCount: number;
-    withoutPeopleCount: number;
     onDraftChange: (value: string) => void;
     onScopeChange: (people: string[], worlds: string[]) => void;
     onCommitText: () => void;
     onDateRangeChange: (from: string, to: string) => void;
-    onPeopleMatchChange: (value: ScreenshotPeopleMatch) => void;
-    onSearchLayoutChange: (layout: ScreenshotSearchLayout) => void;
     onClearSearch: () => void;
     onAskAssistant: () => void;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <>
+            <ScreenshotSearchBox
+                people={scope.people}
+                worlds={scope.worlds}
+                peopleFacets={peopleFacets}
+                worldFacets={worldFacets}
+                draft={draft}
+                isSearching={isSearching}
+                onDraftChange={onDraftChange}
+                onScopeChange={onScopeChange}
+                onCommitText={onCommitText}
+                onClear={onClearSearch}
+                dateFilter={
+                    <DateRangeFilter
+                        label={t('dialog.screenshot_metadata.date_range')}
+                        dateFrom={scope.dateFrom}
+                        dateTo={scope.dateTo}
+                        onChange={onDateRangeChange}
+                    />
+                }
+            />
+            <Tooltip>
+                <TooltipTrigger
+                    render={
+                        <Button
+                            type="button"
+                            size="icon-xs"
+                            variant="outline"
+                            aria-label={t('assistant.title')}
+                            onClick={onAskAssistant}
+                        >
+                            <SparklesIcon data-icon="inline-start" />
+                        </Button>
+                    }
+                />
+                <TooltipContent>{t('assistant.title')}</TooltipContent>
+            </Tooltip>
+        </>
+    );
+}
+
+export function ScreenshotSearchResultBar({
+    scope,
+    searchLayout,
+    searchRowsCount,
+    withoutPeopleCount,
+    onPeopleMatchChange,
+    onSearchLayoutChange
+}: {
+    scope: ScreenshotSearchScope;
+    searchLayout: ScreenshotSearchLayout;
+    searchRowsCount: number;
+    withoutPeopleCount: number;
+    onPeopleMatchChange: (value: ScreenshotPeopleMatch) => void;
+    onSearchLayoutChange: (layout: ScreenshotSearchLayout) => void;
 }) {
     const { t } = useTranslation();
 
@@ -109,99 +156,54 @@ export function ScreenshotSearchToolbar({
         <PageToolbar>
             <PageToolbarRow>
                 <ToolbarViews className="min-w-0 flex-wrap">
-                    {showResultControls ? (
-                        <>
-                            <ToolbarStatus>
-                                {t('dialog.screenshot_metadata.result_count', {
-                                    count: searchRowsCount
-                                })}
-                            </ToolbarStatus>
-                            {scope.people.length > 1 ? (
-                                <ToolbarSegmented
-                                    value={scope.peopleMatch}
-                                    onValueChange={onPeopleMatchChange}
-                                    options={PEOPLE_MATCH_OPTIONS.map(
-                                        (option) => ({
-                                            value: option.value,
-                                            label: t(option.labelKey)
-                                        })
-                                    )}
-                                />
-                            ) : null}
-                            <ToolbarSegmented
-                                iconOnly
-                                value={searchLayout}
-                                onValueChange={onSearchLayoutChange}
-                                options={SEARCH_LAYOUT_OPTIONS.map(
-                                    (option) => ({
-                                        value: option.value,
-                                        label: t(option.labelKey),
-                                        icon: option.icon
-                                    })
-                                )}
-                            />
-                            {withoutPeopleCount > 0 ? (
-                                <Tooltip>
-                                    <TooltipTrigger
-                                        render={
-                                            <span className="text-muted-foreground inline-flex cursor-help items-center gap-1 text-xs">
-                                                <InfoIcon className="size-3.5" />
-                                                {t(
-                                                    'dialog.screenshot_metadata.without_people',
-                                                    {
-                                                        count: withoutPeopleCount
-                                                    }
-                                                )}
-                                            </span>
-                                        }
-                                    />
-                                    <TooltipContent className="max-w-64">
+                    <ToolbarStatus>
+                        {t('dialog.screenshot_metadata.result_count', {
+                            count: searchRowsCount
+                        })}
+                    </ToolbarStatus>
+                    {scope.people.length > 1 ? (
+                        <ToolbarSegmented
+                            value={scope.peopleMatch}
+                            onValueChange={onPeopleMatchChange}
+                            options={PEOPLE_MATCH_OPTIONS.map((option) => ({
+                                value: option.value,
+                                label: t(option.labelKey)
+                            }))}
+                        />
+                    ) : null}
+                    <ToolbarSegmented
+                        iconOnly
+                        value={searchLayout}
+                        onValueChange={onSearchLayoutChange}
+                        options={SEARCH_LAYOUT_OPTIONS.map((option) => ({
+                            value: option.value,
+                            label: t(option.labelKey),
+                            icon: option.icon
+                        }))}
+                    />
+                    {withoutPeopleCount > 0 ? (
+                        <Tooltip>
+                            <TooltipTrigger
+                                render={
+                                    <span className="text-muted-foreground inline-flex cursor-help items-center gap-1 text-xs">
+                                        <InfoIcon className="size-3.5" />
                                         {t(
-                                            'dialog.screenshot_metadata.without_people_hint'
+                                            'dialog.screenshot_metadata.without_people',
+                                            {
+                                                count: withoutPeopleCount
+                                            }
                                         )}
-                                    </TooltipContent>
-                                </Tooltip>
-                            ) : null}
-                        </>
+                                    </span>
+                                }
+                            />
+                            <TooltipContent className="max-w-64">
+                                {t(
+                                    'dialog.screenshot_metadata.without_people_hint'
+                                )}
+                            </TooltipContent>
+                        </Tooltip>
                     ) : null}
                 </ToolbarViews>
-
-                <ScreenshotSearchBox
-                    people={scope.people}
-                    worlds={scope.worlds}
-                    peopleFacets={peopleFacets}
-                    worldFacets={worldFacets}
-                    draft={draft}
-                    isSearching={isSearching}
-                    onDraftChange={onDraftChange}
-                    onScopeChange={onScopeChange}
-                    onCommitText={onCommitText}
-                    onClear={onClearSearch}
-                    dateFilter={
-                        <DateRangeFilter
-                            label={t('dialog.screenshot_metadata.date_range')}
-                            dateFrom={scope.dateFrom}
-                            dateTo={scope.dateTo}
-                            onChange={onDateRangeChange}
-                        />
-                    }
-                />
-                <Tooltip>
-                    <TooltipTrigger
-                        render={
-                            <Button
-                                type="button"
-                                size="icon-xs"
-                                variant="outline"
-                                aria-label={t('assistant.title')}
-                                onClick={onAskAssistant}
-                            >
-                                <SparklesIcon data-icon="inline-start" />
-                            </Button>
-                        }
-                    />
-                    <TooltipContent>{t('assistant.title')}</TooltipContent>
-                </Tooltip>
             </PageToolbarRow>
         </PageToolbar>
     );

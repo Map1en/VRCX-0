@@ -14,17 +14,20 @@ import {
     DialogDescription,
     DialogFooter,
     DialogHeader,
-    DialogTitle,
-    DialogTrigger
+    DialogTitle
 } from '@/ui/shadcn/dialog';
 
 const strings = 'dialog.screenshot_metadata.external_directories';
 
 export function ScreenshotExternalDirectoriesDialog({
+    open,
+    onOpenChange,
     directories,
     scanRunning,
     onChange
 }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
     directories: readonly ScreenshotExternalDirectory[];
     scanRunning: boolean;
     onChange: () => Promise<void>;
@@ -59,15 +62,12 @@ export function ScreenshotExternalDirectoriesDialog({
 
     return (
         <Dialog
-            onOpenChange={(open) => {
-                if (open) setError('');
+            open={open}
+            onOpenChange={(value) => {
+                if (!value) setError('');
+                onOpenChange(value);
             }}
         >
-            <DialogTrigger
-                render={<Button type="button" size="sm" variant="outline" />}
-            >
-                {t(strings + '.title')}
-            </DialogTrigger>
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle>{t(strings + '.title')}</DialogTitle>

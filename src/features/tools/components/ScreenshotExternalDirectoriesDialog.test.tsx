@@ -42,13 +42,14 @@ it('allows removing a folder during a scan and explains on-demand downloads', as
     );
     render(
         <ScreenshotExternalDirectoriesDialog
+            open
+            onOpenChange={vi.fn()}
             directories={[{ path, online: true, overlapsPrimary: false }]}
             scanRunning
             onChange={onChange}
         />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: copy.title }));
     expect(
         screen.getByRole('dialog', {
             name: copy.title,

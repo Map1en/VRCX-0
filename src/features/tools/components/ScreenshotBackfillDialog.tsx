@@ -1,5 +1,5 @@
 import { FolderOpenIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { WizardProgress, WizardStep } from '@/components/WizardSteps';
@@ -75,16 +75,19 @@ function CountList({
 }
 
 export function ScreenshotBackfillDialog({
+    open,
+    onOpenChange,
     rootPath: galleryRoot,
     externalDirectories = []
 }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
     rootPath?: string;
     externalDirectories?: readonly ScreenshotExternalDirectory[];
 }) {
     const { t } = useTranslation();
     const text = (key: string, options?: Record<string, unknown>) =>
         t('dialog.screenshot_metadata.backfill.' + key, options);
-    const [open, setOpen] = useState(false);
     const [step, setStep] = useState<Step>('setup');
     const [rootPath, setRootPath] = useState(galleryRoot);
     const [accounts, setAccounts] = useState<[string, string][]>([]);
@@ -122,8 +125,7 @@ export function ScreenshotBackfillDialog({
         }
     }
 
-    function begin() {
-        setOpen(true);
+    const begin = useEffectEvent(() => {
         setStep('setup');
         setAccount('');
         setAccounts([]);
@@ -141,7 +143,11 @@ export function ScreenshotBackfillDialog({
             setAccounts(values);
             if (values.length === 1) setAccount(values[0][0]);
         });
-    }
+    });
+
+    useEffect(() => {
+        if (open) begin();
+    }, [open]);
 
     function browse() {
         void run(async () => {
@@ -227,7 +233,7 @@ export function ScreenshotBackfillDialog({
         if (step === 'writing') return;
         if (checking) cancelCheck();
         void discardPreview().catch(() => undefined);
-        setOpen(false);
+        onOpenChange(false);
     }
 
     const folderItems = [
@@ -262,317 +268,295 @@ export function ScreenshotBackfillDialog({
         progress && (progress.processed / Math.max(progress.total, 1)) * 100;
 
     return (
-        <>
-            <Button variant="outline" size="sm" onClick={begin}>
-                {text('title')}
-            </Button>
-            <Dialog
-                open={open}
-                onOpenChange={(value) => {
-                    if (!value) close();
-                }}
+        <Dialog
+            open={open}
+            onOpenChange={(value) => {
+                if (!value) close();
+            }}
+        >
+            <DialogContent
+                showCloseButton={step !== 'writing'}
+                className="flex max-h-[85vh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
             >
-                <DialogContent
-                    showCloseButton={step !== 'writing'}
-                    className="flex max-h-[85vh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
-                >
-                    <DialogHeader className="border-b px-6 py-5">
-                        <DialogTitle>{text('title')}</DialogTitle>
-                        <DialogDescription>
-                            {text('description')}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
-                        <WizardProgress
-                            step={current}
-                            total={steps.length}
-                            label={text('progress', {
-                                current,
-                                total: steps.length
-                            })}
-                        />
-                        {step === 'setup' && (
-                            <WizardStep
-                                title={text('setup_title')}
-                                description={text('setup_description')}
-                                actions={
-                                    <>
-                                        <Button
-                                            variant="outline"
-                                            onClick={
-                                                checking ? cancelCheck : close
-                                            }
-                                        >
-                                            {text('cancel')}
-                                        </Button>
-                                        <Button
-                                            disabled={
-                                                busy || !account || !folder
-                                            }
-                                            onClick={check}
-                                        >
-                                            {checking
-                                                ? text('checking')
-                                                : text('check')}
-                                        </Button>
-                                    </>
-                                }
-                            >
-                                <Field>
-                                    <FieldLabel>{text('folder')}</FieldLabel>
-                                    <div className="flex min-w-0 gap-2">
-                                        <Select<string>
-                                            value={folder || null}
-                                            items={folderItems}
-                                            disabled={busy}
-                                            onValueChange={(value) => {
-                                                if (value) setFolder(value);
-                                            }}
-                                        >
-                                            <SelectTrigger
-                                                className="min-w-0 flex-1"
-                                                aria-label={text('folder')}
-                                            >
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectGroup>
-                                                    {folderItems.map((item) => (
-                                                        <SelectItem
-                                                            key={item.value}
-                                                            value={item.value}
-                                                        >
-                                                            {item.label}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                        <Button
-                                            variant="outline"
-                                            disabled={busy}
-                                            onClick={browse}
-                                        >
-                                            <FolderOpenIcon />
-                                            {text('browse')}
-                                        </Button>
-                                    </div>
-                                    <FieldDescription className="break-all">
-                                        {folder}
-                                    </FieldDescription>
-                                    {outsideLibrary && (
-                                        <FieldDescription className="text-amber-600 dark:text-amber-400">
-                                            {text('cloud')}
-                                        </FieldDescription>
-                                    )}
-                                </Field>
-                                <Field orientation="horizontal">
-                                    <Switch
-                                        id="screenshot-backfill-subfolders"
-                                        checked={includeSubfolders}
-                                        disabled={busy}
-                                        onCheckedChange={setIncludeSubfolders}
-                                    />
-                                    <FieldContent>
-                                        <FieldLabel htmlFor="screenshot-backfill-subfolders">
-                                            {text('subfolders')}
-                                        </FieldLabel>
-                                        <FieldDescription>
-                                            {text('subfolders_hint')}
-                                        </FieldDescription>
-                                    </FieldContent>
-                                </Field>
-                                {accounts.length > 1 ? (
-                                    <Field>
-                                        <FieldLabel>
-                                            {text('account')}
-                                        </FieldLabel>
-                                        <Select<string>
-                                            value={account || null}
-                                            items={accountItems}
-                                            disabled={busy}
-                                            onValueChange={(value) => {
-                                                if (value) setAccount(value);
-                                            }}
-                                        >
-                                            <SelectTrigger
-                                                className="w-full"
-                                                aria-label={text('account')}
-                                            >
-                                                <SelectValue placeholder="—" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectGroup>
-                                                    {accountItems.map(
-                                                        (item) => (
-                                                            <SelectItem
-                                                                key={item.value}
-                                                                value={
-                                                                    item.value
-                                                                }
-                                                            >
-                                                                {item.label}
-                                                            </SelectItem>
-                                                        )
-                                                    )}
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                        <FieldDescription>
-                                            {text('author')}
-                                        </FieldDescription>
-                                    </Field>
-                                ) : accounts.length === 1 ? (
-                                    <p className="text-muted-foreground text-sm">
-                                        {text('author_single', {
-                                            name: accounts[0][1]
-                                        })}
-                                    </p>
-                                ) : (
-                                    !busy &&
-                                    !error && (
-                                        <p className="text-muted-foreground text-sm">
-                                            {text('none')}
-                                        </p>
-                                    )
-                                )}
-                                {checking && (
-                                    <Progress value={percent}>
-                                        <ProgressLabel className="text-muted-foreground text-sm font-normal">
-                                            {text('checking_label')}
-                                        </ProgressLabel>
-                                        <ProgressValue>
-                                            {() =>
-                                                progress
-                                                    ? `${progress.processed} / ${progress.total}`
-                                                    : ''
-                                            }
-                                        </ProgressValue>
-                                    </Progress>
-                                )}
-                            </WizardStep>
-                        )}
-                        {step === 'review' && report && (
-                            <WizardStep
-                                title={
-                                    report.eligible > 0
-                                        ? text('review_ready', {
-                                              count: report.eligible
-                                          })
-                                        : text('review_none')
-                                }
-                                description={text('review_checked', {
-                                    count: report.eligible + report.skipped
-                                })}
-                                actions={
-                                    <>
-                                        <Button
-                                            variant="outline"
-                                            disabled={busy}
-                                            onClick={back}
-                                        >
-                                            {text('back')}
-                                        </Button>
-                                        {report.eligible > 0 ? (
-                                            <Button
-                                                disabled={busy}
-                                                onClick={write}
-                                            >
-                                                {text('write', {
-                                                    count: report.eligible
-                                                })}
-                                            </Button>
-                                        ) : (
-                                            <Button onClick={close}>
-                                                {text('close')}
-                                            </Button>
-                                        )}
-                                    </>
-                                }
-                            >
-                                <p className="text-muted-foreground text-xs break-all">
-                                    {report.directory}
-                                </p>
-                                {skippedRows.length > 0 && (
-                                    <div className="flex flex-col gap-2">
-                                        <span className="text-sm font-medium">
-                                            {text('skipped')}
-                                        </span>
-                                        <CountList rows={skippedRows} />
-                                        {report.noHistory > 0 && (
-                                            <p className="text-muted-foreground text-xs leading-relaxed">
-                                                {text('historyHint')}
-                                            </p>
-                                        )}
-                                    </div>
-                                )}
-                                {report.eligible > 0 && (
-                                    <p className="bg-muted/50 text-muted-foreground rounded-lg p-3 text-xs leading-relaxed">
-                                        {text('privacy')}
-                                    </p>
-                                )}
-                            </WizardStep>
-                        )}
-                        {step === 'writing' && report && (
-                            <WizardStep
-                                title={text('writing_title')}
-                                description={text('writing_description')}
-                                actions={
+                <DialogHeader className="border-b px-6 py-5">
+                    <DialogTitle>{text('title')}</DialogTitle>
+                    <DialogDescription>{text('description')}</DialogDescription>
+                </DialogHeader>
+                <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
+                    <WizardProgress
+                        step={current}
+                        total={steps.length}
+                        label={text('progress', {
+                            current,
+                            total: steps.length
+                        })}
+                    />
+                    {step === 'setup' && (
+                        <WizardStep
+                            title={text('setup_title')}
+                            description={text('setup_description')}
+                            actions={
+                                <>
                                     <Button
                                         variant="outline"
-                                        disabled={stopping}
-                                        onClick={stop}
+                                        onClick={checking ? cancelCheck : close}
                                     >
-                                        {stopping
-                                            ? text('cancelling')
-                                            : text('stop')}
+                                        {text('cancel')}
                                     </Button>
-                                }
-                            >
-                                <Progress value={percent ?? 0}>
+                                    <Button
+                                        disabled={busy || !account || !folder}
+                                        onClick={check}
+                                    >
+                                        {checking
+                                            ? text('checking')
+                                            : text('check')}
+                                    </Button>
+                                </>
+                            }
+                        >
+                            <Field>
+                                <FieldLabel>{text('folder')}</FieldLabel>
+                                <div className="flex min-w-0 gap-2">
+                                    <Select<string>
+                                        value={folder || null}
+                                        items={folderItems}
+                                        disabled={busy}
+                                        onValueChange={(value) => {
+                                            if (value) setFolder(value);
+                                        }}
+                                    >
+                                        <SelectTrigger
+                                            className="min-w-0 flex-1"
+                                            aria-label={text('folder')}
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                {folderItems.map((item) => (
+                                                    <SelectItem
+                                                        key={item.value}
+                                                        value={item.value}
+                                                    >
+                                                        {item.label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                    <Button
+                                        variant="outline"
+                                        disabled={busy}
+                                        onClick={browse}
+                                    >
+                                        <FolderOpenIcon />
+                                        {text('browse')}
+                                    </Button>
+                                </div>
+                                <FieldDescription className="break-all">
+                                    {folder}
+                                </FieldDescription>
+                                {outsideLibrary && (
+                                    <FieldDescription className="text-amber-600 dark:text-amber-400">
+                                        {text('cloud')}
+                                    </FieldDescription>
+                                )}
+                            </Field>
+                            <Field orientation="horizontal">
+                                <Switch
+                                    id="screenshot-backfill-subfolders"
+                                    checked={includeSubfolders}
+                                    disabled={busy}
+                                    onCheckedChange={setIncludeSubfolders}
+                                />
+                                <FieldContent>
+                                    <FieldLabel htmlFor="screenshot-backfill-subfolders">
+                                        {text('subfolders')}
+                                    </FieldLabel>
+                                    <FieldDescription>
+                                        {text('subfolders_hint')}
+                                    </FieldDescription>
+                                </FieldContent>
+                            </Field>
+                            {accounts.length > 1 ? (
+                                <Field>
+                                    <FieldLabel>{text('account')}</FieldLabel>
+                                    <Select<string>
+                                        value={account || null}
+                                        items={accountItems}
+                                        disabled={busy}
+                                        onValueChange={(value) => {
+                                            if (value) setAccount(value);
+                                        }}
+                                    >
+                                        <SelectTrigger
+                                            className="w-full"
+                                            aria-label={text('account')}
+                                        >
+                                            <SelectValue placeholder="—" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                {accountItems.map((item) => (
+                                                    <SelectItem
+                                                        key={item.value}
+                                                        value={item.value}
+                                                    >
+                                                        {item.label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                    <FieldDescription>
+                                        {text('author')}
+                                    </FieldDescription>
+                                </Field>
+                            ) : accounts.length === 1 ? (
+                                <p className="text-muted-foreground text-sm">
+                                    {text('author_single', {
+                                        name: accounts[0][1]
+                                    })}
+                                </p>
+                            ) : (
+                                !busy &&
+                                !error && (
+                                    <p className="text-muted-foreground text-sm">
+                                        {text('none')}
+                                    </p>
+                                )
+                            )}
+                            {checking && (
+                                <Progress value={percent}>
                                     <ProgressLabel className="text-muted-foreground text-sm font-normal">
-                                        {text('writing_label')}
+                                        {text('checking_label')}
                                     </ProgressLabel>
                                     <ProgressValue>
                                         {() =>
-                                            `${progress?.processed ?? 0} / ${progress?.total ?? report.eligible}`
+                                            progress
+                                                ? `${progress.processed} / ${progress.total}`
+                                                : ''
                                         }
                                     </ProgressValue>
                                 </Progress>
-                            </WizardStep>
-                        )}
-                        {step === 'done' && report && (
-                            <WizardStep
-                                title={
-                                    report.written > 0
-                                        ? text('done_title', {
-                                              count: report.written
-                                          })
-                                        : text('done_none')
-                                }
-                                description={text('done_description')}
-                                actions={
-                                    <Button onClick={close}>
-                                        {text('close')}
+                            )}
+                        </WizardStep>
+                    )}
+                    {step === 'review' && report && (
+                        <WizardStep
+                            title={
+                                report.eligible > 0
+                                    ? text('review_ready', {
+                                          count: report.eligible
+                                      })
+                                    : text('review_none')
+                            }
+                            description={text('review_checked', {
+                                count: report.eligible + report.skipped
+                            })}
+                            actions={
+                                <>
+                                    <Button
+                                        variant="outline"
+                                        disabled={busy}
+                                        onClick={back}
+                                    >
+                                        {text('back')}
                                     </Button>
-                                }
-                            >
-                                {outcomeRows.length > 0 && (
-                                    <CountList rows={outcomeRows} />
-                                )}
-                            </WizardStep>
-                        )}
-                        {error && (
-                            <p
-                                role="alert"
-                                className="text-destructive text-xs break-all"
-                            >
-                                {error}
+                                    {report.eligible > 0 ? (
+                                        <Button disabled={busy} onClick={write}>
+                                            {text('write', {
+                                                count: report.eligible
+                                            })}
+                                        </Button>
+                                    ) : (
+                                        <Button onClick={close}>
+                                            {text('close')}
+                                        </Button>
+                                    )}
+                                </>
+                            }
+                        >
+                            <p className="text-muted-foreground text-xs break-all">
+                                {report.directory}
                             </p>
-                        )}
-                    </div>
-                </DialogContent>
-            </Dialog>
-        </>
+                            {skippedRows.length > 0 && (
+                                <div className="flex flex-col gap-2">
+                                    <span className="text-sm font-medium">
+                                        {text('skipped')}
+                                    </span>
+                                    <CountList rows={skippedRows} />
+                                    {report.noHistory > 0 && (
+                                        <p className="text-muted-foreground text-xs leading-relaxed">
+                                            {text('historyHint')}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+                            {report.eligible > 0 && (
+                                <p className="bg-muted/50 text-muted-foreground rounded-lg p-3 text-xs leading-relaxed">
+                                    {text('privacy')}
+                                </p>
+                            )}
+                        </WizardStep>
+                    )}
+                    {step === 'writing' && report && (
+                        <WizardStep
+                            title={text('writing_title')}
+                            description={text('writing_description')}
+                            actions={
+                                <Button
+                                    variant="outline"
+                                    disabled={stopping}
+                                    onClick={stop}
+                                >
+                                    {stopping
+                                        ? text('cancelling')
+                                        : text('stop')}
+                                </Button>
+                            }
+                        >
+                            <Progress value={percent ?? 0}>
+                                <ProgressLabel className="text-muted-foreground text-sm font-normal">
+                                    {text('writing_label')}
+                                </ProgressLabel>
+                                <ProgressValue>
+                                    {() =>
+                                        `${progress?.processed ?? 0} / ${progress?.total ?? report.eligible}`
+                                    }
+                                </ProgressValue>
+                            </Progress>
+                        </WizardStep>
+                    )}
+                    {step === 'done' && report && (
+                        <WizardStep
+                            title={
+                                report.written > 0
+                                    ? text('done_title', {
+                                          count: report.written
+                                      })
+                                    : text('done_none')
+                            }
+                            description={text('done_description')}
+                            actions={
+                                <Button onClick={close}>{text('close')}</Button>
+                            }
+                        >
+                            {outcomeRows.length > 0 && (
+                                <CountList rows={outcomeRows} />
+                            )}
+                        </WizardStep>
+                    )}
+                    {error && (
+                        <p
+                            role="alert"
+                            className="text-destructive text-xs break-all"
+                        >
+                            {error}
+                        </p>
+                    )}
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 }
