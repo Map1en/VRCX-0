@@ -27,18 +27,6 @@ vi.mock('react-i18next', () => ({
         }
     })
 }));
-const folder = (path: string, parentPath: string | null) => ({
-    path,
-    name: path.split('/').at(-1) ?? path,
-    imageCount: 1,
-    totalImageCount: 1,
-    parentPath,
-    latestModifiedAt: null
-});
-const tree = {
-    rootPath: '/photos',
-    folders: [folder('/photos/sub', '/photos')]
-};
 const report = {
     id: 4,
     directory: '/photos/sub',
@@ -60,15 +48,6 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
-async function choose(
-    user: ReturnType<typeof userEvent.setup>,
-    name: string,
-    option: string | RegExp
-) {
-    await user.click(await screen.findByRole('combobox', { name }));
-    await user.click(await screen.findByRole('option', { name: option }));
-}
-
 describe('screenshot backfill', () => {
     it('walks from setup through review and a stopped write to the result', async () => {
         commands.appScreenshotBackfillAccounts.mockResolvedValue({
@@ -86,7 +65,7 @@ describe('screenshot backfill', () => {
         const user = userEvent.setup();
         render(
             <ScreenshotBackfillDialog
-                tree={tree}
+                rootPath="/photos"
                 externalDirectories={[
                     { path: '/archive', online: true, overlapsPrimary: false }
                 ]}
@@ -97,7 +76,8 @@ describe('screenshot backfill', () => {
         expect(screen.getByText('check').closest('button')?.disabled).toBe(
             true
         );
-        await choose(user, 'account', /Bob/);
+        await user.click(screen.getByRole('combobox', { name: 'account' }));
+        await user.click(await screen.findByRole('option', { name: /Bob/ }));
         expect(screen.getByText('/photos')).toBeTruthy();
         expect(screen.queryByText('cloud')).toBeNull();
         await user.click(screen.getByRole('combobox', { name: 'folder' }));
@@ -158,7 +138,10 @@ describe('screenshot backfill', () => {
         commands.appScreenshotBackfillAccounts.mockResolvedValue({
             usr_a: 'Alice'
         });
-        commands.appGetScreenshotFolderTree.mockResolvedValue(tree);
+        commands.appGetScreenshotFolderTree.mockResolvedValue({
+            rootPath: '/photos',
+            folders: []
+        });
         commands.appPickScreenshotBackfillFolder.mockResolvedValue(
             '/elsewhere'
         );
@@ -182,6 +165,9 @@ describe('screenshot backfill', () => {
 
         await user.click(screen.getByText('check'));
         await screen.findByText('checking');
+        expect(screen.getByText('cancel').closest('button')?.disabled).toBe(
+            true
+        );
         act(() => {
             handleScreenshotBackfillProgressEvent({
                 id: 11,

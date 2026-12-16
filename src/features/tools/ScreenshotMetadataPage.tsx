@@ -970,7 +970,7 @@ export function ScreenshotMetadataPage() {
                 actions={
                     <>
                         <ScreenshotBackfillDialog
-                            tree={folderTree}
+                            rootPath={folderTree?.rootPath}
                             externalDirectories={activeExternalDirectories}
                         />
                         <ScreenshotExternalDirectoriesDialog

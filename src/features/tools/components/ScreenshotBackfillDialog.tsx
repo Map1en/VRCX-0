@@ -7,8 +7,7 @@ import {
     commands,
     type ScreenshotBackfillProgress,
     type ScreenshotBackfillReport,
-    type ScreenshotExternalDirectory,
-    type ScreenshotFolderTree
+    type ScreenshotExternalDirectory
 } from '@/platform/tauri/bindings';
 import { subscribeScreenshotBackfillProgress } from '@/services/screenshotBackfillService';
 import { Button } from '@/ui/shadcn/button';
@@ -35,8 +34,6 @@ import {
     SelectValue
 } from '@/ui/shadcn/select';
 import { Switch } from '@/ui/shadcn/switch';
-
-import { screenshotExternalDirectoryForPath } from '../screenshotExternalDirectories';
 
 const steps = ['setup', 'review', 'writing', 'done'] as const;
 type Step = (typeof steps)[number];
@@ -78,10 +75,10 @@ function CountList({
 }
 
 export function ScreenshotBackfillDialog({
-    tree: galleryTree,
+    rootPath: galleryRoot,
     externalDirectories = []
 }: {
-    tree?: ScreenshotFolderTree | null;
+    rootPath?: string;
     externalDirectories?: readonly ScreenshotExternalDirectory[];
 }) {
     const { t } = useTranslation();
@@ -89,7 +86,7 @@ export function ScreenshotBackfillDialog({
         t('dialog.screenshot_metadata.backfill.' + key, options);
     const [open, setOpen] = useState(false);
     const [step, setStep] = useState<Step>('setup');
-    const [tree, setTree] = useState(galleryTree);
+    const [rootPath, setRootPath] = useState(galleryRoot);
     const [accounts, setAccounts] = useState<[string, string][]>([]);
     const [account, setAccount] = useState('');
     const [folder, setFolder] = useState('');
@@ -132,10 +129,11 @@ export function ScreenshotBackfillDialog({
         setPicked('');
         setReport(null);
         void run(async () => {
-            const currentTree =
-                galleryTree ?? (await commands.appGetScreenshotFolderTree());
-            setTree(currentTree);
-            setFolder(currentTree.rootPath);
+            const root =
+                galleryRoot ??
+                (await commands.appGetScreenshotFolderTree()).rootPath;
+            setRootPath(root);
+            setFolder(root);
             const values = Object.entries(
                 await commands.appScreenshotBackfillAccounts()
             ).map(([id, name]): [string, string] => [id, name || id]);
@@ -213,21 +211,19 @@ export function ScreenshotBackfillDialog({
     }
 
     function close() {
-        if (step === 'writing') return;
+        if (checking || step === 'writing') return;
         void discardPreview().catch(() => undefined);
         setOpen(false);
     }
 
     const folderItems = [
-        ...(tree?.rootPath
-            ? [{ value: tree.rootPath, label: text('main') }]
-            : []),
+        ...(rootPath ? [{ value: rootPath, label: text('main') }] : []),
         ...externalDirectories.map((directory) => ({
             value: directory.path,
             label: folderName(directory.path) + ' · ' + text('external')
         })),
         ...(picked &&
-        picked !== tree?.rootPath &&
+        picked !== rootPath &&
         !externalDirectories.some((directory) => directory.path === picked)
             ? [{ value: picked, label: folderName(picked) }]
             : [])
@@ -236,24 +232,20 @@ export function ScreenshotBackfillDialog({
         value: id,
         label: name === id ? id : name + ' · ' + id
     }));
-    const outsideLibrary =
-        folder === picked ||
-        Boolean(
-            screenshotExternalDirectoryForPath(folder, externalDirectories)
-        );
-    const checked = report ? report.eligible + report.skipped : 0;
+    const outsideLibrary = folder !== rootPath;
     const countRows = (keys: readonly CountKey[]) =>
-        report
-            ? keys
-                  .map((key) => ({
-                      key,
-                      label: text(key),
-                      count: report[key]
-                  }))
-                  .filter((row) => row.count > 0)
-            : [];
+        keys
+            .map((key) => ({
+                key,
+                label: text(key),
+                count: report?.[key] ?? 0
+            }))
+            .filter((row) => row.count > 0);
     const skippedRows = countRows(reasons);
     const outcomeRows = countRows(outcomes);
+    const current = steps.indexOf(step) + 1;
+    const percent =
+        progress && (progress.processed / Math.max(progress.total, 1)) * 100;
 
     return (
         <>
@@ -267,7 +259,7 @@ export function ScreenshotBackfillDialog({
                 }}
             >
                 <DialogContent
-                    showCloseButton={step !== 'writing'}
+                    showCloseButton={!checking && step !== 'writing'}
                     className="flex max-h-[85vh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
                 >
                     <DialogHeader className="border-b px-6 py-5">
@@ -278,10 +270,10 @@ export function ScreenshotBackfillDialog({
                     </DialogHeader>
                     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
                         <WizardProgress
-                            step={steps.indexOf(step) + 1}
+                            step={current}
                             total={steps.length}
                             label={text('progress', {
-                                current: steps.indexOf(step) + 1,
+                                current,
                                 total: steps.length
                             })}
                         />
@@ -293,6 +285,7 @@ export function ScreenshotBackfillDialog({
                                     <>
                                         <Button
                                             variant="outline"
+                                            disabled={checking}
                                             onClick={close}
                                         >
                                             {text('cancel')}
@@ -429,18 +422,7 @@ export function ScreenshotBackfillDialog({
                                     )
                                 )}
                                 {checking && (
-                                    <Progress
-                                        value={
-                                            progress
-                                                ? (progress.processed /
-                                                      Math.max(
-                                                          progress.total,
-                                                          1
-                                                      )) *
-                                                  100
-                                                : null
-                                        }
-                                    >
+                                    <Progress value={percent}>
                                         <ProgressLabel className="text-muted-foreground text-sm font-normal">
                                             {text('checking_label')}
                                         </ProgressLabel>
@@ -465,7 +447,7 @@ export function ScreenshotBackfillDialog({
                                         : text('review_none')
                                 }
                                 description={text('review_checked', {
-                                    count: checked
+                                    count: report.eligible + report.skipped
                                 })}
                                 actions={
                                     <>
@@ -532,15 +514,7 @@ export function ScreenshotBackfillDialog({
                                     </Button>
                                 }
                             >
-                                <Progress
-                                    value={
-                                        progress
-                                            ? (progress.processed /
-                                                  Math.max(progress.total, 1)) *
-                                              100
-                                            : 0
-                                    }
-                                >
+                                <Progress value={percent ?? 0}>
                                     <ProgressLabel className="text-muted-foreground text-sm font-normal">
                                         {text('writing_label')}
                                     </ProgressLabel>

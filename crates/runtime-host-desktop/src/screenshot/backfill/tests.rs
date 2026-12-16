@@ -64,7 +64,7 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
         folder.join("nested").join(format!("{shot}.png")),
     )?;
     let store = PersistenceGameStateStore::new(Arc::clone(&db));
-    let plan = |include_subfolders| {
+    let plan = |include_subfolders, on_progress: &dyn Fn(u32, u32)| {
         let mut accounts = store.screenshot_history_accounts()?;
         assert_eq!(accounts["usr_me"], "Me");
         accounts.insert("usr_other".into(), "Other".into());
@@ -75,27 +75,18 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
             accounts,
             "usr_me".into(),
             1,
-            |_, _| {},
+            on_progress,
         )
     };
-    assert_eq!(plan(true)?.report.eligible, 4);
+    assert_eq!(plan(true, &|_, _| {})?.report.eligible, 4);
     let scanned = std::cell::Cell::new((0, 0));
-    DesktopScreenshotRuntime::plan_backfill(
-        &store,
-        folder.clone(),
-        false,
-        store.screenshot_history_accounts()?,
-        "usr_me".into(),
-        1,
-        |processed, total| scanned.set((processed, total)),
-    )?;
+    let preview = plan(false, &|processed, total| scanned.set((processed, total)))?;
     assert_eq!(scanned.get(), (5, 5));
-    let preview = plan(false)?;
     assert_eq!(preview.report.eligible, 3);
     assert_eq!(preview.report.unknown_author, 1);
     assert_eq!(preview.report.no_history, 1);
     assert_eq!(preview.execute(&AtomicBool::new(true), |_| {}).remaining, 3);
-    let preview = plan(false)?;
+    let preview = plan(false, &|_, _| {})?;
     fs::remove_file(&preview.files[0].0)?;
     let good = preview.files[1].0.clone();
     let progress = std::cell::RefCell::new(Vec::new());
@@ -108,7 +99,7 @@ fn screenshot_backfill_scopes_history_and_isolates_failures() -> Result<()> {
     assert_eq!(saved.author.id, "usr_me");
     assert_eq!(saved.players.len(), 1);
     assert_eq!(saved.inferred_from_history, Some(true));
-    assert_eq!(plan(false)?.report.has_players, 2);
+    assert_eq!(plan(false, &|_, _| {})?.report.has_players, 2);
     drop(store);
     drop(db);
     let _ = fs::remove_dir_all(dir);
