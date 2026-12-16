@@ -95,7 +95,13 @@ pub async fn app__run_screenshot_backfill(
     require_host_capability(HostCapability::ScreenshotCache)?;
     let screenshots = state.runtime_host().screenshots().clone();
     let report = run_blocking("screenshot backfill", move || screenshots.run_backfill(id)).await?;
-    state.runtime_host().start_screenshot_library_scan(true);
+    if state
+        .runtime_host()
+        .screenshots()
+        .should_scan_after_backfill(&report)
+    {
+        state.runtime_host().start_screenshot_library_scan(false);
+    }
     Ok(report)
 }
 

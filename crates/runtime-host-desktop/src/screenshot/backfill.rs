@@ -195,6 +195,10 @@ impl DesktopScreenshotRuntime {
         Ok(Plan { report, files })
     }
 
+    pub fn should_scan_after_backfill(&self, report: &ScreenshotBackfillReport) -> bool {
+        report.written > 0 && self.folder_root(&report.directory).is_some()
+    }
+
     pub fn run_backfill(&self, id: u32) -> Result<ScreenshotBackfillReport> {
         let cancelled = Arc::new(AtomicBool::new(false));
         let plan = {
