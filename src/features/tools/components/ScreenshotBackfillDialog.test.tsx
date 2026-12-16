@@ -14,7 +14,8 @@ const commands = vi.hoisted(() => ({
     appPickScreenshotBackfillFolder: vi.fn(),
     appPreviewScreenshotBackfill: vi.fn(),
     appRunScreenshotBackfill: vi.fn(),
-    appCancelScreenshotBackfill: vi.fn()
+    appCancelScreenshotBackfill: vi.fn(),
+    appCancelScreenshotBackfillCheck: vi.fn()
 }));
 vi.mock('@/platform/tauri/bindings', () => ({ commands }));
 vi.mock('react-i18next', () => ({
@@ -165,9 +166,6 @@ describe('screenshot backfill', () => {
 
         await user.click(screen.getByText('check'));
         await screen.findByText('checking');
-        expect(screen.getByText('cancel').closest('button')?.disabled).toBe(
-            true
-        );
         act(() => {
             handleScreenshotBackfillProgressEvent({
                 id: 11,
@@ -176,9 +174,20 @@ describe('screenshot backfill', () => {
             });
         });
         expect(screen.getByText('50 / 200')).toBeTruthy();
+        commands.appCancelScreenshotBackfillCheck.mockResolvedValue(null);
+        await user.click(screen.getByText('cancel'));
+        expect(commands.appCancelScreenshotBackfillCheck).toHaveBeenCalled();
         await act(async () => {
-            previewed({ ...report, eligible: 0 });
+            previewed(null);
         });
+        await screen.findByText('check');
+        expect(screen.getByText('setup_title')).toBeTruthy();
+
+        commands.appPreviewScreenshotBackfill.mockResolvedValue({
+            ...report,
+            eligible: 0
+        });
+        await user.click(screen.getByText('check'));
         await screen.findByText('review_none');
         expect(commands.appPreviewScreenshotBackfill).toHaveBeenCalledWith(
             '/elsewhere',

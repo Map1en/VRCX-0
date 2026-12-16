@@ -2442,10 +2442,12 @@ export const commands = {
         includeSubfolders: boolean,
         account: string
     ) =>
-        __TAURI_INVOKE<ScreenshotBackfillReport>(
+        __TAURI_INVOKE<ScreenshotBackfillReport | null>(
             'app__preview_screenshot_backfill',
             { folder, includeSubfolders, account }
         ),
+    appCancelScreenshotBackfillCheck: () =>
+        __TAURI_INVOKE<null>('app__cancel_screenshot_backfill_check'),
     appRunScreenshotBackfill: (id: number) =>
         __TAURI_INVOKE<ScreenshotBackfillReport>(
             'app__run_screenshot_backfill',

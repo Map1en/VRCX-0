@@ -156,13 +156,13 @@ export function ScreenshotBackfillDialog({
         setChecking(true);
         void run(async () => {
             try {
-                setReport(
-                    await commands.appPreviewScreenshotBackfill(
-                        folder,
-                        includeSubfolders,
-                        account
-                    )
+                const result = await commands.appPreviewScreenshotBackfill(
+                    folder,
+                    includeSubfolders,
+                    account
                 );
+                if (!result) return;
+                setReport(result);
                 setStep('review');
             } finally {
                 setChecking(false);
@@ -210,8 +210,15 @@ export function ScreenshotBackfillDialog({
         });
     }
 
+    function cancelCheck() {
+        commands
+            .appCancelScreenshotBackfillCheck()
+            .catch((e) => setError(String(e)));
+    }
+
     function close() {
-        if (checking || step === 'writing') return;
+        if (step === 'writing') return;
+        if (checking) cancelCheck();
         void discardPreview().catch(() => undefined);
         setOpen(false);
     }
@@ -259,7 +266,7 @@ export function ScreenshotBackfillDialog({
                 }}
             >
                 <DialogContent
-                    showCloseButton={!checking && step !== 'writing'}
+                    showCloseButton={step !== 'writing'}
                     className="flex max-h-[85vh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
                 >
                     <DialogHeader className="border-b px-6 py-5">
@@ -285,8 +292,9 @@ export function ScreenshotBackfillDialog({
                                     <>
                                         <Button
                                             variant="outline"
-                                            disabled={checking}
-                                            onClick={close}
+                                            onClick={
+                                                checking ? cancelCheck : close
+                                            }
                                         >
                                             {text('cancel')}
                                         </Button>

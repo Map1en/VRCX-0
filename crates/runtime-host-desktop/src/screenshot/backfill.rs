@@ -38,6 +38,7 @@ pub(super) struct Batch {
     next: AtomicU32,
     pending: Mutex<Option<Plan>>,
     picked: Mutex<Option<PathBuf>>,
+    checking: Mutex<Option<Arc<AtomicBool>>>,
     running: Mutex<Option<(u32, Arc<AtomicBool>)>>,
 }
 
@@ -79,7 +80,7 @@ impl DesktopScreenshotRuntime {
         folder: String,
         include_subfolders: bool,
         account: String,
-    ) -> Result<ScreenshotBackfillReport> {
+    ) -> Result<Option<ScreenshotBackfillReport>> {
         let directory = PathBuf::from(&folder);
         let picked = self.backfill.picked.lock().unwrap().as_ref() == Some(&directory);
         if !picked && !self.directories.paths().contains(&folder) {
@@ -91,13 +92,15 @@ impl DesktopScreenshotRuntime {
             return Err(io::Error::other("Unknown account").into());
         }
         let id = self.backfill.next.fetch_add(1, Ordering::Relaxed) + 1;
+        let cancelled = Arc::new(AtomicBool::new(false));
+        *self.backfill.checking.lock().unwrap() = Some(Arc::clone(&cancelled));
         let plan = Self::plan_backfill(
             &store,
             directory,
             include_subfolders,
             accounts,
             account,
-            id,
+            &cancelled,
             |processed, total| {
                 self.event_bus.emit(ScreenshotBackfillProgress {
                     id,
@@ -105,10 +108,25 @@ impl DesktopScreenshotRuntime {
                     total,
                 });
             },
-        )?;
+        );
+        self.backfill
+            .checking
+            .lock()
+            .unwrap()
+            .take_if(|active| Arc::ptr_eq(active, &cancelled));
+        let Some(mut plan) = plan? else {
+            return Ok(None);
+        };
+        plan.report.id = id;
         let report = plan.report.clone();
         *self.backfill.pending.lock().unwrap() = Some(plan);
-        Ok(report)
+        Ok(Some(report))
+    }
+
+    pub fn cancel_backfill_check(&self) {
+        if let Some(cancelled) = self.backfill.checking.lock().unwrap().as_ref() {
+            cancelled.store(true, Ordering::Release);
+        }
     }
 
     fn plan_backfill(
@@ -117,17 +135,19 @@ impl DesktopScreenshotRuntime {
         include_subfolders: bool,
         accounts: BTreeMap<String, String>,
         account: String,
-        id: u32,
+        cancelled: &AtomicBool,
         on_progress: impl Fn(u32, u32),
-    ) -> Result<Plan> {
+    ) -> Result<Option<Plan>> {
         let mut report = ScreenshotBackfillReport {
             directory: directory.to_string_lossy().into_owned(),
-            id,
             ..Default::default()
         };
         let mut paths = Vec::new();
         let mut entries: Vec<_> = std::fs::read_dir(&directory)?.collect();
         while let Some(entry) = entries.pop() {
+            if cancelled.load(Ordering::Acquire) {
+                return Ok(None);
+            }
             let Ok(entry) = entry else {
                 report.damaged += 1;
                 continue;
@@ -147,6 +167,9 @@ impl DesktopScreenshotRuntime {
         let total = paths.len() as u32;
         let mut files = Vec::new();
         for (index, path) in paths.into_iter().enumerate() {
+            if cancelled.load(Ordering::Acquire) {
+                return Ok(None);
+            }
             let processed = index as u32 + 1;
             if processed.is_multiple_of(50) || processed == total {
                 on_progress(processed, total);
@@ -179,7 +202,7 @@ impl DesktopScreenshotRuntime {
             + report.missing_time
             + report.unknown_author
             + report.no_history;
-        Ok(Plan { report, files })
+        Ok(Some(Plan { report, files }))
     }
 
     pub fn run_backfill(&self, id: u32) -> Result<ScreenshotBackfillReport> {
