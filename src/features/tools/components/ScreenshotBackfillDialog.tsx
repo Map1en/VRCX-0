@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
     commands,
+    type ScreenshotBackfillProgress,
     type ScreenshotBackfillReport,
+    type ScreenshotExternalDirectory,
     type ScreenshotFolderTree
 } from '@/platform/tauri/bindings';
+import { subscribeScreenshotBackfillProgress } from '@/services/screenshotBackfillService';
 import { Button } from '@/ui/shadcn/button';
 import {
     Dialog,
@@ -14,6 +17,16 @@ import {
     DialogHeader,
     DialogTitle
 } from '@/ui/shadcn/dialog';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue
+} from '@/ui/shadcn/select';
+
+import { screenshotExternalDirectoryForPath } from '../screenshotExternalDirectories';
 
 const reasons = [
     'missingTime',
@@ -24,11 +37,14 @@ const reasons = [
     'damaged'
 ] as const;
 const totals = ['written', 'skipped', 'failed', 'remaining'] as const;
+const CUSTOM_FOLDER = ':custom';
 
 export function ScreenshotBackfillDialog({
-    tree: galleryTree
+    tree: galleryTree,
+    externalDirectories = []
 }: {
     tree?: ScreenshotFolderTree | null;
+    externalDirectories?: readonly ScreenshotExternalDirectory[];
 }) {
     const { t } = useTranslation();
     const label = (key: string) =>
@@ -44,6 +60,44 @@ export function ScreenshotBackfillDialog({
         'checking' | 'writing' | 'cancelling' | null
     >(null);
     const [error, setError] = useState('');
+    const [progress, setProgress] = useState<ScreenshotBackfillProgress | null>(
+        null
+    );
+    const reportId = report?.id;
+
+    useEffect(() => {
+        if (reportId === undefined) return;
+        return subscribeScreenshotBackfillProgress((value) => {
+            if (value.id === reportId) setProgress(value);
+        });
+    }, [reportId]);
+
+    const folderItems = [
+        ...(tree?.rootPath
+            ? [
+                  {
+                      value: tree.rootPath,
+                      label: label('main') + ' · ' + tree.rootPath
+                  }
+              ]
+            : []),
+        ...(tree?.folders ?? [])
+            .filter((f) => f.path !== tree?.rootPath)
+            .map((f) => ({
+                value: f.path,
+                label: screenshotExternalDirectoryForPath(
+                    f.path,
+                    externalDirectories
+                )
+                    ? label('external') + ' · ' + f.path
+                    : f.path
+            })),
+        { value: CUSTOM_FOLDER, label: label('custom') }
+    ];
+    const accountItems = accounts.map(([id, name]) => ({
+        value: id,
+        label: name === id ? id : name + ' · ' + id
+    }));
 
     async function begin() {
         setOpen(true);
@@ -57,7 +111,7 @@ export function ScreenshotBackfillDialog({
             const currentTree =
                 galleryTree ?? (await commands.appGetScreenshotFolderTree());
             setTree(currentTree);
-            setFolder(currentTree.rootPath || '');
+            setFolder(currentTree.rootPath || CUSTOM_FOLDER);
             const values = Object.entries(
                 await commands.appScreenshotBackfillAccounts()
             ).map(([id, name]): [string, string] => [id, name || id]);
@@ -76,7 +130,7 @@ export function ScreenshotBackfillDialog({
         try {
             setReport(
                 await commands.appPreviewScreenshotBackfill(
-                    folder || null,
+                    folder === CUSTOM_FOLDER ? null : folder,
                     account
                 )
             );
@@ -90,6 +144,7 @@ export function ScreenshotBackfillDialog({
     async function write() {
         if (!report) return;
         setBusy('writing');
+        setProgress(null);
         setError('');
         try {
             setReport(await commands.appRunScreenshotBackfill(report.id));
@@ -145,57 +200,72 @@ export function ScreenshotBackfillDialog({
                     )}
                     {!report ? (
                         <>
-                            <label className="grid min-w-0 gap-2">
+                            <div className="grid min-w-0 gap-2">
                                 {label('folder')}
-                                <select
-                                    className="bg-background h-9 w-full rounded-md border px-2"
+                                <Select<string>
                                     value={folder}
+                                    items={folderItems}
                                     disabled={!!busy}
-                                    onChange={(e) => setFolder(e.target.value)}
+                                    onValueChange={(value) => {
+                                        if (value) setFolder(value);
+                                    }}
                                 >
-                                    {tree?.rootPath && (
-                                        <option value={tree.rootPath}>
-                                            {label('main')} · {tree.rootPath}
-                                        </option>
-                                    )}
-                                    {tree?.folders
-                                        .filter((f) => f.path !== tree.rootPath)
-                                        .map((f) => (
-                                            <option key={f.path} value={f.path}>
-                                                {f.path}
-                                            </option>
-                                        ))}
-                                    <option value="">{label('custom')}</option>
-                                </select>
-                            </label>
-                            {(!folder || folder !== tree?.rootPath) && (
+                                    <SelectTrigger
+                                        className="w-full min-w-0"
+                                        aria-label={label('folder')}
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectGroup>
+                                            {folderItems.map((item) => (
+                                                <SelectItem
+                                                    key={item.value}
+                                                    value={item.value}
+                                                >
+                                                    {item.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            {folder !== tree?.rootPath && (
                                 <p className="text-amber-600 dark:text-amber-400">
                                     {label('cloud')}
                                 </p>
                             )}
                             {accounts.length > 1 ? (
-                                <label className="grid gap-2">
+                                <div className="grid gap-2">
                                     {label('account')}
-                                    <select
-                                        className="bg-background h-9 rounded-md border px-2"
+                                    <Select<string>
+                                        value={account || null}
+                                        items={accountItems}
                                         disabled={!!busy}
-                                        value={account}
-                                        onChange={(e) =>
-                                            setAccount(e.target.value)
-                                        }
+                                        onValueChange={(value) => {
+                                            if (value) setAccount(value);
+                                        }}
                                     >
-                                        <option value="" disabled>
-                                            —
-                                        </option>
-                                        {accounts.map(([id, name]) => (
-                                            <option key={id} value={id}>
-                                                {name === id
-                                                    ? id
-                                                    : name + ' · ' + id}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
+                                        <SelectTrigger
+                                            className="w-full"
+                                            aria-label={label('account')}
+                                        >
+                                            <SelectValue placeholder="—" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                {accountItems.map((item) => (
+                                                    <SelectItem
+                                                        key={item.value}
+                                                        value={item.value}
+                                                    >
+                                                        {item.label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             ) : accounts.length === 1 ? (
                                 <strong>{accounts[0][1]}</strong>
                             ) : (
@@ -239,7 +309,14 @@ export function ScreenshotBackfillDialog({
                             )}
                         </>
                     )}
-                    {busy && <p role="status">{label(busy)}</p>}
+                    {busy && (
+                        <p role="status">
+                            {label(busy)}
+                            {busy !== 'checking' &&
+                                progress &&
+                                ` ${progress.processed} / ${progress.total}`}
+                        </p>
+                    )}
                     <DialogFooter>
                         {report && !done && !busy && (
                             <Button

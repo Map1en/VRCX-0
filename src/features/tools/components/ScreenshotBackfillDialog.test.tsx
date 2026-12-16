@@ -1,15 +1,28 @@
 // @vitest-environment jsdom
 
 import {
+    act,
     cleanup,
     fireEvent,
     render,
     screen,
     waitFor
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { handleScreenshotBackfillProgressEvent } from '@/services/screenshotBackfillService';
+
 import { ScreenshotBackfillDialog } from './ScreenshotBackfillDialog';
+
+async function choose(
+    user: ReturnType<typeof userEvent.setup>,
+    name: string,
+    option: string | RegExp
+) {
+    await user.click(await screen.findByRole('combobox', { name }));
+    await user.click(await screen.findByRole('option', { name: option }));
+}
 
 const commands = vi.hoisted(() => ({
     appGetScreenshotFolderTree: vi.fn(),
@@ -31,6 +44,14 @@ const tree = {
             imageCount: 1,
             totalImageCount: 1,
             parentPath: '/photos',
+            latestModifiedAt: null
+        },
+        {
+            path: '/archive',
+            name: 'archive',
+            imageCount: 1,
+            totalImageCount: 1,
+            parentPath: null,
             latestModifiedAt: null
         }
     ]
@@ -59,16 +80,26 @@ describe('screenshot backfill', () => {
                 finish = resolve;
             })
         );
-        render(<ScreenshotBackfillDialog tree={tree} />);
-        fireEvent.click(screen.getByText('title'));
-        const account = await screen.findByLabelText('account');
+        const user = userEvent.setup();
+        render(
+            <ScreenshotBackfillDialog
+                tree={tree}
+                externalDirectories={[
+                    { path: '/archive', online: true, overlapsPrimary: false }
+                ]}
+            />
+        );
+        await user.click(screen.getByText('title'));
+        await screen.findByRole('combobox', { name: 'account' });
         expect(
             (screen.getByText('preview') as HTMLButtonElement).disabled
         ).toBe(true);
-        fireEvent.change(account, { target: { value: 'usr_b' } });
-        fireEvent.change(screen.getByLabelText('folder'), {
-            target: { value: '/photos/sub' }
-        });
+        await choose(user, 'account', /Bob/);
+        await user.click(screen.getByRole('combobox', { name: 'folder' }));
+        expect(
+            await screen.findByRole('option', { name: 'external · /archive' })
+        ).toBeTruthy();
+        await user.click(screen.getByRole('option', { name: '/photos/sub' }));
         expect(screen.getByText('cloud')).toBeTruthy();
         fireEvent.click(screen.getByText('preview'));
         await screen.findByText('historyHint');
@@ -80,6 +111,19 @@ describe('screenshot backfill', () => {
         expect(screen.getByText('privacy')).toBeTruthy();
         fireEvent.click(screen.getByText('write'));
         await screen.findByText('writing');
+        act(() => {
+            handleScreenshotBackfillProgressEvent({
+                id: 9,
+                processed: 2,
+                total: 3
+            });
+            handleScreenshotBackfillProgressEvent({
+                id: 4,
+                processed: 1,
+                total: 3
+            });
+        });
+        expect(screen.getByRole('status').textContent).toBe('writing 1 / 3');
         fireEvent.click(screen.getByText('cancel'));
         expect(commands.appCancelScreenshotBackfill).toHaveBeenCalledWith(4);
         finish({ id: 4, written: 1, failed: 0, skipped: 4, remaining: 2 });
@@ -92,14 +136,13 @@ describe('screenshot backfill', () => {
         });
         commands.appPreviewScreenshotBackfill.mockResolvedValue(null);
         commands.appGetScreenshotFolderTree.mockResolvedValue(tree);
+        const user = userEvent.setup();
         render(<ScreenshotBackfillDialog />);
-        fireEvent.click(screen.getByText('title'));
+        await user.click(screen.getByText('title'));
         await screen.findByText('Alice');
         expect(screen.getByText('author')).toBeTruthy();
-        fireEvent.change(screen.getByLabelText('folder'), {
-            target: { value: '' }
-        });
-        fireEvent.click(screen.getByText('preview'));
+        await choose(user, 'folder', 'custom');
+        await user.click(screen.getByText('preview'));
         await waitFor(() =>
             expect(commands.appPreviewScreenshotBackfill).toHaveBeenCalledWith(
                 null,

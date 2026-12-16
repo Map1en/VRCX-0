@@ -2,7 +2,7 @@ use vrcx_0_contracts::game_log::{GameLogJoinLeaveEntry, GameLogLocationEntry, Ga
 
 use crate::game_log::runtime_state::{PlayerState, RuntimeSnapshot};
 use crate::ports::TestGameStateStore;
-use crate::{GameLogLocationQueries, GameLogWriter};
+use crate::GameLogWriter;
 
 use super::*;
 
@@ -338,33 +338,118 @@ fn screenshot_side_effects_use_the_host_path_of_a_logged_wine_path() {
     assert_eq!(*processed.0.lock().unwrap(), [HOST_SCREENSHOT_PATH]);
 }
 
-#[test]
-fn historical_replay_matches_live_and_does_not_invent_players() {
-    let store = test_store("historical");
-    let owner = OwnerId::new("");
-    let author = RuntimeAuthIdentity {
-        user_id: "usr_me".into(),
-        display_name: "Me".into(),
-    };
-    write_visited_location(
-        &store,
-        vec![
+fn write_finished_visit(store: &TestGameStateStore, time: i64) {
+    let batch = GameLogWriteBatch {
+        locations: vec![GameLogLocationEntry {
+            created_at: LOCATION_AT.to_string(),
+            location: LOCATION.to_string(),
+            world_id: "wrld_live".to_string(),
+            world_name: "Live World".to_string(),
+            time,
+            group_name: String::new(),
+        }],
+        join_leave: vec![
             join_leave_entry(LOCATION_AT, "OnPlayerJoined", "Me", "usr_me"),
             join_leave_entry(LOCATION_AT, "OnPlayerJoined", "Other", "usr_other"),
             join_leave_entry(SHOT_AT, "OnPlayerLeft", "Other", "usr_other"),
         ],
-    );
-    let location = store
-        .location_before_or_at(&owner, SHOT_AT)
+        ..Default::default()
+    };
+    store.write_game_log(&OwnerId::new(""), &batch).unwrap();
+}
+
+fn backfill_at(
+    store: &TestGameStateStore,
+    author_id: &str,
+    created_at: &str,
+    xmp_world_id: &str,
+) -> ScreenshotHistoryBackfill {
+    let accounts = BTreeMap::from([("usr_me".to_string(), "Me".to_string())]);
+    let captured_at = DateTime::parse_from_rfc3339(created_at)
         .unwrap()
-        .unwrap();
-    let entries = store
-        .join_leave_for_location(&owner, LOCATION, LOCATION_AT, SHOT_AT)
-        .unwrap();
-    let historical = historical_screenshot_metadata(&author, location.clone(), entries).unwrap();
+        .timestamp_millis();
+    screenshot_history_backfill(
+        store,
+        &accounts,
+        "usr_me",
+        author_id,
+        captured_at,
+        xmp_world_id,
+    )
+    .unwrap()
+}
+
+#[test]
+fn history_backfill_matches_live_and_does_not_invent_players() {
+    let store = test_store("historical");
+    write_finished_visit(&store, 60 * 60 * 1000);
+    let ScreenshotHistoryBackfill::Metadata(historical) = backfill_at(&store, "", SHOT_AT, "")
+    else {
+        panic!("expected history metadata");
+    };
+    let author = RuntimeAuthIdentity {
+        user_id: "usr_me".into(),
+        display_name: "Me".into(),
+    };
     let live = build_metadata(&author, &context_at(&store, SHOT_AT).unwrap(), "wrld_live");
     assert_eq!(historical["players"], live["players"]);
     assert_eq!(historical["players"].as_array().unwrap().len(), 1);
     assert_eq!(historical["author"], live["author"]);
-    assert!(historical_screenshot_metadata(&author, location, vec![]).is_none());
+    assert_eq!(historical["inferredFromHistory"], true);
+}
+
+#[test]
+fn history_backfill_uses_the_whole_visit_but_not_beyond_it() {
+    let store = test_store("historical-span");
+    write_finished_visit(&store, 60 * 60 * 1000);
+    assert!(matches!(
+        backfill_at(&store, "", "2026-04-30T10:59:00.000Z", ""),
+        ScreenshotHistoryBackfill::Metadata(_)
+    ));
+    assert_eq!(
+        backfill_at(&store, "", "2026-04-30T11:00:00.000Z", ""),
+        ScreenshotHistoryBackfill::NoHistory
+    );
+}
+
+#[test]
+fn history_backfill_rejects_unknown_end_world_mismatch_and_unknown_author() {
+    let unfinished = test_store("historical-unfinished");
+    write_finished_visit(&unfinished, 0);
+    assert_eq!(
+        backfill_at(&unfinished, "", SHOT_AT, ""),
+        ScreenshotHistoryBackfill::NoHistory
+    );
+
+    let store = test_store("historical-guards");
+    write_finished_visit(&store, 60 * 60 * 1000);
+    assert_eq!(
+        backfill_at(&store, "", SHOT_AT, "wrld_other"),
+        ScreenshotHistoryBackfill::NoHistory
+    );
+    assert_eq!(
+        backfill_at(&store, "usr_stranger", SHOT_AT, ""),
+        ScreenshotHistoryBackfill::UnknownAuthor
+    );
+}
+
+#[test]
+fn history_backfill_skips_a_visit_without_players() {
+    let store = test_store("historical-empty");
+    let batch = GameLogWriteBatch {
+        locations: vec![GameLogLocationEntry {
+            created_at: LOCATION_AT.to_string(),
+            location: LOCATION.to_string(),
+            world_id: "wrld_live".to_string(),
+            world_name: "Live World".to_string(),
+            time: 60 * 60 * 1000,
+            group_name: String::new(),
+        }],
+        ..Default::default()
+    };
+    store.write_game_log(&OwnerId::new(""), &batch).unwrap();
+    assert_eq!(
+        backfill_at(&store, "", SHOT_AT, ""),
+        ScreenshotHistoryBackfill::NoHistory
+    );
 }

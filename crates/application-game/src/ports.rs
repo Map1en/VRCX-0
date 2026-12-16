@@ -1,8 +1,9 @@
 use serde_json::Value;
 use std::sync::Arc;
 use vrcx_0_contracts::game_log::{
-    GameLogJoinLeaveSnapshot, GameLogLocationSnapshot, GameLogWriteBatch, GameLogWriteCount,
-    PreviousInstanceEventRow, SessionEventRow, SessionLocationSegmentRow, SessionPlayerDurationRow,
+    GameLogJoinLeaveSnapshot, GameLogLocationSnapshot, GameLogVisitSpan, GameLogWriteBatch,
+    GameLogWriteCount, PreviousInstanceEventRow, SessionEventRow, SessionLocationSegmentRow,
+    SessionPlayerDurationRow,
 };
 use vrcx_0_core::OwnerId;
 
@@ -96,6 +97,7 @@ pub trait GameLogSessionQueries: Send + Sync {
 }
 
 pub trait GameLogLocationQueries: Send + Sync {
+    fn visit_span_at(&self, owner: &OwnerId, at: &str) -> Result<Option<GameLogVisitSpan>>;
     fn location_before_or_at(
         &self,
         owner: &OwnerId,
@@ -526,6 +528,25 @@ impl GameLogSessionQueries for TestGameStateStore {
 
 #[cfg(test)]
 impl GameLogLocationQueries for TestGameStateStore {
+    fn visit_span_at(&self, owner: &OwnerId, at: &str) -> Result<Option<GameLogVisitSpan>> {
+        let state = self.state.lock().expect("test game state lock");
+        let readable = || {
+            state
+                .locations
+                .iter()
+                .filter(|row| owner_can_read(&row.owner, owner))
+        };
+        Ok(readable()
+            .filter(|row| row.value.created_at.as_str() <= at)
+            .max_by(|left, right| left.value.created_at.cmp(&right.value.created_at))
+            .map(|row| GameLogVisitSpan {
+                created_at: row.value.created_at.clone(),
+                world_id: row.value.world_id.clone(),
+                time_ms: row.value.time.max(0),
+                latest: !readable().any(|next| next.value.created_at > row.value.created_at),
+            }))
+    }
+
     fn location_before_or_at(
         &self,
         owner: &OwnerId,

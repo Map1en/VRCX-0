@@ -34,7 +34,9 @@ use vrcx_0_assistant::{
     AssistantTurnEntitiesEvent,
 };
 use vrcx_0_core::realtime::RealtimeWsStatusPayload;
-use vrcx_0_core::screenshots::{ScreenshotExportProgress, ScreenshotLibraryScanStatus};
+use vrcx_0_core::screenshots::{
+    ScreenshotBackfillProgress, ScreenshotExportProgress, ScreenshotLibraryScanStatus,
+};
 use vrcx_0_host_desktop::tts::TtsVoice;
 use vrcx_0_integration_api::{IntegrationApiStartFailedPayload, IntegrationApiStatus};
 use vrcx_0_mcp::McpServerStatus;
@@ -78,6 +80,7 @@ struct BackendRuntimeEventPayloadMap {
     mutual_graph_fetch_status: MutualGraphFetchStatus,
     screenshot_library_scan_status: ScreenshotLibraryScanStatus,
     screenshot_export_progress: ScreenshotExportProgress,
+    screenshot_backfill_progress: ScreenshotBackfillProgress,
     shared_collection_import_status: SharedCollectionImportStatus,
     note_export_status: NoteExportStatus,
     friend_profile_load_status: FriendProfileLoadStatusPayload,

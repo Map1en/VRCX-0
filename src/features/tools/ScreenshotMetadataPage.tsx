@@ -969,7 +969,10 @@ export function ScreenshotMetadataPage() {
                 toolKey="screenshot-metadata"
                 actions={
                     <>
-                        <ScreenshotBackfillDialog tree={folderTree} />
+                        <ScreenshotBackfillDialog
+                            tree={folderTree}
+                            externalDirectories={activeExternalDirectories}
+                        />
                         <ScreenshotExternalDirectoriesDialog
                             directories={externalDirectories}
                             scanRunning={Boolean(scanStatus?.running)}

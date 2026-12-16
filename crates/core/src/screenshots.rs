@@ -44,6 +44,14 @@ pub struct ScreenshotLibraryScanStatus {
 
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+pub struct ScreenshotBackfillProgress {
+    pub id: u32,
+    pub processed: u32,
+    pub total: u32,
+}
+
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
 pub struct ScreenshotExportProgress {
     pub running: bool,
     pub finalizing: bool,
@@ -445,19 +453,19 @@ fn read_xmp(xml_string: &str, strict: bool) -> Option<ScreenshotMetadata> {
         buf.clear();
     }
 
+    if author_id.is_none()
+        && author_name
+            .as_ref()
+            .is_some_and(|name| name.starts_with("usr_"))
+    {
+        author_id = author_name.take();
+    }
+
     Some(ScreenshotMetadata {
         application: creator_tool,
         version: 1,
         author: AuthorDetail {
-            // Older VRChat screenshots stored the user ID in Author.
-            id: author_id
-                .or_else(|| {
-                    author_name
-                        .as_ref()
-                        .filter(|name| name.starts_with("usr_"))
-                        .cloned()
-                })
-                .unwrap_or_default(),
+            id: author_id.unwrap_or_default(),
             display_name: author_name,
         },
         world: WorldDetail {

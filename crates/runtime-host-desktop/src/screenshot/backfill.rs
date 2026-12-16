@@ -2,9 +2,13 @@ use super::*;
 use std::collections::BTreeMap;
 use std::io;
 use std::sync::atomic::AtomicU32;
-use vrcx_0_application_core::RuntimeAuthIdentity;
-use vrcx_0_application_game::historical_screenshot_metadata;
+use vrcx_0_application_game::{
+    screenshot_history_backfill, GameLogLocationQueries, ScreenshotHistoryBackfill,
+};
+use vrcx_0_core::screenshots::ScreenshotBackfillProgress;
 use vrcx_0_media::screenshot_backfill::{Candidate, Skip};
+
+use crate::game_state_store::PersistenceGameStateStore;
 
 #[derive(Clone, Default, serde::Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -37,7 +41,11 @@ pub(super) struct Batch {
 }
 
 impl Plan {
-    fn execute(mut self, cancelled: &AtomicBool) -> ScreenshotBackfillReport {
+    fn execute(
+        mut self,
+        cancelled: &AtomicBool,
+        on_progress: impl Fn(u32),
+    ) -> ScreenshotBackfillReport {
         for (path, candidate, metadata) in self.files {
             if cancelled.load(Ordering::Acquire) {
                 break;
@@ -47,6 +55,7 @@ impl Plan {
             } else {
                 self.report.failed += 1;
             }
+            on_progress(self.report.written + self.report.failed);
         }
         self.report.remaining = self.report.eligible - self.report.written - self.report.failed;
         self.report
@@ -55,28 +64,7 @@ impl Plan {
 
 impl DesktopScreenshotRuntime {
     pub fn backfill_accounts(&self) -> Result<BTreeMap<String, String>> {
-        Ok(screenshot::backfill_accounts(&self.db)?)
-    }
-
-    fn backfill_metadata(
-        db: &DatabaseService,
-        captured_at: i64,
-        id: &str,
-        name: &str,
-        xmp_world_id: &str,
-    ) -> Result<Option<serde_json::Value>> {
-        let Some(history) = screenshot::backfill_history(db, captured_at, id, xmp_world_id)? else {
-            return Ok(None);
-        };
-        let author = RuntimeAuthIdentity {
-            user_id: id.into(),
-            display_name: name.into(),
-        };
-        Ok(historical_screenshot_metadata(
-            &author,
-            history.location,
-            history.events,
-        ))
+        Ok(PersistenceGameStateStore::new(Arc::clone(&self.db)).screenshot_history_accounts()?)
     }
 
     pub fn preview_backfill(
@@ -101,7 +89,7 @@ impl DesktopScreenshotRuntime {
             return Err(io::Error::other("Unknown account").into());
         }
         let plan = Self::plan_backfill(
-            &self.db,
+            &PersistenceGameStateStore::new(Arc::clone(&self.db)),
             directory,
             accounts,
             account,
@@ -113,7 +101,7 @@ impl DesktopScreenshotRuntime {
     }
 
     fn plan_backfill(
-        db: &DatabaseService,
+        store: &dyn GameLogLocationQueries,
         directory: PathBuf,
         accounts: BTreeMap<String, String>,
         account: String,
@@ -139,28 +127,20 @@ impl DesktopScreenshotRuntime {
                 Err(Skip::Damaged) => report.damaged += 1,
                 Err(Skip::HasPlayers) => report.has_players += 1,
                 Err(Skip::MissingTime) => report.missing_time += 1,
-                Ok(candidate) => {
-                    let id = if candidate.author_id.is_empty() {
-                        &account
-                    } else {
-                        &candidate.author_id
-                    };
-                    let Some(name) = accounts.get(id) else {
-                        report.unknown_author += 1;
-                        continue;
-                    };
-                    if let Some(metadata) = Self::backfill_metadata(
-                        db,
-                        candidate.captured_at,
-                        id,
-                        name,
-                        &candidate.xmp_world_id,
-                    )? {
-                        files.push((path, candidate, metadata));
-                    } else {
-                        report.no_history += 1;
+                Ok(candidate) => match screenshot_history_backfill(
+                    store,
+                    &accounts,
+                    &account,
+                    &candidate.author_id,
+                    candidate.captured_at,
+                    &candidate.xmp_world_id,
+                )? {
+                    ScreenshotHistoryBackfill::Metadata(metadata) => {
+                        files.push((path, candidate, metadata))
                     }
-                }
+                    ScreenshotHistoryBackfill::UnknownAuthor => report.unknown_author += 1,
+                    ScreenshotHistoryBackfill::NoHistory => report.no_history += 1,
+                },
             }
         }
         report.eligible = files.len() as u32;
@@ -190,7 +170,14 @@ impl DesktopScreenshotRuntime {
             *running = Some((id, cancelled.clone()));
             plan
         };
-        let report = plan.execute(&cancelled);
+        let total = plan.report.eligible;
+        let report = plan.execute(&cancelled, |processed| {
+            self.event_bus.emit(ScreenshotBackfillProgress {
+                id,
+                processed,
+                total,
+            });
+        });
         *self.backfill.running.lock().unwrap() = None;
         Ok(report)
     }

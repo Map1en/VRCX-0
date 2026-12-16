@@ -6,8 +6,9 @@ use vrcx_0_application_game::{
     PlayerModerationLookup,
 };
 use vrcx_0_contracts::game_log::{
-    GameLogJoinLeaveSnapshot, GameLogLocationSnapshot, GameLogWriteBatch, GameLogWriteCount,
-    PreviousInstanceEventRow, SessionEventRow, SessionLocationSegmentRow, SessionPlayerDurationRow,
+    GameLogJoinLeaveSnapshot, GameLogLocationSnapshot, GameLogVisitSpan, GameLogWriteBatch,
+    GameLogWriteCount, PreviousInstanceEventRow, SessionEventRow, SessionLocationSegmentRow,
+    SessionPlayerDurationRow,
 };
 use vrcx_0_core::OwnerId;
 use vrcx_0_persistence::{game_log, local_moderation, DatabaseService};
@@ -19,6 +20,14 @@ pub(crate) struct PersistenceGameStateStore {
 impl PersistenceGameStateStore {
     pub(crate) fn new(db: Arc<DatabaseService>) -> Self {
         Self { db }
+    }
+
+    pub(crate) fn screenshot_history_accounts(
+        &self,
+    ) -> vrcx_0_application_core::Result<std::collections::BTreeMap<String, String>> {
+        Ok(game_log::screenshot_history_accounts(self.db.as_ref())?
+            .into_iter()
+            .collect())
     }
 }
 
@@ -91,6 +100,14 @@ impl GameLogSessionQueries for PersistenceGameStateStore {
 }
 
 impl GameLogLocationQueries for PersistenceGameStateStore {
+    fn visit_span_at(
+        &self,
+        owner: &OwnerId,
+        at: &str,
+    ) -> vrcx_0_application_core::Result<Option<GameLogVisitSpan>> {
+        Ok(game_log::get_visit_span_at(self.db.as_ref(), owner, at)?)
+    }
+
     fn location_before_or_at(
         &self,
         owner: &OwnerId,

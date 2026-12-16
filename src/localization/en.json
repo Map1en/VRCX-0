@@ -6391,6 +6391,7 @@
                 "title": "Fill in missing players",
                 "folder": "Folder · top level only",
                 "main": "Main screenshot folder",
+                "external": "External folder",
                 "custom": "Choose another folder during preview",
                 "cloud": "Cloud folders can be very slow. Files may be missed or processing interrupted. Use a local folder if possible.",
                 "account": "Account",

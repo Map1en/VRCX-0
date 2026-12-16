@@ -123,6 +123,7 @@ fn legacy_xmp_author_survives_backfill_with_a_different_selected_account() {
         .find_map(|text| serde_json::from_str::<Value>(&text).ok())
         .unwrap();
     assert_eq!(saved["author"]["id"], "usr_legacy");
+    assert_ne!(saved["author"]["displayName"], "usr_legacy");
     assert_eq!(gallery().author.id, "usr_legacy");
 }
 
@@ -170,4 +171,21 @@ fn broken_xmp_or_corrupt_image_cannot_replace_the_original() {
         .write(path, metadata())
         .is_err());
     assert_eq!(fs::read(path).unwrap(), bytes);
+}
+
+#[test]
+fn latin1_description_chunk_is_unsupported_not_damaged() {
+    let Fixture(ref path) = Fixture::new(NAME, &[]);
+    let mut data = b"Description\0".to_vec();
+    data.extend_from_slice(br#"{"application":"VRCX","author":{},"world":{}}"#);
+    let chunk = png::PngChunk {
+        index: 0,
+        chunk_type: png::ChunkType::Unknown,
+        chunk_type_str: "tEXt".into(),
+        data,
+    };
+    let mut file = png::PngFile::open_rw(path.to_str().unwrap()).unwrap();
+    assert!(file.write_chunk(&chunk).unwrap());
+    drop(file);
+    assert_eq!(Candidate::inspect(path), Err(Skip::Unsupported));
 }

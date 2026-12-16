@@ -1,8 +1,6 @@
-mod backfill;
 mod service;
 mod share;
 
-pub use backfill::{backfill_accounts, backfill_history, ScreenshotHistory};
 pub use share::{print_file_stem, ScreenshotShareService};
 
 pub use service::{

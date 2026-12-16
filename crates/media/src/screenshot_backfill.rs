@@ -40,8 +40,6 @@ impl Candidate {
         Self::read(path).map_err(|_| Skip::Damaged)?
     }
 
-    // Inspect all text chunks, including descriptions after IDAT. The gallery reader
-    // intentionally tolerates broken or missing metadata, which is unsafe for edits.
     fn read(path: &Path) -> io::Result<Result<Self, Skip>> {
         let stat = path.symlink_metadata()?;
         if !stat.is_file() {
@@ -92,12 +90,12 @@ impl Candidate {
             if !matches!(key, b"Description" | b"XML:com.adobe.xmp") {
                 continue;
             }
-            let Some(bytes) = data[key.len()..].strip_prefix(&[0; 5]) else {
-                return Ok(Err(Skip::Damaged));
-            };
             if kind != b"iTXt" {
                 return Ok(Err(Skip::Unsupported));
             }
+            let Some(bytes) = data[key.len()..].strip_prefix(&[0; 5]) else {
+                return Ok(Err(Skip::Damaged));
+            };
             let Ok(text) = std::str::from_utf8(bytes) else {
                 return Ok(Err(Skip::Damaged));
             };
@@ -222,7 +220,6 @@ impl Candidate {
         let tmp = temp.as_path();
         let result = (move || {
             let mut input = File::open(path)?;
-            // Insert directly after IHDR, retaining all other chunks byte for byte.
             let mut head = [0; 33];
             input.read_exact(&mut head)?;
             output.write_all(&head)?;

@@ -39,10 +39,7 @@ fn parse_vrc_image_recovers_legacy_author_id() {
     );
 
     assert_eq!(metadata.author.id, "usr_fallback");
-    assert_eq!(
-        metadata.author.display_name.as_deref(),
-        Some("usr_fallback")
-    );
+    assert_eq!(metadata.author.display_name, None);
 }
 
 #[test]

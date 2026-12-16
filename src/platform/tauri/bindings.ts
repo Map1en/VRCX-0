@@ -3817,6 +3817,7 @@ export type BackendRuntimeEventPayloadMap = {
     mutualGraphFetchStatus: MutualGraphFetchStatus;
     screenshotLibraryScanStatus: ScreenshotLibraryScanStatus;
     screenshotExportProgress: ScreenshotExportProgress;
+    screenshotBackfillProgress: ScreenshotBackfillProgress;
     sharedCollectionImportStatus: SharedCollectionImportStatus;
     noteExportStatus: NoteExportStatus;
     friendProfileLoadStatus: FriendProfileLoadStatusPayload;
@@ -7790,6 +7791,12 @@ export type SavedGroupFavoritesSnapshot = {
 
 export type SavedLoginParamsSnapshot = {
     username: string;
+};
+
+export type ScreenshotBackfillProgress = {
+    id: number;
+    processed: number;
+    total: number;
 };
 
 export type ScreenshotBackfillReport = {

@@ -25,3 +25,7 @@ runtime_event_payload!(
     vrcx_0_core::screenshots::ScreenshotExportProgress,
     "screenshotExportProgress"
 );
+runtime_event_payload!(
+    vrcx_0_core::screenshots::ScreenshotBackfillProgress,
+    "screenshotBackfillProgress"
+);
