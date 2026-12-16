@@ -297,19 +297,29 @@ pub fn screenshot_history_accounts(
     if !game_log_location_table_exists(db)? {
         return Ok(BTreeMap::new());
     }
-    Ok(db
-        .execute(
-            "SELECT o.user_id, COALESCE((
-                SELECT j.display_name FROM gamelog_join_leave j
-                WHERE j.owner_id = o.id AND j.user_id = o.user_id AND j.display_name <> ''
-                ORDER BY j.created_at DESC, j.id DESC LIMIT 1
-            ), '')
-             FROM owners o WHERE o.user_id <> '' ORDER BY o.id",
-            &Default::default(),
-        )?
-        .iter()
-        .map(|row| (row_string(row, 0), row_string(row, 1)))
-        .collect())
+    let mut accounts = BTreeMap::new();
+    for owner in db.execute(
+        "SELECT id, user_id FROM owners WHERE user_id <> '' ORDER BY id",
+        &Default::default(),
+    )? {
+        let user_id = row_string(&owner, 1);
+        let args = ParamsBuilder::new()
+            .set("ownerId", row_i64(&owner, 0))
+            .set("userId", user_id.as_str())
+            .build();
+        let display_name = db
+            .execute(
+                "SELECT display_name FROM gamelog_join_leave
+                 WHERE owner_id = @ownerId AND user_id = @userId AND display_name <> ''
+                 ORDER BY created_at DESC, id DESC LIMIT 1",
+                &args,
+            )?
+            .first()
+            .map(|row| row_string(row, 0))
+            .unwrap_or_default();
+        accounts.insert(user_id, display_name);
+    }
+    Ok(accounts)
 }
 
 pub fn get_location_before_or_at(
