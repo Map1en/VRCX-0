@@ -64,7 +64,7 @@ import { WorldRoomsTabRail } from './world-rooms/WorldRoomsTabRail';
 
 const defaultPrefs: SidePanelPreferences = {
     sidebarGroupByInstance: true,
-    isHideFriendsInSameInstance: true,
+    isHideFriendsInSameInstance: false,
     isSameInstanceAboveFavorites: false,
     isSidebarDivideByFriendGroup: false,
     sidebarCompactRows: false,
