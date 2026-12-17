@@ -2,7 +2,7 @@
 
 Changes that users of the crate can see. While the version is below 1.0, a breaking change raises the minor version and any other change raises the patch version.
 
-## Unreleased
+## 0.1.1 - 2026-12-17
 
 ### Changed
 
