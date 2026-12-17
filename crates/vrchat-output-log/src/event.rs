@@ -4,6 +4,12 @@
 /// facts: worlds can write arbitrary lines into the same file. Text fields are copied as
 /// written unless the field says otherwise.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize),
+    serde(tag = "type", rename_all_fields = "camelCase")
+)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 #[non_exhaustive]
 pub enum LogEvent {
     /// `[Behaviour] Entering Room: <world name>`.
@@ -195,6 +201,8 @@ pub enum LogEvent {
 
 /// Which line a [`LogEvent::VideoError`] came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 #[non_exhaustive]
 pub enum VideoErrorSource {
     /// `[Video Playback] ERROR: <message>`.
@@ -207,6 +215,8 @@ pub enum VideoErrorSource {
 
 /// Which line a [`LogEvent::ResourceLoad`] came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 #[non_exhaustive]
 pub enum ResourceKind {
     /// `Attempting to load String from URL`.

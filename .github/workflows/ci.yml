@@ -128,6 +128,8 @@ jobs:
             - run: npm run rust:clippy:ci
             - run: cargo package -p vrchat-output-log --locked
             - run: cargo package -p vrchat-location --locked
+            - run: rustup target add wasm32-unknown-unknown
+            - run: cargo check -p vrchat-output-log-js --target wasm32-unknown-unknown --locked
             - uses: taiki-e/install-action@cargo-deny
             - run: npm run rust:deny
 

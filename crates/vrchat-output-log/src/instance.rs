@@ -90,6 +90,12 @@ pub(crate) fn parse_instance_reset(content: &str) -> Recognized {
 /// Feed every event to [`InstanceState::observe`] in log order. The fields are public so the
 /// state can be saved and restored between reads.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(default, rename_all = "camelCase")
+)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 #[non_exhaustive]
 pub struct InstanceState {
     /// World name from the last [`LogEvent::InstanceEntering`], cleared on
@@ -102,6 +108,12 @@ pub struct InstanceState {
 
 /// An instance change completed by [`InstanceState::observe`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize),
+    serde(tag = "type", rename_all_fields = "camelCase")
+)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 #[non_exhaustive]
 pub enum InstanceTransition {
     /// From [`LogEvent::InstanceJoining`].

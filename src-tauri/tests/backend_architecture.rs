@@ -28,7 +28,9 @@ fn rust_sources_below(path: &str) -> Vec<PathBuf> {
     sources
 }
 
-fn dependency_names(package_name: &str, kind: DependencyKind) -> BTreeSet<String> {
+fn package_dependencies(
+    package_name: &str,
+) -> impl Iterator<Item = &'static cargo_metadata::Dependency> {
     static METADATA: OnceLock<cargo_metadata::Metadata> = OnceLock::new();
     let metadata = METADATA.get_or_init(|| {
         MetadataCommand::new()
@@ -42,9 +44,11 @@ fn dependency_names(package_name: &str, kind: DependencyKind) -> BTreeSet<String
         .iter()
         .find(|package| package.name.as_str() == package_name)
         .unwrap_or_else(|| panic!("find Cargo package {package_name}"));
-    package
-        .dependencies
-        .iter()
+    package.dependencies.iter()
+}
+
+fn dependency_names(package_name: &str, kind: DependencyKind) -> BTreeSet<String> {
+    package_dependencies(package_name)
         .filter(|dependency| dependency.kind == kind)
         .map(|dependency| dependency.name.clone())
         .collect()
@@ -577,11 +581,23 @@ fn mcp_and_assistant_do_not_construct_from_complete_host_state() {
 
 #[test]
 fn vrchat_output_log_stays_a_leaf_crate() {
-    let dependencies = normal_dependency_names("vrchat-output-log");
-    let allowed = BTreeSet::from(["chrono".to_string()]);
+    let names = |optional: bool| -> BTreeSet<&str> {
+        package_dependencies("vrchat-output-log")
+            .filter(|dependency| {
+                dependency.kind == DependencyKind::Normal && dependency.optional == optional
+            })
+            .map(|dependency| dependency.name.as_str())
+            .collect()
+    };
+    let required = names(false);
+    let optional = names(true);
     assert!(
-        dependencies.is_subset(&allowed),
-        "vrchat-output-log gained dependencies outside {allowed:?}: {dependencies:?}"
+        required.is_subset(&BTreeSet::from(["chrono"])),
+        "vrchat-output-log gained required dependencies: {required:?}"
+    );
+    assert!(
+        optional.is_subset(&BTreeSet::from(["serde", "tsify", "wasm-bindgen"])),
+        "vrchat-output-log gained optional dependencies: {optional:?}"
     );
 }
 

@@ -62,6 +62,13 @@ The format changes between client builds without notice. Treat every event as wh
 
 Lines no recognizer matches are still available through `LogLine::tag` and `LogLine::message`.
 
+## Features
+
+- `serde`: `Serialize` for events and instance transitions, and `Serialize` and `Deserialize` for `InstanceState`. `LogEvent` and `InstanceTransition` are tagged with a `type` field, such as `{"type":"PlayerJoined","displayName":"Example","userId":null}`.
+- `tsify`: TypeScript declarations for the same types, for WebAssembly builds with `wasm-bindgen`. Enables `serde`.
+
+The npm package [`vrchat-output-log`](https://www.npmjs.com/package/vrchat-output-log) is built from this crate with these features.
+
 ## License
 
 Licensed under either of [Apache License, Version 2.0](https://github.com/Map1en/VRCX-0/blob/HEAD/crates/vrchat-output-log/LICENSE-APACHE) or [MIT license](https://github.com/Map1en/VRCX-0/blob/HEAD/crates/vrchat-output-log/LICENSE-MIT), at your option.

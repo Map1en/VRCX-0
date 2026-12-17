@@ -7,6 +7,8 @@ mod line;
 mod moderation;
 mod notifications;
 mod robustness;
+#[cfg(feature = "serde")]
+mod serde;
 mod users;
 mod video;
 

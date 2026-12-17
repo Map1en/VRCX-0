@@ -1,0 +1,31 @@
+[package]
+name = "vrchat-output-log-js"
+version = "0.1.2"
+edition = "2021"
+rust-version = "1.88"
+authors = ["Map1en"]
+license = "MIT OR Apache-2.0"
+description = "Recognizes events in VRChat output_log files: instances, players, avatars, video players, moderation and more"
+repository = "https://github.com/Map1en/VRCX-0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+chrono = { version = "0.4.20", default-features = false, features = ["alloc"] }
+serde = { version = "1.0.200", features = ["derive"] }
+tsify = { version = "0.5.8", default-features = false, features = ["js"] }
+vrchat-output-log = { path = "../vrchat-output-log", features = ["tsify"] }
+wasm-bindgen = "0.2.100"
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = [
+    "-O",
+    "--enable-bulk-memory",
+    "--enable-mutable-globals",
+    "--enable-nontrapping-float-to-int",
+    "--enable-reference-types",
+    "--enable-sign-ext",
+    "--enable-multivalue",
+]

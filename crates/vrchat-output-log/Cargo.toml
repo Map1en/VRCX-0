@@ -1,6 +1,6 @@
 [package]
 name = "vrchat-output-log"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 rust-version = "1.88"
 authors = ["Map1en"]
@@ -14,6 +14,14 @@ exclude = ["tests/corpus", "tests/corpus.rs"]
 
 [dependencies]
 chrono = { version = "0.4.20", default-features = false }
+serde = { version = "1.0.200", features = ["derive"], optional = true }
+tsify = { version = "0.5.8", default-features = false, features = ["js"], optional = true }
+wasm-bindgen = { version = "0.2.100", optional = true }
+
+[features]
+serde = ["dep:serde"]
+tsify = ["serde", "dep:tsify", "dep:wasm-bindgen"]
 
 [dev-dependencies]
 proptest = { workspace = true }
+serde_json = { workspace = true }

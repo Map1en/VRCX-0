@@ -15,6 +15,7 @@ members = [
     "crates/media",
     "crates/osc",
     "crates/vrchat-output-log",
+    "crates/vrchat-output-log-js",
     "crates/vrchat-location",
     "crates/runtime-event",
     "crates/contracts",
