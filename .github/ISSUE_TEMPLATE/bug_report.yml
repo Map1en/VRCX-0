@@ -8,6 +8,8 @@ body:
           value: |
               Thanks for reporting! Please make sure you're on the **latest version** first — the bug may already be fixed.
 
+              Know how to fix it? A PR is welcome — see [CONTRIBUTING.md](https://github.com/Map1en/VRCX-0/blob/master/CONTRIBUTING.md).
+
               Need quick help? Join our [Discord](https://discord.gg/fehKP3SVPN).
 
     - type: input

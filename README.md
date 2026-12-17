@@ -182,6 +182,7 @@ renders natively and supports both OpenVR (SteamVR) and OpenXR.
 
 - Questions and chat: [Discord](https://discord.gg/fehKP3SVPN)
 - Bug reports and feature requests: [GitHub Issues](https://github.com/Map1en/VRCX-0/issues)
+- Contributing: VRCX-0 is built together with its community, and bug fixes and features are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md)
 - Dev blog: [blog.vrcx-0.dev](https://blog.vrcx-0.dev/en/)
 
 ## How it's built

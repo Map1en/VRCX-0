@@ -139,6 +139,7 @@ VRCX-0 をインストールすると、VRCX のデータベースと設定を�
 
 - 質問・交流：[Discord](https://discord.gg/fehKP3SVPN)
 - 不具合報告・機能リクエスト：[GitHub Issues](https://github.com/Map1en/VRCX-0/issues)
+- コントリビュート：VRCX-0 はコミュニティと一緒に作っています。不具合の修正も新機能も歓迎します。詳しくは [CONTRIBUTING.md](CONTRIBUTING.md) をご覧ください
 - 開発ブログ：[blog.vrcx-0.dev](https://blog.vrcx-0.dev/ja/)
 
 ## 技術構成

@@ -139,6 +139,7 @@ VRCX-0을 설치하면 VRCX 데이터베이스와 설정을 자동으로 가져�
 
 - 질문 및 소통: [Discord](https://discord.gg/fehKP3SVPN)
 - 버그 제보 및 기능 요청: [GitHub Issues](https://github.com/Map1en/VRCX-0/issues)
+- 기여하기: VRCX-0은 커뮤니티와 함께 만들어 갑니다. 버그 수정과 새 기능 모두 환영하며, 자세한 내용은 [CONTRIBUTING.md](CONTRIBUTING.md)를 확인하세요
 - 개발 블로그: [blog.vrcx-0.dev](https://blog.vrcx-0.dev/en/)
 
 ## 기술 구조

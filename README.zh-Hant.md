@@ -139,6 +139,7 @@ VRCX-0 支援 Windows、macOS（Apple Silicon 與 Intel）和 Linux。大部分�
 
 - 交流與提問：[Discord](https://discord.gg/fehKP3SVPN)
 - 問題回報與功能建議：[GitHub Issues](https://github.com/Map1en/VRCX-0/issues)
+- 參與貢獻：VRCX-0 由社群一起建設，歡迎修正 bug 與貢獻新功能，詳見 [CONTRIBUTING.md](CONTRIBUTING.md)
 - 開發部落格：[blog.vrcx-0.dev](https://blog.vrcx-0.dev/zh/)
 
 ## 技術架構
