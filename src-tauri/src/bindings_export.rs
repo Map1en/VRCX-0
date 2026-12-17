@@ -787,29 +787,20 @@ pub fn builder() -> Builder<tauri::Wry> {
 }
 
 pub fn export_bindings() -> Result<(), String> {
-    // The specta type-graph walk recurses deeply over the full command surface,
-    // so run it on a thread with a large stack to avoid overflow.
-    std::thread::Builder::new()
-        .stack_size(256 * 1024 * 1024)
-        .spawn(|| {
-            let raw_path =
-                std::env::temp_dir().join(format!("vrcx-0-bindings-{}.raw.ts", std::process::id()));
-            builder()
-                .export(Typescript::default(), &raw_path)
-                .map_err(|error| format!("export typescript bindings: {error}"))?;
-            let raw = std::fs::read_to_string(&raw_path);
-            let _ = std::fs::remove_file(&raw_path);
-            let raw = raw.map_err(|error| format!("read raw bindings: {error}"))?;
-            let path = concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../src/platform/tauri/bindings.ts"
-            );
-            let patched = patch_bindings(&raw)?;
-            std::fs::write(path, patched).map_err(|error| format!("write bindings.ts: {error}"))
-        })
-        .map_err(|error| format!("spawn export thread: {error}"))?
-        .join()
-        .map_err(|_| "export thread panicked".to_string())?
+    let raw_path =
+        std::env::temp_dir().join(format!("vrcx-0-bindings-{}.raw.ts", std::process::id()));
+    builder()
+        .export(Typescript::default(), &raw_path)
+        .map_err(|error| format!("export typescript bindings: {error}"))?;
+    let raw = std::fs::read_to_string(&raw_path);
+    let _ = std::fs::remove_file(&raw_path);
+    let raw = raw.map_err(|error| format!("read raw bindings: {error}"))?;
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../src/platform/tauri/bindings.ts"
+    );
+    let patched = patch_bindings(&raw)?;
+    std::fs::write(path, patched).map_err(|error| format!("write bindings.ts: {error}"))
 }
 
 // Post-process the tauri-specta output to fit this app's frontend bridge:
@@ -876,7 +867,7 @@ fn validate_patched_bindings(result: &str) -> Result<(), String> {
     }
 
     let forbidden_fragments = [
-        "@tauri-apps/api/core",
+        GENERATED_INVOKE_IMPORT,
         "export type Value =",
         ": any",
         "<any>",

@@ -1,3 +1,5 @@
+import type { InvokeOptions } from '@tauri-apps/api/core';
+
 import { recordErrorLog } from '../../services/errorLogService';
 import { notifySQLiteError } from '../../shared/sqliteErrorEvents';
 import { normalizePlatformError } from './errors';
@@ -70,11 +72,12 @@ function recordSlowCommand(
 
 export function invoke<TReturn = unknown>(
     command: string,
-    args?: Record<string, unknown>
+    args?: Record<string, unknown>,
+    options?: InvokeOptions
 ): CommandPromise<TReturn> {
     const startedAt = performance.now();
     const visibleAtStart = isPageVisible();
-    const request = invokeTauri<TReturn>(command, args);
+    const request = invokeTauri<TReturn>(command, args, options);
     const telemetryName = slowCommandName(command, args);
     void request.then(
         () => recordSlowCommand(telemetryName, startedAt, visibleAtStart),
