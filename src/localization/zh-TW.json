@@ -5988,6 +5988,8 @@
             "pronouns_placeholder": "請輸入你的代稱"
         },
         "new_instance": {
+            "details": "房間資訊",
+            "details_empty": "未設定",
             "header": "新房間",
             "access_type": "房間種類",
             "access_type_public": "公開",

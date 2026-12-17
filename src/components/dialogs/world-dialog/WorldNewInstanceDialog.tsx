@@ -1,4 +1,4 @@
-import { ChevronDownIcon, RotateCcwIcon } from 'lucide-react';
+import { ChevronDownIcon, ChevronRightIcon, RotateCcwIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -7,6 +7,11 @@ import { languageOptionLabel } from '@/shared/utils/userLanguage';
 import { HintTooltip } from '@/ui/hint-tooltip';
 import { Button } from '@/ui/shadcn/button';
 import { Checkbox } from '@/ui/shadcn/checkbox';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger
+} from '@/ui/shadcn/collapsible';
 import {
     Dialog,
     DialogContent,
@@ -38,7 +43,10 @@ import { ToggleGroup, ToggleGroupItem } from '@/ui/shadcn/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/shadcn/tooltip';
 
 import { useSpokenLanguageSelection } from '../useSpokenLanguageSelection';
-import { normalizeMinimumAvatarPerformance } from './worldDialogHelpers';
+import {
+    normalizeInstanceAccessType,
+    normalizeMinimumAvatarPerformance
+} from './worldDialogHelpers';
 import {
     INSTANCE_DESCRIPTION_MAX,
     INSTANCE_DISPLAY_NAME_MAX,
@@ -286,6 +294,26 @@ export function WorldNewInstanceDialog({
         label: instanceCreateOptionLabel(vibe, 'vibe', t)
     }));
 
+    const selectedCategory = createOptions?.categories.find(
+        (category) => category.id === form.categoryId
+    );
+    const detailsSummary =
+        [
+            selectedCategory &&
+                instanceCreateOptionLabel(selectedCategory, 'category', t),
+            ...form.languages.map(
+                (key) =>
+                    languageItems.find((item) => item.value === key)?.label ??
+                    key
+            ),
+            ...form.vibeIds.map(
+                (id) => vibeItems.find((item) => item.value === id)?.label ?? id
+            ),
+            form.description.trim()
+        ]
+            .filter(Boolean)
+            .join(' · ') || t('dialog.new_instance.details_empty');
+
     function patchGroupId(groupId: string | null) {
         const normalizedGroupId = groupId || '';
         const group = groupOptions.find(
@@ -419,44 +447,204 @@ export function WorldNewInstanceDialog({
                     </TabsList>
                     <TabsContent value="Normal">
                         <div className="flex flex-col gap-4">
-                            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                                <Field>
-                                    <FieldLabel>
-                                        {t('dialog.world.label.access')}
-                                    </FieldLabel>
-                                    <Select
-                                        value={form.accessType}
-                                        items={accessTypeOptions.map(
-                                            (option) => ({
-                                                value: option.value,
-                                                label: t(option.labelKey)
-                                            })
-                                        )}
-                                        onValueChange={(value) =>
-                                            patchForm({
-                                                accessType: value || 'public'
-                                            })
+                            <Field className="@container">
+                                <FieldLabel>
+                                    {t('dialog.world.label.access')}
+                                </FieldLabel>
+                                <Tabs
+                                    value={form.accessType}
+                                    onValueChange={(value) => {
+                                        const next =
+                                            normalizeInstanceAccessType(value);
+                                        if (next) {
+                                            patchForm({ accessType: next });
                                         }
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                {accessTypeOptions.map(
-                                                    (option) => (
-                                                        <SelectItem
-                                                            key={option.value}
-                                                            value={option.value}
-                                                        >
-                                                            {t(option.labelKey)}
-                                                        </SelectItem>
-                                                    )
+                                    }}
+                                >
+                                    <TabsList className="grid w-full grid-cols-3 gap-0.5 @xl:grid-cols-6">
+                                        {accessTypeOptions.map((option) => (
+                                            <TabsTrigger
+                                                key={option.value}
+                                                value={option.value}
+                                                className="min-w-0"
+                                            >
+                                                <span className="truncate">
+                                                    {t(option.labelKey)}
+                                                </span>
+                                            </TabsTrigger>
+                                        ))}
+                                    </TabsList>
+                                </Tabs>
+                            </Field>
+                            {form.accessType === 'group' ? (
+                                <div className="grid gap-x-6 gap-y-4 rounded-lg border p-4 sm:grid-cols-2">
+                                    <Field>
+                                        <FieldLabel htmlFor="world-instance-group-id">
+                                            {t('dialog.new_instance.group_id')}
+                                        </FieldLabel>
+                                        {renderGroupPicker(
+                                            'world-instance-group-id'
+                                        )}
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel>
+                                            {t(
+                                                'dialog.new_instance.group_access_type'
+                                            )}
+                                        </FieldLabel>
+                                        <Select
+                                            value={form.groupAccessType}
+                                            items={groupAccessTypeOptions.map(
+                                                (option) => ({
+                                                    value: option.value,
+                                                    label: t(option.labelKey)
+                                                })
+                                            )}
+                                            onValueChange={(value) =>
+                                                patchForm({
+                                                    groupAccessType:
+                                                        value || 'plus'
+                                                })
+                                            }
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    {groupAccessTypeOptions.map(
+                                                        (option) => (
+                                                            <SelectItem
+                                                                key={
+                                                                    option.value
+                                                                }
+                                                                value={
+                                                                    option.value
+                                                                }
+                                                            >
+                                                                {t(
+                                                                    option.labelKey
+                                                                )}
+                                                            </SelectItem>
+                                                        )
+                                                    )}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel htmlFor="world-instance-minimum-avatar-performance">
+                                            {t(
+                                                'dialog.new_instance.minimum_avatar_performance'
+                                            )}
+                                        </FieldLabel>
+                                        <Select
+                                            value={
+                                                form.minimumAvatarPerformance ||
+                                                'none'
+                                            }
+                                            items={minimumAvatarPerformanceOptions.map(
+                                                (option) => ({
+                                                    value: option.value,
+                                                    label: t(option.labelKey)
+                                                })
+                                            )}
+                                            onValueChange={(value) =>
+                                                patchForm({
+                                                    minimumAvatarPerformance:
+                                                        normalizeMinimumAvatarPerformance(
+                                                            value === 'none'
+                                                                ? ''
+                                                                : value
+                                                        )
+                                                })
+                                            }
+                                        >
+                                            <SelectTrigger id="world-instance-minimum-avatar-performance">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    {minimumAvatarPerformanceOptions.map(
+                                                        (option) => (
+                                                            <SelectItem
+                                                                key={
+                                                                    option.value
+                                                                }
+                                                                value={
+                                                                    option.value
+                                                                }
+                                                            >
+                                                                {t(
+                                                                    option.labelKey
+                                                                )}
+                                                            </SelectItem>
+                                                        )
+                                                    )}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    </Field>
+                                    {form.groupAccessType === 'members' ? (
+                                        <Field>
+                                            <FieldLabel htmlFor="world-instance-role-ids">
+                                                {t(
+                                                    'dialog.world.label.role_ids'
                                                 )}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
-                                </Field>
+                                            </FieldLabel>
+                                            <Input
+                                                id="world-instance-role-ids"
+                                                value={form.roleIds}
+                                                onChange={(event) =>
+                                                    patchForm({
+                                                        roleIds:
+                                                            event.target.value
+                                                    })
+                                                }
+                                            />
+                                        </Field>
+                                    ) : null}
+                                    <FieldGroup
+                                        data-slot="checkbox-group"
+                                        className="flex-row flex-wrap data-[slot=checkbox-group]:gap-x-6 sm:col-span-2"
+                                    >
+                                        <Field orientation="horizontal">
+                                            <Checkbox
+                                                id="world-instance-queue-enabled"
+                                                checked={form.queueEnabled}
+                                                onCheckedChange={(value) =>
+                                                    patchForm({
+                                                        queueEnabled:
+                                                            Boolean(value)
+                                                    })
+                                                }
+                                            />
+                                            <FieldLabel htmlFor="world-instance-queue-enabled">
+                                                {t(
+                                                    'dialog.world.label.queue_enabled'
+                                                )}
+                                            </FieldLabel>
+                                        </Field>
+                                        <Field orientation="horizontal">
+                                            <Checkbox
+                                                id="world-instance-age-gate"
+                                                checked={form.ageGate}
+                                                onCheckedChange={(value) =>
+                                                    patchForm({
+                                                        ageGate: Boolean(value)
+                                                    })
+                                                }
+                                            />
+                                            <FieldLabel htmlFor="world-instance-age-gate">
+                                                {t(
+                                                    'dialog.world.label.age_gate'
+                                                )}
+                                            </FieldLabel>
+                                        </Field>
+                                    </FieldGroup>
+                                </div>
+                            ) : null}
+                            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
                                 <Field>
                                     <FieldLabel htmlFor="world-instance-display-name">
                                         {t('dialog.new_instance.display_name')}
@@ -527,132 +715,6 @@ export function WorldNewInstanceDialog({
                                         ) : null}
                                     </Popover>
                                 </Field>
-                            </div>
-                            <Field>
-                                <div className="flex items-center justify-between gap-2">
-                                    <FieldLabel htmlFor="world-instance-description">
-                                        {t('dialog.new_instance.description')}
-                                    </FieldLabel>
-                                    <span className="text-muted-foreground text-xs tabular-nums">
-                                        {form.description.length}/
-                                        {INSTANCE_DESCRIPTION_MAX}
-                                    </span>
-                                </div>
-                                <Textarea
-                                    id="world-instance-description"
-                                    rows={3}
-                                    value={form.description}
-                                    maxLength={INSTANCE_DESCRIPTION_MAX}
-                                    className="resize-none"
-                                    onChange={(event) =>
-                                        patchForm({
-                                            description: event.target.value
-                                        })
-                                    }
-                                />
-                            </Field>
-                            {createOptions?.categories.length ? (
-                                <Field>
-                                    <FieldLabel>
-                                        {t('dialog.new_instance.category')}
-                                    </FieldLabel>
-                                    <ToggleGroup
-                                        variant="outline"
-                                        size="sm"
-                                        value={[form.categoryId]}
-                                        className="flex w-full flex-wrap gap-1.5"
-                                    >
-                                        {createOptions.categories.map(
-                                            (category) => {
-                                                const translated =
-                                                    instanceCreateOptionTranslation(
-                                                        category,
-                                                        'category',
-                                                        t
-                                                    );
-                                                const item = (
-                                                    <ToggleGroupItem
-                                                        key={category.id}
-                                                        value={category.id}
-                                                        disabled={submitting}
-                                                        className="rounded-full! border! px-3 text-xs"
-                                                        onClick={() =>
-                                                            patchForm({
-                                                                categoryId:
-                                                                    category.id
-                                                            })
-                                                        }
-                                                    >
-                                                        <span className="truncate">
-                                                            {category.name}
-                                                        </span>
-                                                    </ToggleGroupItem>
-                                                );
-                                                return translated ? (
-                                                    <Tooltip key={category.id}>
-                                                        <TooltipTrigger
-                                                            render={item}
-                                                        />
-                                                        <TooltipContent>
-                                                            {translated}
-                                                        </TooltipContent>
-                                                    </Tooltip>
-                                                ) : (
-                                                    item
-                                                );
-                                            }
-                                        )}
-                                    </ToggleGroup>
-                                </Field>
-                            ) : null}
-                            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                                <WorldNewInstanceMultiSelectField
-                                    id="world-instance-languages"
-                                    label={t('dialog.user.label.languages')}
-                                    placeholder={t(
-                                        'dialog.user.action.select_language'
-                                    )}
-                                    description={
-                                        languageSelection.languageOptionsStatus ===
-                                        'error'
-                                            ? t(
-                                                  'dialog.user.label.vrchat_language_list_unavailable_using_local_language_codes'
-                                              )
-                                            : undefined
-                                    }
-                                    options={languageItems}
-                                    value={form.languages}
-                                    limit={INSTANCE_LANGUAGE_LIMIT}
-                                    disabled={submitting}
-                                    onChange={(languages) =>
-                                        patchForm({ languages })
-                                    }
-                                />
-                                {createOptions ? (
-                                    <>
-                                        <WorldNewInstanceMultiSelectField
-                                            id="world-instance-vibes"
-                                            label={t(
-                                                'dialog.new_instance.vibes'
-                                            )}
-                                            placeholder={t(
-                                                'dialog.new_instance.vibes_placeholder'
-                                            )}
-                                            description={t(
-                                                'dialog.new_instance.vibes_hint'
-                                            )}
-                                            options={vibeItems}
-                                            value={form.vibeIds}
-                                            limit={INSTANCE_VIBE_LIMIT}
-                                            disabled={submitting}
-                                            onChange={(vibeIds) =>
-                                                patchForm({ vibeIds })
-                                            }
-                                        />
-                                    </>
-                                ) : null}
-                            </div>
-                            <div className="grid gap-x-6 gap-y-4 border-t pt-4 sm:grid-cols-2">
                                 <Field>
                                     <FieldLabel>
                                         {t('dialog.new_instance.region')}
@@ -686,180 +748,185 @@ export function WorldNewInstanceDialog({
                                         </SelectContent>
                                     </Select>
                                 </Field>
-                                {form.accessType === 'group' ? (
-                                    <>
+                            </div>
+                            <Collapsible className="border-t pt-2">
+                                <CollapsibleTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            className="group/details h-auto w-full justify-start gap-2 px-2 py-2 text-left aria-expanded:bg-transparent aria-expanded:hover:bg-(--state-hover-surface)"
+                                        />
+                                    }
+                                >
+                                    <ChevronRightIcon className="text-muted-foreground shrink-0 transition-transform group-aria-expanded/details:rotate-90" />
+                                    <span className="shrink-0 font-medium">
+                                        {t('dialog.new_instance.details')}
+                                    </span>
+                                    <span className="text-muted-foreground min-w-0 flex-1 truncate text-xs font-normal">
+                                        {detailsSummary}
+                                    </span>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent>
+                                    <div className="flex flex-col gap-4 pt-2">
                                         <Field>
-                                            <FieldLabel htmlFor="world-instance-group-id">
-                                                {t(
-                                                    'dialog.new_instance.group_id'
-                                                )}
-                                            </FieldLabel>
-                                            {renderGroupPicker(
-                                                'world-instance-group-id'
-                                            )}
-                                        </Field>
-                                        <Field>
-                                            <FieldLabel htmlFor="world-instance-minimum-avatar-performance">
-                                                {t(
-                                                    'dialog.new_instance.minimum_avatar_performance'
-                                                )}
-                                            </FieldLabel>
-                                            <Select
-                                                value={
-                                                    form.minimumAvatarPerformance ||
-                                                    'none'
-                                                }
-                                                items={minimumAvatarPerformanceOptions.map(
-                                                    (option) => ({
-                                                        value: option.value,
-                                                        label: t(
-                                                            option.labelKey
-                                                        )
-                                                    })
-                                                )}
-                                                onValueChange={(value) =>
-                                                    patchForm({
-                                                        minimumAvatarPerformance:
-                                                            normalizeMinimumAvatarPerformance(
-                                                                value === 'none'
-                                                                    ? ''
-                                                                    : value
-                                                            )
-                                                    })
-                                                }
-                                            >
-                                                <SelectTrigger id="world-instance-minimum-avatar-performance">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectGroup>
-                                                        {minimumAvatarPerformanceOptions.map(
-                                                            (option) => (
-                                                                <SelectItem
-                                                                    key={
-                                                                        option.value
-                                                                    }
-                                                                    value={
-                                                                        option.value
-                                                                    }
-                                                                >
-                                                                    {t(
-                                                                        option.labelKey
-                                                                    )}
-                                                                </SelectItem>
-                                                            )
-                                                        )}
-                                                    </SelectGroup>
-                                                </SelectContent>
-                                            </Select>
-                                        </Field>
-                                        <Field>
-                                            <FieldLabel>
-                                                {t(
-                                                    'dialog.new_instance.group_access_type'
-                                                )}
-                                            </FieldLabel>
-                                            <Select
-                                                value={form.groupAccessType}
-                                                items={groupAccessTypeOptions.map(
-                                                    (option) => ({
-                                                        value: option.value,
-                                                        label: t(
-                                                            option.labelKey
-                                                        )
-                                                    })
-                                                )}
-                                                onValueChange={(value) =>
-                                                    patchForm({
-                                                        groupAccessType:
-                                                            value || 'plus'
-                                                    })
-                                                }
-                                            >
-                                                <SelectTrigger>
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectGroup>
-                                                        {groupAccessTypeOptions.map(
-                                                            (option) => (
-                                                                <SelectItem
-                                                                    key={
-                                                                        option.value
-                                                                    }
-                                                                    value={
-                                                                        option.value
-                                                                    }
-                                                                >
-                                                                    {t(
-                                                                        option.labelKey
-                                                                    )}
-                                                                </SelectItem>
-                                                            )
-                                                        )}
-                                                    </SelectGroup>
-                                                </SelectContent>
-                                            </Select>
-                                        </Field>
-                                        {form.groupAccessType === 'members' ? (
-                                            <Field>
-                                                <FieldLabel htmlFor="world-instance-role-ids">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <FieldLabel htmlFor="world-instance-description">
                                                     {t(
-                                                        'dialog.world.label.role_ids'
+                                                        'dialog.new_instance.description'
                                                     )}
                                                 </FieldLabel>
-                                                <Input
-                                                    id="world-instance-role-ids"
-                                                    value={form.roleIds}
-                                                    onChange={(event) =>
-                                                        patchForm({
-                                                            roleIds:
-                                                                event.target
-                                                                    .value
-                                                        })
-                                                    }
-                                                />
+                                                <span className="text-muted-foreground text-xs tabular-nums">
+                                                    {form.description.length}/
+                                                    {INSTANCE_DESCRIPTION_MAX}
+                                                </span>
+                                            </div>
+                                            <Textarea
+                                                id="world-instance-description"
+                                                rows={3}
+                                                value={form.description}
+                                                maxLength={
+                                                    INSTANCE_DESCRIPTION_MAX
+                                                }
+                                                className="resize-none"
+                                                onChange={(event) =>
+                                                    patchForm({
+                                                        description:
+                                                            event.target.value
+                                                    })
+                                                }
+                                            />
+                                        </Field>
+                                        {createOptions?.categories.length ? (
+                                            <Field>
+                                                <FieldLabel>
+                                                    {t(
+                                                        'dialog.new_instance.category'
+                                                    )}
+                                                </FieldLabel>
+                                                <ToggleGroup
+                                                    variant="outline"
+                                                    size="sm"
+                                                    value={[form.categoryId]}
+                                                    className="flex w-full flex-wrap gap-1.5"
+                                                >
+                                                    {createOptions.categories.map(
+                                                        (category) => {
+                                                            const translated =
+                                                                instanceCreateOptionTranslation(
+                                                                    category,
+                                                                    'category',
+                                                                    t
+                                                                );
+                                                            const item = (
+                                                                <ToggleGroupItem
+                                                                    key={
+                                                                        category.id
+                                                                    }
+                                                                    value={
+                                                                        category.id
+                                                                    }
+                                                                    disabled={
+                                                                        submitting
+                                                                    }
+                                                                    className="rounded-full! border! px-3 text-xs"
+                                                                    onClick={() =>
+                                                                        patchForm(
+                                                                            {
+                                                                                categoryId:
+                                                                                    category.id
+                                                                            }
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <span className="truncate">
+                                                                        {
+                                                                            category.name
+                                                                        }
+                                                                    </span>
+                                                                </ToggleGroupItem>
+                                                            );
+                                                            return translated ? (
+                                                                <Tooltip
+                                                                    key={
+                                                                        category.id
+                                                                    }
+                                                                >
+                                                                    <TooltipTrigger
+                                                                        render={
+                                                                            item
+                                                                        }
+                                                                    />
+                                                                    <TooltipContent>
+                                                                        {
+                                                                            translated
+                                                                        }
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                            ) : (
+                                                                item
+                                                            );
+                                                        }
+                                                    )}
+                                                </ToggleGroup>
                                             </Field>
                                         ) : null}
-                                        <FieldGroup data-slot="checkbox-group">
-                                            <Field orientation="horizontal">
-                                                <Checkbox
-                                                    id="world-instance-queue-enabled"
-                                                    checked={form.queueEnabled}
-                                                    onCheckedChange={(value) =>
-                                                        patchForm({
-                                                            queueEnabled:
-                                                                Boolean(value)
-                                                        })
-                                                    }
-                                                />
-                                                <FieldLabel htmlFor="world-instance-queue-enabled">
-                                                    {t(
-                                                        'dialog.world.label.queue_enabled'
-                                                    )}
-                                                </FieldLabel>
-                                            </Field>
-                                            <Field orientation="horizontal">
-                                                <Checkbox
-                                                    id="world-instance-age-gate"
-                                                    checked={form.ageGate}
-                                                    onCheckedChange={(value) =>
-                                                        patchForm({
-                                                            ageGate:
-                                                                Boolean(value)
-                                                        })
-                                                    }
-                                                />
-                                                <FieldLabel htmlFor="world-instance-age-gate">
-                                                    {t(
-                                                        'dialog.world.label.age_gate'
-                                                    )}
-                                                </FieldLabel>
-                                            </Field>
-                                        </FieldGroup>
-                                    </>
-                                ) : null}
-                            </div>
+                                        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                                            <WorldNewInstanceMultiSelectField
+                                                id="world-instance-languages"
+                                                label={t(
+                                                    'dialog.user.label.languages'
+                                                )}
+                                                placeholder={t(
+                                                    'dialog.user.action.select_language'
+                                                )}
+                                                description={
+                                                    languageSelection.languageOptionsStatus ===
+                                                    'error'
+                                                        ? t(
+                                                              'dialog.user.label.vrchat_language_list_unavailable_using_local_language_codes'
+                                                          )
+                                                        : undefined
+                                                }
+                                                options={languageItems}
+                                                value={form.languages}
+                                                limit={INSTANCE_LANGUAGE_LIMIT}
+                                                disabled={submitting}
+                                                onChange={(languages) =>
+                                                    patchForm({ languages })
+                                                }
+                                            />
+                                            {createOptions ? (
+                                                <>
+                                                    <WorldNewInstanceMultiSelectField
+                                                        id="world-instance-vibes"
+                                                        label={t(
+                                                            'dialog.new_instance.vibes'
+                                                        )}
+                                                        placeholder={t(
+                                                            'dialog.new_instance.vibes_placeholder'
+                                                        )}
+                                                        description={t(
+                                                            'dialog.new_instance.vibes_hint'
+                                                        )}
+                                                        options={vibeItems}
+                                                        value={form.vibeIds}
+                                                        limit={
+                                                            INSTANCE_VIBE_LIMIT
+                                                        }
+                                                        disabled={submitting}
+                                                        onChange={(vibeIds) =>
+                                                            patchForm({
+                                                                vibeIds
+                                                            })
+                                                        }
+                                                    />
+                                                </>
+                                            ) : null}
+                                        </div>
+                                    </div>
+                                </CollapsibleContent>
+                            </Collapsible>
                         </div>
                     </TabsContent>
                     <TabsContent value="Legacy">

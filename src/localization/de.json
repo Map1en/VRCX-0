@@ -5961,6 +5961,8 @@
             "pronouns_placeholder": "Bitte gib deine Pronomen ein"
         },
         "new_instance": {
+            "details": "Instanzdetails",
+            "details_empty": "Nicht festgelegt",
             "header": "Neue Instanz",
             "access_type": "Zugriffstyp",
             "access_type_public": "Öffentlich",

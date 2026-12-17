@@ -5961,6 +5961,8 @@
             "pronouns_placeholder": "Por favor, insira seus pronomes"
         },
         "new_instance": {
+            "details": "Detalhes da instância",
+            "details_empty": "Não definido",
             "header": "Nova Instância",
             "access_type": "Tipo de Acesso",
             "access_type_public": "Público",

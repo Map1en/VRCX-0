@@ -5995,6 +5995,8 @@
             "pronouns_placeholder": "Пожалуйста, введите своё местоимение"
         },
         "new_instance": {
+            "details": "Сведения об инстансе",
+            "details_empty": "Не задано",
             "header": "Новый инстанс",
             "access_type": "Тип доступа",
             "access_type_public": "Публичный",

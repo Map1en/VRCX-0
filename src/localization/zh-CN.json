@@ -5997,6 +5997,8 @@
             "pronouns_placeholder": "请输入你的人称代词（例如武装直升机）"
         },
         "new_instance": {
+            "details": "房间详情",
+            "details_empty": "未设置",
             "header": "新房间",
             "access_type": "房间类型",
             "access_type_public": "公开",

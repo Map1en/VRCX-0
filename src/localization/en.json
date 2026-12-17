@@ -6011,6 +6011,8 @@
             "pronouns_placeholder": "Enter your pronouns"
         },
         "new_instance": {
+            "details": "Instance Details",
+            "details_empty": "Not set",
             "header": "New Instance",
             "access_type": "Access Type",
             "access_type_public": "Public",

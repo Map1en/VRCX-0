@@ -5992,6 +5992,8 @@
             "pronouns_placeholder": "代名詞を入力してください。"
         },
         "new_instance": {
+            "details": "インスタンスの詳細",
+            "details_empty": "未設定",
             "header": "新しいインスタンス",
             "access_type": "アクセスタイプ",
             "access_type_public": "パブリック",

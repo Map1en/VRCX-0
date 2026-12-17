@@ -6000,6 +6000,8 @@
             "pronouns_placeholder": "Zadejte svá zájmena"
         },
         "new_instance": {
+            "details": "Podrobnosti instance",
+            "details_empty": "Nenastaveno",
             "header": "Nová instance",
             "access_type": "Typ přístupu",
             "access_type_public": "Veřejná",

@@ -6009,6 +6009,8 @@
             "pronouns_placeholder": "Por favor, introduce tus pronombres"
         },
         "new_instance": {
+            "details": "Detalles de la instancia",
+            "details_empty": "Sin configurar",
             "header": "Nueva instancia",
             "access_type": "Tipo de acceso",
             "access_type_public": "Público",

@@ -357,6 +357,12 @@ function buttonByName(name: string): HTMLButtonElement {
     return element;
 }
 
+function expandDetails() {
+    fireEvent.click(
+        screen.getByRole('button', { name: /^dialog\.new_instance\.details/ })
+    );
+}
+
 describe('WorldNewInstanceDialog', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -473,6 +479,7 @@ describe('WorldNewInstanceDialog', () => {
         const props = defaultProps();
         render(<WorldNewInstanceDialog {...props} />);
 
+        expandDetails();
         const description = await screen.findByLabelText(
             'dialog.new_instance.description'
         );
@@ -512,9 +519,73 @@ describe('WorldNewInstanceDialog', () => {
         const props = defaultProps({ request: makeRequest({}, null) });
         render(<WorldNewInstanceDialog {...props} />);
 
+        expandDetails();
         await screen.findByLabelText('dialog.new_instance.description');
         expect(screen.queryByText('dialog.new_instance.category')).toBeNull();
         expect(screen.queryByText('dialog.new_instance.vibes')).toBeNull();
+    });
+
+    it('switches the access type with one click and reveals the group options', async () => {
+        const props = defaultProps();
+        render(<WorldNewInstanceDialog {...props} />);
+
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: 'dialog.new_instance.access_type_group'
+            })
+        );
+
+        expect(props.onChange).toHaveBeenLastCalledWith(
+            expect.objectContaining({ accessType: 'group' })
+        );
+        expect(
+            screen.getByText('dialog.new_instance.group_access_type')
+        ).toBeTruthy();
+    });
+
+    it('collapses the instance details behind a summary of the remembered values', async () => {
+        const props = defaultProps({
+            request: makeRequest({
+                description: 'Bring snacks',
+                categoryId: 'icat_watch',
+                vibeIds: ['ivib_chill']
+            })
+        });
+        render(<WorldNewInstanceDialog {...props} />);
+
+        const toggle = await screen.findByRole('button', {
+            name: /^dialog\.new_instance\.details/
+        });
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        expect(toggle.textContent).toContain('Watch Party');
+        expect(toggle.textContent).toContain('Bring snacks');
+        expect(
+            screen.queryByLabelText('dialog.new_instance.description')
+        ).toBeNull();
+        expect(screen.getByText('dialog.new_instance.region')).toBeTruthy();
+
+        fireEvent.click(toggle);
+
+        expect(
+            screen.getByLabelText<HTMLTextAreaElement>(
+                'dialog.new_instance.description'
+            ).value
+        ).toBe('Bring snacks');
+    });
+
+    it('shows the empty summary when no instance details are set', async () => {
+        render(
+            <WorldNewInstanceDialog
+                {...defaultProps({ request: makeRequest({}, null) })}
+            />
+        );
+
+        const toggle = await screen.findByRole('button', {
+            name: /^dialog\.new_instance\.details/
+        });
+        expect(toggle.textContent).toContain(
+            'dialog.new_instance.details_empty'
+        );
     });
 
     it('resets the normal tab to the defaults but keeps name presets', async () => {

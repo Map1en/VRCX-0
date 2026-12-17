@@ -5934,6 +5934,8 @@
             "pronouns_placeholder": "대명사를 입력해주세요"
         },
         "new_instance": {
+            "details": "인스턴스 세부 정보",
+            "details_empty": "설정 안 됨",
             "header": "새 인스턴스",
             "access_type": "접근 유형",
             "access_type_public": "공개",
