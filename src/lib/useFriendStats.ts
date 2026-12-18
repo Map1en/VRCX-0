@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import type { FriendStatsById } from '@/domain/friends/friendStats';
 import { loadFriendStats } from '@/services/friendStatsService';
@@ -25,6 +25,11 @@ export function useFriendStatsHydration(enabled: boolean) {
             : ''
     );
 
+    const loadedRef = useRef<{
+        ownerUserId: string;
+        namesById: Map<string, string>;
+    } | null>(null);
+
     useEffect(() => {
         if (!enabled || !ownerUserId || !friendsKey) {
             return undefined;
@@ -37,12 +42,43 @@ export function useFriendStatsHydration(enabled: boolean) {
                 id,
                 displayName: friendsById[id]?.displayName ?? ''
             }));
-            loadFriendStats(ownerUserId, friends)
+            const loaded =
+                loadedRef.current?.ownerUserId === ownerUserId
+                    ? loadedRef.current.namesById
+                    : null;
+            const changed = loaded
+                ? friends.filter(
+                      (friend) => loaded.get(friend.id) !== friend.displayName
+                  )
+                : friends;
+            const currentIds = new Set(orderedFriendIds);
+            const removed = loaded
+                ? [...loaded.keys()].filter((id) => !currentIds.has(id))
+                : [];
+            const apply = (byUserId: FriendStatsById) => {
+                loadedRef.current = {
+                    ownerUserId,
+                    namesById: new Map(
+                        friends.map((friend) => [friend.id, friend.displayName])
+                    )
+                };
+                const store = useFriendStatsStore.getState();
+                if (loaded) {
+                    store.mergeStats(ownerUserId, byUserId, removed);
+                } else {
+                    store.replaceStats(ownerUserId, byUserId);
+                }
+            };
+            if (loaded && changed.length === 0) {
+                if (removed.length > 0) {
+                    apply({});
+                }
+                return;
+            }
+            loadFriendStats(ownerUserId, changed)
                 .then((byUserId) => {
                     if (active) {
-                        useFriendStatsStore
-                            .getState()
-                            .replaceStats(ownerUserId, byUserId);
+                        apply(byUserId);
                     }
                 })
                 .catch((error: unknown) => {

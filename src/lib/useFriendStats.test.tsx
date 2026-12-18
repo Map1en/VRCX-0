@@ -3,6 +3,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { FriendStats } from '@/domain/friends/friendStats';
 import { loadFriendStats } from '@/services/friendStatsService';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
 import { useFriendStatsStore } from '@/state/friendStatsStore';
@@ -13,6 +14,10 @@ import { useFriendStatsHydration } from './useFriendStats';
 vi.mock('@/services/friendStatsService', () => ({
     loadFriendStats: vi.fn()
 }));
+
+function stats(joinCount: number): FriendStats {
+    return { joinCount, mutualCount: 0, mutualOptedOut: false };
+}
 
 beforeEach(() => {
     vi.useFakeTimers();
@@ -57,10 +62,17 @@ describe('useFriendStatsHydration', () => {
         expect(loadFriendStats).toHaveBeenCalledTimes(1);
     });
 
-    it('still reloads statistics for renamed and newly added friends', async () => {
+    it('reloads only renamed and newly added friends and keeps the rest', async () => {
+        vi.mocked(loadFriendStats).mockResolvedValueOnce({
+            usr_a: stats(1),
+            usr_b: stats(2)
+        });
         renderHook(() => useFriendStatsHydration(true));
         await act(() => vi.advanceTimersByTimeAsync(400));
 
+        vi.mocked(loadFriendStats).mockResolvedValueOnce({
+            usr_a: stats(5)
+        });
         act(() => {
             useFriendRosterStore.getState().applyFriendPatch({
                 userId: 'usr_a',
@@ -69,10 +81,13 @@ describe('useFriendStatsHydration', () => {
         });
         await act(() => vi.advanceTimersByTimeAsync(400));
         expect(loadFriendStats).toHaveBeenCalledTimes(2);
-        expect(loadFriendStats).toHaveBeenLastCalledWith(
-            'usr_self',
-            expect.arrayContaining([{ id: 'usr_a', displayName: 'Renamed' }])
-        );
+        expect(loadFriendStats).toHaveBeenLastCalledWith('usr_self', [
+            { id: 'usr_a', displayName: 'Renamed' }
+        ]);
+        expect(useFriendStatsStore.getState().byUserId).toEqual({
+            usr_a: stats(5),
+            usr_b: stats(2)
+        });
 
         act(() => {
             useFriendRosterStore.getState().applyFriendPatch({
@@ -82,9 +97,26 @@ describe('useFriendStatsHydration', () => {
         });
         await act(() => vi.advanceTimersByTimeAsync(400));
         expect(loadFriendStats).toHaveBeenCalledTimes(3);
-        expect(loadFriendStats).toHaveBeenLastCalledWith(
-            'usr_self',
-            expect.arrayContaining([{ id: 'usr_c', displayName: 'Charlie' }])
-        );
+        expect(loadFriendStats).toHaveBeenLastCalledWith('usr_self', [
+            { id: 'usr_c', displayName: 'Charlie' }
+        ]);
+    });
+
+    it('drops statistics of removed friends without querying again', async () => {
+        vi.mocked(loadFriendStats).mockResolvedValueOnce({
+            usr_a: stats(1),
+            usr_b: stats(2)
+        });
+        renderHook(() => useFriendStatsHydration(true));
+        await act(() => vi.advanceTimersByTimeAsync(400));
+
+        act(() => {
+            useFriendRosterStore.getState().removeFriend('usr_b');
+        });
+        await act(() => vi.advanceTimersByTimeAsync(400));
+        expect(loadFriendStats).toHaveBeenCalledTimes(1);
+        expect(useFriendStatsStore.getState().byUserId).toEqual({
+            usr_a: stats(1)
+        });
     });
 });

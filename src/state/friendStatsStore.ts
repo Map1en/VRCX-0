@@ -10,6 +10,11 @@ type FriendStatsState = {
     ownerUserId: string | null;
     byUserId: FriendStatsById;
     replaceStats(ownerUserId: string, byUserId: FriendStatsById): void;
+    mergeStats(
+        ownerUserId: string,
+        byUserId: FriendStatsById,
+        removedUserIds: readonly string[]
+    ): void;
     applyMutualStats(
         ownerUserId: string,
         mutualById: Record<string, FriendMutualStats>
@@ -33,6 +38,20 @@ export const useFriendStatsStore = create<FriendStatsState>((set) => ({
                 byUserId
             )
         }));
+    },
+    mergeStats(ownerUserId, byUserId, removedUserIds) {
+        set((state) => {
+            const previous =
+                state.ownerUserId === ownerUserId ? state.byUserId : {};
+            const next: FriendStatsById = { ...previous, ...byUserId };
+            for (const userId of removedUserIds) {
+                delete next[userId];
+            }
+            return {
+                ownerUserId,
+                byUserId: replaceEqualDeep(previous, next)
+            };
+        });
     },
     applyMutualStats(ownerUserId, mutualById) {
         set((state) => {
