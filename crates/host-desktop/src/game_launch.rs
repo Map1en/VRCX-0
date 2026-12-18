@@ -1,4 +1,4 @@
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
 use std::path::Path;
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos", test))]
 use std::path::PathBuf;
@@ -144,10 +144,9 @@ pub fn start_game(arguments: &str) -> Result<bool, Error> {
 pub fn start_game_from_path(path: &str, arguments: &str) -> Result<bool, Error> {
     #[cfg(target_os = "linux")]
     {
-        let steam_sh = PathBuf::from(path).join("steam.sh");
-        if !steam_sh.is_file() {
+        let Some(steam_sh) = vrchat_paths::vrchat_launcher_in(Path::new(path)) else {
             return Ok(false);
-        }
+        };
 
         spawn_steam_app_launch(steam_sh, arguments)?;
         Ok(true)
@@ -188,7 +187,7 @@ fn start_game_macos(arguments: &str) -> Result<bool, Error> {
 
 #[cfg(target_os = "macos")]
 fn start_game_from_path_macos(path: &Path, arguments: &str) -> Result<bool, Error> {
-    let Some(launcher) = vrchat_paths::macos_vrchat_launcher_in(path) else {
+    let Some(launcher) = vrchat_paths::vrchat_launcher_in(path) else {
         return Ok(false);
     };
     MacosLaunchCommand::Launcher {
@@ -334,20 +333,8 @@ fn windows_vrchat_registry_launch_command(
 
 #[cfg(target_os = "windows")]
 fn windows_vrchat_launch_command(path: &Path, arguments: &str) -> Option<DirectLaunchCommand> {
-    let launch_exe = if path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .is_some_and(|name| name.eq_ignore_ascii_case("launch.exe"))
-    {
-        path.to_path_buf()
-    } else {
-        path.join("launch.exe")
-    };
-    if !launch_exe.exists() {
-        return None;
-    }
-
-    Some(direct_launch_command(launch_exe, arguments))
+    vrchat_paths::vrchat_launcher_in(path)
+        .map(|launch_exe| direct_launch_command(launch_exe, arguments))
 }
 
 #[cfg(target_os = "windows")]

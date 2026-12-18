@@ -4811,6 +4811,7 @@
             "run_error_failed": "Aplikaci se nepodařilo spustit.",
             "stop_locked_steam": "Spouští ji Steam; VRCX-0 ji nemůže zavřít.",
             "stop_locked_admin": "Běží jako správce; VRCX-0 ji nemůže zavřít.",
+            "stop_locked_macos_app": "Otevírá ji macOS; VRCX-0 ji nemůže zavřít.",
             "remove_app": "Odebrat aplikaci",
             "remove_confirm": "Odebrat {name} z App Launcheru?",
             "name_required": "Název je povinný",
@@ -7391,7 +7392,7 @@
             "message_updated": "Zpráva k pozvánce aktualizována"
         },
         "launch": {
-            "invalid_path": "Neplatná cesta. Vyberte prosím instalační složku VRChat nebo soubor launch.exe."
+            "invalid_path": "Neplatná cesta. Vyberte {{file}} nebo složku, která ho obsahuje."
         },
         "gallery": {
             "uploaded": "Obrázek nahrán do galerie",

@@ -118,8 +118,10 @@ fn linux_vrcipc_send(message: &str) -> Result<bool, String> {
 
     let process_id = crate::process_status::linux_vrchat_process_id()
         .ok_or_else(|| "VRChat process not found".to_string())?;
-    let paths = crate::vrchat_paths::discover_linux_vrchat_paths()?;
-    let launch_exe = paths.install_path.join("launch.exe");
+    let launch_exe = crate::vrchat_paths::discover_wine_vrchat_paths()?
+        .install_path
+        .ok_or_else(|| "VRChat install path not found".to_string())?
+        .join("launch.exe");
     if !launch_exe.is_file() {
         return Err(format!(
             "VRChat launch.exe not found at {}",

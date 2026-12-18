@@ -291,12 +291,8 @@ fn wine_capability_status(capability: HostCapability) -> CapabilityStatus {
     let probe = match capability {
         HostCapability::GameProcessMonitor => Ok(()),
         HostCapability::RegistryPrefs => crate::wine_registry::discover_user_reg().map(drop),
-        #[cfg(target_os = "linux")]
-        HostCapability::GameLogWatcher => vrchat_paths::discover_linux_vrchat_log_paths().map(drop),
-        #[cfg(target_os = "linux")]
-        HostCapability::VrchatPathDiscovery => {
-            vrchat_paths::discover_linux_vrchat_paths().map(drop)
-        }
+        HostCapability::GameLogWatcher => vrchat_paths::discover_wine_vrchat_log_paths().map(drop),
+        HostCapability::VrchatPathDiscovery => vrchat_paths::discover_wine_vrchat_paths().map(drop),
         #[cfg(target_os = "linux")]
         HostCapability::GameLaunch => vrchat_paths::discover_linux_game_launch(),
         #[cfg(target_os = "linux")]
@@ -304,12 +300,6 @@ fn wine_capability_status(capability: HostCapability) -> CapabilityStatus {
             .map_err(|reason| format!("VRChat launch pipe bridge unavailable: {reason}")),
         #[cfg(target_os = "linux")]
         HostCapability::ScreenshotCache => vrchat_paths::discover_linux_screenshot_cache(),
-        #[cfg(target_os = "macos")]
-        HostCapability::GameLogWatcher => vrchat_paths::discover_macos_vrchat_log_paths().map(drop),
-        #[cfg(target_os = "macos")]
-        HostCapability::VrchatPathDiscovery => {
-            vrchat_paths::discover_macos_vrchat_paths().map(drop)
-        }
         #[cfg(target_os = "macos")]
         HostCapability::GameLaunch => vrchat_paths::discover_macos_game_launch(),
         #[cfg(target_os = "macos")]

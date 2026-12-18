@@ -4778,6 +4778,7 @@
             "run_error_failed": "The app could not be started.",
             "stop_locked_steam": "Launched by Steam; VRCX-0 can’t close it.",
             "stop_locked_admin": "Runs as administrator; VRCX-0 can’t close it.",
+            "stop_locked_macos_app": "Opened by macOS; VRCX-0 can’t close it.",
             "remove_app": "Remove app",
             "remove_confirm": "Remove {name} from App Launcher?",
             "name_required": "Name is required",
@@ -7468,7 +7469,7 @@
             "message_updated": "Invite message updated"
         },
         "launch": {
-            "invalid_path": "Invalid path. Please select the VRChat installation folder or its launch.exe file."
+            "invalid_path": "Invalid path. Please select {{file}} or the folder that contains it."
         },
         "gallery": {
             "uploaded": "Gallery image uploaded",

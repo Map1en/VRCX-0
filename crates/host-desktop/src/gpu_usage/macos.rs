@@ -190,6 +190,7 @@ impl HidThermalClient {
         if client.is_null() {
             return None;
         }
+        let this = Self { client, fns };
         let page_key = cf_string("PrimaryUsagePage")?;
         let usage_key = cf_string("PrimaryUsage")?;
         let page_val = cf_i32(APPLE_VENDOR_USAGE_PAGE)?;
@@ -205,13 +206,9 @@ impl HidThermalClient {
                 &kCFTypeDictionaryKeyCallBacks,
                 &kCFTypeDictionaryValueCallBacks,
             )
-        });
-        let Some(matching) = matching else {
-            unsafe { CFRelease(client.cast()) };
-            return None;
-        };
-        unsafe { (fns.set_matching)(client, matching.as_ptr()) };
-        Some(Self { client, fns })
+        })?;
+        unsafe { (this.fns.set_matching)(this.client, matching.as_ptr()) };
+        Some(this)
     }
 
     fn sample_temperature(&self) -> Option<f32> {

@@ -4759,6 +4759,7 @@
             "run_error_failed": "アプリを起動できませんでした。",
             "stop_locked_steam": "Steam が起動するため VRCX-0 からは閉じられません。",
             "stop_locked_admin": "管理者として実行中のため VRCX-0 からは閉じられません。",
+            "stop_locked_macos_app": "macOS が開くため VRCX-0 からは閉じられません。",
             "remove_app": "アプリを削除",
             "remove_confirm": "{name} をアプリランチャーから削除しますか？",
             "name_required": "名前を入力してください",
@@ -7373,7 +7374,7 @@
             "message_updated": "招待メッセージが更新されました"
         },
         "launch": {
-            "invalid_path": "無効なパスです。VRChat フォルダまたは launch.exe を指定してください"
+            "invalid_path": "無効なパスです。{{file}} またはそれがあるフォルダを指定してください"
         },
         "gallery": {
             "uploaded": "ギャラリー画像がアップロードされました",

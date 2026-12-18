@@ -188,32 +188,22 @@ mod macos_impl {
             matches!(self, Self::Spotify)
         }
 
-        fn script(self) -> &'static str {
-            match self {
-                Self::Music => concat!(
-                    "set sep to ASCII character 31\n",
-                    "tell application \"Music\"\n",
+        fn script(self) -> String {
+            let body = match self {
+                Self::Music | Self::Spotify => concat!(
                     "if player state is not playing then return \"stopped\"\n",
                     "set t to current track\n",
                     "return \"playing\" & sep & (name of t as text) & sep & (artist of t as text) & sep & (album of t as text) & sep & (player position as text) & sep & (duration of t as text)\n",
-                    "end tell"
-                ),
-                Self::Spotify => concat!(
-                    "set sep to ASCII character 31\n",
-                    "tell application \"Spotify\"\n",
-                    "if player state is not playing then return \"stopped\"\n",
-                    "set t to current track\n",
-                    "return \"playing\" & sep & (name of t as text) & sep & (artist of t as text) & sep & (album of t as text) & sep & (player position as text) & sep & (duration of t as text)\n",
-                    "end tell"
                 ),
                 Self::Vlc => concat!(
-                    "set sep to ASCII character 31\n",
-                    "tell application \"VLC\"\n",
                     "if not playing then return \"stopped\"\n",
                     "return \"playing\" & sep & (name of current item as text) & sep & \"\" & sep & \"\" & sep & (current time as text) & sep & (duration of current item as text)\n",
-                    "end tell"
                 ),
-            }
+            };
+            format!(
+                "set sep to ASCII character 31\ntell application \"{}\"\n{body}end tell",
+                self.process_name()
+            )
         }
     }
 
@@ -381,7 +371,7 @@ mod macos_impl {
     fn query_player(player: Player) -> PlayerQuery {
         match run_command_with_timeout(
             "/usr/bin/osascript",
-            &["-e", player.script()],
+            &["-e", &player.script()],
             OSASCRIPT_TIMEOUT,
         ) {
             CommandOutcome::Completed {

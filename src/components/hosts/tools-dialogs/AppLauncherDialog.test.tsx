@@ -297,6 +297,20 @@ describe('AppLauncherDialog Windows launch diagnostics', () => {
             })
         ).toBeNull();
     });
+
+    it('keeps macOS app bundles running because VRCX-0 cannot close them', async () => {
+        mocks.platform = 'macos';
+        mocks.snapshot.mockResolvedValue({
+            ...appSnapshot(),
+            entries: [appEntry({ target: '/Applications/Tool.app' })]
+        });
+
+        render(<AppLauncherDialog open onOpenChange={vi.fn()} />);
+
+        expect(
+            await screen.findByText('dialog.app_launcher.stop_locked_macos_app')
+        ).toBeTruthy();
+    });
 });
 
 vi.mock('@/services/toastService', () => ({

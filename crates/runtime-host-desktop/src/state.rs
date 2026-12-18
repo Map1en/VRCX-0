@@ -661,18 +661,12 @@ impl DesktopRuntimeProfileExtension {
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         if is_host_capability_available(HostCapability::GameLogWatcher) {
             #[cfg(target_os = "linux")]
-            let (log_dir, running_message) = (
-                vrcx_0_host_desktop::vrchat_paths::discover_linux_vrchat_log_paths()
-                    .map(|paths| paths.app_data),
-                "Linux GameLog watcher is active.",
-            );
+            let running_message = "Linux GameLog watcher is active.";
             #[cfg(target_os = "macos")]
-            let (log_dir, running_message) = (
-                vrcx_0_host_desktop::vrchat_paths::discover_macos_vrchat_log_paths()
-                    .map(|paths| paths.app_data),
-                "macOS GameLog watcher is active.",
-            );
-            match log_dir {
+            let running_message = "macOS GameLog watcher is active.";
+            match vrcx_0_host_desktop::vrchat_paths::discover_wine_vrchat_log_paths()
+                .map(|paths| paths.app_data)
+            {
                 Ok(log_dir) => {
                     if let Err(error) = self
                         .game

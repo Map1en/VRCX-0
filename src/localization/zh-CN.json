@@ -4764,6 +4764,7 @@
             "run_error_failed": "应用启动失败。",
             "stop_locked_steam": "由 Steam 启动，VRCX-0 无法关闭。",
             "stop_locked_admin": "以管理员身份运行，VRCX-0 无法关闭。",
+            "stop_locked_macos_app": "由 macOS 打开，VRCX-0 无法关闭。",
             "remove_app": "移除应用",
             "remove_confirm": "从应用启动器中移除 {name}？",
             "name_required": "名称不能为空",
@@ -7449,7 +7450,7 @@
             "message_updated": "邀请消息已更新"
         },
         "launch": {
-            "invalid_path": "无效路径，你必须输入 VRChat 文件夹所在的路径或 “launch.exe” 所在的路径"
+            "invalid_path": "无效路径，请选择 {{file}} 或它所在的文件夹"
         },
         "gallery": {
             "uploaded": "图片已成功上传到相册",

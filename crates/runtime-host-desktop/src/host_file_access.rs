@@ -141,16 +141,7 @@ pub fn ensure_vrchat_launch_path_allowed(
     path: &str,
 ) -> Result<String> {
     let root = normalize_vrchat_launch_root(path)?;
-    #[cfg(target_os = "macos")]
-    let has_launcher = vrcx_0_host_desktop::vrchat_paths::macos_vrchat_launcher_in(&root).is_some();
-    #[cfg(not(target_os = "macos"))]
-    let has_launcher = root
-        .join(if cfg!(target_os = "linux") {
-            "steam.sh"
-        } else {
-            "launch.exe"
-        })
-        .is_file();
+    let has_launcher = vrcx_0_host_desktop::vrchat_paths::vrchat_launcher_in(&root).is_some();
     if !has_launcher {
         return Err(vrcx_0_application_core::Error::Custom(
             "VRChat launch path does not contain a supported launcher.".into(),
@@ -168,19 +159,10 @@ fn normalize_vrchat_launch_root(path: &str) -> Result<PathBuf> {
             vrcx_0_application_core::Error::Custom("VRChat launch path is empty.".into()).into(),
         );
     }
-    let is_launcher_file_name = |name: &str| {
-        if cfg!(target_os = "linux") {
-            name == "steam.sh"
-        } else if cfg!(target_os = "macos") {
-            name.eq_ignore_ascii_case("VRChat.exe")
-        } else {
-            name.eq_ignore_ascii_case("launch.exe")
-        }
-    };
     let root = if path
         .file_name()
         .and_then(|name| name.to_str())
-        .is_some_and(is_launcher_file_name)
+        .is_some_and(vrcx_0_host_desktop::vrchat_paths::is_vrchat_launcher_file_name)
     {
         path.parent().map(Path::to_path_buf).ok_or_else(|| {
             vrcx_0_application_core::Error::Custom("VRChat launch path has no parent.".into())

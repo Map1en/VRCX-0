@@ -96,15 +96,17 @@ export function LaunchOptionsDialog({
             .replace(/\s+/g, ' ')
             .trim();
         const normalizedLaunchPath = vrcLaunchPathOverride.toLowerCase();
-        const expectedLauncherExe = isMacHost ? 'vrchat.exe' : 'launch.exe';
+        const expectedLauncherExe = isMacHost ? 'VRChat.exe' : 'launch.exe';
         if (
             vrcLaunchPathOverride &&
             normalizedLaunchPath.endsWith('.exe') &&
-            !normalizedLaunchPath.endsWith(expectedLauncherExe)
+            !normalizedLaunchPath.endsWith(expectedLauncherExe.toLowerCase())
         ) {
             toast.add({
                 type: 'error',
-                title: t('message.launch.invalid_path')
+                title: t('message.launch.invalid_path', {
+                    file: expectedLauncherExe
+                })
             });
             return;
         }

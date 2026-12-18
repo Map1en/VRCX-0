@@ -4806,6 +4806,7 @@
             "run_error_failed": "Не удалось запустить приложение.",
             "stop_locked_steam": "Запускается Steam; VRCX-0 не может его закрыть.",
             "stop_locked_admin": "Запущено от имени администратора; VRCX-0 не может его закрыть.",
+            "stop_locked_macos_app": "Открывается macOS; VRCX-0 не может его закрыть.",
             "remove_app": "Удалить приложение",
             "remove_confirm": "Удалить {name} из App Launcher?",
             "name_required": "Укажите имя",
@@ -7386,7 +7387,7 @@
             "message_updated": "Сообщение приглашения обновлено"
         },
         "launch": {
-            "invalid_path": "Неверный путь. Выберите папку установки VRChat или файл launch.exe."
+            "invalid_path": "Неверный путь. Выберите {{file}} или папку, в которой он находится."
         },
         "gallery": {
             "uploaded": "Изображение галереи загружено",

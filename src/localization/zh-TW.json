@@ -4764,6 +4764,7 @@
             "run_error_failed": "無法啟動應用程式。",
             "stop_locked_steam": "由 Steam 啟動，VRCX-0 無法關閉。",
             "stop_locked_admin": "以系統管理員身分執行，VRCX-0 無法關閉。",
+            "stop_locked_macos_app": "由 macOS 開啟，VRCX-0 無法關閉。",
             "remove_app": "移除應用程式",
             "remove_confirm": "從應用程式啟動器中移除 {name}？",
             "name_required": "請輸入名稱",
@@ -7440,7 +7441,7 @@
             "message_updated": "邀請訊息已更新"
         },
         "launch": {
-            "invalid_path": "路徑無效。請選擇 VRChat 的安裝資料夾或其中的 launch.exe 檔案。"
+            "invalid_path": "路徑無效。請選擇 {{file}} 或其所在的資料夾。"
         },
         "gallery": {
             "uploaded": "相簿圖片已上傳",

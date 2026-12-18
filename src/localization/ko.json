@@ -4705,6 +4705,7 @@
             },
             "stop_locked_steam": "Steam이 실행하므로 VRCX-0에서 닫을 수 없습니다.",
             "stop_locked_admin": "관리자 권한으로 실행 중이라 VRCX-0에서 닫을 수 없습니다.",
+            "stop_locked_macos_app": "macOS가 여는 앱이라 VRCX-0에서 닫을 수 없습니다.",
             "remove_app": "앱 제거",
             "remove_confirm": "앱 런처에서 {name} 앱을 제거할까요?",
             "name_required": "이름을 입력하세요"
@@ -7315,7 +7316,7 @@
             "message_updated": "초대 메시지가 업데이트되었습니다."
         },
         "launch": {
-            "invalid_path": "잘못된 경로입니다. VRChat 폴더 또는 launch.exe를 입력해야 합니다."
+            "invalid_path": "잘못된 경로입니다. {{file}} 또는 이 파일이 있는 폴더를 선택하세요."
         },
         "gallery": {
             "uploaded": "갤러리 이미지가 업로드되었습니다.",

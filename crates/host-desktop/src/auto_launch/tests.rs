@@ -28,6 +28,17 @@ fn app_launcher_scope_filter_matches_desktop_and_vr() {
     assert!(scope_matches(AppLauncherScope::Vr, true));
 }
 
+#[cfg(target_os = "macos")]
+#[test]
+fn app_launcher_keeps_macos_app_bundles_running() {
+    let mut entry = local_entry("bundle");
+    entry.target = "/Applications/Tool.app".to_string();
+    entry.stop_policy = AppLauncherStopPolicy::CloseByVrcx;
+
+    let entries = normalize_app_launcher_entries(vec![entry]);
+    assert_eq!(entries[0].stop_policy, AppLauncherStopPolicy::KeepRunning);
+}
+
 #[test]
 fn app_launcher_sanitizes_steam_close_policy() {
     let mut entry = local_entry("steam");

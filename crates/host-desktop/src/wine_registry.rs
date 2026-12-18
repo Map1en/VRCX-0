@@ -11,12 +11,7 @@ use vrcx_0_core::vrchat_registry_policy::{
 const REGISTRY_SECTION: &str = "[Software\\\\VRChat\\\\VRChat]";
 
 pub fn discover_user_reg() -> Result<PathBuf, String> {
-    #[cfg(target_os = "linux")]
-    let user_reg = crate::vrchat_paths::discover_linux_vrchat_paths()?
-        .proton_prefix
-        .join("user.reg");
-    #[cfg(target_os = "macos")]
-    let user_reg = crate::vrchat_paths::discover_macos_vrchat_paths()?
+    let user_reg = crate::vrchat_paths::discover_wine_vrchat_paths()?
         .prefix
         .join("user.reg");
     if !user_reg.is_file() {

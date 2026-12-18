@@ -146,7 +146,7 @@ pub fn normalize_app_launcher_entries(entries: Vec<AppLauncherEntry>) -> Vec<App
                 entry.args.clear();
                 entry.working_directory = None;
             } else {
-                if entry.run_as_administrator {
+                if entry.run_as_administrator || is_macos_app_bundle(&entry.target) {
                     entry.stop_policy = AppLauncherStopPolicy::KeepRunning;
                 }
                 if entry.working_directory.is_none() {
@@ -254,6 +254,10 @@ pub(super) fn path_extension_eq(path: &Path, expected: &str) -> bool {
     path.extension()
         .and_then(|value| value.to_str())
         .is_some_and(|value| value.eq_ignore_ascii_case(expected))
+}
+
+fn is_macos_app_bundle(target: &str) -> bool {
+    cfg!(target_os = "macos") && path_extension_eq(Path::new(target.trim()), "app")
 }
 
 pub(super) fn is_windows_executable_path(path: &Path) -> bool {
