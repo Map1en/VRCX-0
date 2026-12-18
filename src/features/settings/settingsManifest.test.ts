@@ -4,6 +4,7 @@ import en from '@/localization/en.json';
 import {
     getSettingsCard,
     getSettingsManifestEntry,
+    resolveSettingForContext,
     SETTINGS_CARDS,
     SETTINGS_MANIFEST
 } from '@/shared/constants/settingsManifest';
@@ -105,5 +106,37 @@ describe('settings manifest', () => {
         ).map((entry) => entry.id);
 
         expect(invalid).toEqual([]);
+    });
+
+    it('hides the VR overlay and OVR Toolkit settings on macOS', () => {
+        const availableOn = (platform: string) =>
+            SETTINGS_MANIFEST.filter(
+                (entry) =>
+                    entry.tab === 'vr' &&
+                    resolveSettingForContext(entry, {
+                        platform,
+                        gameLogIngest: true,
+                        updateCheckDisabledBuild: false
+                    })
+            ).map((entry) => entry.id);
+
+        expect(availableOn('macos')).toEqual(
+            expect.not.arrayContaining([
+                'vr.hmd.enabled',
+                'vr.wrist.enabled',
+                'vr.notifications.ovrtoolkit-hud'
+            ])
+        );
+        expect(availableOn('macos')).toContain('vr.notifications.xsoverlay');
+        expect(availableOn('windows')).toEqual(
+            expect.arrayContaining([
+                'vr.hmd.enabled',
+                'vr.wrist.enabled',
+                'vr.notifications.ovrtoolkit-hud'
+            ])
+        );
+        expect(availableOn('linux')).toEqual(
+            expect.arrayContaining(['vr.hmd.enabled', 'vr.wrist.enabled'])
+        );
     });
 });

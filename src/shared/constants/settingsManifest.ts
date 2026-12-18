@@ -57,7 +57,8 @@ function defineCard(
     tab: SettingsTabId,
     cardKey: string,
     titleKey: string,
-    settings: SettingDraft[]
+    settings: SettingDraft[],
+    platforms?: readonly SettingsHostPlatform[]
 ) {
     const cardId = `${tab}.${cardKey}`;
     cards.push({ id: cardId, tab, titleKey });
@@ -66,6 +67,7 @@ function defineCard(
             id: `${cardId}.${key}`,
             tab,
             cardId,
+            ...(platforms ? { platforms } : {}),
             ...rest,
             ...(dependsOn ? { dependsOn: `${cardId}.${dependsOn}` } : {})
         });
@@ -827,14 +829,14 @@ defineCard(
         },
         {
             key: 'ovrtoolkit-hud',
-            platforms: ['windows', 'macos'],
+            platforms: ['windows'],
             labelKey:
                 'view.settings.notifications.notifications.vr_notifications.ovrtoolkit_hud_notifications',
             prefKey: 'ovrtHudNotifications'
         },
         {
             key: 'ovrtoolkit-wrist',
-            platforms: ['windows', 'macos'],
+            platforms: ['windows'],
             labelKey:
                 'view.settings.notifications.notifications.vr_notifications.ovrtoolkit_wrist_notifications',
             prefKey: 'ovrtWristNotifications'
@@ -865,127 +867,144 @@ defineCard(
     ]
 );
 
-defineCard('vr', 'hmd', 'view.settings.vr.hmd_notifications.header', [
-    {
-        key: 'enabled',
-        labelKey: 'view.settings.vr.hmd_notifications.hmd_notifications',
-        prefKey: 'hmdNotificationsEnabled'
-    },
-    {
-        key: 'start-mode',
-        labelKey: 'view.settings.vr.hmd_notifications.start_when',
-        dependsOn: 'enabled',
-        prefKey: 'hmdNotificationStartMode'
-    },
-    {
-        key: 'position',
-        labelKey: 'view.settings.vr.hmd_notifications.position',
-        dependsOn: 'enabled',
-        prefKey: 'hmdNotificationPosition'
-    },
-    {
-        key: 'style',
-        labelKey: 'view.settings.vr.hmd_notifications.style',
-        dependsOn: 'enabled',
-        prefKey: 'hmdNotificationStyle'
-    },
-    {
-        key: 'friend-icons',
-        labelKey: 'view.settings.vr.hmd_notifications.friend_icons',
-        dependsOn: 'enabled',
-        prefKey: 'hmdNotificationAvatars'
-    },
-    {
-        key: 'tracker-disconnect',
-        labelKey: 'view.settings.vr.hmd_notifications.tracker_disconnect',
-        dependsOn: 'enabled',
-        prefKey: 'hmdNotificationTrackerDisconnect'
-    },
-    {
-        key: 'timeout',
-        labelKey: 'view.settings.vr.hmd_notifications.timeout',
-        dependsOn: 'enabled',
-        prefKey: 'hmdNotificationTimeout'
-    },
-    {
-        key: 'opacity',
-        labelKey: 'view.settings.vr.hmd_notifications.opacity',
-        dependsOn: 'enabled',
-        prefKey: 'hmdNotificationOpacity'
-    },
-    {
-        key: 'filters',
-        labelKey: 'view.settings.vr.hmd_notifications.filters',
-        dependsOn: 'enabled'
-    }
-]);
+const VR_OVERLAY_PLATFORMS: readonly SettingsHostPlatform[] = [
+    'windows',
+    'linux'
+];
 
-defineCard('vr', 'wrist', 'view.settings.vr.wrist_overlay.header', [
-    {
-        key: 'enabled',
-        labelKey: 'view.settings.vr.wrist_overlay.wrist_feed_overlay',
-        prefKey: 'wristOverlayEnabled'
-    },
-    {
-        key: 'start-mode',
-        labelKey: 'view.settings.vr.wrist_overlay.start_when',
-        dependsOn: 'enabled',
-        prefKey: 'wristOverlayStartMode'
-    },
-    {
-        key: 'button',
-        labelKey: 'view.settings.vr.wrist_overlay.overlay_button',
-        dependsOn: 'enabled',
-        prefKey: 'wristOverlayButton'
-    },
-    {
-        key: 'hand',
-        labelKey: 'view.settings.vr.wrist_overlay.display_on',
-        dependsOn: 'enabled',
-        prefKey: 'wristOverlayHand'
-    },
-    {
-        key: 'size',
-        labelKey: 'view.settings.vr.wrist_overlay.size',
-        dependsOn: 'enabled',
-        prefKey: 'wristOverlaySize'
-    },
-    {
-        key: 'dark-background',
-        labelKey: 'view.settings.vr.wrist_overlay.dark_background',
-        dependsOn: 'enabled',
-        prefKey: 'wristOverlayDarkBackground'
-    },
-    {
-        key: 'hide-private-worlds',
-        labelKey: 'view.settings.vr.wrist_overlay.hide_private_worlds',
-        dependsOn: 'enabled',
-        prefKey: 'wristOverlayHidePrivateWorlds'
-    },
-    {
-        key: 'device-status',
-        labelKey: 'view.settings.vr.wrist_overlay.vr_device_status',
-        dependsOn: 'enabled',
-        prefKey: 'wristOverlayShowDevices'
-    },
-    {
-        key: 'battery-percent',
-        labelKey: 'view.settings.vr.wrist_overlay.battery_percentage',
-        dependsOn: 'device-status',
-        prefKey: 'wristOverlayShowBatteryPercent'
-    },
-    {
-        key: 'show-seconds',
-        labelKey: 'view.settings.vr.wrist_overlay.show_seconds',
-        dependsOn: 'enabled',
-        prefKey: 'wristOverlayShowSeconds'
-    },
-    {
-        key: 'notifications',
-        labelKey: 'view.settings.vr.wrist_overlay.wrist_feed_notifications',
-        dependsOn: 'enabled'
-    }
-]);
+defineCard(
+    'vr',
+    'hmd',
+    'view.settings.vr.hmd_notifications.header',
+    [
+        {
+            key: 'enabled',
+            labelKey: 'view.settings.vr.hmd_notifications.hmd_notifications',
+            prefKey: 'hmdNotificationsEnabled'
+        },
+        {
+            key: 'start-mode',
+            labelKey: 'view.settings.vr.hmd_notifications.start_when',
+            dependsOn: 'enabled',
+            prefKey: 'hmdNotificationStartMode'
+        },
+        {
+            key: 'position',
+            labelKey: 'view.settings.vr.hmd_notifications.position',
+            dependsOn: 'enabled',
+            prefKey: 'hmdNotificationPosition'
+        },
+        {
+            key: 'style',
+            labelKey: 'view.settings.vr.hmd_notifications.style',
+            dependsOn: 'enabled',
+            prefKey: 'hmdNotificationStyle'
+        },
+        {
+            key: 'friend-icons',
+            labelKey: 'view.settings.vr.hmd_notifications.friend_icons',
+            dependsOn: 'enabled',
+            prefKey: 'hmdNotificationAvatars'
+        },
+        {
+            key: 'tracker-disconnect',
+            labelKey: 'view.settings.vr.hmd_notifications.tracker_disconnect',
+            dependsOn: 'enabled',
+            prefKey: 'hmdNotificationTrackerDisconnect'
+        },
+        {
+            key: 'timeout',
+            labelKey: 'view.settings.vr.hmd_notifications.timeout',
+            dependsOn: 'enabled',
+            prefKey: 'hmdNotificationTimeout'
+        },
+        {
+            key: 'opacity',
+            labelKey: 'view.settings.vr.hmd_notifications.opacity',
+            dependsOn: 'enabled',
+            prefKey: 'hmdNotificationOpacity'
+        },
+        {
+            key: 'filters',
+            labelKey: 'view.settings.vr.hmd_notifications.filters',
+            dependsOn: 'enabled'
+        }
+    ],
+    VR_OVERLAY_PLATFORMS
+);
+
+defineCard(
+    'vr',
+    'wrist',
+    'view.settings.vr.wrist_overlay.header',
+    [
+        {
+            key: 'enabled',
+            labelKey: 'view.settings.vr.wrist_overlay.wrist_feed_overlay',
+            prefKey: 'wristOverlayEnabled'
+        },
+        {
+            key: 'start-mode',
+            labelKey: 'view.settings.vr.wrist_overlay.start_when',
+            dependsOn: 'enabled',
+            prefKey: 'wristOverlayStartMode'
+        },
+        {
+            key: 'button',
+            labelKey: 'view.settings.vr.wrist_overlay.overlay_button',
+            dependsOn: 'enabled',
+            prefKey: 'wristOverlayButton'
+        },
+        {
+            key: 'hand',
+            labelKey: 'view.settings.vr.wrist_overlay.display_on',
+            dependsOn: 'enabled',
+            prefKey: 'wristOverlayHand'
+        },
+        {
+            key: 'size',
+            labelKey: 'view.settings.vr.wrist_overlay.size',
+            dependsOn: 'enabled',
+            prefKey: 'wristOverlaySize'
+        },
+        {
+            key: 'dark-background',
+            labelKey: 'view.settings.vr.wrist_overlay.dark_background',
+            dependsOn: 'enabled',
+            prefKey: 'wristOverlayDarkBackground'
+        },
+        {
+            key: 'hide-private-worlds',
+            labelKey: 'view.settings.vr.wrist_overlay.hide_private_worlds',
+            dependsOn: 'enabled',
+            prefKey: 'wristOverlayHidePrivateWorlds'
+        },
+        {
+            key: 'device-status',
+            labelKey: 'view.settings.vr.wrist_overlay.vr_device_status',
+            dependsOn: 'enabled',
+            prefKey: 'wristOverlayShowDevices'
+        },
+        {
+            key: 'battery-percent',
+            labelKey: 'view.settings.vr.wrist_overlay.battery_percentage',
+            dependsOn: 'device-status',
+            prefKey: 'wristOverlayShowBatteryPercent'
+        },
+        {
+            key: 'show-seconds',
+            labelKey: 'view.settings.vr.wrist_overlay.show_seconds',
+            dependsOn: 'enabled',
+            prefKey: 'wristOverlayShowSeconds'
+        },
+        {
+            key: 'notifications',
+            labelKey: 'view.settings.vr.wrist_overlay.wrist_feed_notifications',
+            dependsOn: 'enabled'
+        }
+    ],
+    VR_OVERLAY_PLATFORMS
+);
 
 defineCard('vr', 'test', 'view.settings.vr.test_mode.header', [
     {
