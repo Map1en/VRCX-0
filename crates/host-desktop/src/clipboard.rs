@@ -278,7 +278,25 @@ pub fn copy_image_to_clipboard(path: &str) -> Result<(), Error> {
         Ok(())
     }
 
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    {
+        let decoded = image::open(path)
+            .map_err(|e| Error::Custom(format!("decode clipboard image: {e}")))?
+            .to_rgba8();
+        let (width, height) = decoded.dimensions();
+        let mut clipboard =
+            arboard::Clipboard::new().map_err(|e| Error::Custom(format!("clipboard: {e}")))?;
+        clipboard
+            .set_image(arboard::ImageData {
+                width: width as usize,
+                height: height as usize,
+                bytes: std::borrow::Cow::Borrowed(decoded.as_raw()),
+            })
+            .map_err(|e| Error::Custom(format!("copy image to clipboard: {e}")))?;
+        Ok(())
+    }
+
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     Err(Error::Custom(
         "copy image to clipboard is unsupported on this platform".into(),
     ))

@@ -10,18 +10,28 @@ use vrcx_0_core::vrchat_registry_policy::{
 
 const REGISTRY_SECTION: &str = "[Software\\\\VRChat\\\\VRChat]";
 
+#[cfg(target_os = "linux")]
 pub fn discover_linux_user_reg() -> Result<PathBuf, String> {
+    discover_user_reg()
+}
+
+pub fn discover_user_reg() -> Result<PathBuf, String> {
+    #[cfg(target_os = "linux")]
     let user_reg = crate::vrchat_paths::discover_linux_vrchat_paths()?
         .proton_prefix
         .join("user.reg");
+    #[cfg(target_os = "macos")]
+    let user_reg = crate::vrchat_paths::discover_macos_vrchat_paths()?
+        .prefix
+        .join("user.reg");
     if !user_reg.is_file() {
-        return Err("VRChat Proton user.reg not found".into());
+        return Err("VRChat Wine user.reg not found".into());
     }
     Ok(user_reg)
 }
 
 pub fn get_registry_key(key: &str) -> Result<Value, String> {
-    let user_reg = discover_linux_user_reg()?;
+    let user_reg = discover_user_reg()?;
     let hashed_key = add_hash_to_key_name(key);
     let entries = read_registry_entries(&user_reg)?;
     Ok(entries
@@ -31,14 +41,14 @@ pub fn get_registry_key(key: &str) -> Result<Value, String> {
 }
 
 pub fn has_registry_folder() -> Result<bool, String> {
-    let user_reg = discover_linux_user_reg()?;
-    let content = fs::read_to_string(&user_reg)
-        .map_err(|e| format!("Failed to read Proton registry: {e}"))?;
+    let user_reg = discover_user_reg()?;
+    let content =
+        fs::read_to_string(&user_reg).map_err(|e| format!("Failed to read Wine registry: {e}"))?;
     Ok(find_section_range(&content.lines().map(str::to_string).collect::<Vec<_>>()).is_some())
 }
 
 pub fn delete_registry_folder() -> Result<(), String> {
-    let user_reg = discover_linux_user_reg()?;
+    let user_reg = discover_user_reg()?;
     let mut lines = read_registry_lines(&user_reg)?;
     let Some((start, end)) = find_section_range(&lines) else {
         return Ok(());
@@ -48,7 +58,7 @@ pub fn delete_registry_folder() -> Result<(), String> {
 }
 
 pub fn set_registry_key(key: &str, value: &Value, type_int: i32) -> Result<bool, String> {
-    let user_reg = discover_linux_user_reg()?;
+    let user_reg = discover_user_reg()?;
     let hashed_key = add_hash_to_key_name(key);
     let raw_value = format_registry_value(value, type_int)?;
     upsert_registry_value(&user_reg, &hashed_key, &raw_value)?;
@@ -56,7 +66,7 @@ pub fn set_registry_key(key: &str, value: &Value, type_int: i32) -> Result<bool,
 }
 
 pub fn get_registry() -> Result<HashMap<String, HashMap<String, Value>>, String> {
-    let user_reg = discover_linux_user_reg()?;
+    let user_reg = discover_user_reg()?;
     let entries = read_registry_entries(&user_reg)?;
     let mut registry = HashMap::new();
 

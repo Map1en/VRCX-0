@@ -251,7 +251,19 @@ pub fn open_folder_and_select_item(path: &str, is_folder: bool) -> Result<(), Er
         open_folder_and_select_item_linux(&p, is_folder)
     }
 
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    {
+        let _ = is_folder;
+        std::process::Command::new("open")
+            .arg("-R")
+            .arg(&p)
+            .spawn()
+            .map_err(|e| Error::Custom(format!("open -R: {e}")))?;
+
+        Ok(())
+    }
+
+    #[cfg(target_os = "windows")]
     {
         let _ = is_folder;
         std::process::Command::new("explorer.exe")
@@ -261,6 +273,14 @@ pub fn open_folder_and_select_item(path: &str, is_folder: bool) -> Result<(), Er
             .map_err(|e| Error::Custom(format!("explorer: {e}")))?;
 
         Ok(())
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    {
+        let _ = is_folder;
+        Err(Error::Custom(
+            "Reveal in file manager is unsupported on this platform".into(),
+        ))
     }
 }
 
