@@ -70,7 +70,7 @@ impl CapabilityStatus {
         }
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn unavailable(reason: &str) -> Self {
         Self {
             supported: true,
@@ -91,7 +91,7 @@ impl CapabilityStatus {
 }
 
 impl HostCapabilities {
-    #[cfg(any(test, not(target_os = "linux")))]
+    #[cfg(any(test, not(any(target_os = "linux", target_os = "macos"))))]
     fn status(&self, capability: HostCapability) -> &CapabilityStatus {
         match capability {
             HostCapability::GameLogWatcher => &self.game_log_watcher,
@@ -179,6 +179,9 @@ pub fn current_host_capabilities() -> HostCapabilities {
         },
         #[cfg(target_os = "linux")]
         HostPlatform::Linux => linux_host_capabilities(platform, arch, &available),
+        #[cfg(target_os = "macos")]
+        HostPlatform::Macos => macos_host_capabilities(platform, arch, &available),
+        #[cfg(not(target_os = "macos"))]
         HostPlatform::Macos => HostCapabilities {
             platform,
             arch,
@@ -325,12 +328,91 @@ fn linux_capability_status(capability: HostCapability) -> CapabilityStatus {
     }
 }
 
+#[cfg(target_os = "macos")]
+fn macos_host_capabilities(
+    platform: HostPlatform,
+    arch: HostArchitecture,
+    available: &CapabilityStatus,
+) -> HostCapabilities {
+    let steam_library_discovery = match crate::vrchat_paths::discover_macos_steam_libraries() {
+        Ok(_) => available.clone(),
+        Err(reason) => CapabilityStatus::unavailable(&reason),
+    };
+
+    let vrchat_path_discovery = macos_capability_status(HostCapability::VrchatPathDiscovery);
+    let game_log_watcher = macos_capability_status(HostCapability::GameLogWatcher);
+    let game_launch = macos_capability_status(HostCapability::GameLaunch);
+    let registry_prefs = macos_capability_status(HostCapability::RegistryPrefs);
+    let vrchat_launch_pipe = macos_capability_status(HostCapability::VrchatLaunchPipe);
+    let screenshot_cache = macos_capability_status(HostCapability::ScreenshotCache);
+
+    let runtime_game_client_lifecycle = if game_launch.available && game_log_watcher.available {
+        available.clone()
+    } else if !game_launch.available {
+        game_launch.clone()
+    } else {
+        game_log_watcher.clone()
+    };
+
+    HostCapabilities {
+        platform,
+        arch,
+        linux_package_kind: LinuxPackageKind::Unknown,
+        local_database: available.clone(),
+        websocket_runtime: available.clone(),
+        game_log_watcher: game_log_watcher.clone(),
+        runtime_game_log_ingest: game_log_watcher.clone(),
+        runtime_game_log_side_effects: game_log_watcher,
+        runtime_game_client_lifecycle,
+        runtime_realtime_transport: available.clone(),
+        game_process_monitor: available.clone(),
+        vrchat_path_discovery,
+        steam_library_discovery,
+        steam_runtime_integration: CapabilityStatus::unsupported(
+            "Steam runtime integration",
+            "macOS",
+        ),
+        registry_prefs,
+        game_launch,
+        vrchat_launch_pipe,
+        screenshot_cache,
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn macos_capability_status(capability: HostCapability) -> CapabilityStatus {
+    let probe = match capability {
+        HostCapability::GameLogWatcher => {
+            crate::vrchat_paths::discover_macos_vrchat_log_paths().map(drop)
+        }
+        HostCapability::GameProcessMonitor => Ok(()),
+        HostCapability::VrchatPathDiscovery => {
+            crate::vrchat_paths::discover_macos_vrchat_paths().map(drop)
+        }
+        HostCapability::RegistryPrefs => crate::linux_registry::discover_user_reg().map(drop),
+        HostCapability::GameLaunch => crate::vrchat_paths::discover_macos_game_launch(),
+        HostCapability::VrchatLaunchPipe => Err(
+            "VRChat launch pipe bridge unavailable on macOS Obelisk; using self-invite fallback"
+                .into(),
+        ),
+        HostCapability::ScreenshotCache => crate::vrchat_paths::discover_macos_screenshot_cache(),
+    };
+    match probe {
+        Ok(()) => CapabilityStatus::available(),
+        Err(reason) => CapabilityStatus::unavailable(&reason),
+    }
+}
+
 fn host_capability_status(capability: HostCapability) -> CapabilityStatus {
     #[cfg(target_os = "linux")]
     {
         linux_capability_status(capability)
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    {
+        macos_capability_status(capability)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
         current_host_capabilities().status(capability).clone()
     }
