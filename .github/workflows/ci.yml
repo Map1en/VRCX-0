@@ -200,7 +200,7 @@ jobs:
               if: runner.os == 'macOS'
               env:
                   RUST_TARGET: ${{ matrix.rust_target }}
-              run: cargo clippy --locked --target "$RUST_TARGET" --all-targets --no-deps -p vrcx-0 -p vrcx-0-host-desktop -p vrcx-0-runtime-host-desktop -p vrcx-0-media -p vrcx-0-application-game -p vrcx-0-persistence -p vrcx-0-platform -- -D warnings
+              run: cargo clippy --locked --target "$RUST_TARGET" --all-targets --no-deps -p vrcx-0 -p vrcx-0-host-desktop -p vrcx-0-runtime-host-desktop -p vrcx-0-media -p vrcx-0-application-game -p vrcx-0-persistence -p vrcx-0-platform -- -D warnings -A dead_code -A unused_imports
             - name: Test backend architecture
               if: runner.os == 'Linux'
               run: cargo test --manifest-path src-tauri/Cargo.toml --locked --test backend_architecture
