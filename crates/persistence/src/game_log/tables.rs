@@ -31,8 +31,48 @@ pub fn ensure_game_log_tables(db: &DatabaseService) -> Result<(), Error> {
              WHERE user_id IS NULL OR user_id = ''",
             &Default::default(),
         )?;
+        ensure_revision_triggers(db)?;
         Ok(())
     })
+}
+
+pub(crate) const TABLE_REVISION: &str = "gamelog_revision";
+
+pub(crate) const REVISED_TABLES: [&str; 5] = [
+    TABLE_LOCATION,
+    TABLE_JOIN_LEAVE,
+    TABLE_VIDEO_PLAY,
+    TABLE_PORTAL_SPAWN,
+    TABLE_RESOURCE_LOAD,
+];
+
+fn ensure_revision_triggers(db: &DatabaseService) -> Result<(), Error> {
+    db.execute_non_query(
+        &format!(
+            "CREATE TABLE IF NOT EXISTS {TABLE_REVISION}
+             (id INTEGER PRIMARY KEY CHECK (id = 1), value INTEGER NOT NULL)"
+        ),
+        &Default::default(),
+    )?;
+    db.execute_non_query(
+        &format!("INSERT OR IGNORE INTO {TABLE_REVISION} (id, value) VALUES (1, 0)"),
+        &Default::default(),
+    )?;
+    for table in REVISED_TABLES {
+        for (suffix, event) in [("update", "UPDATE"), ("delete", "DELETE")] {
+            db.execute_non_query(
+                &format!(
+                    "CREATE TRIGGER IF NOT EXISTS {table}_revision_{suffix}
+                     AFTER {event} ON {table}
+                     BEGIN
+                         UPDATE {TABLE_REVISION} SET value = value + 1 WHERE id = 1;
+                     END"
+                ),
+                &Default::default(),
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// Indexes that existed in an earlier build and are no longer created. `idx_gamelog_jl_location`

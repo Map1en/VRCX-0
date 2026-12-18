@@ -1,12 +1,10 @@
-use std::collections::HashMap;
-
 use serde_json::Value;
 
 use crate::common::{row_i64, row_string, ParamsBuilder};
 use crate::database::schema::ensure_user_store_tables;
 use crate::database::DatabaseService;
-use crate::game_log::ensure_game_log_tables;
-use crate::ownership::{owner_id_for_filter, OwnerId};
+use crate::game_log::{ensure_game_log_tables, REVISED_TABLES, TABLE_REVISION};
+use crate::ownership::OwnerId;
 use crate::realtime::normalize_user_table_prefix;
 use crate::Error;
 
@@ -77,62 +75,30 @@ pub fn write_cached_page(
 
 pub fn source_cursor(db: &DatabaseService, owner_user_id: &OwnerId) -> Result<String, Error> {
     ensure_game_log_tables(db)?;
-    let owner_id = owner_id_for_filter(db, owner_user_id)?;
     let user_prefix = normalize_user_table_prefix(owner_user_id.as_str())?;
     ensure_user_store_tables(db, &user_prefix)?;
-    let owner_scope = ParamsBuilder::new().set("owner_id", owner_id).build();
-    let location = source_signature(
-        db,
-        "SELECT MAX(created_at), COUNT(*), COALESCE(SUM(time), 0)
-         FROM gamelog_location WHERE owner_id IN (0, @owner_id)",
-        &owner_scope,
-    )?;
-    let join_leave = source_signature(
-        db,
-        "SELECT MAX(created_at), COUNT(*), COALESCE(SUM(time), 0)
-         FROM gamelog_join_leave WHERE owner_id IN (0, @owner_id)",
-        &owner_scope,
-    )?;
-    let mut unclosed_stay_ends = Vec::new();
-    for table in [
-        "gamelog_video_play",
-        "gamelog_portal_spawn",
-        "gamelog_resource_load",
-    ] {
-        unclosed_stay_ends.push(source_signature(
-            db,
-            &format!(
-                "SELECT MAX(created_at), COUNT(*), 0 FROM {table} WHERE owner_id IN (0, @owner_id)"
-            ),
-            &owner_scope,
-        )?);
-    }
-    let friend_log = source_signature(
-        db,
-        &format!("SELECT MAX(created_at), COUNT(*), 0 FROM {user_prefix}_friend_log_history"),
-        &Default::default(),
-    )?;
-    Ok(format!(
-        "{location}|{join_leave}|{}|{friend_log}",
-        unclosed_stay_ends.join("|")
-    ))
-}
-
-fn source_signature(
-    db: &DatabaseService,
-    sql: &str,
-    params: &HashMap<String, Value>,
-) -> Result<String, Error> {
+    let max_ids = REVISED_TABLES
+        .iter()
+        .map(|table| format!("(SELECT MAX(id) FROM {table})"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let friend_log = format!("{user_prefix}_friend_log_history");
     Ok(db
-        .execute(sql, params)?
+        .execute(
+            &format!(
+                "SELECT {max_ids},
+                        (SELECT value FROM {TABLE_REVISION} WHERE id = 1),
+                        (SELECT MAX(created_at) FROM {friend_log}),
+                        (SELECT COUNT(*) FROM {friend_log})"
+            ),
+            &Default::default(),
+        )?
         .first()
         .map(|row| {
-            format!(
-                "{}:{}:{}",
-                row_string(row, 0),
-                row_i64(row, 1),
-                row_i64(row, 2)
-            )
+            row.iter()
+                .map(Value::to_string)
+                .collect::<Vec<_>>()
+                .join("|")
         })
         .unwrap_or_default())
 }
@@ -176,5 +142,39 @@ mod tests {
             assert_ne!(next, cursor, "{table}");
             cursor = next;
         }
+    }
+
+    #[test]
+    fn cursor_moves_on_updates_and_deletes_of_older_rows_only() {
+        let db = test_db("updates-deletes");
+        let owner = OwnerId::new("usr_me");
+        source_cursor(&db, &owner).unwrap();
+        for created_at in ["2026-10-28T00:00:00.000Z", "2026-10-28T01:00:00.000Z"] {
+            db.execute_non_query(
+                &format!(
+                    "INSERT INTO gamelog_location (created_at, location, time)
+                     VALUES ('{created_at}', 'wrld_a:1', 0)"
+                ),
+                &Default::default(),
+            )
+            .unwrap();
+        }
+        let initial = source_cursor(&db, &owner).unwrap();
+        assert_eq!(source_cursor(&db, &owner).unwrap(), initial);
+
+        db.execute_non_query(
+            "UPDATE gamelog_location SET time = 60000 WHERE created_at = '2026-10-28T00:00:00.000Z'",
+            &Default::default(),
+        )
+        .unwrap();
+        let updated = source_cursor(&db, &owner).unwrap();
+        assert_ne!(updated, initial);
+
+        db.execute_non_query(
+            "DELETE FROM gamelog_location WHERE created_at = '2026-10-28T00:00:00.000Z'",
+            &Default::default(),
+        )
+        .unwrap();
+        assert_ne!(source_cursor(&db, &owner).unwrap(), updated);
     }
 }

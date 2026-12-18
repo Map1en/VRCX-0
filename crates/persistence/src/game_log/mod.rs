@@ -24,6 +24,7 @@ pub use query::{
     screenshot_history_accounts,
 };
 pub use tables::ensure_game_log_tables;
+pub(crate) use tables::{REVISED_TABLES, TABLE_REVISION};
 pub use types::{
     GameLogEntryDeleteKind, GameLogEventEntry, GameLogExternalEntry, GameLogJoinLeaveEntry,
     GameLogJoinLeaveSnapshot, GameLogLocationEntry, GameLogLocationTimeUpdate,
