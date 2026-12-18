@@ -1,10 +1,12 @@
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 use std::path::Path;
+#[cfg(any(target_os = "windows", target_os = "linux", test))]
 use std::path::PathBuf;
 
 use crate::vrchat_paths;
 use vrcx_0_platform::Error;
 
+#[cfg(any(target_os = "windows", target_os = "linux", test))]
 #[derive(Clone, Debug, Eq, PartialEq)]
 struct SteamLaunchCommand {
     program: PathBuf,
@@ -19,6 +21,7 @@ struct DirectLaunchCommand {
     args: Vec<String>,
 }
 
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 impl SteamLaunchCommand {
     fn spawn(self) -> Result<(), Error> {
         std::process::Command::new(self.program)
@@ -57,6 +60,7 @@ fn split_launch_arguments(arguments: &str) -> Vec<String> {
     }
 }
 
+#[cfg(any(target_os = "windows", target_os = "linux", test))]
 fn steam_launch_command(program: PathBuf, arguments: &str) -> SteamLaunchCommand {
     let mut args = vec!["-applaunch".to_string(), "438100".to_string()];
     args.extend(split_launch_arguments(arguments));
@@ -75,6 +79,23 @@ fn direct_launch_command(program: PathBuf, arguments: &str) -> DirectLaunchComma
 
 pub fn quit_game() -> i32 {
     use sysinfo::System;
+
+    #[cfg(target_os = "macos")]
+    {
+        let supervisors = crate::process_status::macos_obelisk_supervisor_pids();
+        if supervisors.len() == 1 {
+            let mut sys = System::new().expect("sysinfo supports this platform");
+            let pid = sysinfo::Pid::from_u32(supervisors[0]);
+            sys.refresh_processes(sysinfo::ProcessesToUpdate::Some(&[pid]), false);
+            if let Some(process) = sys.process(pid) {
+                let terminated = process
+                    .kill_with(sysinfo::Signal::Term)
+                    .unwrap_or_else(|| process.kill());
+                return i32::from(terminated);
+            }
+        }
+    }
+
     let mut sys = System::new().expect("sysinfo supports this platform");
     sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
 
@@ -82,10 +103,8 @@ pub fn quit_game() -> i32 {
         .processes()
         .values()
         .filter(|process| {
-            process
-                .name()
-                .to_string_lossy()
-                .eq_ignore_ascii_case("VRChat.exe")
+            let name = process.name().to_string_lossy();
+            name.eq_ignore_ascii_case("VRChat.exe") || name.eq_ignore_ascii_case("VRChat")
         })
         .collect();
     if processes.len() != 1 {
@@ -108,9 +127,7 @@ pub fn start_game(arguments: &str) -> Result<bool, Error> {
 
     #[cfg(target_os = "macos")]
     {
-        Err(Error::Custom(
-            "Game launch is not supported on macOS".into(),
-        ))
+        start_game_macos(arguments)
     }
 
     #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
@@ -145,9 +162,7 @@ pub fn start_game_from_path(path: &str, arguments: &str) -> Result<bool, Error> 
 
     #[cfg(target_os = "macos")]
     {
-        Err(Error::Custom(
-            "Game launch is not supported on macOS".into(),
-        ))
+        start_game_from_path_macos(Path::new(path), arguments)
     }
 
     #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
@@ -157,6 +172,57 @@ pub fn start_game_from_path(path: &str, arguments: &str) -> Result<bool, Error> 
             crate::host_capabilities::current_platform()
         )))
     }
+}
+
+#[cfg(target_os = "macos")]
+fn start_game_macos(arguments: &str) -> Result<bool, Error> {
+    if let Some(launcher) = vrchat_paths::discover_macos_obelisk_vrchat_launcher() {
+        return start_game_from_path_macos(&launcher, arguments);
+    }
+    let Some(obelisk_app) = vrchat_paths::discover_macos_obelisk_app() else {
+        return Ok(false);
+    };
+    let args = split_launch_arguments(arguments);
+    if let Some(vrchat_url) = args
+        .iter()
+        .find(|arg| arg.to_ascii_lowercase().starts_with("vrchat://"))
+    {
+        std::process::Command::new("open")
+            .args(["-b", "com.zagrios.obelisk", vrchat_url])
+            .spawn()
+            .map_err(|e| Error::Custom(format!("start game via Obelisk: {e}")))?;
+        return Ok(true);
+    }
+    start_game_from_path_macos(&obelisk_app, arguments)
+}
+
+#[cfg(target_os = "macos")]
+fn start_game_from_path_macos(path: &Path, arguments: &str) -> Result<bool, Error> {
+    let args = split_launch_arguments(arguments);
+    if path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("app"))
+        && path.is_dir()
+    {
+        let mut command = std::process::Command::new("open");
+        command.arg("-a").arg(path);
+        if !args.is_empty() {
+            command.arg("--args").args(&args);
+        }
+        command
+            .spawn()
+            .map_err(|e| Error::Custom(format!("start game: {e}")))?;
+        return Ok(true);
+    }
+    if !path.is_file() {
+        return Ok(false);
+    }
+    std::process::Command::new(path)
+        .args(&args)
+        .spawn()
+        .map_err(|e| Error::Custom(format!("start game: {e}")))?;
+    Ok(true)
 }
 
 #[cfg(target_os = "windows")]
@@ -332,10 +398,12 @@ fn spawn_steam_app_launch(program: PathBuf, arguments: &str) -> Result<(), Error
 mod tests {
     use super::*;
 
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     struct TestDir {
         path: PathBuf,
     }
 
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     impl TestDir {
         fn new(name: &str) -> Self {
             let nonce = std::time::SystemTime::now()
@@ -349,6 +417,7 @@ mod tests {
         }
     }
 
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     impl Drop for TestDir {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.path);

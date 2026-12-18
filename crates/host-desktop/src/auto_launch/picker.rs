@@ -10,7 +10,9 @@ pub fn picked_local_target(path: impl Into<PathBuf>) -> AppLauncherPickedTarget 
     AppLauncherPickedTarget {
         kind: AppLauncherEntryKind::LocalApp,
         name: display_name_for_path(&path),
-        process_name: if is_windows_executable_path(&path) {
+        process_name: if is_windows_executable_path(&path)
+            || (cfg!(target_os = "macos") && path_extension_eq(&path, "app"))
+        {
             path.file_stem()
                 .map(|value| value.to_string_lossy().to_string())
                 .filter(|value| !value.trim().is_empty())

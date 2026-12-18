@@ -770,6 +770,15 @@ pub fn discover_macos_obelisk_app() -> Option<PathBuf> {
 }
 
 #[cfg(target_os = "macos")]
+pub fn discover_macos_obelisk_vrchat_launcher() -> Option<PathBuf> {
+    let home = dirs::home_dir()?;
+    let shim = obelisk_support_root(&home)
+        .join("vrchat-sdk")
+        .join("VRChat.exe");
+    shim.is_file().then_some(shim)
+}
+
+#[cfg(target_os = "macos")]
 pub fn discover_macos_vrchat_log_paths() -> Result<MacosVrchatPaths, String> {
     let paths = discover_macos_vrchat_paths()?;
     if paths.latest_log.is_some() || paths.app_data.is_dir() {

@@ -140,22 +140,54 @@ pub fn ensure_vrchat_launch_path_allowed(
     _app_paths: &AppPaths,
     path: &str,
 ) -> Result<String> {
-    let root = normalize_vrchat_launch_root(path)?;
-    let launch_file = if cfg!(target_os = "linux") {
-        root.join("steam.sh")
-    } else {
-        root.join("launch.exe")
-    };
-    if !launch_file.is_file() {
-        return Err(vrcx_0_application_core::Error::Custom(
-            "VRChat launch path does not contain a supported launcher.".into(),
-        )
-        .into());
+    #[cfg(target_os = "macos")]
+    {
+        let candidate = PathBuf::from(path.trim());
+        if candidate.as_os_str().is_empty() {
+            return Err(vrcx_0_application_core::Error::Custom(
+                "VRChat launch path is empty.".into(),
+            )
+            .into());
+        }
+        let canonical = candidate.canonicalize().map_err(|error| {
+            vrcx_0_application_core::Error::Custom(format!(
+                "VRChat launch path is not accessible: {error}"
+            ))
+        })?;
+        let is_app_bundle = canonical
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("app"))
+            && canonical.is_dir();
+        if !is_app_bundle && !canonical.is_file() {
+            return Err(vrcx_0_application_core::Error::Custom(
+                "VRChat launch path must be a macOS .app bundle or executable file.".into(),
+            )
+            .into());
+        }
+        return Ok(canonical.to_string_lossy().into_owned());
     }
 
-    Ok(root.to_string_lossy().into_owned())
+    #[cfg(not(target_os = "macos"))]
+    {
+        let root = normalize_vrchat_launch_root(path)?;
+        let launch_file = if cfg!(target_os = "linux") {
+            root.join("steam.sh")
+        } else {
+            root.join("launch.exe")
+        };
+        if !launch_file.is_file() {
+            return Err(vrcx_0_application_core::Error::Custom(
+                "VRChat launch path does not contain a supported launcher.".into(),
+            )
+            .into());
+        }
+
+        Ok(root.to_string_lossy().into_owned())
+    }
 }
 
+#[cfg(not(target_os = "macos"))]
 fn normalize_vrchat_launch_root(path: &str) -> Result<PathBuf> {
     let path = PathBuf::from(path.trim());
     if path.as_os_str().is_empty() {
