@@ -107,7 +107,7 @@ impl LogWatcher {
         self.start_with_mode(log_dir, false);
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn start_without_process_monitor(&self, log_dir: PathBuf) {
         self.start_with_mode(log_dir, true);
     }
