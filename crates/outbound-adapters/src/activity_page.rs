@@ -1,7 +1,9 @@
 use std::collections::BTreeSet;
 use vrcx_0_application_activity::activity_page::ActivityPageStore;
 use vrcx_0_application_core::Result;
-use vrcx_0_contracts::activity_page::{ActivityLocationSpan, ActivityPageView, CachedActivityPage};
+use vrcx_0_contracts::activity_page::{
+    ActivityEncounterCounts, ActivityLocationSpan, ActivityPageView, CachedActivityPage,
+};
 use vrcx_0_contracts::social_aggregates::{
     CopresenceSummaryInput, CopresenceSummaryOutput, FadingFriendsInput, FadingFriendsOutput,
 };
@@ -67,13 +69,13 @@ impl ActivityPageStore for LocalActivityPageStore<'_> {
     fn world_ids_before(&self, owner: &OwnerId, before_ms: i64) -> Result<BTreeSet<String>> {
         Ok(activity_page::world_ids_before(self.db, owner, before_ms)?)
     }
-    fn encountered_user_ids(
+    fn encounter_counts(
         &self,
         owner: &OwnerId,
         from_ms: Option<i64>,
-        to_ms: Option<i64>,
-    ) -> Result<BTreeSet<String>> {
-        Ok(activity_page::encountered_user_ids(
+        to_ms: i64,
+    ) -> Result<ActivityEncounterCounts> {
+        Ok(activity_page::encounter_counts(
             self.db, owner, from_ms, to_ms,
         )?)
     }

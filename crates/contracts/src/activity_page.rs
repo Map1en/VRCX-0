@@ -160,6 +160,12 @@ pub struct ActivityLocationSpan {
     pub access_bucket: String,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ActivityEncounterCounts {
+    pub encountered: i64,
+    pub new_faces: i64,
+}
+
 #[derive(Clone, Debug)]
 pub struct CachedActivityPage {
     pub view: ActivityPageView,

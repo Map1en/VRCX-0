@@ -2,7 +2,9 @@ use super::*;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use vrcx_0_application_core::{Error, Result};
-use vrcx_0_contracts::activity_page::{ActivityLocationSpan, CachedActivityPage};
+use vrcx_0_contracts::activity_page::{
+    ActivityEncounterCounts, ActivityLocationSpan, CachedActivityPage,
+};
 use vrcx_0_contracts::social_aggregates::{
     CopresenceSummaryInput, CopresenceSummaryOutput, CopresenceSummaryRow, FadingFriendsInput,
     FadingFriendsOutput,
@@ -92,12 +94,12 @@ impl ActivityPageStore for Store {
         self.called("worlds");
         Ok(Default::default())
     }
-    fn encountered_user_ids(
+    fn encounter_counts(
         &self,
         _: &OwnerId,
         _: Option<i64>,
-        _: Option<i64>,
-    ) -> Result<BTreeSet<String>> {
+        _: i64,
+    ) -> Result<ActivityEncounterCounts> {
         self.called("encountered");
         Ok(Default::default())
     }

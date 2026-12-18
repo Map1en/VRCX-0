@@ -1,5 +1,3 @@
-use std::collections::BTreeSet;
-
 use super::{activity_iso_from_ms, ActivityPageStore};
 use vrcx_0_application_core::Result;
 use vrcx_0_contracts::social_aggregates::{
@@ -28,15 +26,7 @@ pub(super) fn people(
         to: Some(activity_iso_from_ms(to_ms)),
     };
 
-    let encountered = store.encountered_user_ids(owner_user_id, from_ms, Some(to_ms))?;
-    let previously_encountered = match from_ms {
-        Some(from_ms) => store.encountered_user_ids(owner_user_id, None, Some(from_ms))?,
-        None => BTreeSet::new(),
-    };
-    let new_face_count = encountered
-        .iter()
-        .filter(|user_id| !previously_encountered.contains(*user_id))
-        .count();
+    let encounters = store.encounter_counts(owner_user_id, from_ms, to_ms)?;
 
     Ok(ActivityPagePeople {
         order,
@@ -60,8 +50,8 @@ pub(super) fn people(
             CopresenceAudience::Strangers,
         )?,
         fading: fading(store, owner_user_id, from_ms, to_ms)?,
-        encountered_count: i64::try_from(encountered.len()).unwrap_or(i64::MAX),
-        new_face_count: i64::try_from(new_face_count).unwrap_or(i64::MAX),
+        encountered_count: encounters.encountered,
+        new_face_count: encounters.new_faces,
     })
 }
 
