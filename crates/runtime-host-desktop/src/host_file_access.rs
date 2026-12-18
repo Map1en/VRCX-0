@@ -141,14 +141,17 @@ pub fn ensure_vrchat_launch_path_allowed(
     path: &str,
 ) -> Result<String> {
     let root = normalize_vrchat_launch_root(path)?;
-    let launch_file = if cfg!(target_os = "linux") {
-        root.join("steam.sh")
-    } else if cfg!(target_os = "macos") {
-        root.join("VRChat.exe")
-    } else {
-        root.join("launch.exe")
-    };
-    if !is_supported_vrchat_launch_file(&launch_file) {
+    #[cfg(target_os = "macos")]
+    let has_launcher = vrcx_0_host_desktop::vrchat_paths::macos_vrchat_launcher_in(&root).is_some();
+    #[cfg(not(target_os = "macos"))]
+    let has_launcher = root
+        .join(if cfg!(target_os = "linux") {
+            "steam.sh"
+        } else {
+            "launch.exe"
+        })
+        .is_file();
+    if !has_launcher {
         return Err(vrcx_0_application_core::Error::Custom(
             "VRChat launch path does not contain a supported launcher.".into(),
         )
@@ -156,23 +159,6 @@ pub fn ensure_vrchat_launch_path_allowed(
     }
 
     Ok(root.to_string_lossy().into_owned())
-}
-
-fn is_supported_vrchat_launch_file(path: &Path) -> bool {
-    if !path.is_file() {
-        return false;
-    }
-    #[cfg(target_os = "macos")]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::metadata(path)
-            .map(|meta| meta.permissions().mode() & 0o111 != 0)
-            .unwrap_or(false)
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        true
-    }
 }
 
 fn normalize_vrchat_launch_root(path: &str) -> Result<PathBuf> {

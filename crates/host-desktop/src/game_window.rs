@@ -117,30 +117,7 @@ fn find_vrchat_window(process_ids: HashSet<u32>) -> Option<HWND> {
     }
 }
 
-#[cfg(target_os = "macos")]
-pub fn request_focus_vrchat_window(process_id: Option<u32>) {
-    use objc2_app_kit::{NSApplicationActivationOptions, NSRunningApplication};
-
-    let pids = match process_id {
-        Some(pid) => vec![pid],
-        None => crate::process_status::vrchat_process_ids(),
-    };
-    for pid in pids {
-        let Ok(pid) = i32::try_from(pid) else {
-            continue;
-        };
-        if let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(pid) {
-            #[allow(deprecated)]
-            let activated =
-                app.activateWithOptions(NSApplicationActivationOptions::ActivateIgnoringOtherApps);
-            if activated {
-                return;
-            }
-        }
-    }
-}
-
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+#[cfg(not(target_os = "windows"))]
 pub fn request_focus_vrchat_window(_process_id: Option<u32>) {}
 
 #[cfg(all(test, target_os = "windows"))]

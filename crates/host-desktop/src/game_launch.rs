@@ -103,8 +103,10 @@ pub fn quit_game() -> i32 {
         .processes()
         .values()
         .filter(|process| {
-            let name = process.name().to_string_lossy();
-            name.eq_ignore_ascii_case("VRChat.exe") || name.eq_ignore_ascii_case("VRChat")
+            process
+                .name()
+                .to_string_lossy()
+                .eq_ignore_ascii_case("VRChat.exe")
         })
         .collect();
     if processes.len() != 1 {
@@ -176,8 +178,7 @@ pub fn start_game_from_path(path: &str, arguments: &str) -> Result<bool, Error> 
 
 #[cfg(target_os = "macos")]
 fn start_game_macos(arguments: &str) -> Result<bool, Error> {
-    let launcher = vrchat_paths::discover_macos_obelisk_vrchat_launcher()
-        .and_then(|path| macos_vrchat_launcher_in_path(&path));
+    let launcher = vrchat_paths::discover_macos_obelisk_vrchat_launcher();
     let has_obelisk_app = vrchat_paths::discover_macos_obelisk_app().is_some();
     let Some(command) = macos_start_game_command(launcher, has_obelisk_app, arguments) else {
         return Ok(false);
@@ -187,7 +188,7 @@ fn start_game_macos(arguments: &str) -> Result<bool, Error> {
 
 #[cfg(target_os = "macos")]
 fn start_game_from_path_macos(path: &Path, arguments: &str) -> Result<bool, Error> {
-    let Some(launcher) = macos_vrchat_launcher_in_path(path) else {
+    let Some(launcher) = vrchat_paths::macos_vrchat_launcher_in(path) else {
         return Ok(false);
     };
     MacosLaunchCommand::Launcher {
@@ -245,28 +246,6 @@ fn macos_start_game_command(
         .find(|arg| arg.to_ascii_lowercase().starts_with("vrchat://"))?
         .to_string();
     Some(MacosLaunchCommand::ObeliskUrl { url })
-}
-
-#[cfg(target_os = "macos")]
-fn macos_vrchat_launcher_in_path(path: &Path) -> Option<PathBuf> {
-    use std::os::unix::fs::PermissionsExt;
-
-    let launcher = if path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .is_some_and(|name| name.eq_ignore_ascii_case("VRChat.exe"))
-    {
-        path.to_path_buf()
-    } else {
-        path.join("VRChat.exe")
-    };
-    if !launcher.is_file() {
-        return None;
-    }
-    let is_executable = std::fs::metadata(&launcher)
-        .map(|meta| meta.permissions().mode() & 0o111 != 0)
-        .unwrap_or(false);
-    is_executable.then_some(launcher)
 }
 
 #[cfg(target_os = "windows")]
@@ -442,12 +421,12 @@ fn spawn_steam_app_launch(program: PathBuf, arguments: &str) -> Result<(), Error
 mod tests {
     use super::*;
 
-    #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     struct TestDir {
         path: PathBuf,
     }
 
-    #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     impl TestDir {
         fn new(name: &str) -> Self {
             let nonce = std::time::SystemTime::now()
@@ -461,7 +440,7 @@ mod tests {
         }
     }
 
-    #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     impl Drop for TestDir {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.path);
@@ -618,29 +597,5 @@ mod tests {
             macos_start_game_command(None, false, "vrchat://launch?id=wrld_1:123"),
             None
         );
-    }
-
-    #[test]
-    #[cfg(target_os = "macos")]
-    fn macos_launch_path_only_accepts_executable_vrchat_exe() {
-        use std::os::unix::fs::PermissionsExt;
-
-        let dir = TestDir::new("game-launch-macos-vrchat-shim");
-        let shim = dir.path.join("VRChat.exe");
-        let other = dir.path.join("other-tool");
-        let bundle = dir.path.join("Obelisk.app");
-        std::fs::create_dir_all(&bundle).unwrap();
-        std::fs::write(&shim, b"#!/bin/sh\n").unwrap();
-        std::fs::write(&other, b"#!/bin/sh\n").unwrap();
-        std::fs::set_permissions(&shim, std::fs::Permissions::from_mode(0o644)).unwrap();
-        std::fs::set_permissions(&other, std::fs::Permissions::from_mode(0o755)).unwrap();
-
-        assert_eq!(macos_vrchat_launcher_in_path(&dir.path), None);
-        assert_eq!(macos_vrchat_launcher_in_path(&other), None);
-        assert_eq!(macos_vrchat_launcher_in_path(&bundle), None);
-
-        std::fs::set_permissions(&shim, std::fs::Permissions::from_mode(0o755)).unwrap();
-        assert_eq!(macos_vrchat_launcher_in_path(&dir.path), Some(shim.clone()));
-        assert_eq!(macos_vrchat_launcher_in_path(&shim), Some(shim));
     }
 }

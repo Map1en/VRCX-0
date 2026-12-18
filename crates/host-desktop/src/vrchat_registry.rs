@@ -63,7 +63,7 @@ pub fn get_registry_key(key: &str) -> Result<serde_json::Value, Error> {
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
-        crate::linux_registry::get_registry_key(key).map_err(Error::Custom)
+        crate::wine_registry::get_registry_key(key).map_err(Error::Custom)
     }
 
     #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
@@ -108,7 +108,7 @@ pub fn has_registry_folder() -> Result<bool, Error> {
     }
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
-        crate::linux_registry::has_registry_folder().map_err(Error::Custom)
+        crate::wine_registry::has_registry_folder().map_err(Error::Custom)
     }
     #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
     {
@@ -132,7 +132,7 @@ pub fn delete_registry_folder() -> Result<(), Error> {
     }
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
-        crate::linux_registry::delete_registry_folder().map_err(Error::Custom)
+        crate::wine_registry::delete_registry_folder().map_err(Error::Custom)
     }
     #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
     {
@@ -210,7 +210,7 @@ pub fn set_registry_key(
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
-        crate::linux_registry::set_registry_key(key, value, type_int).map_err(Error::Custom)
+        crate::wine_registry::set_registry_key(key, value, type_int).map_err(Error::Custom)
     }
 
     #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
@@ -278,7 +278,7 @@ pub fn get_registry() -> Result<HashMap<String, HashMap<String, serde_json::Valu
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
-        crate::linux_registry::get_registry().map_err(Error::Custom)
+        crate::wine_registry::get_registry().map_err(Error::Custom)
     }
 
     #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
@@ -359,7 +359,7 @@ pub fn set_registry(json: &str) -> Result<(), Error> {
     }
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
-        crate::linux_registry::set_registry(json).map_err(Error::Custom)
+        crate::wine_registry::set_registry(json).map_err(Error::Custom)
     }
     #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
     {

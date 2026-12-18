@@ -176,7 +176,7 @@ defineCard(
         },
         {
             key: 'focus-on-join',
-            platforms: ['windows', 'macos'],
+            platforms: ['windows'],
             labelKey:
                 'view.settings.advanced.advanced_ui.behavior.focus_on_join_header',
             descriptionKey:

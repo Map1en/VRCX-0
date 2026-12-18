@@ -11,8 +11,6 @@ pub mod game_window;
 pub mod gpu_usage;
 pub mod heart_rate_ble;
 pub mod host_capabilities;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-pub mod linux_registry;
 pub mod local_player_moderations;
 pub mod local_test_avatars;
 pub mod log_scanner;
@@ -37,3 +35,5 @@ pub mod vrchat_paths;
 pub mod vrchat_registry;
 #[cfg(windows)]
 pub mod window_icon;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub mod wine_registry;

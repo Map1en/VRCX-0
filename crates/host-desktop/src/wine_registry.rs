@@ -10,11 +10,6 @@ use vrcx_0_core::vrchat_registry_policy::{
 
 const REGISTRY_SECTION: &str = "[Software\\\\VRChat\\\\VRChat]";
 
-#[cfg(target_os = "linux")]
-pub fn discover_linux_user_reg() -> Result<PathBuf, String> {
-    discover_user_reg()
-}
-
 pub fn discover_user_reg() -> Result<PathBuf, String> {
     #[cfg(target_os = "linux")]
     let user_reg = crate::vrchat_paths::discover_linux_vrchat_paths()?

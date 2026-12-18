@@ -658,10 +658,22 @@ impl DesktopRuntimeProfileExtension {
                 vrcx_0_application_core::BackendRuntimeGameLogStatus::Unavailable,
             );
         }
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         if is_host_capability_available(HostCapability::GameLogWatcher) {
-            match vrcx_0_host_desktop::vrchat_paths::discover_linux_vrchat_log_paths() {
-                Ok(paths) => {
+            #[cfg(target_os = "linux")]
+            let (log_dir, running_message) = (
+                vrcx_0_host_desktop::vrchat_paths::discover_linux_vrchat_log_paths()
+                    .map(|paths| paths.app_data),
+                "Linux GameLog watcher is active.",
+            );
+            #[cfg(target_os = "macos")]
+            let (log_dir, running_message) = (
+                vrcx_0_host_desktop::vrchat_paths::discover_macos_vrchat_log_paths()
+                    .map(|paths| paths.app_data),
+                "macOS GameLog watcher is active.",
+            );
+            match log_dir {
+                Ok(log_dir) => {
                     if let Err(error) = self
                         .game
                         .game_log_runtime
@@ -669,13 +681,11 @@ impl DesktopRuntimeProfileExtension {
                     {
                         tracing::warn!("failed to prime GameLog watcher from runtime DB: {error}");
                     }
-                    self.game
-                        .log_watcher
-                        .start_without_process_monitor(paths.app_data);
+                    self.game.log_watcher.start_without_process_monitor(log_dir);
                     state
                         .desktop_assembly()
                         .background_jobs()
-                        .mark_running("gameLogWatcher", "Linux GameLog watcher is active.");
+                        .mark_running("gameLogWatcher", running_message);
                     emit_game_log_watcher_status(
                         state,
                         vrcx_0_application_core::BackendRuntimeGameLogStatus::Running,
@@ -695,65 +705,7 @@ impl DesktopRuntimeProfileExtension {
                     );
                 }
             }
-        }
-        #[cfg(target_os = "linux")]
-        if !is_host_capability_available(HostCapability::GameLogWatcher) {
-            state.desktop_assembly().background_jobs().register_job(
-                "gameLogWatcher",
-                "rust-host",
-                None,
-                RuntimeOperationStatus::Unavailable,
-                _capabilities
-                    .game_log_watcher
-                    .reason
-                    .clone()
-                    .unwrap_or_else(|| "GameLog watcher capability is unavailable.".into()),
-            );
-            emit_game_log_watcher_status(
-                state,
-                vrcx_0_application_core::BackendRuntimeGameLogStatus::Unavailable,
-            );
-        }
-        #[cfg(target_os = "macos")]
-        if is_host_capability_available(HostCapability::GameLogWatcher) {
-            match vrcx_0_host_desktop::vrchat_paths::discover_macos_vrchat_log_paths() {
-                Ok(paths) => {
-                    if let Err(error) = self
-                        .game
-                        .game_log_runtime
-                        .prime_log_watcher(&self.game.log_watcher)
-                    {
-                        tracing::warn!("failed to prime GameLog watcher from runtime DB: {error}");
-                    }
-                    self.game
-                        .log_watcher
-                        .start_without_process_monitor(paths.app_data);
-                    state
-                        .desktop_assembly()
-                        .background_jobs()
-                        .mark_running("gameLogWatcher", "macOS GameLog watcher is active.");
-                    emit_game_log_watcher_status(
-                        state,
-                        vrcx_0_application_core::BackendRuntimeGameLogStatus::Running,
-                    );
-                }
-                Err(reason) => {
-                    state.desktop_assembly().background_jobs().register_job(
-                        "gameLogWatcher",
-                        "rust-host",
-                        None,
-                        RuntimeOperationStatus::Unavailable,
-                        reason,
-                    );
-                    emit_game_log_watcher_status(
-                        state,
-                        vrcx_0_application_core::BackendRuntimeGameLogStatus::Unavailable,
-                    );
-                }
-            }
-        }
-        #[cfg(target_os = "macos")]
-        if !is_host_capability_available(HostCapability::GameLogWatcher) {
+        } else {
             state.desktop_assembly().background_jobs().register_job(
                 "gameLogWatcher",
                 "rust-host",

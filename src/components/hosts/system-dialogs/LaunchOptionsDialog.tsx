@@ -37,10 +37,9 @@ export function LaunchOptionsDialog({
     onOpenChange(open: boolean): void;
 }) {
     const { t } = useTranslation();
-    const hostPlatform = useRuntimeStore(
-        (state) => state.hostCapabilities.platform
+    const isMacHost = useRuntimeStore(
+        (state) => state.hostCapabilities.platform === 'macos'
     );
-    const isMacHost = hostPlatform === 'macos';
     const [launchArguments, setLaunchArguments] = useState('');
     const [vrcLaunchPathOverride, setVrcLaunchPathOverride] = useState('');
     const [loading, setLoading] = useState(false);
