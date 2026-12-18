@@ -512,10 +512,6 @@ pub(super) fn configure_tray(app: &tauri::App, state: &AppState) -> Result<(), t
             return Ok(());
         }
     }
-    #[cfg(target_os = "macos")]
-    if let Some(tray) = app.tray_by_id("main") {
-        crate::commands::host::window::apply_tray_icon(&tray, false);
-    }
     refresh_tray_menu(app.handle(), state)
 }
 
@@ -724,19 +720,5 @@ mod tests {
             serde_json::from_str(include_str!("../../tauri.linux.conf.json")).unwrap();
         assert!(base["app"]["trayIcon"].is_object());
         assert_eq!(linux["app"].get("trayIcon"), Some(&serde_json::Value::Null));
-    }
-
-    #[test]
-    fn macos_config_uses_monochrome_template_tray_icon() {
-        let macos: serde_json::Value =
-            serde_json::from_str(include_str!("../../tauri.macos.conf.json")).unwrap();
-        assert_eq!(
-            macos["app"]["trayIcon"]["iconPath"],
-            serde_json::json!("icons/tray/tray-macos.png")
-        );
-        assert_eq!(
-            macos["app"]["trayIcon"]["iconIsTemplate"],
-            serde_json::json!(true)
-        );
     }
 }

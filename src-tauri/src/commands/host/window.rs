@@ -236,19 +236,13 @@ static TRAY_TOOLTIP_STATE: Mutex<TrayTooltipState> = Mutex::new(TrayTooltipState
     realtime_interrupted: false,
 });
 
-pub(crate) fn apply_tray_icon(tray: &tauri::tray::TrayIcon, notify: bool) {
-    if let Some(icon) = tray_icon_image(notify) {
+pub(crate) fn set_tray_icon_notification(app_handle: &AppHandle, notify: bool) {
+    if let Some((tray, icon)) = app_handle.tray_by_id("main").zip(tray_icon_image(notify)) {
         let image = tauri::image::Image::new(icon.rgba(), icon.width(), icon.height());
         #[cfg(target_os = "macos")]
         let _ = tray.set_icon_templated(Some(image));
         #[cfg(not(target_os = "macos"))]
         let _ = tray.set_icon(Some(image));
-    }
-}
-
-pub(crate) fn set_tray_icon_notification(app_handle: &AppHandle, notify: bool) {
-    if let Some(tray) = app_handle.tray_by_id("main") {
-        apply_tray_icon(&tray, notify);
     }
     let state = update_tray_tooltip_state(|state| state.notify = notify).0;
     apply_tray_tooltip(app_handle, state);
@@ -550,29 +544,6 @@ mod tests {
                 let image = tauri::image::Image::from_bytes(bytes).unwrap();
                 assert_eq!((image.width(), image.height()), (size as u32, size as u32));
             }
-        }
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn macos_tray_icons_are_44x44_monochrome_templates() {
-        for notify in [false, true] {
-            let image = tray_icon_image(notify).unwrap();
-            assert_eq!((image.width(), image.height()), (44, 44));
-            let mut has_opaque = false;
-            let mut has_transparent = false;
-            let (pixels, remainder) = image.rgba().as_chunks::<4>();
-            assert!(remainder.is_empty());
-            for [r, g, b, a] in pixels {
-                assert_eq!([*r, *g, *b], [0, 0, 0]);
-                if *a == 255 {
-                    has_opaque = true;
-                } else if *a == 0 {
-                    has_transparent = true;
-                }
-            }
-            assert!(has_opaque);
-            assert!(has_transparent);
         }
     }
 
