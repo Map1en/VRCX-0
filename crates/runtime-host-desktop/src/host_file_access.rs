@@ -140,54 +140,41 @@ pub fn ensure_vrchat_launch_path_allowed(
     _app_paths: &AppPaths,
     path: &str,
 ) -> Result<String> {
-    #[cfg(target_os = "macos")]
-    {
-        let candidate = PathBuf::from(path.trim());
-        if candidate.as_os_str().is_empty() {
-            return Err(vrcx_0_application_core::Error::Custom(
-                "VRChat launch path is empty.".into(),
-            )
-            .into());
-        }
-        let canonical = candidate.canonicalize().map_err(|error| {
-            vrcx_0_application_core::Error::Custom(format!(
-                "VRChat launch path is not accessible: {error}"
-            ))
-        })?;
-        let is_app_bundle = canonical
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("app"))
-            && canonical.is_dir();
-        if !is_app_bundle && !canonical.is_file() {
-            return Err(vrcx_0_application_core::Error::Custom(
-                "VRChat launch path must be a macOS .app bundle or executable file.".into(),
-            )
-            .into());
-        }
-        return Ok(canonical.to_string_lossy().into_owned());
+    let root = normalize_vrchat_launch_root(path)?;
+    let launch_file = if cfg!(target_os = "linux") {
+        root.join("steam.sh")
+    } else if cfg!(target_os = "macos") {
+        root.join("VRChat.exe")
+    } else {
+        root.join("launch.exe")
+    };
+    if !is_supported_vrchat_launch_file(&launch_file) {
+        return Err(vrcx_0_application_core::Error::Custom(
+            "VRChat launch path does not contain a supported launcher.".into(),
+        )
+        .into());
     }
 
+    Ok(root.to_string_lossy().into_owned())
+}
+
+fn is_supported_vrchat_launch_file(path: &Path) -> bool {
+    if !path.is_file() {
+        return false;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::metadata(path)
+            .map(|meta| meta.permissions().mode() & 0o111 != 0)
+            .unwrap_or(false)
+    }
     #[cfg(not(target_os = "macos"))]
     {
-        let root = normalize_vrchat_launch_root(path)?;
-        let launch_file = if cfg!(target_os = "linux") {
-            root.join("steam.sh")
-        } else {
-            root.join("launch.exe")
-        };
-        if !launch_file.is_file() {
-            return Err(vrcx_0_application_core::Error::Custom(
-                "VRChat launch path does not contain a supported launcher.".into(),
-            )
-            .into());
-        }
-
-        Ok(root.to_string_lossy().into_owned())
+        true
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn normalize_vrchat_launch_root(path: &str) -> Result<PathBuf> {
     let path = PathBuf::from(path.trim());
     if path.as_os_str().is_empty() {
@@ -195,10 +182,19 @@ fn normalize_vrchat_launch_root(path: &str) -> Result<PathBuf> {
             vrcx_0_application_core::Error::Custom("VRChat launch path is empty.".into()).into(),
         );
     }
+    let is_launcher_file_name = |name: &str| {
+        if cfg!(target_os = "linux") {
+            name == "steam.sh"
+        } else if cfg!(target_os = "macos") {
+            name.eq_ignore_ascii_case("VRChat.exe")
+        } else {
+            name.eq_ignore_ascii_case("launch.exe")
+        }
+    };
     let root = if path
         .file_name()
         .and_then(|name| name.to_str())
-        .is_some_and(|name| name.eq_ignore_ascii_case("launch.exe") || name == "steam.sh")
+        .is_some_and(is_launcher_file_name)
     {
         path.parent().map(Path::to_path_buf).ok_or_else(|| {
             vrcx_0_application_core::Error::Custom("VRChat launch path has no parent.".into())
@@ -363,5 +359,97 @@ mod tests {
             .ensure_write_allowed(archive_child.join("new.png"), &app_paths)
             .is_err());
         assert!(access.ensure_write_allowed(local, &app_paths).is_ok());
+    }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod macos_tests {
+    use std::os::unix::fs::PermissionsExt;
+
+    use super::*;
+
+    struct TestDir {
+        path: PathBuf,
+    }
+
+    impl TestDir {
+        fn new(name: &str) -> Self {
+            let nonce = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let path =
+                std::env::temp_dir().join(format!("vrcx-0-{name}-{}-{nonce}", std::process::id()));
+            std::fs::create_dir_all(&path).unwrap();
+            Self { path }
+        }
+    }
+
+    impl Drop for TestDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.path);
+        }
+    }
+
+    #[test]
+    fn macos_launch_path_allows_only_executable_vrchat_launcher_shim() {
+        let dir = TestDir::new("host-file-access-macos-launch-path");
+        let app_data = dir.path.join("app-data");
+        let sdk_dir = dir.path.join("vrchat-sdk");
+        let app_bundle = dir.path.join("Arbitrary.app");
+        let arbitrary_bin = dir.path.join("arbitrary-tool");
+        let non_exec_dir = dir.path.join("windows-game");
+        std::fs::create_dir_all(&app_data).unwrap();
+        std::fs::create_dir_all(&sdk_dir).unwrap();
+        std::fs::create_dir_all(&app_bundle).unwrap();
+        std::fs::create_dir_all(&non_exec_dir).unwrap();
+
+        let shim = sdk_dir.join("VRChat.exe");
+        std::fs::write(&shim, b"#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(&shim, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        std::fs::write(&arbitrary_bin, b"#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(&arbitrary_bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let non_exec_exe = non_exec_dir.join("VRChat.exe");
+        std::fs::write(&non_exec_exe, b"MZ").unwrap();
+        std::fs::set_permissions(&non_exec_exe, std::fs::Permissions::from_mode(0o644)).unwrap();
+
+        let access = HostFileAccess::new();
+        let app_paths = AppPaths::from_app_data(app_data);
+
+        let canonical_sdk = sdk_dir.canonicalize().unwrap();
+        assert_eq!(
+            PathBuf::from(
+                ensure_vrchat_launch_path_allowed(&access, &app_paths, &shim.to_string_lossy())
+                    .unwrap()
+            ),
+            canonical_sdk
+        );
+        assert_eq!(
+            PathBuf::from(
+                ensure_vrchat_launch_path_allowed(&access, &app_paths, &sdk_dir.to_string_lossy())
+                    .unwrap()
+            ),
+            canonical_sdk
+        );
+        assert!(ensure_vrchat_launch_path_allowed(
+            &access,
+            &app_paths,
+            &app_bundle.to_string_lossy()
+        )
+        .is_err());
+        assert!(ensure_vrchat_launch_path_allowed(
+            &access,
+            &app_paths,
+            &arbitrary_bin.to_string_lossy()
+        )
+        .is_err());
+        assert!(ensure_vrchat_launch_path_allowed(
+            &access,
+            &app_paths,
+            &non_exec_exe.to_string_lossy()
+        )
+        .is_err());
     }
 }

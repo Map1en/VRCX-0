@@ -232,7 +232,7 @@ fn macos_vrchat_screenshots_location() -> String {
     newest_steam_screenshots_dir(&userdata)
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(target_os = "macos")]
 fn newest_steam_screenshots_dir(userdata: &Path) -> String {
     if !userdata.is_dir() {
         return String::new();
@@ -771,11 +771,17 @@ pub fn discover_macos_obelisk_app() -> Option<PathBuf> {
 
 #[cfg(target_os = "macos")]
 pub fn discover_macos_obelisk_vrchat_launcher() -> Option<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+
     let home = dirs::home_dir()?;
     let shim = obelisk_support_root(&home)
         .join("vrchat-sdk")
         .join("VRChat.exe");
-    shim.is_file().then_some(shim)
+    let is_executable = shim.is_file()
+        && fs::metadata(&shim)
+            .map(|meta| meta.permissions().mode() & 0o111 != 0)
+            .unwrap_or(false);
+    is_executable.then_some(shim)
 }
 
 #[cfg(target_os = "macos")]
@@ -825,10 +831,11 @@ pub fn discover_macos_screenshot_cache() -> Result<(), String> {
 
 #[cfg(target_os = "macos")]
 pub fn discover_macos_game_launch() -> Result<(), String> {
-    if discover_macos_obelisk_app().is_some() {
+    if discover_macos_obelisk_vrchat_launcher().is_some() || discover_macos_obelisk_app().is_some()
+    {
         return Ok(());
     }
-    Err("Obelisk.app not found".into())
+    Err("Obelisk VRChat launcher not found".into())
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos", test))]

@@ -1018,6 +1018,10 @@ mod tests {
 
     #[test]
     fn macos_obelisk_detects_vrchat_wsd_and_steam_host_processes() {
+        assert!(super::is_macos_obelisk_candidate("wsd"));
+        assert!(super::is_macos_obelisk_candidate("obelisk-steam-host"));
+        assert!(!super::is_macos_obelisk_candidate("Finder"));
+
         let wsd_exe = std::path::Path::new(
             "/var/folders/ql/x/T/obelisk-apps/VRChat/VRChat.app/Contents/MacOS/wsd",
         );

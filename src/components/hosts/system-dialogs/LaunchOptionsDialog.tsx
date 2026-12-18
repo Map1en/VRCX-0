@@ -96,11 +96,12 @@ export function LaunchOptionsDialog({
         const normalizedArguments = String(launchArguments)
             .replace(/\s+/g, ' ')
             .trim();
+        const normalizedLaunchPath = vrcLaunchPathOverride.toLowerCase();
+        const expectedLauncherExe = isMacHost ? 'vrchat.exe' : 'launch.exe';
         if (
-            !isMacHost &&
             vrcLaunchPathOverride &&
-            vrcLaunchPathOverride.endsWith('.exe') &&
-            !vrcLaunchPathOverride.endsWith('launch.exe')
+            normalizedLaunchPath.endsWith('.exe') &&
+            !normalizedLaunchPath.endsWith(expectedLauncherExe)
         ) {
             toast.add({
                 type: 'error',
@@ -138,10 +139,8 @@ export function LaunchOptionsDialog({
         try {
             const selected = await openFileSelectorDialog(
                 vrcLaunchPathOverride || '',
-                isMacHost ? '' : '.exe',
-                isMacHost
-                    ? 'All Files (*.*)|*.*'
-                    : 'Executable Files (*.exe)|*.exe|All Files (*.*)|*.*'
+                '.exe',
+                'Executable Files (*.exe)|*.exe|All Files (*.*)|*.*'
             );
             if (selected) {
                 setVrcLaunchPathOverride(selected);
@@ -206,7 +205,7 @@ export function LaunchOptionsDialog({
                                 value={vrcLaunchPathOverride}
                                 placeholder={
                                     isMacHost
-                                        ? '/Applications/Obelisk.app'
+                                        ? '/Users/user/Library/Application Support/com.zagrios.obelisk/vrchat-sdk/VRChat.exe'
                                         : 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\VRChat\\launch.exe'
                                 }
                                 spellCheck={false}
