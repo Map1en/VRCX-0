@@ -1,6 +1,10 @@
 #[cfg(windows)]
 use std::num::NonZeroUsize;
+#[cfg(any(target_os = "macos", test))]
+use std::path::Path;
 
+#[cfg(target_os = "macos")]
+use sysinfo::UpdateKind;
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 #[cfg(windows)]
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, WAIT_TIMEOUT};
@@ -54,7 +58,52 @@ impl ProcessStatusDetector {
             )
         }
 
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        {
+            self.sys.refresh_processes_specifics(
+                ProcessesToUpdate::All,
+                true,
+                ProcessRefreshKind::nothing(),
+            );
+            let mut status = detect_process_status_from_names(
+                self.sys
+                    .processes()
+                    .values()
+                    .map(|process| process.name().to_string_lossy()),
+            );
+            if !status.is_game_running {
+                let candidates: Vec<Pid> = self
+                    .sys
+                    .processes()
+                    .values()
+                    .filter(|process| is_macos_obelisk_candidate(&process.name().to_string_lossy()))
+                    .map(|process| process.pid())
+                    .collect();
+                if !candidates.is_empty() {
+                    self.sys.refresh_processes_specifics(
+                        ProcessesToUpdate::Some(&candidates),
+                        false,
+                        ProcessRefreshKind::nothing()
+                            .with_exe(UpdateKind::OnlyIfNotSet)
+                            .with_cmd(UpdateKind::OnlyIfNotSet),
+                    );
+                    status.is_game_running = candidates.into_iter().any(|pid| {
+                        self.sys.process(pid).is_some_and(|process| {
+                            let name = process.name().to_string_lossy();
+                            let cmd: Vec<String> = process
+                                .cmd()
+                                .iter()
+                                .map(|arg| arg.to_string_lossy().into_owned())
+                                .collect();
+                            is_macos_obelisk_vrchat_process(&name, process.exe(), &cmd)
+                        })
+                    });
+                }
+            }
+            status
+        }
+
+        #[cfg(not(any(windows, target_os = "macos")))]
         {
             self.sys.refresh_processes_specifics(
                 ProcessesToUpdate::All,
@@ -227,12 +276,84 @@ pub fn detect_steamvr_running() -> bool {
 
 pub fn vrchat_process_ids() -> Vec<u32> {
     let mut sys = System::new().expect("sysinfo supports this platform");
-    sys.refresh_processes(ProcessesToUpdate::All, true);
-    sys.processes()
-        .values()
-        .filter(|process| is_vrchat_process_name(&process.name().to_string_lossy()))
-        .map(|process| process.pid().as_u32())
-        .collect()
+    #[cfg(target_os = "macos")]
+    {
+        sys.refresh_processes_specifics(
+            ProcessesToUpdate::All,
+            true,
+            ProcessRefreshKind::nothing()
+                .with_exe(UpdateKind::OnlyIfNotSet)
+                .with_cmd(UpdateKind::OnlyIfNotSet),
+        );
+        let mut wsd_pids = Vec::new();
+        let mut other_pids = Vec::new();
+        for process in sys.processes().values() {
+            let name = process.name().to_string_lossy();
+            let pid = process.pid().as_u32();
+            if is_vrchat_process_name(&name) {
+                other_pids.push(pid);
+                continue;
+            }
+            if is_macos_obelisk_candidate(&name) {
+                let cmd: Vec<String> = process
+                    .cmd()
+                    .iter()
+                    .map(|arg| arg.to_string_lossy().into_owned())
+                    .collect();
+                if is_macos_obelisk_vrchat_wsd(&name, process.exe()) {
+                    wsd_pids.push(pid);
+                } else if is_macos_obelisk_vrchat_process(&name, process.exe(), &cmd) {
+                    other_pids.push(pid);
+                }
+            }
+        }
+        if !wsd_pids.is_empty() {
+            return wsd_pids;
+        }
+        other_pids
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        sys.refresh_processes(ProcessesToUpdate::All, true);
+        sys.processes()
+            .values()
+            .filter(|process| is_vrchat_process_name(&process.name().to_string_lossy()))
+            .map(|process| process.pid().as_u32())
+            .collect()
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub fn macos_obelisk_supervisor_pids() -> Vec<u32> {
+    let mut sys = System::new().expect("sysinfo supports this platform");
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing()
+            .with_exe(UpdateKind::OnlyIfNotSet)
+            .with_cmd(UpdateKind::OnlyIfNotSet),
+    );
+    let mut pids = Vec::new();
+    for process in sys.processes().values() {
+        let name = process.name().to_string_lossy();
+        if !is_macos_obelisk_vrchat_wsd(&name, process.exe()) {
+            continue;
+        }
+        let cmd: Vec<String> = process
+            .cmd()
+            .iter()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+        let supervisor =
+            obelisk_supervisor_pid_from_wsd_cmd(&cmd).or_else(|| process.parent().map(Pid::as_u32));
+        if let Some(pid) = supervisor {
+            if !pids.contains(&pid) {
+                pids.push(pid);
+            }
+        }
+    }
+    pids
 }
 
 pub fn vrchat_launch_arguments() -> Option<String> {
@@ -249,7 +370,15 @@ pub fn vrchat_launch_arguments() -> Option<String> {
             .map(|command_line| relaunch_arguments(&command_line))
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        vrchat_process_ids()
+            .into_iter()
+            .find_map(vrchat_command_line_tokens)
+            .map(|tokens| relaunch_arguments(&tokens.join(" ")))
+    }
+
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         None
     }
@@ -330,9 +459,96 @@ fn vrchat_command_line_tokens(pid: u32) -> Option<Vec<String>> {
     Some(proc_command_line_tokens(&command_line))
 }
 
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(target_os = "macos")]
+fn vrchat_command_line_tokens(pid: u32) -> Option<Vec<String>> {
+    let mut sys = System::new().expect("sysinfo supports this platform");
+    let target = Pid::from_u32(pid);
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::Some(&[target]),
+        false,
+        ProcessRefreshKind::nothing()
+            .with_exe(UpdateKind::OnlyIfNotSet)
+            .with_cmd(UpdateKind::OnlyIfNotSet),
+    );
+    let process = sys.process(target)?;
+    let name = process.name().to_string_lossy().into_owned();
+    let cmd: Vec<String> = process
+        .cmd()
+        .iter()
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    if is_macos_obelisk_vrchat_wsd(&name, process.exe()) {
+        let supervisor_pid = obelisk_supervisor_pid_from_wsd_cmd(&cmd)
+            .or_else(|| process.parent().map(Pid::as_u32))?;
+        let sup = Pid::from_u32(supervisor_pid);
+        sys.refresh_processes_specifics(
+            ProcessesToUpdate::Some(&[sup]),
+            false,
+            ProcessRefreshKind::nothing().with_cmd(UpdateKind::OnlyIfNotSet),
+        );
+        let sup_cmd: Vec<String> = sys
+            .process(sup)?
+            .cmd()
+            .iter()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+        return extract_obelisk_vrchat_tokens(&sup_cmd);
+    }
+    (!cmd.is_empty()).then_some(cmd)
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 fn vrchat_command_line_tokens(_pid: u32) -> Option<Vec<String>> {
     None
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn is_macos_obelisk_candidate(name: &str) -> bool {
+    name.eq_ignore_ascii_case("wsd") || name.eq_ignore_ascii_case("obelisk-steam-host")
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn is_macos_obelisk_vrchat_wsd(name: &str, exe: Option<&Path>) -> bool {
+    if !name.eq_ignore_ascii_case("wsd") {
+        return false;
+    }
+    let Some(exe) = exe else {
+        return false;
+    };
+    let lowered = exe.to_string_lossy().to_ascii_lowercase();
+    lowered.contains("obelisk-apps/vrchat/vrchat.app")
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn is_macos_obelisk_vrchat_process(name: &str, exe: Option<&Path>, cmd: &[String]) -> bool {
+    if is_macos_obelisk_vrchat_wsd(name, exe) {
+        return true;
+    }
+    if name.eq_ignore_ascii_case("obelisk-steam-host") {
+        let is_engine = cmd.get(1).is_some_and(|arg| arg == "engine");
+        let is_vrchat = cmd.iter().any(|arg| arg == "438100");
+        return is_engine && is_vrchat;
+    }
+    false
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn obelisk_supervisor_pid_from_wsd_cmd(cmd: &[String]) -> Option<u32> {
+    let dir_index = cmd.iter().position(|arg| arg == "--dir")?;
+    let dir_value = cmd.get(dir_index + 1)?;
+    dir_value.strip_prefix("obelisk-engine-")?.parse().ok()
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn extract_obelisk_vrchat_tokens(supervisor_cmd: &[String]) -> Option<Vec<String>> {
+    let exe_index = supervisor_cmd.iter().position(|arg| {
+        let lower = arg.to_ascii_lowercase();
+        lower.ends_with("/start_protected_game.exe")
+            || lower.ends_with("\\start_protected_game.exe")
+            || lower.ends_with("/vrchat.exe")
+            || lower.ends_with("\\vrchat.exe")
+    })?;
+    Some(supervisor_cmd[exe_index..].to_vec())
 }
 
 #[cfg(any(target_os = "linux", test))]
@@ -348,7 +564,7 @@ fn proc_command_line_tokens(command_line: &[u8]) -> Vec<String> {
         .collect()
 }
 
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 fn relaunch_arguments(command_line: &str) -> String {
     command_line_tokens(command_line)
         .into_iter()
@@ -470,7 +686,17 @@ fn is_steamvr_process_name(name: &str) -> bool {
     ) || normalized.ends_with("wivrn-server")
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
+fn is_steamvr_process_name(name: &str) -> bool {
+    let normalized = name.to_ascii_lowercase();
+    normalized.starts_with("vrserver")
+        || matches!(
+            normalized.as_str(),
+            "obeliskvrrenderer" | "obeliskalvrbridge"
+        )
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 fn is_steamvr_process_name(name: &str) -> bool {
     name.as_bytes()
         .get(.."vrserver".len())
@@ -788,5 +1014,74 @@ mod tests {
         let selected = select_linux_vrchat_process_id(vec![10, 20], |_| None);
 
         assert_eq!(selected, Some(10));
+    }
+
+    #[test]
+    fn macos_obelisk_detects_vrchat_wsd_and_steam_host_processes() {
+        assert!(super::is_macos_obelisk_candidate("wsd"));
+        assert!(super::is_macos_obelisk_candidate("obelisk-steam-host"));
+        assert!(!super::is_macos_obelisk_candidate("Finder"));
+
+        let wsd_exe = std::path::Path::new(
+            "/var/folders/ql/x/T/obelisk-apps/VRChat/VRChat.app/Contents/MacOS/wsd",
+        );
+        assert!(super::is_macos_obelisk_vrchat_process(
+            "wsd",
+            Some(wsd_exe),
+            &[]
+        ));
+        assert!(!super::is_macos_obelisk_vrchat_process(
+            "wsd",
+            Some(std::path::Path::new(
+                "/tmp/obelisk-apps/Other/Other.app/Contents/MacOS/wsd"
+            )),
+            &[]
+        ));
+        assert!(super::is_macos_obelisk_vrchat_process(
+            "obelisk-steam-host",
+            None,
+            &[
+                "obelisk-steam-host".into(),
+                "engine".into(),
+                "steamclient.dylib".into(),
+                "438100".into(),
+            ]
+        ));
+        assert!(!super::is_macos_obelisk_vrchat_process(
+            "obelisk-steam-host",
+            None,
+            &["obelisk-steam-host".into(), "supervise".into()]
+        ));
+    }
+
+    #[test]
+    fn macos_obelisk_extracts_supervisor_pid_and_vrchat_arguments() {
+        assert_eq!(
+            super::obelisk_supervisor_pid_from_wsd_cmd(&[
+                "wsd".into(),
+                "--dir".into(),
+                "obelisk-engine-80390".into(),
+            ]),
+            Some(80390)
+        );
+        let tokens = super::extract_obelisk_vrchat_tokens(&[
+            "/bin/bash".into(),
+            "-c".into(),
+            "...".into(),
+            "--".into(),
+            r"C:\windows\system32\steam.exe".into(),
+            "/opt/game/start_protected_game.exe".into(),
+            "--no-vr".into(),
+            "--profile=1".into(),
+        ])
+        .unwrap();
+        assert_eq!(
+            tokens,
+            [
+                "/opt/game/start_protected_game.exe",
+                "--no-vr",
+                "--profile=1"
+            ]
+        );
     }
 }

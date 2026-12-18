@@ -146,6 +146,25 @@ fn start_local_app(entry: &AppLauncherEntry) -> Result<Option<u32>, LaunchFailur
     }
 
     let args = split_command_line_args(&entry.args).map_err(LaunchFailure::message)?;
+
+    #[cfg(target_os = "macos")]
+    if Path::new(target)
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("app"))
+        && Path::new(target).is_dir()
+    {
+        let mut command = Command::new("open");
+        command.arg("-a").arg(target);
+        if !args.is_empty() {
+            command.arg("--args").args(args);
+        }
+        command
+            .spawn()
+            .map_err(|error| LaunchFailure::from_io(target, error))?;
+        return Ok(None);
+    }
+
     let mut command = Command::new(target);
     command.args(args);
     if let Some(working_directory) = entry.working_directory.as_deref() {

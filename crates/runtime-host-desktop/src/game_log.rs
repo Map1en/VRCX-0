@@ -90,12 +90,12 @@ impl GameLogHostActions for HostGameLogActions {
     }
 
     fn resolve_game_path(&self, path: &str) -> String {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
-            vrchat_paths::linux_path_from_vrchat_path(path)
+            vrchat_paths::host_path_from_vrchat_path(path)
         }
 
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         {
             path.to_string()
         }
