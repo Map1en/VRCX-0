@@ -11,6 +11,7 @@ import {
 import {
     formatDateTimeValue,
     formatIsoDateTime,
+    getDateTimeFormatter,
     getRelativeTimeFormatter,
     normalizeDateLocale
 } from './dateTimeFormatters';
@@ -81,37 +82,37 @@ function toLocalClock(
     hour12: boolean,
     includeSeconds = false
 ) {
-    return date.toLocaleTimeString(dateFormat, {
+    return getDateTimeFormatter(dateFormat, {
         hour: 'numeric',
         minute: '2-digit',
         second: includeSeconds ? '2-digit' : undefined,
         hourCycle: hour12 ? 'h12' : 'h23'
-    });
+    }).format(date);
 }
 
 function toLocalShort(date: Date, dateFormat: string, hour12: boolean) {
-    return date
-        .toLocaleDateString(dateFormat, {
-            month: 'short',
-            day: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit',
-            hourCycle: hour12 ? 'h12' : 'h23'
-        })
+    return getDateTimeFormatter(dateFormat, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hourCycle: hour12 ? 'h12' : 'h23'
+    })
+        .format(date)
         .replace(' AM', 'am')
         .replace(' PM', 'pm')
         .replace(',', '');
 }
 
 function toLocalLong(date: Date, dateFormat: string, hour12: boolean) {
-    return date.toLocaleDateString(dateFormat, {
+    return getDateTimeFormatter(dateFormat, {
         month: 'long',
         day: 'numeric',
         year: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
         hourCycle: hour12 ? 'h12' : 'h23'
-    });
+    }).format(date);
 }
 
 function toLocalTime(date: Date, dateFormat: string, hour12: boolean) {
@@ -119,20 +120,20 @@ function toLocalTime(date: Date, dateFormat: string, hour12: boolean) {
 }
 
 function toLocalDate(date: Date, dateFormat: string) {
-    return date.toLocaleDateString(dateFormat, {
+    return getDateTimeFormatter(dateFormat, {
         month: 'long',
         day: 'numeric',
         year: 'numeric'
-    });
+    }).format(date);
 }
 
 function toLocalWeekdayDate(date: Date, dateFormat: string) {
-    return date.toLocaleDateString(dateFormat, {
+    return getDateTimeFormatter(dateFormat, {
         weekday: 'long',
         month: 'long',
         day: 'numeric',
         year: 'numeric'
-    });
+    }).format(date);
 }
 
 export function formatDateFilterWithPreferences(
