@@ -37,7 +37,7 @@ pub fn get_copresence_summary(
         CopresenceGroupBy::FriendWorld => world_id_from_location_sql("g.location"),
     };
     let mut sql = String::from(
-        "WITH base AS (
+        "WITH base AS MATERIALIZED (
             SELECT
                 COALESCE(g.user_id, '') AS user_id,
                 COALESCE(g.display_name, '') AS display_name,
