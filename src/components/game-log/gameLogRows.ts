@@ -1,3 +1,5 @@
+import { replaceEqualDeep } from '@tanstack/react-query';
+
 import { GAME_LOG_SESSION_HEAD_QUERY_LIMIT } from '@/components/game-log/gameLogTypes';
 import type {
     GameLogRowView,
@@ -306,9 +308,7 @@ export function mergeGameLogSessionHead(
     );
     const merged = trustedHead.map((session) => {
         const existing = currentByKey.get(getGameLogSessionKey(session));
-        return existing && JSON.stringify(existing) === JSON.stringify(session)
-            ? existing
-            : session;
+        return existing ? replaceEqualDeep(existing, session) : session;
     });
     const next = [
         ...merged,

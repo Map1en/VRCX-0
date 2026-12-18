@@ -7,7 +7,7 @@ import {
     LogOutIcon,
     UsersIcon
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AffinityBadge } from '@/components/affinity/AffinityBadge';
@@ -400,7 +400,11 @@ function GroupActivityRow({
     );
 }
 
-function VideoActivityRow({ event }: { event: GameLogSessionEvent }) {
+const VideoActivityRow = memo(function VideoActivityRow({
+    event
+}: {
+    event: GameLogSessionEvent;
+}) {
     const { t } = useTranslation();
     const filterCommands = useGameLogFilterCommands();
     const videoUrl = event.videoUrl || '';
@@ -509,7 +513,7 @@ function VideoActivityRow({ event }: { event: GameLogSessionEvent }) {
             </ContextMenuContent>
         </DeferredContextMenu>
     );
-}
+});
 
 function SessionVideoLane({
     events
@@ -600,38 +604,48 @@ function SessionVideoLane({
     );
 }
 
-function SessionEventRow({
-    durationByKey,
-    event
-}: {
-    durationByKey: Map<string, number>;
-    event: GameLogSessionEvent;
-}) {
-    const isJoin =
-        event?.type === 'OnPlayerJoined' || event?.type === 'JoinGroup';
-    const isLeave =
-        event?.type === 'OnPlayerLeft' || event?.type === 'LeftGroup';
+const LEAVE_EVENT_TYPES = new Set(['OnPlayerLeft', 'LeftGroup']);
 
-    if (event?.type === 'JoinGroup' || event?.type === 'LeftGroup') {
-        return <GroupActivityRow durationByKey={durationByKey} event={event} />;
-    }
+const SessionEventRow = memo(
+    function SessionEventRow({
+        durationByKey,
+        event
+    }: {
+        durationByKey: Map<string, number>;
+        event: GameLogSessionEvent;
+    }) {
+        const isJoin =
+            event?.type === 'OnPlayerJoined' || event?.type === 'JoinGroup';
+        const isLeave =
+            event?.type === 'OnPlayerLeft' || event?.type === 'LeftGroup';
 
-    if (event?.type === 'VideoPlay') {
-        return <VideoActivityRow event={event} />;
-    }
+        if (event?.type === 'JoinGroup' || event?.type === 'LeftGroup') {
+            return (
+                <GroupActivityRow durationByKey={durationByKey} event={event} />
+            );
+        }
 
-    if (isJoin || isLeave) {
-        return (
-            <SinglePlayerActivityRow
-                durationByKey={durationByKey}
-                event={event}
-                showDuration={isLeave}
-            />
-        );
-    }
+        if (event?.type === 'VideoPlay') {
+            return <VideoActivityRow event={event} />;
+        }
 
-    return null;
-}
+        if (isJoin || isLeave) {
+            return (
+                <SinglePlayerActivityRow
+                    durationByKey={durationByKey}
+                    event={event}
+                    showDuration={isLeave}
+                />
+            );
+        }
+
+        return null;
+    },
+    (previous, next) =>
+        previous.event === next.event &&
+        (previous.durationByKey === next.durationByKey ||
+            !LEAVE_EVENT_TYPES.has(next.event?.type || ''))
+);
 
 export function SessionEventGroups({
     durationByKey = new Map(),

@@ -2,6 +2,7 @@ import { ArrowUpToLineIcon, ChevronRightIcon, UserIcon } from 'lucide-react';
 import {
     memo,
     type RefObject,
+    useCallback,
     useEffect,
     useLayoutEffect,
     useMemo,
@@ -365,23 +366,27 @@ function useNearViewportSessionKeys(
         () => new Set()
     );
     const nearKeysRef = useRef(nearKeys);
+    const observerRef = useRef<IntersectionObserver | null>(null);
+    const observedRef = useRef(new Set<HTMLElement>());
+
+    const addNearKeys = useCallback((keys: readonly string[]) => {
+        if (!keys.length) {
+            return;
+        }
+        const next = new Set(nearKeysRef.current);
+        for (const key of keys) {
+            next.add(key);
+        }
+        nearKeysRef.current = next;
+        setNearKeys(next);
+    }, []);
 
     useLayoutEffect(() => {
         const root = scrollRef.current;
         if (!root || typeof IntersectionObserver !== 'function') {
             return undefined;
         }
-        const addNearKeys = (keys: readonly string[]) => {
-            if (!keys.length) {
-                return;
-            }
-            const next = new Set(nearKeysRef.current);
-            for (const key of keys) {
-                next.add(key);
-            }
-            nearKeysRef.current = next;
-            setNearKeys(next);
-        };
+        const observed = observedRef.current;
         const observer = new IntersectionObserver(
             (entries) => {
                 const reached: string[] = [];
@@ -394,6 +399,9 @@ function useNearViewportSessionKeys(
                         continue;
                     }
                     observer.unobserve(entry.target);
+                    if (entry.target instanceof HTMLElement) {
+                        observed.delete(entry.target);
+                    }
                     if (!nearKeysRef.current.has(key)) {
                         reached.push(key);
                     }
@@ -402,25 +410,44 @@ function useNearViewportSessionKeys(
             },
             { root, rootMargin: SESSION_BODY_PRELOAD_MARGIN }
         );
+        observerRef.current = observer;
+        return () => {
+            observer.disconnect();
+            observed.clear();
+            observerRef.current = null;
+        };
+    }, [addNearKeys, scrollRef]);
+
+    useLayoutEffect(() => {
+        const root = scrollRef.current;
+        const observer = observerRef.current;
+        if (!root || !observer) {
+            return;
+        }
+        const observed = observedRef.current;
+        for (const element of observed) {
+            if (!element.isConnected) {
+                observer.unobserve(element);
+                observed.delete(element);
+            }
+        }
         const reachedNow: string[] = [];
         for (const element of root.querySelectorAll<HTMLElement>(
             '[data-session-key]'
         )) {
             const key = element.dataset.sessionKey;
-            if (!key || nearKeysRef.current.has(key)) {
+            if (!key || nearKeysRef.current.has(key) || observed.has(element)) {
                 continue;
             }
             if (isNearScrollViewport(element, root)) {
                 reachedNow.push(key);
             } else {
                 observer.observe(element);
+                observed.add(element);
             }
         }
         addNearKeys(reachedNow);
-        return () => {
-            observer.disconnect();
-        };
-    }, [scrollRef, sessions]);
+    }, [addNearKeys, scrollRef, sessions]);
 
     return typeof IntersectionObserver === 'function' ? nearKeys : null;
 }
