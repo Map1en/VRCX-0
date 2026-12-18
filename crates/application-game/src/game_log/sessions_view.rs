@@ -53,6 +53,8 @@ pub struct GameLogSessionsQueryInput {
     pub max_table_size: i64,
     #[serde(default)]
     pub search_limit: i64,
+    #[serde(default)]
+    pub live_head: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, specta::Type)]
@@ -636,10 +638,17 @@ pub fn game_log_sessions_query(
     let date_to = input.date_to.trim().to_string();
 
     let has_filtering = !search.is_empty() || !filters.is_empty() || !favorite_user_ids.is_empty();
-    let fetch_limit =
-        resolve_session_fetch_limit(limit, has_filtering, max_table_size, search_limit);
+    let fetch_limit = if input.live_head {
+        limit
+    } else {
+        resolve_session_fetch_limit(limit, has_filtering, max_table_size, search_limit)
+    };
 
-    let segments = if !search.is_empty() && date_from.is_empty() && date_to.is_empty() {
+    let segments = if !input.live_head
+        && !search.is_empty()
+        && date_from.is_empty()
+        && date_to.is_empty()
+    {
         search_sessions_by_batches(
             store,
             owner_user_id,
@@ -675,7 +684,11 @@ pub fn game_log_sessions_query(
         let location_inputs = build_location_inputs(&locations);
         let events =
             load_session_events(store, owner_user_id, &location_inputs, &favorite_user_ids)?;
-        let built = build_game_log_sessions(&location_inputs, &events);
+        let mut built = build_game_log_sessions(&location_inputs, &events);
+        if input.live_head && has_filtering && locations.len() as i64 >= fetch_limit {
+            let oldest_id = locations.iter().map(|row| row.id).min();
+            built.retain(|segment| segment.id != oldest_id);
+        }
         let mut filtered = filter_sessions(built, &filters, &favorite_user_ids, &search);
         filtered.truncate(limit as usize);
         filtered

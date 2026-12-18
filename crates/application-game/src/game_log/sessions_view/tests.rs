@@ -261,6 +261,53 @@ fn filters_sessions_by_favorite_user() {
 }
 
 #[test]
+fn filtered_live_head_rebuilds_only_the_latest_rows_and_omits_the_window_edge() {
+    let store = test_store("sessions-filtered-live-head");
+    write_rows(
+        &store,
+        vec![
+            location("2026-01-01T10:00:00.000Z", "wrld_a:1", "wrld_a", "A"),
+            location("2026-01-01T11:00:00.000Z", "wrld_b:1", "wrld_b", "B"),
+            location("2026-01-01T12:00:00.000Z", "wrld_c:1", "wrld_c", "C"),
+            location("2026-01-01T13:00:00.000Z", "wrld_d:1", "wrld_d", "D"),
+        ],
+        vec![
+            join("2026-01-01T10:00:01.000Z", "Fav", "wrld_a:1", "usr_fav"),
+            join("2026-01-01T11:00:01.000Z", "Fav", "wrld_b:1", "usr_fav"),
+            join("2026-01-01T12:00:01.000Z", "Other", "wrld_c:1", "usr_other"),
+            join("2026-01-01T13:00:01.000Z", "Fav", "wrld_d:1", "usr_fav"),
+        ],
+        Vec::new(),
+    );
+    let input = GameLogSessionsQueryInput {
+        favorite_user_ids: vec!["usr_fav".to_string()],
+        limit: 3,
+        ..Default::default()
+    };
+    let world_ids = |sessions: Vec<GameLogSessionDto>| {
+        sessions
+            .into_iter()
+            .map(|session| session.world_id)
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        world_ids(query(&store, input.clone())),
+        vec!["wrld_d", "wrld_b", "wrld_a"]
+    );
+    assert_eq!(
+        world_ids(query(
+            &store,
+            GameLogSessionsQueryInput {
+                live_head: true,
+                ..input
+            }
+        )),
+        vec!["wrld_d"]
+    );
+}
+
+#[test]
 fn global_search_matches_world_name_header() {
     let store = test_store("sessions-search");
     write_rows(

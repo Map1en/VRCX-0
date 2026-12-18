@@ -8041,6 +8041,7 @@ export type GameLogSessionsQueryInput = {
     limit?: number;
     maxTableSize?: number;
     searchLimit?: number;
+    liveHead?: boolean;
 };
 
 export type GameLogSideEffectEvent =

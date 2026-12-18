@@ -152,7 +152,8 @@ export function useGameLogRows({
             void gameLogRepository
                 .queryLatestSessions({
                     ...liveQuery,
-                    limit: GAME_LOG_SESSION_HEAD_QUERY_LIMIT
+                    limit: GAME_LOG_SESSION_HEAD_QUERY_LIMIT,
+                    liveHead: true
                 })
                 .then((head) => {
                     if (requestIdRef.current !== requestId) {

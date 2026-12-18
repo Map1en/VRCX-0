@@ -65,6 +65,7 @@ interface QueryGameLogSearchPageInput extends QueryGameLogInput {
 interface QueryLatestSessionsInput extends QueryGameLogInput {
     dateFrom?: string;
     dateTo?: string;
+    liveHead?: boolean;
 }
 
 function normalizeSessionLimit(value: number, fallback = 25) {
@@ -191,7 +192,8 @@ async function queryLatestSessions({
     favoriteUserIds = [],
     dateFrom = '',
     dateTo = '',
-    limit = 25
+    limit = 25,
+    liveHead = false
 }: QueryLatestSessionsInput = {}) {
     // Read config with a 0 sentinel ("unset") and let the backend own the
     // default table/search limits — keeps those magic numbers in one place.
@@ -212,7 +214,8 @@ async function queryLatestSessions({
         dateTo: normalizeDateBoundary(dateTo, 'end'),
         limit: normalizeSessionLimit(limit),
         maxTableSize: maxTableSizeValue,
-        searchLimit: searchLimitValue
+        searchLimit: searchLimitValue,
+        liveHead
     });
 }
 
