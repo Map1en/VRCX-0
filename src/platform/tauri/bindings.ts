@@ -10476,6 +10476,7 @@ export type TelemetryClientEvent =
           route: string;
           dialog: string | null;
           duration_ms: number;
+          script_ms: number;
       }
     | { type: 'slowCommand'; command: string; duration_ms: number }
     | {

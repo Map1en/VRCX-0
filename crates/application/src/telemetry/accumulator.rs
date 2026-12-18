@@ -73,6 +73,7 @@ struct DialogTabUsage {
 struct SlowDurationUsage {
     count: u32,
     total_ms: u32,
+    script_ms: u32,
     max_ms: u32,
     buckets: [u32; 4],
     revision: u64,
@@ -142,7 +143,8 @@ impl TelemetryAccumulator {
                 route,
                 dialog,
                 duration_ms,
-            } => self.record_long_frame(route, dialog, duration_ms),
+                script_ms,
+            } => self.record_long_frame(route, dialog, duration_ms, script_ms),
             TelemetryClientEvent::SlowCommand {
                 command,
                 duration_ms,
@@ -347,6 +349,7 @@ impl TelemetryAccumulator {
                 route: route.clone(),
                 dialog: dialog.clone(),
                 game_running: *game_running,
+                script_ms: usage.script_ms,
                 stats: usage.stats(),
             })
             .collect::<Vec<_>>();
@@ -472,7 +475,13 @@ impl TelemetryAccumulator {
         }
     }
 
-    fn record_long_frame(&mut self, route: String, dialog: Option<String>, duration_ms: u32) {
+    fn record_long_frame(
+        &mut self,
+        route: String,
+        dialog: Option<String>,
+        duration_ms: u32,
+        script_ms: u32,
+    ) {
         let Some(route) = sanitize_dimension_value(route) else {
             return;
         };
@@ -483,6 +492,7 @@ impl TelemetryAccumulator {
             key,
             MAX_LONG_FRAME_KEYS,
             duration_ms,
+            script_ms,
             &mut self.revision,
         );
     }
@@ -496,6 +506,7 @@ impl TelemetryAccumulator {
             command,
             MAX_SLOW_COMMAND_KEYS,
             duration_ms,
+            0,
             &mut self.revision,
         );
     }
@@ -588,13 +599,17 @@ impl DetailAccumulator {
 }
 
 impl SlowDurationUsage {
-    fn record(&mut self, duration_ms: u32) -> bool {
+    fn record(&mut self, duration_ms: u32, script_ms: u32) -> bool {
         if self.count >= MAX_COUNT {
             return false;
         }
         let duration_ms = duration_ms.min(MAX_DURATION_MS);
         self.count += 1;
         self.total_ms = self.total_ms.saturating_add(duration_ms).min(MAX_TOTAL_MS);
+        self.script_ms = self
+            .script_ms
+            .saturating_add(script_ms.min(duration_ms))
+            .min(self.total_ms);
         self.max_ms = self.max_ms.max(duration_ms);
         let bucket = SLOW_DURATION_BUCKET_BOUNDS_MS
             .iter()
@@ -623,6 +638,7 @@ fn record_slow_duration<K: Eq + std::hash::Hash + std::fmt::Debug + Clone>(
     key: K,
     cap: usize,
     duration_ms: u32,
+    script_ms: u32,
     revision: &mut u64,
 ) {
     if duration_ms < SLOW_DURATION_THRESHOLD_MS {
@@ -631,7 +647,7 @@ fn record_slow_duration<K: Eq + std::hash::Hash + std::fmt::Debug + Clone>(
     let Some(usage) = ensure_entry(map, key, cap) else {
         return;
     };
-    if !usage.record(duration_ms) {
+    if !usage.record(duration_ms, script_ms) {
         return;
     }
     *revision = revision.saturating_add(1);
@@ -985,11 +1001,37 @@ mod tests {
     }
 
     fn long_frame(route: &str, dialog: Option<&str>, duration_ms: u32) -> TelemetryClientEvent {
+        scripted_long_frame(route, dialog, duration_ms, 0)
+    }
+
+    fn scripted_long_frame(
+        route: &str,
+        dialog: Option<&str>,
+        duration_ms: u32,
+        script_ms: u32,
+    ) -> TelemetryClientEvent {
         TelemetryClientEvent::LongFrame {
             route: route.into(),
             dialog: dialog.map(Into::into),
             duration_ms,
+            script_ms,
         }
+    }
+
+    #[test]
+    fn long_frames_sum_script_time_capped_by_each_frame() {
+        let mut acc = TelemetryAccumulator::default();
+        acc.record(scripted_long_frame("feed", None, 800, 600));
+        acc.record(scripted_long_frame("feed", None, 900, 1_400));
+        acc.record(scripted_long_frame("feed", None, 150, 150));
+
+        let snapshot = acc.performance_snapshot().expect("frames over the floor");
+        let rows = snapshot
+            .frames
+            .iter()
+            .map(|entry| (entry.stats.count, entry.stats.total_ms, entry.script_ms))
+            .collect::<Vec<_>>();
+        assert_eq!(rows, vec![(2, 1_700, 1_500)]);
     }
 
     #[test]

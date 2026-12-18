@@ -26,6 +26,7 @@ pub enum TelemetryClientEvent {
         route: String,
         dialog: Option<String>,
         duration_ms: u32,
+        script_ms: u32,
     },
     SlowCommand {
         command: String,

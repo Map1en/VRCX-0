@@ -131,6 +131,7 @@ pub struct LongFrameEntry {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dialog: Option<String>,
     pub game_running: bool,
+    pub script_ms: u32,
     #[serde(flatten)]
     pub stats: SlowDurationStats,
 }
