@@ -1,14 +1,17 @@
 #[cfg(target_os = "linux")]
 #[path = "gpu_usage/linux.rs"]
 mod platform;
+#[cfg(target_os = "macos")]
+#[path = "gpu_usage/macos.rs"]
+mod platform;
 #[cfg(windows)]
 #[path = "gpu_usage/windows.rs"]
 mod platform;
 
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 use std::time::{Duration, Instant};
 
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 const REOPEN_INTERVAL: Duration = Duration::from_secs(30);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -21,16 +24,16 @@ pub struct GpuUsage {
 
 #[derive(Default)]
 pub struct GpuUsageSampler {
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
     sampler: Option<platform::Sampler>,
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
     opened_at: Option<Instant>,
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
     read_vram: bool,
 }
 
 impl GpuUsageSampler {
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
     pub fn sample(&mut self) -> Option<GpuUsage> {
         let usage = self.sampler.as_mut().map(platform::Sampler::sample);
         let lost = match usage {
@@ -53,7 +56,7 @@ impl GpuUsageSampler {
         self.sampler.as_mut().map(platform::Sampler::sample)
     }
 
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     pub fn sample(&mut self) -> Option<GpuUsage> {
         None
     }
