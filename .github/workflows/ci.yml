@@ -182,6 +182,7 @@ jobs:
                   mode: ci
             - uses: ./.github/actions/setup-rust
               with:
+                  components: ${{ runner.os == 'macOS' && 'clippy' || '' }}
                   target: ${{ matrix.rust_target }}
                   cache-key: ${{ matrix.cache_key }}
                   save-cache: ${{ github.ref == 'refs/heads/master' && github.event_name == 'push' }}
@@ -195,6 +196,11 @@ jobs:
                   else
                       cargo build --manifest-path src-tauri/Cargo.toml --locked
                   fi
+            - name: Clippy macOS crates
+              if: runner.os == 'macOS'
+              env:
+                  RUST_TARGET: ${{ matrix.rust_target }}
+              run: cargo clippy --locked --target "$RUST_TARGET" --all-targets --no-deps -p vrcx-0 -p vrcx-0-host-desktop -p vrcx-0-runtime-host-desktop -p vrcx-0-media -p vrcx-0-application-game -p vrcx-0-persistence -p vrcx-0-platform -- -D warnings
             - name: Test backend architecture
               if: runner.os == 'Linux'
               run: cargo test --manifest-path src-tauri/Cargo.toml --locked --test backend_architecture
@@ -257,7 +263,7 @@ jobs:
                     - label: macOS
                       os: macos-latest
                       cache_key: ci-test-macos-aarch64
-                      test_packages: -p vrcx-0-host-desktop -p vrcx-0-persistence -p vrcx-0-platform -p vrcx-0-runtime-host-desktop
+                      test_packages: -p vrcx-0-host-desktop -p vrcx-0-persistence -p vrcx-0-platform -p vrcx-0-runtime-host-desktop -p vrcx-0-media -p vrcx-0-application-game
         steps:
             - uses: actions/checkout@v7
             - name: Install Linux test dependencies
