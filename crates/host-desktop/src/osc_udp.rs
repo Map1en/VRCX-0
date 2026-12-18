@@ -1,5 +1,5 @@
 use std::io;
-use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs, UdpSocket};
 
 #[derive(Default)]
 pub struct OscUdpSender {
@@ -16,48 +16,37 @@ impl OscUdpSender {
                 *address
             }
             _ => {
-                let address = resolve_target(host, port)?;
+                let address =
+                    select_target_addr((host, port).to_socket_addrs()?).ok_or_else(|| {
+                        io::Error::new(io::ErrorKind::NotFound, "OSC host did not resolve")
+                    })?;
                 self.target = Some((host.to_string(), port, address));
                 address
             }
         };
-        let needs_rebind = self.socket.as_ref().is_none_or(|socket| {
-            !socket
-                .local_addr()
-                .is_ok_and(|local| local.is_ipv4() == address.is_ipv4())
-        });
-        if needs_rebind {
-            self.socket = Some(bind_matching_socket(address)?);
-        }
-        let socket = self.socket.as_ref().expect("UDP socket was bound");
+        let socket = match &mut self.socket {
+            Some(socket)
+                if socket
+                    .local_addr()
+                    .is_ok_and(|local| local.is_ipv4() == address.is_ipv4()) =>
+            {
+                socket
+            }
+            socket => {
+                let unspecified: IpAddr = if address.is_ipv4() {
+                    Ipv4Addr::UNSPECIFIED.into()
+                } else {
+                    Ipv6Addr::UNSPECIFIED.into()
+                };
+                socket.insert(UdpSocket::bind((unspecified, 0))?)
+            }
+        };
         socket.send_to(payload, address).map(|_| ())
     }
 }
 
-fn resolve_target(host: &str, port: u16) -> io::Result<SocketAddr> {
-    select_target_addr((host, port).to_socket_addrs()?)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "OSC host did not resolve"))
-}
-
 fn select_target_addr(addrs: impl IntoIterator<Item = SocketAddr>) -> Option<SocketAddr> {
-    let mut fallback = None;
-    for addr in addrs {
-        if addr.is_ipv4() {
-            return Some(addr);
-        }
-        if fallback.is_none() {
-            fallback = Some(addr);
-        }
-    }
-    fallback
-}
-
-fn bind_matching_socket(target: SocketAddr) -> io::Result<UdpSocket> {
-    if target.is_ipv4() {
-        UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))
-    } else {
-        UdpSocket::bind((Ipv6Addr::UNSPECIFIED, 0))
-    }
+    addrs.into_iter().min_by_key(SocketAddr::is_ipv6)
 }
 
 #[cfg(test)]
