@@ -25,6 +25,12 @@ pub fn ensure_game_log_tables(db: &DatabaseService) -> Result<(), Error> {
         for sql in RETIRED_INDEXES {
             db.execute_non_query(sql, &Default::default())?;
         }
+        db.execute_non_query(
+            "CREATE INDEX IF NOT EXISTS idx_gamelog_jl_anonymous_display_created
+             ON gamelog_join_leave (display_name, created_at)
+             WHERE user_id IS NULL OR user_id = ''",
+            &Default::default(),
+        )?;
         Ok(())
     })
 }

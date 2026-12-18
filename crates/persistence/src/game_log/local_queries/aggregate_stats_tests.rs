@@ -3,7 +3,8 @@ use serde_json::json;
 use super::test_support::*;
 use crate::game_log::{
     get_previous_instances_by_group_id, get_previous_instances_by_world_id,
-    previous_instance_event_rows_query, write_batch, GameLogLocationEntry, GameLogWriteBatch,
+    previous_instance_event_rows_query, write_batch, GameLogJoinLeaveEntry, GameLogLocationEntry,
+    GameLogWriteBatch,
 };
 use crate::ownership::OwnerId;
 use crate::player_list::{instance_activity_dates_get, instance_activity_rows_get};
@@ -111,6 +112,77 @@ fn world_and_user_stat_queries_return_defaults_and_skip_current_matches() -> Res
 }
 
 #[test]
+fn user_stats_match_names_only_on_rows_without_a_user_id() -> Result<(), crate::Error> {
+    let test_db = test_db("local-query-user-stats-name-fallback")?;
+    let left = |created_at: &str, display_name: &str, user_id: &str, location: &str, time| {
+        GameLogJoinLeaveEntry {
+            created_at: created_at.into(),
+            event_type: "OnPlayerLeft".into(),
+            display_name: display_name.into(),
+            location: location.into(),
+            user_id: user_id.into(),
+            world_name: String::new(),
+            time,
+        }
+    };
+    write_batch(
+        &test_db.db,
+        &OwnerId::new("usr_test"),
+        &GameLogWriteBatch {
+            join_leave: vec![
+                left(
+                    "2026-05-14T08:00:00Z",
+                    "Shared Name",
+                    "usr_friend",
+                    "wrld_a:1",
+                    60_000,
+                ),
+                left(
+                    "2026-05-14T09:00:00Z",
+                    "Shared Name",
+                    "",
+                    "wrld_b:1",
+                    30_000,
+                ),
+                left(
+                    "2026-05-14T10:00:00Z",
+                    "Shared Name",
+                    "usr_stranger",
+                    "wrld_c:1",
+                    600_000,
+                ),
+            ],
+            ..Default::default()
+        },
+    )?;
+
+    let stats = query(
+        &test_db.db,
+        "userStats",
+        json!({
+            "userId": "usr_friend",
+            "displayName": "Shared Name"
+        }),
+    )?;
+    assert_eq!(stats["timeSpent"], 90_000);
+    assert_eq!(stats["joinCount"], 2);
+    assert_eq!(stats["lastSeen"], "2026-05-14T09:00:00Z");
+
+    let all_stats = rows(query(
+        &test_db.db,
+        "allUserStats",
+        json!({
+            "userIds": ["usr_friend"],
+            "displayNames": ["Shared Name"]
+        }),
+    )?);
+    let mut owners = row_texts(&all_stats, "userId");
+    owners.sort();
+    assert_eq!(owners, vec![String::new(), "usr_friend".to_string()]);
+    Ok(())
+}
+
+#[test]
 fn aggregate_and_lookup_queries_cover_group_world_player_and_dates() -> Result<(), crate::Error> {
     let test_db = test_db("local-query-aggregates")?;
     seed_fixture(&test_db.db)?;
@@ -138,7 +210,7 @@ fn aggregate_and_lookup_queries_cover_group_world_player_and_dates() -> Result<(
             "displayNames": ["New Target"]
         }),
     )?);
-    assert_eq!(all_stats.len(), 2);
+    assert_eq!(row_texts(&all_stats, "userId"), vec!["usr_vip".to_string()]);
 
     assert_eq!(
         query(&test_db.db, "lastDate", json!({}))?,

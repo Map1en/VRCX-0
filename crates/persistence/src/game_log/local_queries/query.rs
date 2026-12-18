@@ -618,7 +618,22 @@ pub fn game_log_query(
             let count = if in_current_world { 2 } else { 1 };
             let last_seen = db
                 .execute(
-                    "SELECT created_at FROM gamelog_join_leave WHERE owner_id IN (0, @owner_id) AND (user_id = @user_id OR display_name = @display_name) ORDER BY id DESC LIMIT @count",
+                    "SELECT created_at FROM (
+                         SELECT created_at, id FROM (
+                             SELECT created_at, id FROM gamelog_join_leave
+                             WHERE owner_id IN (0, @owner_id) AND user_id = @user_id
+                             ORDER BY created_at DESC, id DESC LIMIT @count
+                         )
+                         UNION
+                         SELECT created_at, id FROM (
+                             SELECT created_at, id FROM gamelog_join_leave
+                             WHERE owner_id IN (0, @owner_id)
+                               AND (user_id IS NULL OR user_id = '')
+                               AND display_name = @display_name
+                             ORDER BY created_at DESC, id DESC LIMIT @count
+                         )
+                     )
+                     ORDER BY created_at DESC, id DESC LIMIT @count",
                     &scoped_params(owner_id)
                         .set("user_id", user_id.clone())
                         .set("display_name", display_name.clone())
@@ -635,7 +650,8 @@ pub fn game_log_query(
                         COUNT(DISTINCT NULLIF(location, ''))
                      FROM gamelog_join_leave
                      WHERE owner_id IN (0, @owner_id)
-                       AND (user_id = @user_id OR display_name = @display_name)",
+                       AND (user_id = @user_id
+                            OR ((user_id IS NULL OR user_id = '') AND display_name = @display_name))",
                     &scoped_params(owner_id)
                         .set("user_id", user_id.clone())
                         .set("display_name", display_name.clone())
@@ -690,7 +706,7 @@ pub fn game_log_query(
                 add_list_params(&mut db_params, &display_names, "stat_display_name");
             if !name_placeholders.is_empty() {
                 clauses.push(format!(
-                    "g.display_name IN ({})",
+                    "((g.user_id IS NULL OR g.user_id = '') AND g.display_name IN ({}))",
                     name_placeholders.join(", ")
                 ));
             }
