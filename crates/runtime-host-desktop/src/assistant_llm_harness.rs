@@ -2106,7 +2106,7 @@ impl SnapshotSql {
         let mut statement = self
             .connection
             .prepare(
-                "SELECT display_name FROM gamelog_join_leave
+                "SELECT user_id FROM gamelog_join_leave
                  WHERE owner_id IN (0, ?1) AND type = 'OnPlayerLeft' AND user_id <> ?2
                    AND trim(user_id) <> ''
                    AND (location = ?3 OR substr(location, 1, length(?3) + 1) = ?3 || ':')
@@ -2115,10 +2115,15 @@ impl SnapshotSql {
             .unwrap();
         let top_people = statement
             .query_map(rusqlite::params![self.owner_row, self.owner, id], |row| {
-                row.get(0)
+                row.get::<_, String>(0)
             })
             .unwrap()
             .filter_map(Result::ok)
+            .collect::<Vec<_>>()
+            .iter()
+            .flat_map(|user_id| {
+                self.names_of(user_id, "1970-01-01T00:00:00Z", "9999-12-31T23:59:59Z")
+            })
             .collect();
         Some(WorldTruth {
             id,
