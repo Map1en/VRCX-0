@@ -151,8 +151,9 @@ mod windows_impl {
 
 #[cfg(target_os = "macos")]
 mod macos_impl {
-    use std::collections::HashSet;
-    use std::process::Command;
+    use std::collections::{HashMap, HashSet};
+    use std::io::Read;
+    use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
@@ -160,6 +161,9 @@ mod macos_impl {
     use super::MediaSessionInfo;
 
     const POLL_INTERVAL: Duration = Duration::from_secs(2);
+    const OSASCRIPT_TIMEOUT: Duration = Duration::from_millis(1500);
+    const OSASCRIPT_POLL_STEP: Duration = Duration::from_millis(20);
+    const TIMEOUT_BACKOFF: Duration = Duration::from_secs(15);
     const FIELD_SEPARATOR: char = '\x1f';
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -217,6 +221,7 @@ mod macos_impl {
     pub(super) struct Session {
         system: Option<System>,
         denied_players: HashSet<Player>,
+        timed_out_until: HashMap<Player, Instant>,
         cached: Option<(Instant, Option<MediaSessionInfo>)>,
     }
 
@@ -237,19 +242,41 @@ mod macos_impl {
         }
 
         fn poll_running_players(&mut self) -> Option<MediaSessionInfo> {
+            let now = Instant::now();
             let running = self.running_players();
             for player in running {
                 if self.denied_players.contains(&player) {
                     continue;
                 }
+                if self
+                    .timed_out_until
+                    .get(&player)
+                    .is_some_and(|until| now < *until)
+                {
+                    continue;
+                }
                 match query_player(player) {
-                    PlayerQuery::Playing(info) => return Some(info),
-                    PlayerQuery::Idle => {}
+                    PlayerQuery::Playing(info) => {
+                        self.timed_out_until.remove(&player);
+                        return Some(info);
+                    }
+                    PlayerQuery::Idle => {
+                        self.timed_out_until.remove(&player);
+                    }
+                    PlayerQuery::TimedOut => {
+                        tracing::debug!(
+                            player = player.process_name(),
+                            "osascript media query timed out; treating player as idle"
+                        );
+                        self.timed_out_until
+                            .insert(player, Instant::now() + TIMEOUT_BACKOFF);
+                    }
                     PlayerQuery::AutomationDenied => {
                         tracing::debug!(
                             player = player.process_name(),
                             "macOS Automation permission denied for media player"
                         );
+                        self.timed_out_until.remove(&player);
                         self.denied_players.insert(player);
                     }
                 }
@@ -285,27 +312,103 @@ mod macos_impl {
     enum PlayerQuery {
         Playing(MediaSessionInfo),
         Idle,
+        TimedOut,
         AutomationDenied,
     }
 
-    fn query_player(player: Player) -> PlayerQuery {
-        let Ok(output) = Command::new("/usr/bin/osascript")
-            .args(["-e", player.script()])
-            .output()
+    #[derive(Debug, PartialEq, Eq)]
+    pub(super) enum CommandOutcome {
+        Completed {
+            success: bool,
+            stdout: Vec<u8>,
+            stderr: Vec<u8>,
+        },
+        TimedOut,
+        SpawnFailed,
+    }
+
+    pub(super) fn run_command_with_timeout(
+        program: &str,
+        args: &[&str],
+        timeout: Duration,
+    ) -> CommandOutcome {
+        let Ok(mut child) = Command::new(program)
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
         else {
-            return PlayerQuery::Idle;
+            return CommandOutcome::SpawnFailed;
         };
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            if is_automation_denied(&stderr) {
-                return PlayerQuery::AutomationDenied;
+
+        let deadline = Instant::now() + timeout;
+        loop {
+            match child.try_wait() {
+                Ok(Some(status)) => {
+                    let mut stdout = Vec::new();
+                    let mut stderr = Vec::new();
+                    if let Some(mut out) = child.stdout.take() {
+                        let _ = out.read_to_end(&mut stdout);
+                    }
+                    if let Some(mut err) = child.stderr.take() {
+                        let _ = err.read_to_end(&mut stderr);
+                    }
+                    return CommandOutcome::Completed {
+                        success: status.success(),
+                        stdout,
+                        stderr,
+                    };
+                }
+                Ok(None) => {
+                    let now = Instant::now();
+                    if now >= deadline {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        return CommandOutcome::TimedOut;
+                    }
+                    std::thread::sleep(OSASCRIPT_POLL_STEP.min(deadline - now));
+                }
+                Err(_) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return CommandOutcome::SpawnFailed;
+                }
             }
-            return PlayerQuery::Idle;
         }
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        match parse_media_output(&stdout, player.duration_in_millis()) {
-            Some(info) => PlayerQuery::Playing(info),
-            None => PlayerQuery::Idle,
+    }
+
+    fn query_player(player: Player) -> PlayerQuery {
+        match run_command_with_timeout(
+            "/usr/bin/osascript",
+            &["-e", player.script()],
+            OSASCRIPT_TIMEOUT,
+        ) {
+            CommandOutcome::Completed {
+                success: true,
+                stdout,
+                ..
+            } => {
+                let stdout = String::from_utf8_lossy(&stdout);
+                match parse_media_output(&stdout, player.duration_in_millis()) {
+                    Some(info) => PlayerQuery::Playing(info),
+                    None => PlayerQuery::Idle,
+                }
+            }
+            CommandOutcome::Completed {
+                success: false,
+                stderr,
+                ..
+            } => {
+                let stderr = String::from_utf8_lossy(&stderr);
+                if is_automation_denied(&stderr) {
+                    PlayerQuery::AutomationDenied
+                } else {
+                    PlayerQuery::Idle
+                }
+            }
+            CommandOutcome::TimedOut => PlayerQuery::TimedOut,
+            CommandOutcome::SpawnFailed => PlayerQuery::Idle,
         }
     }
 
@@ -383,7 +486,10 @@ mod macos_impl {
 mod macos_tests {
     use std::time::Duration;
 
-    use super::macos_impl::{interpolate_position, is_automation_denied, parse_media_output};
+    use super::macos_impl::{
+        interpolate_position, is_automation_denied, parse_media_output, run_command_with_timeout,
+        CommandOutcome,
+    };
     use super::MediaSessionInfo;
 
     #[test]
@@ -449,5 +555,23 @@ mod macos_tests {
         assert!(!is_automation_denied(
             "Music got an error: Can't get current track."
         ));
+    }
+
+    #[test]
+    fn command_timeout_kills_stalled_processes_and_reads_fast_output() {
+        let completed = run_command_with_timeout("/bin/echo", &["ok"], Duration::from_secs(1));
+        assert!(matches!(
+            completed,
+            CommandOutcome::Completed {
+                success: true,
+                ref stdout,
+                ..
+            } if stdout == b"ok\n"
+        ));
+
+        let started = std::time::Instant::now();
+        let timed_out = run_command_with_timeout("/bin/sleep", &["5"], Duration::from_millis(100));
+        assert_eq!(timed_out, CommandOutcome::TimedOut);
+        assert!(started.elapsed() < Duration::from_secs(1));
     }
 }
