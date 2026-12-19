@@ -113,7 +113,7 @@ fn deep_link_registration_status(app: &AppHandle) -> Result<Option<bool>, AppErr
 
     #[cfg(target_os = "macos")]
     {
-        return macos::is_registered(&app.config().identifier).map(Some);
+        macos::is_registered(&app.config().identifier).map(Some)
     }
 
     #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
