@@ -3,6 +3,7 @@ import {
     buildSameInstanceFriendGroups,
     type SameInstanceLastLocation
 } from '@/domain/friends/sameInstanceFriends';
+import { toSearchKey } from '@/services/confusables';
 import {
     compareByActiveStatus,
     getFriendsSortFunction,
@@ -39,9 +40,7 @@ function isFriendSortMethod(
 }
 
 export function normalizeSidebarFilterQuery(query: string | null | undefined) {
-    return String(query || '')
-        .trim()
-        .toLowerCase();
+    return toSearchKey(String(query || '').trim());
 }
 
 export function friendMatchesSidebarFilterQuery(
@@ -53,7 +52,7 @@ export function friendMatchesSidebarFilterQuery(
     }
     return [friend?.displayName, friend?.name, friend?.username].some(
         (value) =>
-            typeof value === 'string' && value.toLowerCase().includes(query)
+            typeof value === 'string' && toSearchKey(value).includes(query)
     );
 }
 

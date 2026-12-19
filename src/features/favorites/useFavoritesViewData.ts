@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FavoriteGroupMap, FavoriteKind } from '@/domain/favorites/types';
+import { toSearchKey } from '@/services/confusables';
 
 import {
     normalizeFavoriteSearchValue as normalizeSearchValue,
@@ -236,6 +237,7 @@ export function useFavoritesViewData({
     );
 
     const searchNeedle = normalizeSearchValue(searchQuery);
+    const nameSearchNeedle = toSearchKey(searchNeedle);
     const isSearchActive = searchNeedle.length >= 3;
     const hasSearchInput = searchNeedle.length > 0;
     const filteredItems = useMemo(() => {
@@ -260,18 +262,20 @@ export function useFavoritesViewData({
                     return false;
                 }
             } else {
-                const matchesText = [
-                    item.title,
-                    item.subtitle,
-                    item.description,
-                    item.id,
-                    item.groupLabel,
-                    item.statusLabel
-                ]
-                    .filter(Boolean)
-                    .join(' ')
-                    .toLowerCase()
-                    .includes(searchNeedle);
+                const matchesText =
+                    toSearchKey(item.title || '').includes(nameSearchNeedle) ||
+                    [
+                        item.title,
+                        item.subtitle,
+                        item.description,
+                        item.id,
+                        item.groupLabel,
+                        item.statusLabel
+                    ]
+                        .filter(Boolean)
+                        .join(' ')
+                        .toLowerCase()
+                        .includes(searchNeedle);
                 if (!matchesText) {
                     return false;
                 }
@@ -279,7 +283,14 @@ export function useFavoritesViewData({
 
             return true;
         });
-    }, [allItems, isSearchActive, kind, searchMode, searchNeedle]);
+    }, [
+        allItems,
+        isSearchActive,
+        kind,
+        nameSearchNeedle,
+        searchMode,
+        searchNeedle
+    ]);
 
     const selectedGroup = useMemo(
         () =>

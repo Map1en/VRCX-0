@@ -24,6 +24,7 @@ import {
     type SavedGroupFavoritesSnapshot
 } from '@/platform/tauri/bindings';
 import groupProfileRepository from '@/repositories/groupProfileRepository';
+import { toSearchKey } from '@/services/confusables';
 import { openGroupDialog } from '@/services/dialogService';
 import { convertFileUrlToImageUrl } from '@/services/entityMediaService';
 import { selfInviteToInstance } from '@/services/launchService';
@@ -526,7 +527,7 @@ export function GroupsSidebar({ filterQuery = '' }: { filterQuery?: string }) {
             savedGroups.collections.flatMap((collection) => collection.groupIds)
         );
         const matchesFilter = (name: string) =>
-            !filterText || name.toLowerCase().includes(filterText);
+            !filterText || toSearchKey(name).includes(filterText);
         const savedGroupName = (groupId: string) => {
             const groupRows = groupsById.get(groupId) || [];
             return (

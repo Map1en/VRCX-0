@@ -178,4 +178,8 @@ const removeWhitespace = function (a: string) {
     return a.replace(/\s/g, '');
 };
 
-export { removeConfusables as default, removeWhitespace };
+const toSearchKey = function (a: string) {
+    return removeConfusables(a).toLowerCase();
+};
+
+export { removeConfusables as default, removeWhitespace, toSearchKey };

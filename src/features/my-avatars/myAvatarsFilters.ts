@@ -1,3 +1,4 @@
+import { toSearchKey } from '@/services/confusables';
 import { getAvailablePlatforms } from '@/shared/utils/avatarPlatform';
 
 import type {
@@ -64,6 +65,7 @@ export function filterMyAvatars({
     tagFilters
 }: FilterMyAvatarsInput) {
     const searchValue = (searchQuery || '').trim().toLowerCase();
+    const nameSearchValue = toSearchKey(searchValue);
     const selectedTags =
         tagFilters instanceof Set ? tagFilters : new Set<string>();
     const avatarRows: readonly MyAvatarRow[] = Array.isArray(avatars)
@@ -96,7 +98,7 @@ export function filterMyAvatars({
         }
 
         return (
-            (avatar.name || '').toLowerCase().includes(searchValue) ||
+            toSearchKey(avatar.name || '').includes(nameSearchValue) ||
             (avatar.description || '').toLowerCase().includes(searchValue) ||
             (avatar?.$tags || []).some((entry) =>
                 (entry.tag || '').toLowerCase().includes(searchValue)

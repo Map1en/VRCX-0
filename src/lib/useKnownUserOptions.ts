@@ -5,6 +5,7 @@ import {
     normalizeUserId,
     type UserFact
 } from '@/domain/users/userFacts';
+import { toSearchKey } from '@/services/confusables';
 import {
     useUserFactsStore,
     type UserFactsStoreState
@@ -43,6 +44,7 @@ export function useKnownUserOptions({
         const excludedUserId = normalizeUserId(excludeUserId);
         const normalizedEndpoint = normalizeEndpoint(endpoint);
         const normalizedQuery = query.trim().toLowerCase();
+        const nameQuery = toSearchKey(normalizedQuery);
         const usersById = new Map<string, KnownUserOption>();
         for (const user of Object.values(usersByKey)) {
             const userId = normalizeUserId(user?.id);
@@ -53,9 +55,7 @@ export function useKnownUserOptions({
                 normalizeEndpoint(user?.endpoint || normalizedEndpoint) ===
                     normalizedEndpoint &&
                 (!normalizedQuery ||
-                    knownUserName(user)
-                        .toLowerCase()
-                        .includes(normalizedQuery) ||
+                    toSearchKey(knownUserName(user)).includes(nameQuery) ||
                     userId.toLowerCase().includes(normalizedQuery))
             ) {
                 usersById.set(userId, user);

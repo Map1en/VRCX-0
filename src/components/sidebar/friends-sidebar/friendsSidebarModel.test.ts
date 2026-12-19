@@ -7,7 +7,12 @@ import {
     pendingPresence
 } from '@/test/presenceFixtures';
 
-import { buildSameInstanceGroups, sortRows } from './friendsSidebarModel';
+import {
+    buildSameInstanceGroups,
+    friendMatchesSidebarFilterQuery,
+    normalizeSidebarFilterQuery,
+    sortRows
+} from './friendsSidebarModel';
 
 describe('friendsSidebarModel time in instance sorting', () => {
     it('orders online friends by their stay clock and keeps possibly offline friends last', () => {
@@ -35,6 +40,25 @@ describe('friendsSidebarModel time in instance sorting', () => {
                 { staySinceMs: (friendId) => staySince[friendId] }
             ).map((row) => row.id)
         ).toEqual(['usr_short', 'usr_long', 'usr_pending']);
+    });
+});
+
+describe('friendsSidebarModel filter query', () => {
+    it('matches a fancy-font display name with a plain query', () => {
+        const friend = { id: 'usr_a', displayName: 'Ｍ𝖆𝖕𝖑𝖊' };
+
+        expect(
+            friendMatchesSidebarFilterQuery(
+                friend,
+                normalizeSidebarFilterQuery(' map ')
+            )
+        ).toBe(true);
+        expect(
+            friendMatchesSidebarFilterQuery(
+                friend,
+                normalizeSidebarFilterQuery('other')
+            )
+        ).toBe(false);
     });
 });
 

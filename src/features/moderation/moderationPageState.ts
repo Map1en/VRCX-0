@@ -8,6 +8,7 @@ import {
     readPersistedTableState,
     writePersistedTableState
 } from '@/components/data-table/dataTablePersistence';
+import { toSearchKey } from '@/services/confusables';
 import { moderationTypes } from '@/shared/constants/moderation';
 import { safeJsonParse } from '@/shared/utils/json';
 import { isRecord } from '@/shared/utils/record';
@@ -132,13 +133,13 @@ export function matchesModerationSearch(
     if (!searchQuery) {
         return true;
     }
-    const query = searchQuery.trim().toLowerCase();
+    const query = toSearchKey(searchQuery.trim());
     if (!query) {
         return true;
     }
     return (
-        row.sourceDisplayName.toLowerCase().includes(query) ||
-        row.targetDisplayName.toLowerCase().includes(query)
+        toSearchKey(row.sourceDisplayName).includes(query) ||
+        toSearchKey(row.targetDisplayName).includes(query)
     );
 }
 

@@ -166,7 +166,7 @@ describe('world room filter', () => {
         ],
         friends: [
             friend('usr_a', `${WORLD_ID}:22222~region(us)`, {
-                displayName: 'Alice'
+                displayName: '𝔸𝕝𝕚𝕔𝕖'
             })
         ]
     });
@@ -177,7 +177,7 @@ describe('world room filter', () => {
         ).toEqual([`${WORLD_ID}:11111~region(jp)`]);
     });
 
-    it('matches the name of a friend in the room', () => {
+    it('matches a fancy-font friend name with a plain query', () => {
         expect(
             filterWorldRoomRows(rows, 'alice').map((row) => row.location)
         ).toEqual([`${WORLD_ID}:22222~region(us)`]);

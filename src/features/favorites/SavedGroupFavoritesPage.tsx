@@ -25,6 +25,7 @@ import {
     type SavedGroupFavoritesSnapshot
 } from '@/platform/tauri/bindings';
 import groupProfileRepository from '@/repositories/groupProfileRepository';
+import { toSearchKey } from '@/services/confusables';
 import { openGroupDialog } from '@/services/dialogService';
 import { toast } from '@/services/toastService';
 import { SAVED_GROUP_FAVORITES_CHANGED_EVENT } from '@/shared/events/savedGroupFavoritesEvents';
@@ -215,11 +216,12 @@ export function SavedGroupFavoritesPage() {
         if (!selectedCollection || !query) {
             return selectedCollection?.groupIds || [];
         }
+        const nameQuery = toSearchKey(query);
         return selectedCollection.groupIds.filter((groupId) => {
             const profile = profiles.get(groupId);
             return (
                 groupId.toLowerCase().includes(query) ||
-                profile?.name.toLowerCase().includes(query)
+                (profile && toSearchKey(profile.name).includes(nameQuery))
             );
         });
     }, [profiles, searchQuery, selectedCollection]);

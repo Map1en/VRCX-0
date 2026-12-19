@@ -2,6 +2,7 @@ import { resolveInstanceRows } from '@/components/dialogs/world-dialog/WorldDial
 import type { WorldProfileRecord } from '@/domain/entities/world';
 import { presenceLiveInstanceTag } from '@/domain/friends/presence';
 import type { FriendRecord } from '@/domain/friends/types';
+import { toSearchKey } from '@/services/confusables';
 import { parseLocation } from '@/shared/utils/location';
 
 export type WorldRoomRow = {
@@ -95,11 +96,11 @@ export function filterWorldRoomRows(
     }
     return rows.filter(
         (row) =>
-            parseLocation(row.location)
-                .instanceName.toLowerCase()
-                .includes(filterText) ||
+            toSearchKey(parseLocation(row.location).instanceName).includes(
+                filterText
+            ) ||
             row.friends.some((friend) =>
-                friend.displayName.toLowerCase().includes(filterText)
+                toSearchKey(friend.displayName).includes(filterText)
             )
     );
 }

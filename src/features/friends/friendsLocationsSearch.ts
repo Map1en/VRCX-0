@@ -1,3 +1,4 @@
+import { toSearchKey } from '@/services/confusables';
 import { normalizeString } from '@/shared/utils/string';
 
 import {
@@ -20,11 +21,10 @@ export function matchesFriendLocationSearch(
     if (!query) {
         return true;
     }
+    const nameQuery = toSearchKey(query);
 
     return (
-        String(friend?.displayName || '')
-            .toLowerCase()
-            .includes(query) ||
+        toSearchKey(String(friend?.displayName || '')).includes(nameQuery) ||
         String(friend?.username || '')
             .toLowerCase()
             .includes(query) ||
@@ -33,9 +33,7 @@ export function matchesFriendLocationSearch(
             .includes(query) ||
         target.worldId.toLowerCase().includes(query) ||
         target.rawLocation.toLowerCase().includes(query) ||
-        String(location.label || '')
-            .toLowerCase()
-            .includes(query) ||
+        toSearchKey(String(location.label || '')).includes(nameQuery) ||
         String(location.meta || '')
             .toLowerCase()
             .includes(query) ||

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { isImeComposing } from '@/components/keyboard/keyboardShortcutGuards';
 import type { FriendRecord } from '@/domain/friends/types';
+import { toSearchKey } from '@/services/confusables';
 import { userImage } from '@/services/entityMediaService';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/ui/shadcn/avatar';
@@ -81,13 +82,13 @@ export const FeedSearchBox = memo(function FeedSearchBox({
 
     const trimmedDraft = searchDraft.trim();
     const candidateIds = useMemo(() => {
-        const query = trimmedDraft.toLowerCase();
+        const query = toSearchKey(trimmedDraft);
         const matchesQuery = (userId: string) => {
             const displayName = friendsById[userId]?.displayName;
             if (!displayName) {
                 return false;
             }
-            return !query || displayName.toLowerCase().includes(query);
+            return !query || toSearchKey(displayName).includes(query);
         };
         const selected = scopedUserIds.filter(matchesQuery);
         const matches: string[] = [];

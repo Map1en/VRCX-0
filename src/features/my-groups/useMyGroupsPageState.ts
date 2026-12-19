@@ -11,6 +11,7 @@ import { userFacingErrorMessage } from '@/lib/errorDisplay';
 import { useTileSelectionState } from '@/lib/useTileSelectionState';
 import { commands } from '@/platform/tauri/bindings';
 import groupProfileRepository from '@/repositories/groupProfileRepository';
+import { toSearchKey } from '@/services/confusables';
 import { toast } from '@/services/toastService';
 import { useMyGroupsRevisionStore } from '@/state/myGroupsRevisionStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
@@ -64,7 +65,7 @@ function matchesSearch(group: MyGroupRow, query: string) {
         return true;
     }
     return (
-        (group.name || '').toLowerCase().includes(needle) ||
+        toSearchKey(group.name || '').includes(toSearchKey(needle)) ||
         (group.shortCode || '').toLowerCase().includes(needle)
     );
 }

@@ -68,6 +68,7 @@ import {
 import { useTodayDate } from '@/lib/useTodayDate';
 import { cn } from '@/lib/utils';
 import { commands } from '@/platform/tauri/bindings';
+import { toSearchKey } from '@/services/confusables';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { Button } from '@/ui/shadcn/button';
 import { Field, FieldContent, FieldGroup, FieldLabel } from '@/ui/shadcn/field';
@@ -225,6 +226,7 @@ export function InstanceHistoryPage({
 
     const targetOptions = useMemo(() => {
         const query = targetSearch.trim().toLowerCase();
+        const nameQuery = toSearchKey(query);
         const selfId = normalizeUserId(currentUserId);
         const options = knownUsers
             .map((user): TargetOption => ({
@@ -244,7 +246,7 @@ export function InstanceHistoryPage({
                     return true;
                 }
                 return (
-                    option.label.toLowerCase().includes(query) ||
+                    toSearchKey(option.label).includes(nameQuery) ||
                     option.value.toLowerCase().includes(query)
                 );
             });
@@ -263,8 +265,8 @@ export function InstanceHistoryPage({
                 !userId ||
                 listedIds.has(userId) ||
                 !(
-                    player.displayName.toLowerCase().includes(query) ||
-                    player.matchedName.toLowerCase().includes(query)
+                    toSearchKey(player.displayName).includes(nameQuery) ||
+                    toSearchKey(player.matchedName).includes(nameQuery)
                 )
             ) {
                 continue;

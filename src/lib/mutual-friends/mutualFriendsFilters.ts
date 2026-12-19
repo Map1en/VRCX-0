@@ -5,6 +5,7 @@ import type {
     MutualFriendsIsolatedCounts,
     MutualFriendsViewFilters
 } from '@/lib/mutual-friends/mutualFriendsTypes';
+import { toSearchKey } from '@/services/confusables';
 
 export const MUTUAL_GRAPH_MIN_DEGREE_LIMITS = { min: 0, max: 20 };
 
@@ -23,9 +24,13 @@ function keepLinksBetween(
     );
 }
 
-function matchesSearch(node: MutualFriendNode, query: string) {
+function matchesSearch(
+    node: MutualFriendNode,
+    query: string,
+    nameQuery: string
+) {
     return (
-        node.label.toLowerCase().includes(query) ||
+        toSearchKey(node.label).includes(nameQuery) ||
         node.id.toLowerCase().includes(query)
     );
 }
@@ -56,9 +61,10 @@ export function applyMutualFriendsViewFilters(
         return { nodes, links };
     }
 
+    const nameQuery = toSearchKey(query);
     const matchedIds = new Set(
         nodes
-            .filter((node) => matchesSearch(node, query))
+            .filter((node) => matchesSearch(node, query, nameQuery))
             .map((node) => node.id)
     );
     if (!matchedIds.size) {
