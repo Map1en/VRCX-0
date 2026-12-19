@@ -182,6 +182,9 @@ jobs:
 
             - name: Prepare Linux release and updater assets
               if: runner.os == 'Linux'
+              env:
+                  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_UPDATER_PRIVATE_KEY }}
+                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_UPDATER_PRIVATE_KEY_PASSWORD }}
               run: |
                   bundle_dir="target/release/bundle"
                   manifest_path="$bundle_dir/latest_linux_and_macos.json"
@@ -210,9 +213,9 @@ jobs:
                           mv "$source_signature" "$destination_signature"
                       fi
 
-                      if [[ ! -f "$destination_signature" ]]; then
-                          node node_modules/@tauri-apps/cli/tauri.js signer sign "$destination" > "$destination_signature"
-                      fi
+                      node node_modules/@tauri-apps/cli/tauri.js signer sign \
+                          --app-version "${{ needs.prepare.outputs.build_version }}" \
+                          "$destination"
                       if [[ ! -s "$destination_signature" ]]; then
                           echo "No updater signature found at $destination_signature" >&2
                           exit 1
@@ -262,6 +265,9 @@ jobs:
 
             - name: Prepare macOS release and updater assets
               if: runner.os == 'macOS'
+              env:
+                  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_UPDATER_PRIVATE_KEY }}
+                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_UPDATER_PRIVATE_KEY_PASSWORD }}
               run: |
                   dmg_dir="target/${{ matrix.rust_target }}/release/bundle/dmg"
                   dmg_path="$(find "$dmg_dir" -maxdepth 1 -name '*.dmg' | sort | head -n 1)"
@@ -292,6 +298,9 @@ jobs:
                   renamed_archive="$updater_dir/${{ matrix.updater_asset_name }}"
                   mv "$archive_path" "$renamed_archive"
                   mv "$signature_path" "$renamed_archive.sig"
+                  node node_modules/@tauri-apps/cli/tauri.js signer sign \
+                      --app-version "${{ needs.prepare.outputs.build_version }}" \
+                      "$renamed_archive"
 
             - uses: actions/upload-artifact@v7
               with:
