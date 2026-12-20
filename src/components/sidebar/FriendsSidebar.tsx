@@ -52,6 +52,7 @@ import {
     friendMatchesSidebarFilterQuery,
     normalizeSidebarFilterQuery,
     sortActiveRows,
+    sortOfflineRows,
     sortRows,
     type SidebarPreferences
 } from './friends-sidebar/friendsSidebarModel';
@@ -463,7 +464,7 @@ export function FriendsSidebar({
         if (!favoriteCollectionIdSet) {
             return [];
         }
-        return sortRows(
+        return sortOfflineRows(
             rowsByIds(offlineIds, friendsById).filter(
                 (friend) =>
                     favoriteCollectionIdSet.has(normalizeId(friend.id)) &&
@@ -567,7 +568,7 @@ export function FriendsSidebar({
         if (favoriteCollectionTab) {
             return [];
         }
-        return sortRows(
+        return sortOfflineRows(
             rowsByIds(offlineIds, friendsById).filter(
                 (friend) =>
                     !(

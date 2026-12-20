@@ -7,6 +7,7 @@ import { toSearchKey } from '@/services/confusables';
 import {
     compareByActiveStatus,
     getFriendsSortFunction,
+    stableSortMethods,
     type FriendSortMethod,
     type FriendSortContext
 } from '@/shared/utils/friend';
@@ -79,16 +80,19 @@ export function resolveTrustNameColour(
     return getTrustColor(friend, trustColor);
 }
 
-export function sortRows<TRow extends SidebarFriendRecord>(
-    rows: readonly TRow[],
-    prefs: SidebarPreferences,
-    sortContext?: FriendSortContext
-): readonly TRow[] {
-    const methods = [
+function sidebarSortMethods(prefs: SidebarPreferences) {
+    return [
         prefs.sidebarSortMethod1,
         prefs.sidebarSortMethod2,
         prefs.sidebarSortMethod3
     ].filter(isFriendSortMethod);
+}
+
+function sortRowsByMethods<TRow extends SidebarFriendRecord>(
+    rows: readonly TRow[],
+    methods: FriendSortMethod[],
+    sortContext?: FriendSortContext
+): readonly TRow[] {
     if (!methods.length) {
         return rows;
     }
@@ -96,13 +100,37 @@ export function sortRows<TRow extends SidebarFriendRecord>(
     return [...rows].sort(sort);
 }
 
+export function sortRows<TRow extends SidebarFriendRecord>(
+    rows: readonly TRow[],
+    prefs: SidebarPreferences,
+    sortContext?: FriendSortContext
+): readonly TRow[] {
+    return sortRowsByMethods(rows, sidebarSortMethods(prefs), sortContext);
+}
+
 export function sortActiveRows<TRow extends SidebarFriendRecord>(
     rows: readonly TRow[],
     prefs: SidebarPreferences,
     sortContext?: FriendSortContext
 ): TRow[] {
-    const sortedRows = sortRows(rows, prefs, sortContext);
+    const sortedRows = sortRowsByMethods(
+        rows,
+        stableSortMethods(sidebarSortMethods(prefs), 'active'),
+        sortContext
+    );
     return [...sortedRows].sort(compareByActiveStatus);
+}
+
+export function sortOfflineRows<TRow extends SidebarFriendRecord>(
+    rows: readonly TRow[],
+    prefs: SidebarPreferences,
+    sortContext?: FriendSortContext
+): readonly TRow[] {
+    return sortRowsByMethods(
+        rows,
+        stableSortMethods(sidebarSortMethods(prefs), 'offline'),
+        sortContext
+    );
 }
 
 export function buildSameInstanceGroups(
