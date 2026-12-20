@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { userFactKey, type UserFact } from '@/domain/users/userFacts';
+import { structuralEqual } from '@/shared/utils/structuralEqual';
 import { evictOverflow } from '@/state/storeEviction';
 
 type UserFactInput = Omit<Partial<UserFact>, 'endpoint' | 'id' | 'updatedAt'> &
@@ -95,6 +96,12 @@ function toUserFact(user: UserFactInput, key: string): UserFact | null {
     };
 }
 
+function sameUserFactContent(left: UserFact, right: UserFact): boolean {
+    const { updatedAt: _leftUpdatedAt, ...leftContent } = left;
+    const { updatedAt: _rightUpdatedAt, ...rightContent } = right;
+    return structuralEqual(leftContent, rightContent);
+}
+
 export const useUserFactsStore = create<UserFactsStoreState>((set) => ({
     ...initialState,
     replaceUserFacts(users) {
@@ -114,6 +121,10 @@ export const useUserFactsStore = create<UserFactsStoreState>((set) => ({
                 }
                 const userFact = toUserFact(user, key);
                 if (!userFact) {
+                    continue;
+                }
+                const existing = usersByKey[key];
+                if (existing && sameUserFactContent(existing, userFact)) {
                     continue;
                 }
                 if (!changed) {
