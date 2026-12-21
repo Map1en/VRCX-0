@@ -3639,6 +3639,8 @@
                         "notification_filters": "桌面通知筛选器",
                         "desktop_notification_while_afk": "当处于 AFK 状态时显示桌面通知",
                         "notification_sound": "通知音",
+                        "queue_ready_sound_follows_notification_sound": "房间排队就绪提示音跟随通知音",
+                        "queue_ready_sound_follows_notification_sound_description": "关闭后，房间排队就绪的通知总会播放专用提示音。",
                         "friend_icons": "显示好友头像"
                     },
                     "desktop_widget": {
