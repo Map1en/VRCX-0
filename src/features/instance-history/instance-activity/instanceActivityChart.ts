@@ -107,6 +107,7 @@ export function buildChartOption({
     barWidth,
     hour12,
     selectedActivityKey = '',
+    palette,
     t
 }: {
     rows: InstanceActivityChartRow[];
@@ -114,6 +115,7 @@ export function buildChartOption({
     barWidth: number;
     hour12: boolean;
     selectedActivityKey?: string;
+    palette: { mark: string; ink: string };
     t: TranslateKey;
 }) {
     const { startMs } = getLocalDayBounds(selectedDate);
@@ -217,9 +219,9 @@ export function buildChartOption({
                 name: 'Time',
                 type: 'bar',
                 stack: 'Total',
-                colorBy: 'data',
                 barWidth,
                 itemStyle: {
+                    color: palette.mark,
                     borderRadius: 3,
                     shadowBlur: 2,
                     shadowOffsetX: 0.7,
@@ -235,7 +237,7 @@ export function buildChartOption({
                     return {
                         value: row.visibleDurationMs,
                         itemStyle: {
-                            borderColor: '#facc15',
+                            borderColor: palette.ink,
                             borderWidth: 2,
                             shadowBlur: 5
                         }

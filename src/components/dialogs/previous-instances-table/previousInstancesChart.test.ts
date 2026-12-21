@@ -7,10 +7,18 @@ import {
     buildInfoChartTooltipParts
 } from './previousInstancesChart';
 
+const palette = {
+    axisLabel: 'axis',
+    splitLine: 'split',
+    mark: 'mark',
+    markSoft: 'mark-soft'
+};
+
 describe('previousInstancesChart', () => {
     it('uses the category index to mark same-name players independently', () => {
         const chartPayload = buildInfoChartOption({
             hour12: false,
+            palette,
             rows: [
                 {
                     userId: 'usr_regular',
@@ -160,9 +168,10 @@ describe('previousInstancesChart', () => {
         ]);
     });
 
-    it('colors each player row from the chart palette', () => {
+    it('draws everyone in the data color and the recorder in its lighter tone', () => {
         const chartPayload = buildInfoChartOption({
             hour12: false,
+            palette,
             rows: [
                 {
                     userId: 'usr_me',
@@ -185,8 +194,13 @@ describe('previousInstancesChart', () => {
         const barSeries = chartPayload?.option.series.filter(
             (series) => series.name === 'Time'
         );
-        expect(barSeries?.[0].colorBy).toBe('data');
+        const color = barSeries?.[0].itemStyle.color;
         expect(barSeries?.[0].data).toEqual([4000, 2000]);
+        expect(
+            typeof color === 'function'
+                ? [color({ dataIndex: 0 }), color({ dataIndex: 1 })]
+                : null
+        ).toEqual(['mark-soft', 'mark']);
     });
 
     it('shows seconds on the time axis for short visits only', () => {
@@ -202,10 +216,12 @@ describe('previousInstancesChart', () => {
         ];
         const shortVisit = buildInfoChartOption({
             hour12: false,
+            palette,
             rows: rowsSpanning(55_000)
         });
         const longVisit = buildInfoChartOption({
             hour12: false,
+            palette,
             rows: rowsSpanning(2 * 60 * 60_000)
         });
 
@@ -220,6 +236,7 @@ describe('previousInstancesChart', () => {
     it('exposes the time range the x axis spans', () => {
         const chartPayload = buildInfoChartOption({
             hour12: false,
+            palette,
             rows: [
                 {
                     userId: 'usr_me',
@@ -271,6 +288,7 @@ describe('previousInstancesChart', () => {
     it('escapes remote display names in the default tooltip markup', () => {
         const chartPayload = buildInfoChartOption({
             hour12: false,
+            palette,
             rows: [
                 {
                     userId: 'usr_peer',

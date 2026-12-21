@@ -6,6 +6,7 @@ const PALETTE_VARS = [
     'act-mark',
     'act-mark-soft',
     'act-axis',
+    'act-ink',
     'act-heat-min',
     'act-heat-0',
     'act-heat-1',

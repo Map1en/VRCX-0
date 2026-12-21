@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useActivityPalette } from '@/lib/useActivityPalette';
 import { useKnownUserFacts } from '@/lib/useKnownUser';
 import type { AvatarWearSegment } from '@/platform/tauri/bindings';
 import { openUserDialog } from '@/services/dialogService';
@@ -21,7 +22,6 @@ import {
 
 import { AvatarWearLane } from './InstanceAvatarWearSummary';
 import {
-    INFO_CHART_PALETTES,
     buildInfoChartOption,
     buildInfoTimelineRows,
     infoChartFirstBarTop,
@@ -158,20 +158,25 @@ export function PreviousInstanceInfoChart({
         () => buildInfoTimelineRows({ rows: chartRows, visitWindow }),
         [chartRows, visitWindow]
     );
+    const palette = useActivityPalette(chartElement, resolvedTheme === 'dark');
     const topInset = avatarSegments.length ? AVATAR_LANE_TOP_INSET : 0;
     const chartPayload = useMemo(
         () =>
-            buildInfoChartOption({
-                topInset,
-                rows: timelineRows,
-                hour12,
-                palette:
-                    INFO_CHART_PALETTES[
-                        resolvedTheme === 'dark' ? 'dark' : 'light'
-                    ],
-                tooltipFormatter: createInfoChartTooltipElement
-            }),
-        [hour12, resolvedTheme, timelineRows, topInset]
+            palette
+                ? buildInfoChartOption({
+                      topInset,
+                      rows: timelineRows,
+                      hour12,
+                      palette: {
+                          axisLabel: palette['act-axis'],
+                          splitLine: palette['act-edge'],
+                          mark: palette['act-mark'],
+                          markSoft: palette['act-mark-soft']
+                      },
+                      tooltipFormatter: createInfoChartTooltipElement
+                  })
+                : null,
+        [hour12, palette, timelineRows, topInset]
     );
 
     const setInfoChartElementRef = useCallback(

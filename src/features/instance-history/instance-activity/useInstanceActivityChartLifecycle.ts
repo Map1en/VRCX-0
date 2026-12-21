@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { echarts } from '@/lib/echarts';
+import { useActivityPalette } from '@/lib/useActivityPalette';
 
 import {
     buildChartOption,
@@ -43,6 +44,10 @@ export function useInstanceActivityChartLifecycle({
     const chartThemeRef = useRef<string | null>(null);
     const resizeObserverRef = useRef<ResizeObserver | null>(null);
     const hasRenderedRef = useRef(false);
+    const palette = useActivityPalette(
+        mainChartElement,
+        resolvedTheme === 'dark'
+    );
 
     const setMainChartElementRef = useCallback(
         (node: HTMLDivElement | null) => {
@@ -71,7 +76,12 @@ export function useInstanceActivityChartLifecycle({
 
     useEffect(() => {
         const element = chartElementRef.current;
-        if (!mainChartElement || element !== mainChartElement || frozen) {
+        if (
+            !mainChartElement ||
+            element !== mainChartElement ||
+            frozen ||
+            !palette
+        ) {
             return;
         }
 
@@ -112,6 +122,7 @@ export function useInstanceActivityChartLifecycle({
             barWidth,
             hour12,
             selectedActivityKey,
+            palette: { mark: palette['act-mark'], ink: palette['act-ink'] },
             t
         });
         chart.setOption(
@@ -141,6 +152,7 @@ export function useInstanceActivityChartLifecycle({
         mainChartElement,
         onRowActivate,
         onYAxisClick,
+        palette,
         resolvedTheme,
         selectedActivityKey,
         selectedDate,

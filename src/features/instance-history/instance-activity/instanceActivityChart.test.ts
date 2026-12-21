@@ -47,6 +47,7 @@ describe('instanceActivityChart', () => {
             selectedDate,
             barWidth: 25,
             hour12: false,
+            palette: { mark: 'mark', ink: 'ink' },
             t,
             rows: [
                 chartRow({
@@ -78,6 +79,7 @@ describe('instanceActivityChart', () => {
             selectedDate,
             barWidth: 25,
             hour12: false,
+            palette: { mark: 'mark', ink: 'ink' },
             t,
             rows: [
                 chartRow({
@@ -131,6 +133,7 @@ describe('instanceActivityChart', () => {
             selectedDate,
             barWidth: 25,
             hour12: false,
+            palette: { mark: 'mark', ink: 'ink' },
             selectedActivityKey: 'wrld_two:1:2000',
             t,
             rows
@@ -140,7 +143,7 @@ describe('instanceActivityChart', () => {
         expect(option.series[1].data[1]).toMatchObject({
             value: 1000,
             itemStyle: {
-                borderColor: expect.any(String),
+                borderColor: 'ink',
                 borderWidth: 2
             }
         });

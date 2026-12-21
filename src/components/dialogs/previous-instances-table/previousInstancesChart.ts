@@ -28,26 +28,14 @@ export function infoChartFirstBarTop(rowCount: number, topInset: number) {
 export type InfoChartPalette = {
     axisLabel: string;
     splitLine: string;
+    mark: string;
+    markSoft: string;
 };
 
-export const INFO_CHART_PALETTES: Record<'dark' | 'light', InfoChartPalette> = {
-    dark: {
-        axisLabel: '#a1a1a1',
-        splitLine: 'rgba(255, 255, 255, 0.06)'
-    },
-    light: {
-        axisLabel: '#737373',
-        splitLine: 'rgba(0, 0, 0, 0.06)'
-    }
-};
-const AVATAR_LANE_COLORS = [
-    '#7c9cf5',
-    '#f0a868',
-    '#6cc4a4',
-    '#e88aa8',
-    '#a78bfa',
-    '#d4c25a'
-];
+const AVATAR_LANE_COLORS = Array.from(
+    { length: 8 },
+    (_, index) => `var(--chart-${index + 1})`
+);
 const VISIT_BOUNDARY_TOLERANCE_MS = 60 * 1000;
 
 export interface InfoChartRow {
@@ -189,14 +177,14 @@ export function buildInfoChartTooltipParts(
 export function buildInfoChartOption({
     rows,
     hour12,
-    palette = INFO_CHART_PALETTES.dark,
+    palette,
     topInset = 0,
     tooltipFormatter = null
 }: {
     rows: InfoChartRow[];
     hour12: boolean;
     topInset?: number;
-    palette?: InfoChartPalette;
+    palette: InfoChartPalette;
     tooltipFormatter?:
         | ((entry: InfoChartRow, hour12: boolean) => string | HTMLElement)
         | null;
@@ -277,14 +265,17 @@ export function buildInfoChartOption({
             name: 'Time',
             type: 'bar',
             stack: 'Total',
-            colorBy: 'data',
             barWidth: INFO_CHART_BAR_WIDTH,
             barMinHeight: INFO_CHART_BAR_WIDTH,
             emphasis: {
                 focus: 'self'
             },
             itemStyle: {
-                borderRadius: 3
+                borderRadius: 3,
+                color: (params: { dataIndex: number }) =>
+                    firstEntries[params.dataIndex]?.isSelf
+                        ? palette.markSoft
+                        : palette.mark
             },
             data: firstEntries.map((entry) => {
                 const element = groupedByUser.get(entry.userId)?.[entryIndex];
