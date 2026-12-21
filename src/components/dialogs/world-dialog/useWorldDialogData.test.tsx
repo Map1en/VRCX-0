@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
     getFileAnalysisForUnityPackages: vi.fn(),
     getPreviousInstancesByWorldId: vi.fn(),
-    getUserGroups: vi.fn(),
+    getUserGroupsOverview: vi.fn(),
     getWorldMemo: vi.fn(),
     getWorldProfile: vi.fn(),
     hasWorldPersistentData: vi.fn(),
@@ -32,7 +32,7 @@ vi.mock('@/repositories/gameLogRepository', () => ({
     }
 }));
 vi.mock('@/repositories/groupProfileRepository', () => ({
-    default: { getUserGroups: mocks.getUserGroups }
+    default: { getUserGroupsOverview: mocks.getUserGroupsOverview }
 }));
 vi.mock('@/repositories/memoPersistenceRepository', () => ({
     default: { getWorldMemo: mocks.getWorldMemo }
@@ -69,7 +69,11 @@ describe('useWorldDialogData', () => {
         };
         mocks.getFileAnalysisForUnityPackages.mockResolvedValue({});
         mocks.getPreviousInstancesByWorldId.mockResolvedValue([]);
-        mocks.getUserGroups.mockResolvedValue([]);
+        mocks.getUserGroupsOverview.mockResolvedValue({
+            currentUserId: 'usr_self',
+            groups: [],
+            permissionsDegraded: false
+        });
         mocks.getWorldMemo.mockResolvedValue(null);
         mocks.getWorldProfile.mockResolvedValue(world);
         mocks.hasWorldPersistentData.mockResolvedValue(false);
@@ -107,10 +111,21 @@ describe('useWorldDialogData', () => {
         };
         mocks.getFileAnalysisForUnityPackages.mockResolvedValue({});
         mocks.getPreviousInstancesByWorldId.mockResolvedValue([]);
-        mocks.getUserGroups.mockResolvedValue([
-            { id: 'grp_two', name: 'Two' },
-            { id: 'grp_one', name: 'One' }
-        ]);
+        mocks.getUserGroupsOverview.mockResolvedValue({
+            currentUserId: 'usr_self',
+            permissionsDegraded: false,
+            groups: [
+                {
+                    groupId: 'grp_one',
+                    name: 'One',
+                    shortCode: null,
+                    iconUrl: null,
+                    memberCount: null,
+                    privacy: 'private',
+                    permissions: ['group-instance-plus-create']
+                }
+            ]
+        });
         mocks.getWorldMemo.mockResolvedValue(null);
         mocks.getWorldProfile.mockResolvedValue(world);
         mocks.hasWorldPersistentData.mockResolvedValue(false);
@@ -128,16 +143,24 @@ describe('useWorldDialogData', () => {
             })
         );
 
-        expect(mocks.getUserGroups).not.toHaveBeenCalled();
+        expect(mocks.getUserGroupsOverview).not.toHaveBeenCalled();
 
         await act(async () => {
             await result.current.loadNewInstanceGroups();
         });
 
-        expect(mocks.getUserGroups).toHaveBeenCalledOnce();
+        expect(mocks.getUserGroupsOverview).toHaveBeenCalledExactlyOnceWith({
+            userId: 'usr_self',
+            endpoint: 'https://api.example.test'
+        });
         expect(result.current.newInstanceGroups).toEqual([
-            { id: 'grp_one', name: 'One' },
-            { id: 'grp_two', name: 'Two' }
+            {
+                id: 'grp_one',
+                groupId: 'grp_one',
+                name: 'One',
+                privacy: 'private',
+                permissions: ['group-instance-plus-create']
+            }
         ]);
     });
 });

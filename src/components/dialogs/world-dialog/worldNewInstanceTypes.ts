@@ -69,4 +69,6 @@ export type InstanceGroupOption = Record<string, unknown> & {
     groupId?: string;
     id?: string;
     name?: string;
+    privacy?: string | null;
+    permissions?: readonly string[];
 };

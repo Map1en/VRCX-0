@@ -9,6 +9,7 @@ function group(groupId: string, permissions: string[]) {
         shortCode: null,
         iconUrl: null,
         memberCount: null,
+        privacy: null,
         permissions
     };
 }

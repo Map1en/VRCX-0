@@ -3,7 +3,8 @@ import type { TFunction } from 'i18next';
 import { defaultWorldCacheInfo } from '@/lib/worldAssetBundle';
 import type {
     InstanceCreateGroupAccessType,
-    InstanceCreateMinimumAvatarPerformance
+    InstanceCreateMinimumAvatarPerformance,
+    UserGroupsOverviewOutput
 } from '@/platform/tauri/bindings';
 import { isRecord } from '@/shared/utils/record';
 import { normalizeString } from '@/shared/utils/string';
@@ -175,4 +176,49 @@ export function findGroupOption(
             ? {}
             : { displayName: normalizeString(displayName) })
     };
+}
+
+const GROUP_INSTANCE_CREATE_PERMISSIONS: Record<
+    InstanceCreateGroupAccessType,
+    string
+> = {
+    members: 'group-instance-open-create',
+    plus: 'group-instance-plus-create',
+    public: 'group-instance-public-create'
+};
+
+export function canCreateGroupInstance(
+    group: InstanceGroupOption | null | undefined,
+    accessType: InstanceCreateGroupAccessType
+) {
+    if (accessType === 'public' && group?.privacy === 'private') {
+        return false;
+    }
+    const permissions = group?.permissions;
+    if (!permissions) {
+        return true;
+    }
+    return (
+        permissions.includes('*') ||
+        permissions.includes(GROUP_INSTANCE_CREATE_PERMISSIONS[accessType])
+    );
+}
+
+export function isInstanceCreatableGroup(group: InstanceGroupOption) {
+    return (['members', 'plus', 'public'] as const).some((accessType) =>
+        canCreateGroupInstance(group, accessType)
+    );
+}
+
+export function instanceGroupOptions({
+    groups,
+    permissionsDegraded
+}: UserGroupsOverviewOutput): InstanceGroupOption[] {
+    return groups.map((group) => ({
+        id: group.groupId,
+        groupId: group.groupId,
+        name: group.name,
+        privacy: group.privacy,
+        ...(permissionsDegraded ? {} : { permissions: group.permissions })
+    }));
 }

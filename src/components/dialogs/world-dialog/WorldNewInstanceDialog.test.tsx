@@ -543,6 +543,74 @@ describe('WorldNewInstanceDialog', () => {
         ).toBeTruthy();
     });
 
+    it('lists only instance-creatable groups when creating, but every group for a legacy launch', async () => {
+        const groupOptions = [
+            {
+                id: 'grp_plus',
+                name: 'Plus',
+                permissions: ['group-instance-plus-create']
+            },
+            { id: 'grp_owner', name: 'Owner', permissions: ['*'] },
+            { id: 'grp_member', name: 'Member', permissions: [] }
+        ];
+
+        const { unmount } = render(
+            <WorldNewInstanceDialog
+                {...defaultProps({
+                    groupOptions,
+                    request: makeRequest({ accessType: 'group' })
+                })}
+            />
+        );
+        expect(
+            await screen.findByRole('option', { name: 'Plus' })
+        ).toBeTruthy();
+        expect(screen.getByRole('option', { name: 'Owner' })).toBeTruthy();
+        expect(screen.queryByRole('option', { name: 'Member' })).toBeNull();
+        unmount();
+
+        render(
+            <WorldNewInstanceDialog
+                {...defaultProps({
+                    groupOptions,
+                    request: makeRequest({
+                        accessType: 'group',
+                        selectedTab: 'Legacy'
+                    })
+                })}
+            />
+        );
+        expect(
+            await screen.findByRole('option', { name: 'Member' })
+        ).toBeTruthy();
+    });
+
+    it('blocks creating a group instance with an access type the group does not allow', async () => {
+        render(
+            <WorldNewInstanceDialog
+                {...defaultProps({
+                    groupOptions: [
+                        {
+                            id: 'grp_open',
+                            name: 'Open',
+                            permissions: ['group-instance-open-create']
+                        }
+                    ],
+                    request: makeRequest({
+                        accessType: 'group',
+                        groupId: 'grp_open',
+                        groupAccessType: 'plus'
+                    })
+                })}
+            />
+        );
+
+        await screen.findByRole('option', { name: 'Open' });
+        expect(
+            buttonByName('dialog.new_instance.create_instance').disabled
+        ).toBe(true);
+    });
+
     it('collapses the instance details behind a summary of the remembered values', async () => {
         const props = defaultProps({
             request: makeRequest({

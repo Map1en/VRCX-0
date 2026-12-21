@@ -44,6 +44,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/shadcn/tooltip';
 
 import { useSpokenLanguageSelection } from '../useSpokenLanguageSelection';
 import {
+    canCreateGroupInstance,
+    isInstanceCreatableGroup,
     normalizeInstanceAccessType,
     normalizeMinimumAvatarPerformance
 } from './worldDialogHelpers';
@@ -100,7 +102,7 @@ const groupAccessTypeOptions = [
         value: 'members',
         labelKey: 'dialog.new_instance.group_access_type_members'
     }
-];
+] as const;
 const minimumAvatarPerformanceOptions = [
     {
         value: 'none',
@@ -252,17 +254,24 @@ export function WorldNewInstanceDialog({
         groupOptions.find(
             (group) => groupIdForOption(group) === form.groupId
         ) || null;
-    const missingSelectedGroup =
-        form.groupId && !selectedGroup
+    const currentGroupOption =
+        selectedGroup ||
+        (form.groupId
             ? {
                   id: form.groupId,
                   groupId: form.groupId,
                   name: form.groupName || form.groupId
               }
-            : null;
-    const visibleGroupOptions = missingSelectedGroup
-        ? [missingSelectedGroup, ...groupOptions]
-        : groupOptions;
+            : null);
+    function withCurrentGroupOption(options: InstanceGroupOption[]) {
+        return currentGroupOption && !options.includes(currentGroupOption)
+            ? [currentGroupOption, ...options]
+            : options;
+    }
+    const legacyGroupOptions = withCurrentGroupOption(groupOptions);
+    const normalGroupOptions = withCurrentGroupOption(
+        groupOptions.filter(isInstanceCreatableGroup)
+    );
     const inviteDisabled = Boolean(
         legacyCreated &&
         (legacyCreated.accessType === 'friends' ||
@@ -361,8 +370,11 @@ export function WorldNewInstanceDialog({
         setDisplayNamePresetsOpen(false);
     }
 
-    function renderGroupPicker(inputId: string) {
-        if (!visibleGroupOptions.length) {
+    function renderGroupPicker(
+        inputId: string,
+        visibleGroupOptions: InstanceGroupOption[]
+    ) {
+        if (!groupOptions.length && !currentGroupOption) {
             return (
                 <Input
                     id={inputId}
@@ -483,7 +495,8 @@ export function WorldNewInstanceDialog({
                                             {t('dialog.new_instance.group_id')}
                                         </FieldLabel>
                                         {renderGroupPicker(
-                                            'world-instance-group-id'
+                                            'world-instance-group-id',
+                                            normalGroupOptions
                                         )}
                                     </Field>
                                     <Field>
@@ -520,6 +533,12 @@ export function WorldNewInstanceDialog({
                                                                 }
                                                                 value={
                                                                     option.value
+                                                                }
+                                                                disabled={
+                                                                    !canCreateGroupInstance(
+                                                                        selectedGroup,
+                                                                        option.value
+                                                                    )
                                                                 }
                                                             >
                                                                 {t(
@@ -1041,7 +1060,8 @@ export function WorldNewInstanceDialog({
                                             {t('dialog.new_instance.group_id')}
                                         </FieldLabel>
                                         {renderGroupPicker(
-                                            'world-launch-group-id'
+                                            'world-launch-group-id',
+                                            legacyGroupOptions
                                         )}
                                     </Field>
                                     <Field>
@@ -1227,7 +1247,13 @@ export function WorldNewInstanceDialog({
                         <Button
                             type="button"
                             disabled={
-                                submitting || form.selectedTab === 'Legacy'
+                                submitting ||
+                                form.selectedTab === 'Legacy' ||
+                                (form.accessType === 'group' &&
+                                    !canCreateGroupInstance(
+                                        selectedGroup,
+                                        form.groupAccessType
+                                    ))
                             }
                             onClick={() => {
                                 const displayName = commitDisplayNamePreset();

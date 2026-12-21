@@ -10610,6 +10610,7 @@ export type UserGroupsOverviewGroup = {
     shortCode: string | null;
     iconUrl: string | null;
     memberCount: number | null;
+    privacy: string | null;
     permissions: string[];
 };
 

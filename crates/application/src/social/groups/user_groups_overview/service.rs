@@ -149,6 +149,7 @@ fn group_overview_from_value(
         .as_object()
         .and_then(|object| object.get("memberCount"))
         .and_then(Value::as_i64);
+    let privacy = object_scalar_text(group, &["privacy"]);
     let permissions = permissions_for_group(group, permission_map, &group_id)
         .into_iter()
         .map(|permission| permission.as_str().to_string())
@@ -164,6 +165,7 @@ fn group_overview_from_value(
         short_code: (!short_code.is_empty()).then_some(short_code),
         icon_url: (!icon_url.is_empty()).then_some(icon_url),
         member_count,
+        privacy: (!privacy.is_empty()).then_some(privacy),
         permissions,
     })
 }

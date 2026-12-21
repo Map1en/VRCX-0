@@ -17,6 +17,7 @@ pub struct UserGroupsOverviewGroup {
     pub short_code: Option<String>,
     pub icon_url: Option<String>,
     pub member_count: Option<i64>,
+    pub privacy: Option<String>,
     pub permissions: Vec<String>,
 }
 
