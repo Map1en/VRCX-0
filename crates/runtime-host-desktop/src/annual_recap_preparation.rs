@@ -232,6 +232,16 @@ mod tests {
         ))
     }
 
+    async fn wait_for_index_check(readiness: &Readiness) {
+        tokio::time::timeout(Duration::from_secs(10), async {
+            while readiness.scan_requests.load(Ordering::SeqCst) == 0 {
+                tokio::time::sleep(Duration::from_millis(1)).await;
+            }
+        })
+        .await
+        .expect("screenshot index was never checked");
+    }
+
     async fn build(
         preparation: &AnnualRecapPreparation,
         owner: &str,
@@ -256,9 +266,8 @@ mod tests {
             let readiness = readiness.clone();
             tokio::spawn(async move { build(&preparation, "usr_a", &readiness, false).await })
         };
-        tokio::time::sleep(Duration::from_millis(40)).await;
+        wait_for_index_check(&readiness).await;
         assert!(!waiting.is_finished());
-        assert!(readiness.scan_requests.load(Ordering::SeqCst) > 0);
 
         readiness.screenshots.store(true, Ordering::SeqCst);
         assert_eq!(waiting.await.unwrap().unwrap(), "usr_a");
@@ -293,7 +302,7 @@ mod tests {
             let readiness = readiness.clone();
             tokio::spawn(async move { build(&preparation, "usr_a", &readiness, false).await })
         };
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        wait_for_index_check(&readiness).await;
         assert_eq!(readiness.rescans.load(Ordering::SeqCst), 0);
         readiness.unreachable.store(false, Ordering::SeqCst);
 
