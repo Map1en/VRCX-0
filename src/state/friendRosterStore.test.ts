@@ -7,7 +7,7 @@ import { useFriendRosterStore } from './friendRosterStore';
 
 const offline = (rev: number): PresenceEntry => ({
     rev,
-    view: { kind: 'offline' }
+    view: { kind: 'offline', sinceMs: null }
 });
 const active = (rev: number): PresenceEntry => ({
     rev,

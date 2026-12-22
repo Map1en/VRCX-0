@@ -44,55 +44,11 @@ describe('compareByStatus', () => {
         expect(compareByStatus(busy, joinMe)).toBeGreaterThan(0);
     });
 
-    it('orders two offline friends by status priority', () => {
+    it('ignores status between offline friends', () => {
         const joinMe = { $presence: offlinePresence, status: 'join me' };
         const busy = { $presence: offlinePresence, status: 'busy' };
-        expect(compareByStatus(joinMe, busy)).toBeLessThan(0);
-        expect(compareByStatus(busy, joinMe)).toBeGreaterThan(0);
-    });
-
-    it('is antisymmetric for two offline friends with differing status', () => {
-        const a = { $presence: offlinePresence, status: 'ask me' };
-        const b = { $presence: offlinePresence, status: 'active' };
-        expect(compareByStatus(a, b)).toBe(-compareByStatus(b, a));
-    });
-
-    it('returns 0 for two offline friends with identical status', () => {
-        const a = { $presence: offlinePresence, status: 'busy' };
-        const b = { $presence: offlinePresence, status: 'busy' };
-        expect(compareByStatus(a, b)).toBe(0);
-    });
-
-    it('sorts an all-offline list stably and idempotently', () => {
-        const rows = [
-            { id: 'busy', $presence: offlinePresence, status: 'busy' },
-            {
-                id: 'joinMe',
-                $presence: offlinePresence,
-                status: 'join me'
-            },
-            {
-                id: 'askMe',
-                $presence: offlinePresence,
-                status: 'ask me'
-            },
-            {
-                id: 'active',
-                $presence: offlinePresence,
-                status: 'active'
-            }
-        ];
-        const sorted = [...rows].sort(compareByStatus);
-        expect(sorted.map((row) => row.id)).toEqual([
-            'joinMe',
-            'active',
-            'askMe',
-            'busy'
-        ]);
-        const resorted = [...sorted].sort(compareByStatus);
-        expect(resorted.map((row) => row.id)).toEqual(
-            sorted.map((row) => row.id)
-        );
+        expect(compareByStatus(joinMe, busy)).toBe(0);
+        expect(compareByStatus(busy, joinMe)).toBe(0);
     });
 });
 
@@ -125,6 +81,31 @@ describe('compareByLastActive', () => {
             last_activity: '2024-01-01T00:00:00Z'
         };
         expect(compareByLastActive(recent, older)).toBeLessThan(0);
+    });
+
+    it('ranks offline friends by when they were seen going offline', () => {
+        const left = (time: string, last_activity: string) => ({
+            $presence: { kind: 'offline', sinceMs: Date.parse(time) },
+            last_activity
+        });
+        const justLeft = left('2024-01-05T00:00:00Z', '2024-01-01T00:00:00Z');
+        const leftEarlier = left(
+            '2024-01-04T00:00:00Z',
+            '2024-01-03T00:00:00Z'
+        );
+        const offlineAtStartup = {
+            $presence: offlinePresence,
+            last_activity: '2024-01-02T00:00:00.000Z'
+        };
+        expect(
+            [offlineAtStartup, leftEarlier, justLeft].sort(compareByLastActive)
+        ).toEqual([justLeft, leftEarlier, offlineAtStartup]);
+
+        const refreshed = {
+            ...leftEarlier,
+            last_activity: '2024-01-06T00:00:00.000Z'
+        };
+        expect(compareByLastActive(justLeft, refreshed)).toBeLessThan(0);
     });
 
     it('ranks online friends by when they came online, unknown last', () => {

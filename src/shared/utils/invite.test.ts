@@ -64,7 +64,7 @@ describe('invite permissions', () => {
             undefined,
             onlineAt('private'),
             { kind: 'active', platform: 'web' },
-            { kind: 'offline' }
+            { kind: 'offline', sinceMs: null }
         ] satisfies (PresenceView | undefined)[]) {
             expect(
                 resolveInviteLocation(

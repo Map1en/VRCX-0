@@ -61,7 +61,7 @@ describe('groupFriendsByWorld', () => {
             a2,
             online('private'),
             online('traveling', 'wrld_a:9'),
-            { $presence: { kind: 'offline' } },
+            { $presence: { kind: 'offline', sinceMs: null } },
             { $presence: { kind: 'active', platform: 'web' } }
         ]);
 

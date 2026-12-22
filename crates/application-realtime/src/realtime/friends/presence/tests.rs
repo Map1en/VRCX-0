@@ -65,6 +65,7 @@ fn pending(held: Phase, target: LeaveTarget, deadline_ms: i64) -> Phase {
         held,
         target,
         deadline_ms,
+        left_ms: None,
     }
 }
 
@@ -178,7 +179,8 @@ fn offline_and_active_move_between_each_other_without_records() {
     assert_eq!(
         offline.next,
         Phase::Offline {
-            changed_ms: Some(T + 1)
+            changed_ms: Some(T + 1),
+            left_ms: Some(T + 1),
         }
     );
     assert!(feed_types(&active.next, &offline, T + 1).is_empty());
@@ -226,6 +228,7 @@ fn not_in_game_and_place_only_evidence_never_bring_a_friend_online() {
 fn baseline_online_list_yields_to_a_recent_live_offline() {
     let recent = Phase::Offline {
         changed_ms: Some(T - BASELINE_CONFLICT_WINDOW_MS + 1),
+        left_ms: None,
     };
     let step = reduce(
         &recent,
@@ -237,6 +240,7 @@ fn baseline_online_list_yields_to_a_recent_live_offline() {
 
     let stale = Phase::Offline {
         changed_ms: Some(T - BASELINE_CONFLICT_WINDOW_MS),
+        left_ms: None,
     };
     let step = reduce(
         &stale,
@@ -264,11 +268,11 @@ fn online_friend_leaving_enters_pending_unless_the_add_is_trusted() {
         (Source::Baseline, Claim::Offline, LeaveTarget::Offline),
     ] {
         let step = reduce(&prev, &ev(source, claim.clone()), T);
-        assert_eq!(
-            step.next,
-            pending(prev.clone(), target, T + PENDING_OFFLINE_DELAY_MS),
-            "{source:?} {claim:?}"
-        );
+        let mut expected = pending(prev.clone(), target, T + PENDING_OFFLINE_DELAY_MS);
+        if let Phase::PendingOffline { left_ms, .. } = &mut expected {
+            *left_ms = (source == Source::Ws).then_some(T);
+        }
+        assert_eq!(step.next, expected, "{source:?} {claim:?}");
         assert_eq!(step.wake_at_ms, Some(T + PENDING_OFFLINE_DELAY_MS));
         assert!(feed_types(&prev, &step, T).is_empty());
     }
@@ -277,7 +281,8 @@ fn online_friend_leaving_enters_pending_unless_the_add_is_trusted() {
     assert_eq!(
         trusted.next,
         Phase::Offline {
-            changed_ms: Some(T)
+            changed_ms: Some(T),
+            left_ms: None,
         }
     );
     let entries = feed(&prev, &trusted, T);
@@ -370,7 +375,8 @@ fn timer_finalizes_pending_only_at_its_deadline() {
     assert_eq!(
         due.next,
         Phase::Offline {
-            changed_ms: Some(T + 100)
+            changed_ms: Some(T + 100),
+            left_ms: None,
         }
     );
     let entries = feed(&prev, &due, T + 100);
@@ -383,6 +389,37 @@ fn timer_finalizes_pending_only_at_its_deadline() {
         Phase::Active {
             changed_ms: Some(T + 100),
             platform: PLATFORM.into()
+        }
+    );
+}
+
+#[test]
+fn offline_time_is_shown_only_for_leaves_seen_live() {
+    let prev = online(inst("wrld_a:1"), T - 60_000);
+    let deadline = T + PENDING_OFFLINE_DELAY_MS;
+    let settle = |source| {
+        let pending = reduce(&prev, &ev(source, Claim::Offline), T).next;
+        wake(&pending, deadline).next
+    };
+    let live = settle(Source::Ws);
+    assert_eq!(
+        presence_view(&live),
+        PresenceView::Offline { since_ms: Some(T) }
+    );
+    assert_eq!(
+        presence_view(&settle(Source::Baseline)),
+        PresenceView::Offline { since_ms: None }
+    );
+
+    let refetched = reduce(&live, &ev(Source::Api, Claim::Offline), deadline + 1).next;
+    assert_eq!(refetched, live);
+
+    let resynced = reduce(&live, &ev(Source::Baseline, Claim::Offline), deadline + 1).next;
+    assert_eq!(
+        resynced,
+        Phase::Offline {
+            changed_ms: Some(deadline),
+            left_ms: None,
         }
     );
 }
@@ -750,5 +787,8 @@ fn views_expose_the_held_place_while_pending() {
     assert_eq!(place.location.tag, "wrld_a:1");
     assert_eq!(target, LeaveTarget::Active);
     assert_eq!(deadline_ms, T + 100);
-    assert_eq!(presence_view(&Phase::offline()), PresenceView::Offline);
+    assert_eq!(
+        presence_view(&Phase::offline()),
+        PresenceView::Offline { since_ms: None }
+    );
 }

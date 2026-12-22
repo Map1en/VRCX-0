@@ -9440,7 +9440,7 @@ export type PresenceView =
           deadlineMs: number;
       }
     | { kind: 'active'; platform: string }
-    | { kind: 'offline' };
+    | { kind: 'offline'; sinceMs: number | null };
 
 export type PrintAutoCleanupEvent = {
     deleted: number;

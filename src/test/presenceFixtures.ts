@@ -41,4 +41,4 @@ export function activePresence(platform = 'web'): PresenceView {
     return { kind: 'active', platform };
 }
 
-export const offlinePresence: PresenceView = { kind: 'offline' };
+export const offlinePresence: PresenceView = { kind: 'offline', sinceMs: null };

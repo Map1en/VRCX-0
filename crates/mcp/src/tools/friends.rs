@@ -367,7 +367,9 @@ impl VrcxMcpServer {
                 let view = snapshot
                     .presence_by_id
                     .get(&user_id)
-                    .map_or(PresenceView::Offline, |entry| entry.view.clone());
+                    .map_or(PresenceView::Offline { since_ms: None }, |entry| {
+                        entry.view.clone()
+                    });
                 Some((friend, view))
             })
             .map(|(friend, view)| {

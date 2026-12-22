@@ -35,6 +35,7 @@ fn step(prev: &Phase, next: Phase, refetch: bool) -> Step {
 
 fn observe(prev: &Phase, evidence: &Evidence, now_ms: i64) -> Phase {
     let baseline = evidence.source == Source::Baseline;
+    let left_ms = (evidence.source == Source::Ws).then_some(now_ms);
     match (prev, &evidence.claim) {
         (_, Claim::Nothing) => prev.clone(),
         (Phase::Offline { .. } | Phase::Active { .. }, Claim::Online { place, platform }) => {
@@ -54,11 +55,15 @@ fn observe(prev: &Phase, evidence: &Evidence, now_ms: i64) -> Phase {
             platform: platform.clone(),
         },
         (Phase::Offline { .. }, Claim::Active { platform }) => {
-            Phase::left(LeaveTarget::Active, platform.clone(), now_ms)
+            Phase::left(LeaveTarget::Active, platform.clone(), now_ms, None)
         }
         (Phase::Active { .. }, Claim::Offline) => {
-            Phase::left(LeaveTarget::Offline, String::new(), now_ms)
+            Phase::left(LeaveTarget::Offline, String::new(), now_ms, left_ms)
         }
+        (Phase::Offline { changed_ms, .. }, Claim::Offline) if baseline => Phase::Offline {
+            changed_ms: *changed_ms,
+            left_ms: None,
+        },
         (Phase::Offline { .. }, Claim::Offline)
         | (Phase::Offline { .. } | Phase::Active { .. }, Claim::NotInGame | Claim::Place { .. }) => {
             prev.clone()
@@ -106,12 +111,14 @@ fn observe(prev: &Phase, evidence: &Evidence, now_ms: i64) -> Phase {
                 held,
                 target,
                 deadline_ms,
+                left_ms,
             },
             Claim::Place { place },
         ) => Phase::PendingOffline {
             held: observe_place(held, place, evidence.source, now_ms),
             target: *target,
             deadline_ms: *deadline_ms,
+            left_ms: *left_ms,
         },
         (
             Phase::PendingOffline { .. },
@@ -128,12 +135,13 @@ fn leave(
     now_ms: i64,
 ) -> Phase {
     if source == Source::TrustedAdd {
-        return Phase::left(target, platform, now_ms);
+        return Phase::left(target, platform, now_ms, None);
     }
     Phase::PendingOffline {
         held: state.clone(),
         target,
         deadline_ms: now_ms + PENDING_OFFLINE_DELAY_MS,
+        left_ms: (source == Source::Ws).then_some(now_ms),
     }
 }
 
@@ -143,14 +151,17 @@ fn fire_due(prev: &Phase, now_ms: i64) -> Phase {
             held,
             target,
             deadline_ms,
-        } if now_ms >= *deadline_ms => Phase::left(*target, held.platform.clone(), now_ms),
+            left_ms,
+        } if now_ms >= *deadline_ms => {
+            Phase::left(*target, held.platform.clone(), now_ms, *left_ms)
+        }
         _ => prev.clone(),
     }
 }
 
 fn changed_recently(phase: &Phase, now_ms: i64) -> bool {
     match phase {
-        Phase::Offline { changed_ms } | Phase::Active { changed_ms, .. } => {
+        Phase::Offline { changed_ms, .. } | Phase::Active { changed_ms, .. } => {
             changed_ms.is_some_and(|changed_ms| now_ms - changed_ms < BASELINE_CONFLICT_WINDOW_MS)
         }
         _ => false,

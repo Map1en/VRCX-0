@@ -809,8 +809,14 @@ mod tests {
         let fired = runtime.wake("usr_friend", "2026-05-15T00:03:00Z").unwrap();
 
         assert_eq!(
-            fired.projection.patches[0].presence.view.section().as_str(),
-            "offline"
+            fired.projection.patches[0].presence.view,
+            PresenceView::Offline {
+                since_ms: Some(
+                    chrono::DateTime::parse_from_rfc3339("2026-05-15T00:00:00Z")
+                        .expect("valid timestamp")
+                        .timestamp_millis()
+                )
+            }
         );
         assert_eq!(
             fired.persistence.feed_entries[0].to_json()["type"],
@@ -984,6 +990,9 @@ mod tests {
             }),
             RealtimeFriendApplyResult::Output(_)
         ));
-        assert_eq!(friend_view(&runtime, "usr_friend"), PresenceView::Offline);
+        assert_eq!(
+            friend_view(&runtime, "usr_friend"),
+            PresenceView::Offline { since_ms: None }
+        );
     }
 }

@@ -123,7 +123,10 @@ pub enum PresenceView {
     Active {
         platform: String,
     },
-    Offline,
+    #[serde(rename_all = "camelCase")]
+    Offline {
+        since_ms: Option<i64>,
+    },
 }
 
 impl PresenceView {
@@ -131,7 +134,7 @@ impl PresenceView {
         match self {
             Self::Online { .. } | Self::PendingOffline { .. } => StateBucket::Online,
             Self::Active { .. } => StateBucket::Active,
-            Self::Offline => StateBucket::Offline,
+            Self::Offline { .. } => StateBucket::Offline,
         }
     }
 
@@ -140,14 +143,14 @@ impl PresenceView {
             Self::Online { platform, .. }
             | Self::PendingOffline { platform, .. }
             | Self::Active { platform } => platform,
-            Self::Offline => "",
+            Self::Offline { .. } => "",
         }
     }
 
     pub fn place(&self) -> Option<&PresencePlace> {
         match self {
             Self::Online { place, .. } | Self::PendingOffline { place, .. } => Some(place),
-            Self::Active { .. } | Self::Offline => None,
+            Self::Active { .. } | Self::Offline { .. } => None,
         }
     }
 
@@ -165,9 +168,9 @@ impl PresenceView {
             Some(StateBucket::Active) => Self::Active {
                 platform: platform.clone(),
             },
-            Some(StateBucket::Offline) => Self::Offline,
+            Some(StateBucket::Offline) => Self::Offline { since_ms: None },
             None if place != Place::Unknown => online(),
-            None => Self::Offline,
+            None => Self::Offline { since_ms: None },
         }
     }
 }
@@ -237,7 +240,7 @@ mod tests {
         );
         assert_eq!(
             view(serde_json::json!({ "state": "offline", "location": "wrld_a:1" })),
-            PresenceView::Offline
+            PresenceView::Offline { since_ms: None }
         );
         assert!(matches!(
             view(serde_json::json!({ "location": "private" })),
@@ -245,7 +248,7 @@ mod tests {
         ));
         assert_eq!(
             view(serde_json::json!({ "location": "offline" })),
-            PresenceView::Offline
+            PresenceView::Offline { since_ms: None }
         );
     }
 
@@ -265,8 +268,8 @@ mod tests {
         assert_eq!(json["deadlineMs"], 9);
         assert_eq!(json["place"]["location"]["isPrivate"], true);
         assert_eq!(
-            serde_json::to_value(PresenceView::Offline).unwrap()["kind"],
-            "offline"
+            serde_json::to_value(PresenceView::Offline { since_ms: Some(5) }).unwrap(),
+            serde_json::json!({ "kind": "offline", "sinceMs": 5 })
         );
     }
 }

@@ -34,7 +34,7 @@ pub(crate) fn dwell_place(phase: &Phase) -> FriendPlace {
 
 pub(crate) fn presence_view(phase: &Phase) -> PresenceView {
     match phase {
-        Phase::Offline { .. } => PresenceView::Offline,
+        Phase::Offline { left_ms, .. } => PresenceView::Offline { since_ms: *left_ms },
         Phase::Active { platform, .. } => PresenceView::Active {
             platform: platform.clone(),
         },
@@ -47,6 +47,7 @@ pub(crate) fn presence_view(phase: &Phase) -> PresenceView {
             held,
             target,
             deadline_ms,
+            ..
         } => PresenceView::PendingOffline {
             place: PresencePlace::new(&held.place),
             platform: held.platform.clone(),

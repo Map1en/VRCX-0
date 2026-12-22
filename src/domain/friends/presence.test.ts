@@ -46,10 +46,12 @@ describe('presence', () => {
         expect(presenceSection({ kind: 'active', platform: 'web' })).toBe(
             'active'
         );
-        expect(presenceSection({ kind: 'offline' })).toBe('offline');
+        expect(presenceSection({ kind: 'offline', sinceMs: null })).toBe(
+            'offline'
+        );
 
         expect(presencePlace(pending)).toBe(place);
-        expect(presencePlace({ kind: 'offline' })).toBeNull();
+        expect(presencePlace({ kind: 'offline', sinceMs: null })).toBeNull();
     });
 
     it('derives the status dot from presence and the chosen status', () => {
@@ -64,9 +66,9 @@ describe('presence', () => {
         expect(presenceDotClassName(pending, 'join me')).toBe(
             SOLID_USER_STATUS_DOT_CLASS_NAMES.offline
         );
-        expect(presenceDotClassName({ kind: 'offline' }, 'busy')).toBe(
-            SOLID_USER_STATUS_DOT_CLASS_NAMES.offline
-        );
+        expect(
+            presenceDotClassName({ kind: 'offline', sinceMs: null }, 'busy')
+        ).toBe(SOLID_USER_STATUS_DOT_CLASS_NAMES.offline);
         expect(presenceDotClassName(active, 'ask me')).toBe(
             `${USER_STATUS_INDICATOR_CLASS_NAMES['ask me']} border-[var(--status-askme)] bg-background`
         );

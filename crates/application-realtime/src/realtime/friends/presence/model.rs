@@ -6,6 +6,7 @@ use super::evidence::Claim;
 pub(crate) enum Phase {
     Offline {
         changed_ms: Option<i64>,
+        left_ms: Option<i64>,
     },
     Active {
         changed_ms: Option<i64>,
@@ -16,6 +17,7 @@ pub(crate) enum Phase {
         held: OnlineState,
         target: LeaveTarget,
         deadline_ms: i64,
+        left_ms: Option<i64>,
     },
 }
 
@@ -37,7 +39,10 @@ pub(crate) struct Stay {
 
 impl Phase {
     pub(crate) fn offline() -> Self {
-        Self::Offline { changed_ms: None }
+        Self::Offline {
+            changed_ms: None,
+            left_ms: None,
+        }
     }
 
     pub(crate) fn initial(claim: &Claim, now_ms: i64, live: bool) -> Self {
@@ -75,10 +80,16 @@ impl Phase {
         }
     }
 
-    pub(crate) fn left(target: LeaveTarget, platform: String, now_ms: i64) -> Self {
+    pub(crate) fn left(
+        target: LeaveTarget,
+        platform: String,
+        now_ms: i64,
+        left_ms: Option<i64>,
+    ) -> Self {
         match target {
             LeaveTarget::Offline => Self::Offline {
                 changed_ms: Some(now_ms),
+                left_ms,
             },
             LeaveTarget::Active => Self::Active {
                 changed_ms: Some(now_ms),

@@ -106,13 +106,10 @@ function compareByPrivate(a: ComparableRecord, b: ComparableRecord): number {
 function compareByStatus(a: ComparableRecord, b: ComparableRecord): number {
     const aOffline = presenceOf(a)?.kind === 'offline';
     const bOffline = presenceOf(b)?.kind === 'offline';
-    if (aOffline && !bOffline) {
-        return 1;
+    if (aOffline !== bOffline) {
+        return aOffline ? 1 : -1;
     }
-    if (!aOffline && bOffline) {
-        return -1;
-    }
-    if (a.status === b.status) {
+    if (aOffline || a.status === b.status) {
         return 0;
     }
     return sortStatus(a.status ?? '', b.status ?? '');
@@ -127,17 +124,27 @@ function onlineSince(record: ComparableRecord) {
     return since ?? 0;
 }
 
+function lastActiveValue(record: ComparableRecord): ComparableFieldValue {
+    const presence = presenceOf(record);
+    return presence?.kind === 'offline' && presence.sinceMs !== null
+        ? new Date(presence.sinceMs).toISOString()
+        : activityValue(record, 'last_activity');
+}
+
 function compareByLastActive(a: ComparableRecord, b: ComparableRecord): number {
     if (isOnlineRecord(a) && isOnlineRecord(b)) {
         const aSince = onlineSince(a);
         const bSince = onlineSince(b);
         if (aSince && bSince && aSince === bSince) {
-            return compareByActivityField(a, b, 'last_login');
+            return compareActivityValues(
+                activityValue(a, 'last_login'),
+                activityValue(b, 'last_login')
+            );
         }
         return compareActivityValues(aSince, bSince);
     }
 
-    return compareByActivityField(a, b, 'last_activity');
+    return compareActivityValues(lastActiveValue(a), lastActiveValue(b));
 }
 
 function compareByLastSeen(aLastSeen?: string, bLastSeen?: string): number {
@@ -145,17 +152,6 @@ function compareByLastSeen(aLastSeen?: string, bLastSeen?: string): number {
         return Number(!aLastSeen) - Number(!bLastSeen);
     }
     return compareActivityValues(aLastSeen, bLastSeen);
-}
-
-function compareByActivityField(
-    a: ComparableRecord,
-    b: ComparableRecord,
-    field: string
-): number {
-    return compareActivityValues(
-        activityValue(a, field),
-        activityValue(b, field)
-    );
 }
 
 function compareActivityValues(

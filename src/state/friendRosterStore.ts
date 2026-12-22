@@ -172,7 +172,7 @@ function normalizeFriendEntry(
         existingRow?.friendNumber ??
         0;
     const friendNumber = Number.parseInt(String(friendNumberSource), 10) || 0;
-    const presence = source.$presence ?? { kind: 'offline' };
+    const presence = source.$presence ?? { kind: 'offline', sinceMs: null };
     const displayName =
         getDisplayName(source) ||
         normalizeUserId(existingRow?.displayName) ||
