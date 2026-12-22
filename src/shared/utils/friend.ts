@@ -103,22 +103,6 @@ function getFriendsSortFunction(
     };
 }
 
-const PROFILE_FETCH_SORT_METHODS: Record<
-    'active' | 'offline',
-    readonly FriendSortMethod[]
-> = {
-    active: ['Sort by Last Active'],
-    offline: ['Sort by Last Active', 'Sort by Status']
-};
-
-function stableSortMethods(
-    sortMethods: readonly FriendSortMethod[],
-    section: 'active' | 'offline'
-): FriendSortMethod[] {
-    const excluded = PROFILE_FETCH_SORT_METHODS[section];
-    return sortMethods.filter((method) => !excluded.includes(method));
-}
-
 function activeStatusRank(item: FriendSortItem) {
     const status = userStatusFromValue(item.status);
     return status === 'join me' || status === 'ask me' || status === 'busy'
@@ -130,10 +114,5 @@ function compareByActiveStatus(a: FriendSortItem, b: FriendSortItem) {
     return sortStatus(activeStatusRank(a), activeStatusRank(b));
 }
 
-export {
-    compareByActiveStatus,
-    getFriendsSortFunction,
-    sortStatus,
-    stableSortMethods
-};
+export { compareByActiveStatus, getFriendsSortFunction, sortStatus };
 export type { FriendSortContext, FriendSortItem, FriendSortMethod };

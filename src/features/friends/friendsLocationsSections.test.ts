@@ -11,9 +11,7 @@ import {
     buildFriendSections,
     compareFavoriteGroups,
     sortActiveFriendsBySidebarPrefs,
-    sortActiveSectionFriendsBySidebarPrefs,
-    sortFriendsBySidebarPrefs,
-    sortOfflineFriendsBySidebarPrefs
+    sortFriendsBySidebarPrefs
 } from './friendsLocationsSections';
 
 describe('friends locations section helpers', () => {
@@ -155,89 +153,6 @@ describe('friends locations section helpers', () => {
 
         expect(sorted.map((friend) => friend.id)).toEqual(['usr_1', 'usr_2']);
         expect(friends.map((friend) => friend.id)).toEqual(['usr_2', 'usr_1']);
-    });
-
-    it('ignores status and last activity when sorting offline friends', () => {
-        const friends = [
-            {
-                id: 'usr_zed',
-                displayName: 'Zed',
-                status: 'active',
-                last_activity: '2026-06-01T00:00:00Z',
-                $presence: offlinePresence
-            },
-            {
-                id: 'usr_amy',
-                displayName: 'Amy',
-                status: 'offline',
-                last_activity: '2026-01-01T00:00:00Z',
-                $presence: offlinePresence
-            }
-        ];
-
-        expect(
-            sortOfflineFriendsBySidebarPrefs(friends, [
-                'Sort by Status',
-                'Sort by Last Active',
-                'Sort Alphabetically'
-            ]).map((friend) => friend.id)
-        ).toEqual(['usr_amy', 'usr_zed']);
-    });
-
-    it('ignores last activity when sorting active friends', () => {
-        const friends = [
-            {
-                id: 'usr_zed',
-                displayName: 'Zed',
-                status: 'active',
-                last_activity: '2026-06-01T00:00:00Z'
-            },
-            {
-                id: 'usr_amy',
-                displayName: 'Amy',
-                status: 'active',
-                last_activity: '2026-01-01T00:00:00Z'
-            }
-        ];
-
-        expect(
-            sortActiveSectionFriendsBySidebarPrefs(friends, [
-                'Sort by Last Active',
-                'Sort Alphabetically'
-            ]).map((friend) => friend.id)
-        ).toEqual(['usr_amy', 'usr_zed']);
-    });
-
-    it('keeps last activity for online friends in the world view', () => {
-        const friends = [
-            {
-                id: 'usr_amy',
-                displayName: 'Amy',
-                status: 'active',
-                $presence: onlinePresence(
-                    'wrld_a:1',
-                    'standalonewindows',
-                    1_000
-                )
-            },
-            {
-                id: 'usr_zed',
-                displayName: 'Zed',
-                status: 'active',
-                $presence: onlinePresence(
-                    'wrld_a:1',
-                    'standalonewindows',
-                    5_000
-                )
-            }
-        ];
-
-        expect(
-            sortActiveFriendsBySidebarPrefs(friends, [
-                'Sort by Last Active',
-                'Sort Alphabetically'
-            ]).map((friend) => friend.id)
-        ).toEqual(['usr_zed', 'usr_amy']);
     });
 
     it('sorts active friends by status after sidebar preferences', () => {

@@ -60,9 +60,7 @@ import {
     buildSameInstanceSections,
     compareFavoriteGroups,
     sortActiveFriendsBySidebarPrefs,
-    sortActiveSectionFriendsBySidebarPrefs,
-    sortFriendsBySidebarPrefs,
-    sortOfflineFriendsBySidebarPrefs
+    sortFriendsBySidebarPrefs
 } from './friendsLocationsSections';
 import {
     buildFriendWorldGroups,
@@ -315,7 +313,7 @@ export function useFriendsLocationsPageDerivedState({
     );
     const activeFriends = useMemo<FriendRecord[]>(
         () =>
-            sortActiveSectionFriendsBySidebarPrefs(
+            sortActiveFriendsBySidebarPrefs(
                 activeIds.map((id) => friendsById[id]).filter(isPresent),
                 sidebarSortMethods,
                 sortContext
@@ -324,7 +322,7 @@ export function useFriendsLocationsPageDerivedState({
     );
     const offlineFriends = useMemo<FriendRecord[]>(
         () =>
-            sortOfflineFriendsBySidebarPrefs(
+            sortFriendsBySidebarPrefs(
                 offlineIds.map((id) => friendsById[id]).filter(isPresent),
                 sidebarSortMethods,
                 sortContext

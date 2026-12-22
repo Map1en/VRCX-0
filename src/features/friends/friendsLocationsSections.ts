@@ -2,7 +2,6 @@ import type { FavoriteGroupMap } from '@/domain/favorites/types';
 import {
     compareByActiveStatus,
     getFriendsSortFunction,
-    stableSortMethods,
     type FriendSortContext
 } from '@/shared/utils/friend';
 import type { FriendSortMethod } from '@/shared/utils/friend';
@@ -200,33 +199,18 @@ export function compareFavoriteGroups(
     );
 }
 
-function friendSortMethods(sortMethods: readonly string[] | null | undefined) {
-    return (sortMethods ?? []).filter(isFriendSortMethod);
-}
-
-function sortFriendsByMethods<TFriend extends FriendLocationFriend>(
+export function sortFriendsBySidebarPrefs<TFriend extends FriendLocationFriend>(
     friends: TFriend[],
-    methods: FriendSortMethod[],
+    sortMethods: readonly string[] | null | undefined,
     sortContext?: FriendSortContext
 ) {
+    const methods = [...(sortMethods ?? [])].filter(isFriendSortMethod);
     if (!methods.length) {
         return friends;
     }
 
     const sort = getFriendsSortFunction(methods, sortContext);
     return [...friends].sort(sort);
-}
-
-export function sortFriendsBySidebarPrefs<TFriend extends FriendLocationFriend>(
-    friends: TFriend[],
-    sortMethods: readonly string[] | null | undefined,
-    sortContext?: FriendSortContext
-) {
-    return sortFriendsByMethods(
-        friends,
-        friendSortMethods(sortMethods),
-        sortContext
-    );
 }
 
 export function sortActiveFriendsBySidebarPrefs<
@@ -239,36 +223,6 @@ export function sortActiveFriendsBySidebarPrefs<
     return [
         ...sortFriendsBySidebarPrefs(friends, sortMethods, sortContext)
     ].sort(compareByActiveStatus);
-}
-
-export function sortActiveSectionFriendsBySidebarPrefs<
-    TFriend extends FriendLocationFriend
->(
-    friends: TFriend[],
-    sortMethods: readonly string[] | null | undefined,
-    sortContext?: FriendSortContext
-) {
-    return [
-        ...sortFriendsByMethods(
-            friends,
-            stableSortMethods(friendSortMethods(sortMethods), 'active'),
-            sortContext
-        )
-    ].sort(compareByActiveStatus);
-}
-
-export function sortOfflineFriendsBySidebarPrefs<
-    TFriend extends FriendLocationFriend
->(
-    friends: TFriend[],
-    sortMethods: readonly string[] | null | undefined,
-    sortContext?: FriendSortContext
-) {
-    return sortFriendsByMethods(
-        friends,
-        stableSortMethods(friendSortMethods(sortMethods), 'offline'),
-        sortContext
-    );
 }
 
 function resolveFavoriteGroupLabels(
