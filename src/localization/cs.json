@@ -7069,7 +7069,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "Hodnota promptu",
                 "follow_event": "Sledovat událost",
                 "unfollow_event": "Přestat sledovat událost"
             },

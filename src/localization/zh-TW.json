@@ -7120,7 +7120,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "提示值",
                 "follow_event": "追蹤活動",
                 "unfollow_event": "取消追蹤活動"
             },

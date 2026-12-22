@@ -7082,7 +7082,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "Valor del prompt",
                 "follow_event": "Seguir evento",
                 "unfollow_event": "Dejar de seguir evento"
             },

@@ -7099,7 +7099,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "プロンプト値",
                 "follow_event": "イベントをフォロー",
                 "unfollow_event": "イベントのフォローを解除"
             },

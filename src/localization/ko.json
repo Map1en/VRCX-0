@@ -7041,7 +7041,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "프롬프트 값",
                 "follow_event": "이벤트 팔로우",
                 "unfollow_event": "이벤트 팔로우 취소"
             },

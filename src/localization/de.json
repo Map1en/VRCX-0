@@ -7029,7 +7029,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "Prompt-Wert",
                 "follow_event": "Folgen-Ereignis",
                 "unfollow_event": "Entfolgen-Ereignis"
             },

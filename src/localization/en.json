@@ -7146,7 +7146,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "Prompt value",
                 "follow_event": "Follow event",
                 "unfollow_event": "Unfollow event"
             },
