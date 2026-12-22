@@ -282,6 +282,51 @@ describe('worldDialogInstanceRows', () => {
         });
     });
 
+    it.each([
+        { userCount: 1, expected: ['usr_owner', 'usr_left', 'usr_observed'] },
+        { userCount: 0, expected: ['usr_observed'] }
+    ])(
+        'lists the players VRChat reports only while its live count is above zero ($userCount)',
+        ({ userCount, expected }) => {
+            const location = 'wrld_test:live~hidden(usr_owner)~region(jp)';
+            const result = buildWorldDialogDisplayInstanceRows({
+                creatorGroupsById: {},
+                currentInstanceDetails: {
+                    location,
+                    instance: {
+                        n_users: 2,
+                        userCount,
+                        users: [
+                            { id: 'usr_owner', displayName: 'Owner' },
+                            { id: 'usr_left', displayName: 'Left' }
+                        ]
+                    },
+                    playerSnapshot: {
+                        players: [
+                            { userId: 'usr_observed', displayName: 'Observed' }
+                        ]
+                    }
+                },
+                friendsById: {
+                    usr_left: {
+                        id: 'usr_left',
+                        displayName: 'Left',
+                        $presence: onlinePresence('private')
+                    }
+                },
+                instanceRows: [],
+                viewer: anonymousViewer,
+                isInstanceLocation: true,
+                normalizedWorldId: location,
+                world: { id: 'wrld_test', capacity: 16 }
+            });
+
+            expect(
+                result.displayInstanceRows[0].users.map((user) => user.id)
+            ).toEqual(expected);
+        }
+    );
+
     it('dedupes a player snapshot row against a friend row for the same user', () => {
         const result = buildWorldDialogDisplayInstanceRows({
             creatorGroupsById: {},

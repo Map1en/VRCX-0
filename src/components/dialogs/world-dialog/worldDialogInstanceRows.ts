@@ -260,6 +260,17 @@ export function buildWorldDialogDisplayInstanceRows({
         .filter(
             (player) => !isOfflineOrLeavingFriend(friendsById[player.userId])
         );
+    const reportedPlayers =
+        finiteLocationNumber(currentInstance.userCount) === 0
+            ? []
+            : [
+                  currentInstance.users,
+                  currentInstance.players,
+                  currentInstance.playerList,
+                  currentInstance.userList,
+                  currentInstance.userIds,
+                  currentInstance.usersById
+              ];
     const currentInstanceRow: WorldDialogInstanceRow | null =
         parsedCurrentInstanceLocation?.worldId &&
         parsedCurrentInstanceLocation?.instanceId
@@ -291,12 +302,7 @@ export function buildWorldDialogDisplayInstanceRows({
                               world.capacity
                       ) ?? undefined,
                   users: mergeInstanceUsers(
-                      currentInstance.users,
-                      currentInstance.players,
-                      currentInstance.playerList,
-                      currentInstance.userList,
-                      currentInstance.userIds,
-                      currentInstance.usersById,
+                      ...reportedPlayers,
                       snapshotPlayers
                   ),
                   ref: currentInstanceDetailsForLocation.instance || null,
