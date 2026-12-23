@@ -10,8 +10,7 @@ use crate::Error;
 use super::caveats::companions_caveats;
 use super::helpers::{
     append_time_window_filter, clamped_optional_limit, current_friend_id_set, format_minutes,
-    is_first_leave_or_rejoined_sql, latest_display_names_for_users, millis_to_minutes,
-    world_names_for_ids,
+    latest_display_names_for_users, millis_to_minutes, world_names_for_ids,
 };
 use super::types::{CompanionOfRow, CompanionsOfInput, CompanionsOfOutput};
 
@@ -85,10 +84,6 @@ pub fn get_companions_of(
         &input.time_window,
         "target.created_at",
     );
-    for leave in ["target", "other"] {
-        sql.push_str(" AND ");
-        sql.push_str(&is_first_leave_or_rejoined_sql(leave));
-    }
     sql.push_str(
         " GROUP BY other.user_id
           ORDER BY shared_instances DESC, overlap_seconds DESC, overlap_events DESC, other.user_id ASC

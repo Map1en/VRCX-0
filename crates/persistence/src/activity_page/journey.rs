@@ -2,17 +2,14 @@ use std::collections::{BTreeSet, HashMap};
 
 use chrono::NaiveDate;
 
-use super::spans::{read_source_rows, unclosed_stays_sql};
+use super::spans::{is_first_leave_of_stay_sql, read_source_rows, unclosed_stays_sql};
 use crate::activity::{activity_iso_from_ms, parse_activity_time_ms};
 use crate::common::{row_i64, row_string, ParamsBuilder};
 use crate::database::DatabaseService;
 use crate::game_log::ensure_game_log_tables;
 use crate::ownership::{owner_id_for_filter, OwnerId};
 use crate::player_list::world_summaries_get;
-use crate::social_aggregates::{
-    current_friend_id_set, is_first_leave_of_stay_sql, is_first_leave_or_rejoined_sql,
-    tz_offset_modifier,
-};
+use crate::social_aggregates::{current_friend_id_set, tz_offset_modifier};
 use crate::Error;
 
 use vrcx_0_contracts::activity_page::{ActivityJourneyCompanion, ActivityJourneyVisit};
@@ -87,7 +84,6 @@ fn fold_companions(
     friend_ids: &std::collections::HashSet<String>,
 ) -> Vec<ActivityJourneyCompanion> {
     let mut by_person: HashMap<String, ActivityJourneyCompanion> = HashMap::new();
-    let mut counted_by_stay: HashMap<(String, i64), i64> = HashMap::new();
     for leave in leaves.iter().filter(|leave| {
         leave.location == visit.location
             && leave.left_ms >= visit.start_ms
@@ -99,9 +95,9 @@ fn fold_companions(
         } else {
             leave.user_id.clone()
         };
-        let joined_ms = leave.left_ms - leave.time;
-        let shared_ms = (leave.left_ms.min(visit.end_ms) - joined_ms.max(visit.start_ms)).max(0);
-        let counted_ms = counted_by_stay.entry((key.clone(), joined_ms)).or_default();
+        let shared_ms = (leave.left_ms.min(visit.end_ms)
+            - (leave.left_ms - leave.time).max(visit.start_ms))
+        .max(0);
         let companion = by_person
             .entry(key)
             .or_insert_with(|| ActivityJourneyCompanion {
@@ -110,7 +106,7 @@ fn fold_companions(
                 ..ActivityJourneyCompanion::default()
             });
         companion.display_name = leave.display_name.clone();
-        companion.shared_ms += shared_ms - std::mem::replace(counted_ms, shared_ms);
+        companion.shared_ms += shared_ms;
     }
     let mut companions = by_person.into_values().collect::<Vec<_>>();
     companions.sort_by(|left, right| {
@@ -130,20 +126,16 @@ fn read_companion_leaves(
 ) -> Result<Vec<CompanionLeave>, Error> {
     ensure_game_log_tables(db)?;
     let rows = db.execute(
-        &format!(
-            "SELECT created_at, time, COALESCE(location, ''), COALESCE(user_id, ''),
+        "SELECT created_at, time, COALESCE(location, ''), COALESCE(user_id, ''),
                 COALESCE(display_name, '')
-         FROM gamelog_join_leave g
+         FROM gamelog_join_leave
          WHERE owner_id IN (0, @owner_id)
            AND type = 'OnPlayerLeft'
            AND created_at >= @from_iso
            AND created_at <= @to_iso
            AND COALESCE(user_id, '') <> @owner_user_id
            AND NOT (trim(COALESCE(user_id, '')) = '' AND trim(COALESCE(display_name, '')) = '')
-           AND {}
          ORDER BY created_at ASC, id ASC",
-            is_first_leave_or_rejoined_sql("g")
-        ),
         &ParamsBuilder::new()
             .set("owner_id", owner_id_for_filter(db, owner_user_id)?)
             .set("owner_user_id", owner_user_id.as_str())
@@ -331,85 +323,6 @@ mod tests {
             .map(|companion| (companion.display_name.as_str(), companion.shared_ms))
             .collect::<Vec<_>>();
         assert_eq!(shared, vec![("Bob", 120 * MINUTE), ("Alice", 50 * MINUTE)]);
-    }
-
-    #[test]
-    fn companions_with_repeated_leaves_share_the_visit_only_once() {
-        let db = test_db("companion-repeated");
-        let owner = OwnerId::new("usr_me");
-        for (name, user_id) in [("Me", "usr_me"), ("Alice", "usr_alice")] {
-            leave(&db, "2026-10-05T11:00:00.000Z", name, user_id, 60 * MINUTE);
-            leave(
-                &db,
-                "2026-10-05T11:00:01.000Z",
-                name,
-                user_id,
-                60 * MINUTE + 1_000,
-            );
-        }
-
-        let visits = read_journey_visits(
-            &db,
-            &owner,
-            ms("2026-10-05T00:00:00.000Z"),
-            ms("2026-10-06T00:00:00.000Z"),
-        )
-        .unwrap();
-
-        assert_eq!(visits.len(), 1);
-        assert_eq!(visits[0].companions.len(), 1);
-        assert_eq!(visits[0].companions[0].shared_ms, 60 * MINUTE);
-    }
-
-    #[test]
-    fn a_rejoined_visit_lists_only_companions_who_joined_again() {
-        let db = test_db("companion-rejoin");
-        let owner = OwnerId::new("usr_me");
-        let joined = |created_at: &str, name: &str, user_id: &str| {
-            db.execute_non_query(
-                "INSERT INTO gamelog_join_leave (created_at, type, display_name, location, user_id, time)
-                 VALUES (@created_at, 'OnPlayerJoined', @name, 'wrld_a:1~friends', @user_id, 0)",
-                &ParamsBuilder::new()
-                    .set("created_at", created_at)
-                    .set("name", name)
-                    .set("user_id", user_id)
-                    .build(),
-            )
-            .unwrap();
-        };
-        location(&db, "2026-10-05T10:00:00.000Z", "wrld_a:1~friends", 0);
-        location(&db, "2026-10-05T12:00:00.000Z", "wrld_a:1~friends", 0);
-        joined("2026-10-05T12:00:00.000Z", "Alice", "usr_alice");
-        for (name, user_id) in [("Me", "usr_me"), ("Alice", "usr_alice"), ("Bob", "usr_bob")] {
-            leave(&db, "2026-10-05T11:00:00.000Z", name, user_id, 60 * MINUTE);
-            leave(&db, "2026-10-05T15:00:00.000Z", name, user_id, 300 * MINUTE);
-        }
-
-        let visits = read_journey_visits(
-            &db,
-            &owner,
-            ms("2026-10-05T00:00:00.000Z"),
-            ms("2026-10-06T00:00:00.000Z"),
-        )
-        .unwrap();
-
-        let shared = visits
-            .iter()
-            .map(|visit| {
-                visit
-                    .companions
-                    .iter()
-                    .map(|companion| (companion.display_name.as_str(), companion.shared_ms))
-                    .collect::<Vec<_>>()
-            })
-            .collect::<Vec<_>>();
-        assert_eq!(
-            shared,
-            vec![
-                vec![("Alice", 60 * MINUTE), ("Bob", 60 * MINUTE)],
-                vec![("Alice", 180 * MINUTE)]
-            ]
-        );
     }
 
     #[test]

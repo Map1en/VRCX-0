@@ -1,6 +1,5 @@
 use super::*;
 use crate::ownership::OwnerId;
-use crate::social_aggregates::is_first_leave_or_rejoined_sql;
 
 fn non_negative_limit(requested: Option<i64>, default_value: i64) -> i64 {
     requested.unwrap_or(default_value).max(0)
@@ -646,16 +645,13 @@ pub fn game_log_query(
                 .unwrap_or_default();
             let stats = db
                 .execute(
-                    &format!(
-                        "SELECT
-                            COALESCE(SUM(CASE WHEN type = 'OnPlayerLeft' AND {} THEN time ELSE 0 END), 0),
-                            COUNT(DISTINCT NULLIF(location, ''))
-                         FROM gamelog_join_leave g
-                         WHERE owner_id IN (0, @owner_id)
-                           AND (user_id = @user_id
-                                OR ((user_id IS NULL OR user_id = '') AND display_name = @display_name))",
-                        is_first_leave_or_rejoined_sql("g")
-                    ),
+                    "SELECT
+                        COALESCE(SUM(CASE WHEN type = 'OnPlayerLeft' THEN time ELSE 0 END), 0),
+                        COUNT(DISTINCT NULLIF(location, ''))
+                     FROM gamelog_join_leave
+                     WHERE owner_id IN (0, @owner_id)
+                       AND (user_id = @user_id
+                            OR ((user_id IS NULL OR user_id = '') AND display_name = @display_name))",
                     &scoped_params(owner_id)
                         .set("user_id", user_id.clone())
                         .set("display_name", display_name.clone())
@@ -720,7 +716,7 @@ pub fn game_log_query(
                         "SELECT
                                 g.created_at,
                                 g.user_id,
-                                SUM(CASE WHEN g.time > 0 AND NOT {} THEN 0 ELSE g.time END) AS timeSpent,
+                                SUM(g.time) AS timeSpent,
                                 COUNT(DISTINCT g.location) AS joinCount,
                                 g.display_name,
                                 MAX(g.id) AS max_id
@@ -734,7 +730,6 @@ pub fn game_log_query(
                                 g.display_name
                             ORDER BY
                                 g.user_id DESC",
-                        is_first_leave_or_rejoined_sql("g"),
                         clauses.join("\n                OR ")
                     ),
                     &db_params,

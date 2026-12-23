@@ -8,8 +8,7 @@ use crate::Error;
 
 use super::caveats::fading_friends_caveats;
 use super::helpers::{
-    clamped_optional_limit, date_part, is_first_leave_or_rejoined_sql, millis_to_minutes,
-    table_exists, LatestName,
+    clamped_optional_limit, date_part, millis_to_minutes, table_exists, LatestName,
 };
 use super::types::{FadingFriendRow, FadingFriendsInput, FadingFriendsOutput};
 
@@ -34,9 +33,7 @@ pub fn get_fading_friends(
            AND type = 'OnPlayerLeft' AND time > 0
            AND created_at >= @prior_from AND created_at <= @now
            AND EXISTS (SELECT 1 FROM {friends_table} f WHERE f.user_id = g.user_id)
-           AND {}
-         ORDER BY created_at ASC, id ASC",
-        is_first_leave_or_rejoined_sql("g")
+         ORDER BY created_at ASC, id ASC"
     );
     let params = ParamsBuilder::new()
         .set("owner_id", owner_id)

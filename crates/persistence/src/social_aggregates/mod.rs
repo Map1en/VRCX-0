@@ -26,8 +26,7 @@ pub use friend_log::{get_friend_log, get_friend_log_first_created_at};
 pub use graph::{get_friend_circles, get_social_graph};
 pub use helpers::normalize_access_bucket;
 pub(crate) use helpers::{
-    access_bucket_sql, current_friend_id_set, is_first_leave_of_stay_sql,
-    is_first_leave_or_rejoined_sql, tz_offset_modifier, world_id_from_location_sql,
+    access_bucket_sql, current_friend_id_set, tz_offset_modifier, world_id_from_location_sql,
 };
 pub use invites::get_invite_history;
 pub use recall::recall_encounter;
