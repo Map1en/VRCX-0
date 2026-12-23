@@ -77,6 +77,9 @@ mod platform {
                     WebProcessTerminationReason::Crashed => "crashed",
                     _ => "unknown",
                 };
+                if crate::commands::host::window::is_application_exit_started() {
+                    return;
+                }
                 if super::recovery_budget::try_spend(&mut crashes.borrow_mut(), Instant::now()) {
                     tracing::error!(reason, "webview web process terminated; reloading");
                     webview.reload();

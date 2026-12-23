@@ -15,7 +15,7 @@ struct TauriDatabaseUpgradeLifecycle(AppHandle);
 
 impl DatabaseUpgradeLifecycle for TauriDatabaseUpgradeLifecycle {
     fn stop_runtime_services(&self) {
-        super::host::window::stop_runtime_services(&self.0);
+        super::host::window::stop_runtime_services_for_restart(&self.0);
     }
 
     fn request_restart(&self) {

@@ -115,7 +115,7 @@ pub async fn app__profile_restore_request(
             .await
             .map_err(|error| AppError::Custom(format!("profile restore request task: {error}")))?;
     if request.restart_required {
-        super::super::host::window::stop_runtime_services(&app_handle);
+        super::super::host::window::stop_runtime_services_for_restart(&app_handle);
         app_handle.request_restart();
     }
     Ok(request.outcome)

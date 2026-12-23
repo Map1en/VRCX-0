@@ -475,3 +475,14 @@ fn clear_auth_cookies_drops_auth_keeps_two_factor() -> Result<()> {
     assert!(names.contains(&"twoFactorAuth"));
     Ok(())
 }
+
+#[test]
+fn http_client_build_failure_reports_the_underlying_cause() {
+    let jar = Arc::new(CookieJar::new(CookieStore::default()));
+    let error = build_http_client(jar, None, "bad\nagent")
+        .err()
+        .unwrap()
+        .to_string();
+
+    assert!(error.starts_with("http client: builder error: "), "{error}");
+}

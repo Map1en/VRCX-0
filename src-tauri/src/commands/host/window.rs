@@ -127,7 +127,7 @@ pub(crate) fn tray_icon_image(notify: bool) -> Option<&'static tauri::image::Ima
         .as_ref()
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub(crate) fn is_application_exit_started() -> bool {
     APPLICATION_EXIT_STARTED.load(Ordering::Acquire)
 }
@@ -184,6 +184,11 @@ pub(crate) fn request_application_exit(app_handle: &AppHandle) {
 fn finish_application_exit(app_handle: &AppHandle) {
     stop_runtime_services(app_handle);
     app_handle.exit(0);
+}
+
+pub(crate) fn stop_runtime_services_for_restart(app_handle: &AppHandle) {
+    APPLICATION_EXIT_STARTED.store(true, Ordering::Release);
+    stop_runtime_services(app_handle);
 }
 
 pub(crate) fn stop_runtime_services(app_handle: &AppHandle) {
@@ -372,7 +377,7 @@ pub(crate) async fn restart_now(app_handle: &AppHandle) -> Result<(), AppError> 
 
     let app_handle = app_handle.clone();
     run_blocking("restart application", move || -> Result<(), AppError> {
-        stop_runtime_services(&app_handle);
+        stop_runtime_services_for_restart(&app_handle);
         if let Some(state) = app_handle.try_state::<AppState>() {
             state.runtime_host().release_profile_lock();
         }

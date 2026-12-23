@@ -13,7 +13,7 @@ struct TauriLegacyMigrationLifecycle(AppHandle);
 
 impl LegacyMigrationLifecycle for TauriLegacyMigrationLifecycle {
     fn stop_runtime_services(&self) {
-        super::window::stop_runtime_services(&self.0);
+        super::window::stop_runtime_services_for_restart(&self.0);
     }
 
     fn request_restart(&self) {

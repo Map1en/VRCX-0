@@ -227,7 +227,17 @@ fn build_http_client_with_redirects(
 
     builder
         .build()
-        .map_err(|e| Error::Custom(format!("http client: {e}")))
+        .map_err(|e| Error::Custom(format!("http client: {}", error_with_causes(&e))))
+}
+
+fn error_with_causes(error: &dyn std::error::Error) -> String {
+    let mut message = error.to_string();
+    let mut source = error.source();
+    while let Some(cause) = source {
+        message.push_str(&format!(": {cause}"));
+        source = cause.source();
+    }
+    message
 }
 
 fn normalize_execute_result(result: Result<(i32, String)>) -> Result<(i32, String)> {
