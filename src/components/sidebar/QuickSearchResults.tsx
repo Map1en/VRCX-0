@@ -44,6 +44,12 @@ function ResultRow({
                 ? GlobeIcon
                 : UsersRoundIcon;
     const isFriend = item.type === 'friend';
+    const showNotes = item.source === 'notes' || item.matchedField !== 'name';
+    const placeholder = (
+        <span className="flex size-6 shrink-0 items-center justify-center">
+            <Icon className="size-4" />
+        </span>
+    );
 
     return (
         <CommandItem
@@ -62,10 +68,10 @@ function ResultRow({
                         isFriend ? 'rounded-full' : 'rounded'
                     )}
                     loading="lazy"
-                    fallback={<Icon className="size-4 shrink-0" />}
+                    fallback={placeholder}
                 />
             ) : (
-                <Icon className="size-4 shrink-0" />
+                placeholder
             )}
             {isFriend ? (
                 <div className="flex min-w-0 flex-1 flex-col">
@@ -79,12 +85,12 @@ function ResultRow({
                     >
                         {item.name || entityTypeLabel(item.type)}
                     </span>
-                    {item.matchedField !== 'name' && item.memo ? (
+                    {showNotes && item.memo ? (
                         <span className="text-muted-foreground truncate text-xs">
                             {t('dialog.user.info.memo')}: {item.memo}
                         </span>
                     ) : null}
-                    {item.matchedField !== 'name' && item.note ? (
+                    {showNotes && item.note ? (
                         <span className="text-muted-foreground truncate text-xs">
                             {t('dialog.user.info.note')}: {item.note}
                         </span>
