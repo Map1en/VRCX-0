@@ -2009,6 +2009,21 @@ struct SnapshotSql {
     prefix: String,
 }
 
+const COUNTED_LEAVE_SQL: &str = "NOT EXISTS (
+    SELECT 1 FROM gamelog_join_leave earlier
+    WHERE earlier.owner_id IN (0, ?1) AND earlier.type = 'OnPlayerLeft' AND earlier.time > 0
+      AND earlier.user_id = g.user_id AND earlier.location = g.location
+      AND earlier.created_at < g.created_at
+      AND ABS((julianday(g.created_at) - julianday(earlier.created_at)) * 86400000
+              - (g.time - earlier.time)) < 0.5
+      AND NOT EXISTS (
+          SELECT 1 FROM gamelog_join_leave rejoined
+          WHERE rejoined.owner_id IN (0, ?1) AND rejoined.type = 'OnPlayerJoined'
+            AND rejoined.user_id = g.user_id AND rejoined.location = g.location
+            AND rejoined.created_at > earlier.created_at AND rejoined.created_at < g.created_at
+      )
+)";
+
 impl SnapshotSql {
     fn open(database: &Path, owner: &str) -> Self {
         let connection =
@@ -2047,14 +2062,15 @@ impl SnapshotSql {
 
     fn copresence_minutes(&self, user_id: &str, from: &str, to: &str) -> i64 {
         self.int(
-            "SELECT SUM(MAX(0,
+            &format!("SELECT SUM(MAX(0,
                  MIN(strftime('%s', created_at) * 1000, strftime('%s', ?4) * 1000)
                  - MAX(strftime('%s', created_at) * 1000 - COALESCE(time, 0), strftime('%s', ?3) * 1000)
              )) / 60000
-             FROM gamelog_join_leave
+             FROM gamelog_join_leave g
              WHERE owner_id IN (0, ?1) AND type = 'OnPlayerLeft' AND user_id = ?2
                AND strftime('%s', created_at) * 1000 > strftime('%s', ?3) * 1000
-               AND strftime('%s', created_at) * 1000 - COALESCE(time, 0) < strftime('%s', ?4) * 1000",
+               AND strftime('%s', created_at) * 1000 - COALESCE(time, 0) < strftime('%s', ?4) * 1000
+               AND {COUNTED_LEAVE_SQL}"),
             rusqlite::params![self.owner_row, user_id, from, to],
         )
     }
@@ -2139,6 +2155,7 @@ impl SnapshotSql {
              FROM gamelog_join_leave g
              WHERE g.owner_id IN (0, ?1) AND g.type = 'OnPlayerLeft' AND g.user_id <> ?2
                AND EXISTS (SELECT 1 FROM {} f WHERE f.user_id = g.user_id)
+               AND {COUNTED_LEAVE_SQL}
              GROUP BY g.user_id ORDER BY SUM(COALESCE(g.time, 0)) DESC, g.user_id",
             self.table("friend_log_current")
         );
@@ -2163,6 +2180,7 @@ impl SnapshotSql {
                AND strftime('%s', g.created_at) * 1000 > strftime('%s', ?3) * 1000
                AND strftime('%s', g.created_at) * 1000 - COALESCE(g.time, 0) < strftime('%s', ?4) * 1000
                AND EXISTS (SELECT 1 FROM {} f WHERE f.user_id = g.user_id)
+               AND {COUNTED_LEAVE_SQL}
              GROUP BY g.user_id ORDER BY minutes DESC, g.user_id",
             self.table("friend_log_current")
         );
@@ -2642,9 +2660,10 @@ async fn assistant_tools_agree_with_the_snapshot() {
     let left_minutes = |user: &str, from: &str, to: &str, end: &str| {
         sql.int(
             &format!(
-                "SELECT SUM(time) / 60000 FROM gamelog_join_leave
+                "SELECT SUM(time) / 60000 FROM gamelog_join_leave g
                  WHERE owner_id IN (0, ?1) AND type = 'OnPlayerLeft' AND time > 0
-                   AND user_id = ?2 AND created_at >= ?3 AND created_at {end} ?4"
+                   AND user_id = ?2 AND created_at >= ?3 AND created_at {end} ?4
+                   AND {COUNTED_LEAVE_SQL}"
             ),
             rusqlite::params![sql.owner_row, user, from, to],
         )

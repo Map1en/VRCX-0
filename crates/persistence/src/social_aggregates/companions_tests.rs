@@ -322,3 +322,58 @@ fn fading_friends_renamed_user_shows_latest_name() {
     assert_eq!(output.rows[0].user_id, "usr_alice");
     assert_eq!(output.rows[0].display_name, "AliceNew");
 }
+
+#[test]
+fn companions_and_fading_friends_count_repeated_leaves_once() {
+    let (_dir, db) = test_db("companions-repeated-leaves");
+    create_game_log_tables(&db);
+    ensure_realtime_tables(&db, "usrself").unwrap();
+    db.execute_non_query(
+        "INSERT INTO usrself_friend_log_current (user_id, display_name, trust_level, friend_number)
+             VALUES ('usr_alice', 'Alice', 'Trusted', 1)",
+        &Default::default(),
+    )
+    .unwrap();
+    for (user_id, name) in [("usr_target", "Target"), ("usr_alice", "Alice")] {
+        for (created_at, millis) in [
+            ("2026-05-05T11:00:00.000Z", 3_600_000),
+            ("2026-05-05T22:00:00.000Z", 43_200_000),
+        ] {
+            insert_join_leave(
+                &db,
+                created_at,
+                "OnPlayerLeft",
+                name,
+                user_id,
+                "wrld_a:1",
+                millis,
+            );
+        }
+    }
+
+    let companions = get_companions_of(
+        &db,
+        CompanionsOfInput {
+            owner_user_id: OwnerId::new("usr_self"),
+            user_id: "usr_target".into(),
+            time_window: TimeWindow::all(),
+            limit: Some(10),
+        },
+    )
+    .unwrap();
+    let fading = get_fading_friends(
+        &db,
+        FadingFriendsInput {
+            owner_user_id: OwnerId::new("usr_self"),
+            prior_from: "2026-05-01T00:00:00Z".into(),
+            pivot: "2026-06-01T00:00:00Z".into(),
+            now: "2026-07-01T00:00:00Z".into(),
+            min_prior_minutes: None,
+            limit: None,
+        },
+    )
+    .unwrap();
+
+    assert_eq!(companions.rows[0].overlap_minutes, 60);
+    assert_eq!(fading.rows[0].prior_minutes, 60);
+}

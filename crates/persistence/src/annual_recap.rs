@@ -7,6 +7,7 @@ use crate::database::DatabaseService;
 use crate::game_log::ensure_game_log_tables;
 use crate::ownership::{owner_id_for_filter, OwnerId};
 use crate::realtime::normalize_user_table_prefix;
+use crate::social_aggregates::is_first_leave_or_rejoined_sql;
 use crate::Error;
 
 use vrcx_0_contracts::annual_recap::{
@@ -149,7 +150,8 @@ pub fn list_presence(
     let friends = list_ever_friend_ids(db, owner_user_id)?;
     ensure_game_log_tables(db)?;
     let rows = db.execute(
-        "SELECT g.user_id, COALESCE(g.display_name, ''), g.created_at, g.time
+        &format!(
+            "SELECT g.user_id, COALESCE(g.display_name, ''), g.created_at, g.time
          FROM gamelog_join_leave g
          WHERE g.owner_id IN (0, @owner_id)
            AND g.type = 'OnPlayerLeft'
@@ -157,7 +159,10 @@ pub fn list_presence(
            AND trim(COALESCE(g.user_id, '')) <> ''
            AND g.user_id <> @owner_user_id
            AND g.created_at >= @from
-           AND g.created_at < @to",
+           AND g.created_at < @to
+           AND {}",
+            is_first_leave_or_rejoined_sql("g")
+        ),
         &ParamsBuilder::new()
             .set("owner_id", owner_id_for_filter(db, owner_user_id)?)
             .set("owner_user_id", owner_user_id.as_str())
@@ -648,6 +653,38 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn presence_lists_a_stay_with_repeated_leaves_once() {
+        let db = test_db("presence-repeated");
+        let owner = OwnerId::new("usr_me");
+        ensure_game_log_tables(&db).unwrap();
+        for (created_at, time) in [
+            ("2026-03-01T10:00:00.000Z", 3_600_000),
+            ("2026-03-01T21:00:00.000Z", 43_200_000),
+        ] {
+            db.execute_non_query(
+                "INSERT INTO gamelog_join_leave (created_at, type, display_name, location, user_id, time)
+                 VALUES (@created_at, 'OnPlayerLeft', 'Friend', 'wrld_a:1', 'usr_friend', @time)",
+                &ParamsBuilder::new()
+                    .set("created_at", created_at)
+                    .set("time", time)
+                    .build(),
+            )
+            .unwrap();
+        }
+
+        let rows = list_presence(
+            &db,
+            &owner,
+            "2026-01-01T00:00:00.000Z",
+            "2027-01-01T00:00:00.000Z",
+        )
+        .unwrap();
+
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].end_ms - rows[0].start_ms, 3_600_000);
     }
 
     #[test]

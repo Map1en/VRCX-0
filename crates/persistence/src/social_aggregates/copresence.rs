@@ -9,8 +9,9 @@ use crate::Error;
 use super::caveats::copresence_caveats;
 use super::helpers::{
     access_bucket_sql, append_copresence_window_filter, clamped_optional_limit, clipped_millis_sql,
-    current_friend_id_set, format_minutes, millis_to_minutes, normalize_access_bucket,
-    table_exists, tz_offset_modifier, world_id_from_location_sql, world_names_for_ids,
+    current_friend_id_set, format_minutes, is_first_leave_or_rejoined_sql, millis_to_minutes,
+    normalize_access_bucket, table_exists, tz_offset_modifier, world_id_from_location_sql,
+    world_names_for_ids,
 };
 use super::types::{
     CopresenceAudience, CopresenceGroupBy, CopresenceOrderBy, CopresenceSummaryInput,
@@ -135,6 +136,8 @@ pub fn get_copresence_summary(
             }
         }
     }
+    sql.push_str(" AND ");
+    sql.push_str(&is_first_leave_or_rejoined_sql("g"));
     sql.push_str(
         ")
         , latest_name AS (

@@ -3,7 +3,9 @@ use crate::common::{row_i64, row_string, ParamsBuilder};
 use crate::database::DatabaseService;
 use crate::game_log::ensure_game_log_tables;
 use crate::ownership::{owner_id_for_filter, OwnerId};
-use crate::social_aggregates::{access_bucket_sql, world_id_from_location_sql};
+use crate::social_aggregates::{
+    access_bucket_sql, is_first_leave_of_stay_sql, world_id_from_location_sql,
+};
 use crate::Error;
 
 use vrcx_0_contracts::activity_page::ActivityLocationSpan as LocationSpan;
@@ -123,24 +125,6 @@ pub(super) fn read_source_rows(
 fn row_bounds(row: &SourceRow) -> Option<(i64, i64)> {
     let end_ms = parse_activity_time_ms(&row.left_at)?;
     Some((end_ms.checked_sub(row.time)?, end_ms))
-}
-
-pub(super) fn is_first_leave_of_stay_sql(leave: &str) -> String {
-    format!(
-        "NOT EXISTS (
-             SELECT 1 FROM gamelog_join_leave earlier
-             WHERE earlier.owner_id IN (0, @owner_id)
-               AND earlier.type = 'OnPlayerLeft'
-               AND earlier.time > 0
-               AND earlier.user_id = @user_id
-               AND earlier.location = {leave}.location
-               AND earlier.created_at < {leave}.created_at
-               AND earlier.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', {leave}.created_at,
-                                                  '-' || ({leave}.time * 1.0 / 1000) || ' seconds')
-               AND ROUND((julianday({leave}.created_at) - julianday(earlier.created_at)) * 86400000)
-                   = {leave}.time - earlier.time
-         )"
-    )
 }
 
 pub(super) fn unclosed_stays_sql(started_filter: &str) -> String {

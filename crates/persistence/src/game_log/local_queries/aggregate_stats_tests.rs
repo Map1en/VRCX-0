@@ -424,3 +424,45 @@ fn activity_and_session_queries_cover_empty_and_cursor_edges() -> Result<(), cra
 
     Ok(())
 }
+
+#[test]
+fn player_time_counts_a_stay_with_repeated_leaves_once() -> Result<(), crate::Error> {
+    let test_db = test_db("local-query-repeated-leaves")?;
+    let leave = |created_at: &str, time| GameLogJoinLeaveEntry {
+        created_at: created_at.into(),
+        event_type: "OnPlayerLeft".into(),
+        display_name: "Alice".into(),
+        location: "wrld_alpha:1".into(),
+        user_id: "usr_alice".into(),
+        world_name: "Alpha World".into(),
+        time,
+    };
+    write_batch(
+        &test_db.db,
+        &OwnerId::new("usr_test"),
+        &GameLogWriteBatch {
+            join_leave: vec![
+                leave("2026-05-14T09:00:00.000Z", 3_600_000),
+                leave("2026-05-14T09:00:01.000Z", 3_601_000),
+                leave("2026-05-14T20:00:00.000Z", 43_200_000),
+                leave("2026-05-14T22:00:00.000Z", 60_000),
+            ],
+            ..Default::default()
+        },
+    )?;
+
+    let stats = query(
+        &test_db.db,
+        "userStats",
+        json!({ "userId": "usr_alice", "displayName": "Alice" }),
+    )?;
+    let all_stats = rows(query(
+        &test_db.db,
+        "allUserStats",
+        json!({ "userIds": ["usr_alice"], "displayNames": [] }),
+    )?);
+
+    assert_eq!(stats["timeSpent"], 3_660_000);
+    assert_eq!(all_stats[0]["timeSpent"], 3_660_000);
+    Ok(())
+}

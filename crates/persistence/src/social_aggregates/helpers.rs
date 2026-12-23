@@ -245,6 +245,52 @@ fn window_bound(time_window: &TimeWindow, bound: WindowBound) -> Option<&str> {
         .filter(|value| !value.is_empty())
 }
 
+fn same_player_and_instance_sql(leave: &str, event: &str) -> String {
+    format!(
+        "{event}.owner_id IN (0, @owner_id)
+         AND {event}.user_id IS {leave}.user_id
+         AND (COALESCE({leave}.user_id, '') <> '' OR {event}.display_name = {leave}.display_name)
+         AND {event}.location = {leave}.location
+         AND {event}.created_at < {leave}.created_at"
+    )
+}
+
+fn no_earlier_leave_of_stay_sql(leave: &str, earlier_filter: &str) -> String {
+    format!(
+        "NOT EXISTS (
+             SELECT 1 FROM gamelog_join_leave earlier
+             WHERE {}
+               AND earlier.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', {leave}.created_at,
+                                                  '-' || ({leave}.time * 1.0 / 1000) || ' seconds')
+               AND earlier.type = 'OnPlayerLeft'
+               AND earlier.time > 0
+               AND ROUND((julianday({leave}.created_at) - julianday(earlier.created_at)) * 86400000)
+                   = {leave}.time - earlier.time
+               {earlier_filter}
+         )",
+        same_player_and_instance_sql(leave, "earlier")
+    )
+}
+
+pub(crate) fn is_first_leave_of_stay_sql(leave: &str) -> String {
+    no_earlier_leave_of_stay_sql(leave, "")
+}
+
+pub(crate) fn is_first_leave_or_rejoined_sql(leave: &str) -> String {
+    no_earlier_leave_of_stay_sql(
+        leave,
+        &format!(
+            "AND NOT EXISTS (
+                 SELECT 1 FROM gamelog_join_leave rejoined
+                 WHERE {}
+                   AND rejoined.type = 'OnPlayerJoined'
+                   AND rejoined.created_at > earlier.created_at
+             )",
+            same_player_and_instance_sql(leave, "rejoined")
+        ),
+    )
+}
+
 pub(crate) fn access_bucket_sql(location_column: &str) -> String {
     format!(
         "CASE
