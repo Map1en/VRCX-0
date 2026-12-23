@@ -475,6 +475,22 @@ describe('InstanceActionBar', () => {
         expect(html).toContain('3/24');
     });
 
+    it.each([
+        { instance: { users: [] }, expected: '—/40' },
+        { instance: { users: [], userCount: 0 }, expected: '0/40' }
+    ])(
+        'shows a zero player count only when it was reported ($expected)',
+        ({ instance, expected }) => {
+            const html = renderActionBar({
+                target: { location: 'wrld_test:12345' },
+                instance,
+                capacity: 40
+            });
+
+            expect(html).toContain(expected);
+        }
+    );
+
     it('accepts a normalized target without repeating location props', () => {
         const html = renderActionBar({
             target: {

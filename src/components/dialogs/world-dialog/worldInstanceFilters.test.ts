@@ -71,7 +71,13 @@ describe('worldInstanceOccupancy', () => {
                 { id: 'b', users: [], ref: { capacity: 12 } },
                 80
             )
-        ).toEqual({ playerCount: 0, capacity: 12 });
+        ).toEqual({ playerCount: undefined, capacity: 12 });
+    });
+
+    it('keeps a reported count of zero apart from an unknown count', () => {
+        expect(
+            worldInstanceOccupancy({ id: 'a', users: [], playerCount: 0 }, 80)
+        ).toEqual({ playerCount: 0, capacity: 80 });
     });
 });
 

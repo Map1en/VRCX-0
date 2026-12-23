@@ -338,13 +338,17 @@ export function buildWorldDialogDisplayInstanceRows({
         currentInstanceDetailsForLocation.ownerUser ||
         currentInstanceDetailsForLocation.ownerGroup
     );
+    const isOpenedInstance = (instance: WorldDialogInstanceRow) =>
+        currentInstanceRow !== null &&
+        sameInstanceLocation(world, instance, normalizedWorldId);
+    const openedInstanceIsListed =
+        normalizedInstanceRows.some(isOpenedInstance);
     const baseDisplayInstanceRows =
-        currentInstanceRow && hasLiveCurrentInstanceDetails
-            ? normalizedInstanceRows.some((instance) =>
-                  sameInstanceLocation(world, instance, normalizedWorldId)
-              )
+        currentInstanceRow &&
+        (hasLiveCurrentInstanceDetails || !openedInstanceIsListed)
+            ? openedInstanceIsListed
                 ? normalizedInstanceRows.map((instance) =>
-                      sameInstanceLocation(world, instance, normalizedWorldId)
+                      isOpenedInstance(instance)
                           ? {
                                 ...instance,
                                 ...currentInstanceRow,
@@ -492,6 +496,7 @@ export function buildWorldDialogDisplayInstanceRows({
         .map((instance, index) => ({
             instance,
             index,
+            opened: isOpenedInstance(instance),
             friends: friendCount(instance),
             blocked: isBlocked(instance),
             language: languageMatch(instance),
@@ -499,6 +504,7 @@ export function buildWorldDialogDisplayInstanceRows({
         }))
         .sort(
             (left, right) =>
+                Number(right.opened) - Number(left.opened) ||
                 Number(Boolean(right.instance.isCurrentInstance)) -
                     Number(Boolean(left.instance.isCurrentInstance)) ||
                 right.friends - left.friends ||

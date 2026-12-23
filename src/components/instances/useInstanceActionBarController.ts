@@ -64,7 +64,7 @@ function instanceUserCount(instance: InstanceActionRecord | null) {
         instance.userCount,
         instance.occupants,
         instance.n_users,
-        Array.isArray(instance.users) ? instance.users.length : null
+        Array.isArray(instance.users) ? instance.users.length || null : null
     );
 }
 

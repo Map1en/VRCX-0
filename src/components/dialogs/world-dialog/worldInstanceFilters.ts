@@ -72,7 +72,7 @@ export function worldInstanceOccupancy(
             row.playerCount,
             row.userCount,
             row.occupants,
-            row.users.length
+            row.users.length || undefined
         ),
         capacity: knownNumber(
             row.capacity,
