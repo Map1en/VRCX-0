@@ -1318,6 +1318,7 @@
         "search_open_direct": "Abrir este link ou ID",
         "search_clipboard_detected": "Link ou ID detectado na área de transferência. Pressione Enter para abrir.",
         "search_joined_groups": "Grupos Participados",
+        "search_noted_users": "Usuários com Notas",
         "refresh_tooltip": "Atualizar amigos",
         "refresh_available_in_seconds": "Sincronizado recentemente. Tente novamente em {count} s.",
         "groups": "Grupos",

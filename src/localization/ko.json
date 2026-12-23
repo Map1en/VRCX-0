@@ -1254,6 +1254,7 @@
         "search_open_direct": "이 링크나 ID 열기",
         "search_clipboard_detected": "클립보드에서 링크 또는 ID를 찾았습니다. Enter를 눌러 여세요.",
         "search_joined_groups": "가입된 그룹",
+        "search_noted_users": "메모가 있는 사용자",
         "refresh_tooltip": "친구 새로고침",
         "refresh_available_in_seconds": "최근에 동기화되었습니다. {count}초 후에 다시 시도해 주세요.",
         "groups": "그룹",

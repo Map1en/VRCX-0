@@ -1317,6 +1317,7 @@
         "search_open_direct": "打开这个链接或 ID",
         "search_clipboard_detected": "检测到剪贴板链接或 ID，按回车打开",
         "search_joined_groups": "我加入的群组",
+        "search_noted_users": "有备注的玩家",
         "refresh_tooltip": "刷新好友列表",
         "refresh_available_in_seconds": "你刚刚才同步过，请 {count} 秒后再试",
         "groups": "群组房间",

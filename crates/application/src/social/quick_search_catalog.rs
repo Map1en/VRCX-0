@@ -113,6 +113,7 @@ pub struct QuickSearchQueryOutput {
     pub status: QuickSearchQueryStatus,
     pub detail: String,
     pub friends: Vec<QuickSearchResult>,
+    pub noted_users: Vec<QuickSearchResult>,
     pub own_avatars: Vec<QuickSearchResult>,
     pub favorite_avatars: Vec<QuickSearchResult>,
     pub own_worlds: Vec<QuickSearchResult>,
@@ -127,6 +128,7 @@ impl QuickSearchQueryOutput {
             status: QuickSearchQueryStatus::Ready,
             detail: String::new(),
             friends: Vec::new(),
+            noted_users: Vec::new(),
             own_avatars: Vec::new(),
             favorite_avatars: Vec::new(),
             own_worlds: Vec::new(),
@@ -170,6 +172,7 @@ pub enum QuickSearchRemoteSource {
 pub trait QuickSearchDetailStore: Send + Sync {
     fn user_memos(&self) -> Result<Vec<(String, String)>>;
     fn user_notes(&self, owner: OwnerId) -> Result<Vec<(String, String)>>;
+    fn noted_user_names(&self, owner: &OwnerId) -> Result<HashMap<String, String>>;
 }
 
 pub struct QuickSearchSources {
@@ -268,22 +271,38 @@ impl QuickSearchRuntime {
             (HashMap::new(), HashMap::new())
         };
 
-        let friends = friend_snapshot
-            .filter(|snapshot| friend_snapshot_matches_scope(snapshot, &scope))
-            .map(|snapshot| {
-                search_friends(
-                    snapshot.friends_by_id.into_values(),
+        let mut output = QuickSearchQueryOutput::empty();
+        if let Some(snapshot) =
+            friend_snapshot.filter(|snapshot| friend_snapshot_matches_scope(snapshot, &scope))
+        {
+            if !memo_by_user_id.is_empty() || !note_by_user_id.is_empty() {
+                let names = match self
+                    .inner
+                    .detail_store
+                    .noted_user_names(&OwnerId::new(scope.current_user_id.clone()))
+                {
+                    Ok(names) => names,
+                    Err(error) => {
+                        failures += 1;
+                        tracing::debug!(error = %error, "quick search noted user names failed");
+                        HashMap::new()
+                    }
+                };
+                output.noted_users = search_noted_users(
+                    &snapshot.friends_by_id,
+                    &names,
                     &memo_by_user_id,
                     &note_by_user_id,
                     &query,
-                )
-            })
-            .unwrap_or_default();
-
-        let mut output = QuickSearchQueryOutput {
-            friends,
-            ..QuickSearchQueryOutput::empty()
-        };
+                );
+            }
+            output.friends = search_friends(
+                snapshot.friends_by_id.into_values(),
+                &memo_by_user_id,
+                &note_by_user_id,
+                &query,
+            );
+        }
 
         if can_search_details {
             let local_worlds = match self.inner.world_cache.search_summaries(&query, 16) {
@@ -649,7 +668,7 @@ fn search_friends(
                 .map(String::as_str)
                 .unwrap_or_default();
             let normalized_name = normalize_search_text(&name);
-            let matched_field = if normalized_name.contains(query) {
+            let matched_field = if name != friend.id && normalized_name.contains(query) {
                 QuickSearchMatchedField::Name
             } else if can_search_details && normalize_search_text(memo).contains(query) {
                 QuickSearchMatchedField::Memo
@@ -677,6 +696,33 @@ fn search_friends(
         .take(RESULT_LIMIT)
         .map(|(_, _, friend, name, memo, note, matched_field)| {
             friend_result(friend, name, memo, note, matched_field)
+        })
+        .collect()
+}
+
+fn search_noted_users(
+    friends_by_id: &HashMap<String, FriendRecord>,
+    names: &HashMap<String, String>,
+    memo_by_user_id: &HashMap<String, String>,
+    note_by_user_id: &HashMap<String, String>,
+    query: &str,
+) -> Vec<QuickSearchResult> {
+    let user_ids = memo_by_user_id
+        .keys()
+        .chain(note_by_user_id.keys())
+        .filter(|user_id| !friends_by_id.contains_key(*user_id))
+        .collect::<HashSet<_>>();
+    let users = user_ids.into_iter().map(|user_id| FriendRecord {
+        id: user_id.clone(),
+        display_name: names.get(user_id).cloned().unwrap_or_default().into(),
+        ..FriendRecord::default()
+    });
+    search_friends(users, memo_by_user_id, note_by_user_id, query)
+        .into_iter()
+        .map(|result| QuickSearchResult {
+            source: "notes".into(),
+            seed_data: None,
+            ..result
         })
         .collect()
 }
@@ -1072,6 +1118,43 @@ mod tests {
             search_friends([friend], &memos, &notes, "x-")[0].matched_field,
             QuickSearchMatchedField::Memo
         );
+    }
+
+    #[test]
+    fn noted_users_exclude_friends_and_match_text_or_a_known_name() {
+        let text = |rows: &[(&str, &str)]| {
+            rows.iter()
+                .map(|(id, value)| (id.to_string(), value.to_string()))
+                .collect::<HashMap<_, _>>()
+        };
+        let friends = HashMap::from([("usr_friend".to_string(), FriendRecord::default())]);
+        let names = text(&[("usr_memo", "Zed"), ("usr_note", "Alpha")]);
+        let memos = text(&[
+            ("usr_friend", "mic from a friend"),
+            ("usr_memo", "Fixed my mic"),
+            ("usr_nameless", "mic stand"),
+        ]);
+        let notes = text(&[("usr_note", "sells a mic")]);
+        let search = |query: &str| {
+            search_noted_users(&friends, &names, &memos, &notes, query)
+                .into_iter()
+                .map(|row| (row.name, row.matched_field))
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(
+            search("mic"),
+            [
+                ("Alpha".into(), QuickSearchMatchedField::Note),
+                ("usr_nameless".into(), QuickSearchMatchedField::Memo),
+                ("Zed".into(), QuickSearchMatchedField::Memo),
+            ]
+        );
+        assert_eq!(
+            search("zed"),
+            [("Zed".into(), QuickSearchMatchedField::Name)]
+        );
+        assert!(search("usr").is_empty());
     }
 
     #[test]

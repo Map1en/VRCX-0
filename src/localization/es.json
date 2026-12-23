@@ -1318,6 +1318,7 @@
         "search_open_direct": "Abrir este enlace o ID",
         "search_clipboard_detected": "Enlace o ID detectado en el portapapeles. Pulsa Intro para abrir.",
         "search_joined_groups": "Grupos en los que estás",
+        "search_noted_users": "Jugadores con notas",
         "refresh_tooltip": "Actualizar amigos",
         "refresh_available_in_seconds": "Sincronizado hace poco. Inténtalo de nuevo en {count} s.",
         "groups": "Grupos",

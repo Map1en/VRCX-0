@@ -1317,6 +1317,7 @@
         "search_open_direct": "開啟這個連結或 ID",
         "search_clipboard_detected": "偵測到剪貼簿連結或 ID，按 Enter 開啟",
         "search_joined_groups": "已加入群組",
+        "search_noted_users": "有備註的用戶",
         "refresh_tooltip": "重新整理好友",
         "refresh_available_in_seconds": "已同步，請 {count} 秒後再試",
         "groups": "群組",

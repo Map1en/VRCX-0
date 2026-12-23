@@ -1313,6 +1313,7 @@
         "search_open_direct": "このリンク・ID を開く",
         "search_clipboard_detected": "クリップボードにリンクまたは ID があります。Enter で開く",
         "search_joined_groups": "参加したグループ",
+        "search_noted_users": "ノートのあるユーザー",
         "refresh_tooltip": "フレンドを更新",
         "refresh_available_in_seconds": "同期したばかりです。{count} 秒後にもう一度お試しください",
         "groups": "グループ",

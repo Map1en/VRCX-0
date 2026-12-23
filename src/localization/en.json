@@ -1318,6 +1318,7 @@
         "search_open_direct": "Open this link or ID",
         "search_clipboard_detected": "Link or ID detected in clipboard. Press Enter to open.",
         "search_joined_groups": "Joined Groups",
+        "search_noted_users": "Players with Notes",
         "refresh_tooltip": "Refresh friends",
         "refresh_available_in_seconds": "Recently synced. Please try again in {count} sec.",
         "groups": "Groups",

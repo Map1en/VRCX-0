@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use vrcx_0_contracts::memos::{
     AvatarMemoOutput, MemoSaveResult, UserMemoOutput, UserNoteOutput, WorldMemoOutput,
 };
@@ -5,8 +7,9 @@ use vrcx_0_contracts::memos::{
 use crate::common::{normalize_text, now_iso, row_i64, row_string, DbParams, ParamsBuilder};
 use crate::database::schema::{ensure_global_store_tables, ensure_user_store_tables};
 use crate::database::DatabaseService;
-use crate::ownership::OwnerId;
-use crate::realtime::normalize_user_table_prefix;
+use crate::game_log::ensure_game_log_tables;
+use crate::ownership::{owner_id_for_filter, OwnerId};
+use crate::realtime::{ensure_realtime_tables, normalize_user_table_prefix};
 use crate::Error;
 
 pub fn memo_get_user(
@@ -107,6 +110,37 @@ pub fn memo_list_user_notes(
             note: row_string(&row, 2),
             created_at: row_string(&row, 3),
         })
+        .collect())
+}
+
+pub fn memo_noted_user_names(
+    db: &DatabaseService,
+    owner_user_id: &OwnerId,
+) -> Result<HashMap<String, String>, Error> {
+    let user_prefix = normalize_user_table_prefix(owner_user_id.as_str())?;
+    ensure_global_store_tables(db)?;
+    ensure_user_store_tables(db, &user_prefix)?;
+    ensure_realtime_tables(db, &user_prefix)?;
+    ensure_game_log_tables(db)?;
+    let owner_id = owner_id_for_filter(db, owner_user_id)?;
+    Ok(db
+        .execute(
+            &format!(
+                "SELECT noted.user_id, COALESCE(
+                     (SELECT NULLIF(n.display_name, '') FROM {user_prefix}_notes n WHERE n.user_id = noted.user_id),
+                     (SELECT g.display_name FROM gamelog_join_leave g
+                      WHERE g.user_id = noted.user_id AND g.owner_id IN (0, @owner_id) AND g.display_name <> ''
+                      ORDER BY g.created_at DESC LIMIT 1),
+                     (SELECT h.display_name FROM {user_prefix}_friend_log_history h
+                      WHERE h.user_id = noted.user_id AND h.display_name NOT IN ('', 'Unknown', h.user_id)
+                      ORDER BY h.id DESC LIMIT 1))
+                 FROM (SELECT user_id FROM memos UNION SELECT user_id FROM {user_prefix}_notes) noted"
+            ),
+            &ParamsBuilder::new().set("owner_id", owner_id).build(),
+        )?
+        .into_iter()
+        .map(|row| (row_string(&row, 0), row_string(&row, 1)))
+        .filter(|(_, name)| !name.is_empty())
         .collect())
 }
 

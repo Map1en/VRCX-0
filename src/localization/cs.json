@@ -1328,6 +1328,7 @@
         "search_open_direct": "Otevřít tento odkaz nebo ID",
         "search_clipboard_detected": "Ve schránce byl rozpoznán odkaz nebo ID. Stisknutím Enter otevřete.",
         "search_joined_groups": "Skupiny, ve kterých jste členem",
+        "search_noted_users": "Hráči s poznámkou",
         "refresh_tooltip": "Obnovit přátele",
         "refresh_available_in_seconds": "Nedávno synchronizováno. Zkuste to znovu za {count} s.",
         "groups": "Skupiny",

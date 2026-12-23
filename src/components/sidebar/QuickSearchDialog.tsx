@@ -119,6 +119,7 @@ export function QuickSearchDialog({
         navCommands.length ||
         settingsResults.length ||
         results.friends.length ||
+        results.notedUsers.length ||
         results.ownAvatars.length ||
         results.favoriteAvatars.length ||
         results.ownWorlds.length ||
@@ -350,6 +351,11 @@ export function QuickSearchDialog({
                                 <ResultGroup
                                     title={t('side_panel.friends')}
                                     items={results.friends}
+                                    onSelect={selectResult}
+                                />
+                                <ResultGroup
+                                    title={t('side_panel.search_noted_users')}
+                                    items={results.notedUsers}
                                     onSelect={selectResult}
                                 />
                                 <ResultGroup

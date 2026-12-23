@@ -9704,6 +9704,7 @@ export type QuickSearchQueryOutput = {
     status: QuickSearchQueryStatus;
     detail: string;
     friends: QuickSearchResult[];
+    notedUsers: QuickSearchResult[];
     ownAvatars: QuickSearchResult[];
     favoriteAvatars: QuickSearchResult[];
     ownWorlds: QuickSearchResult[];

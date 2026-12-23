@@ -1318,6 +1318,7 @@
         "search_open_direct": "Diesen Link bzw. diese ID öffnen",
         "search_clipboard_detected": "Link oder ID in der Zwischenablage erkannt. Mit Enter öffnen.",
         "search_joined_groups": "Beigetretene Gruppen",
+        "search_noted_users": "Spieler mit Notizen",
         "refresh_tooltip": "Freunde aktualisieren",
         "refresh_available_in_seconds": "Kürzlich synchronisiert. Bitte in {count} Sek. erneut versuchen.",
         "groups": "Gruppen",

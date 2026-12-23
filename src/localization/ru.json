@@ -1328,6 +1328,7 @@
         "search_open_direct": "Открыть эту ссылку или ID",
         "search_clipboard_detected": "В буфере обмена найдена ссылка или ID. Нажмите Enter, чтобы открыть.",
         "search_joined_groups": "Присоединяющиеся группы",
+        "search_noted_users": "Игроки с заметками",
         "refresh_tooltip": "Обновить друзей",
         "refresh_available_in_seconds": "Недавно синхронизировано. Повторите попытку через {count} сек.",
         "groups": "Группы",
