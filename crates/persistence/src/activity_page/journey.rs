@@ -2,7 +2,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use chrono::NaiveDate;
 
-use super::spans::{read_source_rows, unclosed_stays_sql};
+use super::spans::{is_first_leave_of_stay_sql, read_source_rows, unclosed_stays_sql};
 use crate::activity::{activity_iso_from_ms, parse_activity_time_ms};
 use crate::common::{row_i64, row_string, ParamsBuilder};
 use crate::database::DatabaseService;
@@ -167,16 +167,18 @@ pub fn read_journey_days(
         &format!(
             "SELECT substr(datetime(created_at, '-' || (time * 1.0 / 1000) || ' seconds', @tz), 1, 10),
                     substr(datetime(created_at, @tz), 1, 10)
-             FROM gamelog_join_leave
+             FROM gamelog_join_leave jl
              WHERE owner_id IN (0, @owner_id)
                AND user_id = @user_id
                AND type = 'OnPlayerLeft'
                AND time > 0
+               AND {}
              UNION ALL
              SELECT substr(datetime(started_at, @tz), 1, 10),
                     substr(datetime(last_at, @tz), 1, 10)
              FROM ({})
              WHERE last_at > started_at",
+            is_first_leave_of_stay_sql("jl"),
             unclosed_stays_sql("")
         ),
         &ParamsBuilder::new()
@@ -343,6 +345,35 @@ mod tests {
         assert_eq!(
             read_journey_days(&db, &owner, 9 * 60).unwrap(),
             vec!["2026-10-06".to_string()]
+        );
+    }
+
+    #[test]
+    fn repeated_leaves_of_one_stay_make_one_visit_on_its_own_days() {
+        let db = test_db("repeated");
+        let owner = OwnerId::new("usr_me");
+        leave(&db, "2026-10-05T12:00:00.000Z", "Me", "usr_me", 60 * MINUTE);
+        leave(
+            &db,
+            "2026-10-07T03:00:00.000Z",
+            "Me",
+            "usr_me",
+            40 * 60 * MINUTE,
+        );
+
+        let visits = read_journey_visits(
+            &db,
+            &owner,
+            ms("2026-10-05T00:00:00.000Z"),
+            ms("2026-10-08T00:00:00.000Z"),
+        )
+        .unwrap();
+
+        assert_eq!(visits.len(), 1);
+        assert_eq!(visits[0].end_ms, ms("2026-10-05T12:00:00.000Z"));
+        assert_eq!(
+            read_journey_days(&db, &owner, 0).unwrap(),
+            vec!["2026-10-05".to_string()]
         );
     }
 

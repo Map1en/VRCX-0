@@ -125,7 +125,26 @@ fn row_bounds(row: &SourceRow) -> Option<(i64, i64)> {
     Some((end_ms.checked_sub(row.time)?, end_ms))
 }
 
+pub(super) fn is_first_leave_of_stay_sql(leave: &str) -> String {
+    format!(
+        "NOT EXISTS (
+             SELECT 1 FROM gamelog_join_leave earlier
+             WHERE earlier.owner_id IN (0, @owner_id)
+               AND earlier.type = 'OnPlayerLeft'
+               AND earlier.time > 0
+               AND earlier.user_id = @user_id
+               AND earlier.location = {leave}.location
+               AND earlier.created_at < {leave}.created_at
+               AND earlier.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', {leave}.created_at,
+                                                  '-' || ({leave}.time * 1.0 / 1000) || ' seconds')
+               AND ROUND((julianday({leave}.created_at) - julianday(earlier.created_at)) * 86400000)
+                   = {leave}.time - earlier.time
+         )"
+    )
+}
+
 pub(super) fn unclosed_stays_sql(started_filter: &str) -> String {
+    let is_first_leave = is_first_leave_of_stay_sql("j");
     let last_event_sql = |table: &str| {
         format!(
             "COALESCE((SELECT MAX(e.created_at) FROM {table} e
@@ -167,6 +186,7 @@ pub(super) fn unclosed_stays_sql(started_filter: &str) -> String {
                AND j.location = s.location
                AND j.created_at >= s.started_at
                AND (s.next_at IS NULL OR j.created_at <= s.next_at)
+               AND {is_first_leave}
          )"
     )
 }
@@ -218,6 +238,7 @@ fn read_closed_rows(
     let owner_id = owner_id_for_filter(db, owner_user_id)?;
     let world_id_expr = world_id_from_location_sql("jl.location");
     let access_expr = access_bucket_sql("jl.location");
+    let is_first_leave = is_first_leave_of_stay_sql("jl");
     let from_filter = if from_ms.is_some() {
         "AND julianday(jl.created_at) >= julianday(@from_iso)"
     } else {
@@ -253,6 +274,7 @@ fn read_closed_rows(
            AND jl.user_id = @user_id
            AND jl.type = 'OnPlayerLeft'
            AND jl.time > 0
+           AND {is_first_leave}
            {from_filter}
            AND julianday(jl.created_at, '-' || (jl.time * 1.0 / 1000) || ' seconds') <= julianday(@to_iso)
          ORDER BY jl.created_at ASC, jl.id ASC"
@@ -454,6 +476,44 @@ mod tests {
         let spans = read_instance_spans(&db, &owner, None, BASE + 40 * HOUR).unwrap();
 
         assert_eq!(bounds(&spans), vec![(0, HOUR), (30 * HOUR, 32 * HOUR)]);
+    }
+
+    #[test]
+    fn repeated_leaves_of_one_stay_count_once_up_to_the_first_leave() {
+        let db = test_db("repeated");
+        let owner = OwnerId::new("usr_me");
+        insert_leave(&db, HOUR, "wrld_a:1", "usr_me", HOUR);
+        insert_leave(&db, HOUR + 1_000, "wrld_a:1", "usr_me", HOUR + 1_000);
+        insert_leave(&db, 12 * HOUR, "wrld_a:1", "usr_me", 12 * HOUR);
+        insert_leave(&db, 14 * HOUR, "wrld_a:1", "usr_me", HOUR);
+        insert_leave(&db, 16 * HOUR, "wrld_a:2", "usr_me", 3 * HOUR);
+
+        let all = read_instance_spans(&db, &owner, None, BASE + 20 * HOUR).unwrap();
+        let after_first_leave =
+            read_instance_spans(&db, &owner, Some(BASE + 2 * HOUR), BASE + 20 * HOUR).unwrap();
+
+        assert_eq!(
+            bounds(&all),
+            vec![(0, HOUR), (13 * HOUR, 14 * HOUR), (13 * HOUR, 16 * HOUR)]
+        );
+        assert_eq!(
+            bounds(&after_first_leave),
+            vec![(13 * HOUR, 14 * HOUR), (13 * HOUR, 16 * HOUR)]
+        );
+    }
+
+    #[test]
+    fn a_rejoin_whose_leave_was_timed_from_the_first_join_keeps_its_own_stay() {
+        let db = test_db("rejoin");
+        let owner = OwnerId::new("usr_me");
+        insert_location(&db, 0, "wrld_a:1");
+        insert_leave(&db, HOUR, "wrld_a:1", "usr_me", HOUR);
+        insert_location(&db, 2 * HOUR, "wrld_a:1");
+        insert_leave(&db, 5 * HOUR, "wrld_a:1", "usr_me", 5 * HOUR);
+
+        let spans = read_instance_spans(&db, &owner, None, BASE + 10 * HOUR).unwrap();
+
+        assert_eq!(bounds(&spans), vec![(0, HOUR), (2 * HOUR, 5 * HOUR)]);
     }
 
     #[test]
