@@ -32,7 +32,7 @@ pub struct AvatarMemoOutput {
     pub memo: String,
 }
 
-#[derive(Debug, Serialize, specta::Type)]
+#[derive(Clone, Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct UserNoteOutput {
     pub user_id: String,

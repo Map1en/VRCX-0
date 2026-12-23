@@ -16,6 +16,7 @@ mod social_baseline_refresh;
 mod social_maintenance;
 mod social_mutation;
 mod user_dialog_tab_counts;
+mod user_notes;
 
 pub use authenticated_runtime::{
     favorite_group_membership_from_baseline, favorite_world_group_membership_from_baseline,
@@ -172,7 +173,8 @@ pub use social_maintenance::{
     BACKGROUND_MODERATION_CADENCE_SECONDS, BACKGROUND_MODERATION_REFRESH_JOB,
     BACKGROUND_PRINT_CLEANUP_CADENCE_SECONDS, BACKGROUND_PRINT_CLEANUP_JOB,
     BACKGROUND_PROFILE_BIO_SCAN_JOB, BACKGROUND_SOCIAL_BASELINE_CADENCE_SECONDS,
-    BACKGROUND_SOCIAL_BASELINE_REFRESH_JOB,
+    BACKGROUND_SOCIAL_BASELINE_REFRESH_JOB, BACKGROUND_USER_NOTES_CADENCE_SECONDS,
+    BACKGROUND_USER_NOTES_SYNC_JOB,
 };
 pub use social_mutation::{
     accept_friend_request, accept_friend_request_notification, cancel_friend_request,
@@ -189,6 +191,7 @@ pub use user_dialog_tab_counts::{
     UserDialogTabCountsInput, UserDialogTabCountsOutput, UserDialogTabCountsRuntime,
     UserDialogTabCountsSource,
 };
+pub use user_notes::{record_saved_user_note, sync_user_notes, UserNoteStore, UserNotesSyncDeps};
 mod batch_mutation;
 mod instance_invite_batch;
 mod notification_actions;

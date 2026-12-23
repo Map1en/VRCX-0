@@ -194,6 +194,71 @@ fn memo_list_user_notes_reads_the_owners_notes_table() {
     assert_eq!(notes[0].note, "met at a concert");
 }
 
+fn note(user_id: &str, display_name: &str, text: &str, created_at: &str) -> UserNoteOutput {
+    UserNoteOutput {
+        user_id: user_id.into(),
+        display_name: display_name.into(),
+        note: text.into(),
+        created_at: created_at.into(),
+    }
+}
+
+#[test]
+fn syncing_user_notes_updates_older_rows_and_keeps_newer_local_saves() {
+    let (_dir, db) = test_db("notes-sync");
+    let owner = OwnerId::new("usr_self");
+    let old = "2026-06-01T00:00:00.000Z";
+    let new = "2026-06-02T00:00:00.000Z";
+    memo_save_user_note(&db, &owner, &note("usr_stale", "Stale", "before", old)).unwrap();
+    memo_save_user_note(&db, &owner, &note("usr_fresh", "Fresh", "just saved", new)).unwrap();
+    let gone = note("usr_gone", "Gone", "cleared elsewhere", old);
+    memo_save_user_note(&db, &owner, &gone).unwrap();
+    let resaved = note("usr_resaved", "Resaved", "first", old);
+    memo_save_user_note(&db, &owner, &note("usr_resaved", "Resaved", "second", new)).unwrap();
+
+    memo_sync_user_notes(
+        &db,
+        &owner,
+        &[
+            note("usr_stale", "Renamed", "after", new),
+            note("usr_fresh", "Fresh", "outdated page", old),
+            note("usr_added", "Added", "from the website", new),
+        ],
+        &[gone, resaved],
+    )
+    .unwrap();
+
+    let mut rows = memo_list_user_notes(&db, owner)
+        .unwrap()
+        .into_iter()
+        .map(|row| (row.user_id, row.display_name, row.note))
+        .collect::<Vec<_>>();
+    rows.sort();
+    let expected = [
+        ("usr_added", "Added", "from the website"),
+        ("usr_fresh", "Fresh", "just saved"),
+        ("usr_resaved", "Resaved", "second"),
+        ("usr_stale", "Renamed", "after"),
+    ]
+    .map(|(id, name, text)| (id.to_string(), name.to_string(), text.to_string()));
+    assert_eq!(rows, expected);
+}
+
+#[test]
+fn saving_a_user_note_keeps_the_known_name_and_an_empty_note_removes_it() {
+    let (_dir, db) = test_db("notes-save");
+    let owner = OwnerId::new("usr_self");
+    memo_save_user_note(&db, &owner, &note("usr_a", "Alice", "one", "")).unwrap();
+    memo_save_user_note(&db, &owner, &note("usr_a", "", "two", "")).unwrap();
+    let rows = memo_list_user_notes(&db, owner.clone()).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].display_name, "Alice");
+    assert_eq!(rows[0].note, "two");
+
+    memo_save_user_note(&db, &owner, &note("usr_a", "", "", "")).unwrap();
+    assert!(memo_list_user_notes(&db, owner).unwrap().is_empty());
+}
+
 #[test]
 fn memo_count_users_and_list_users_agree_on_an_empty_table() {
     let (_dir, db) = test_db("count-empty");

@@ -12,6 +12,7 @@ mod maintenance;
 mod moderation;
 mod profile_bio;
 mod social_baseline;
+mod user_notes;
 
 pub(super) use current_user::run_background_current_user_refresh;
 pub(super) use group_instances::{
@@ -21,6 +22,7 @@ pub(super) use maintenance::run_background_print_cleanup;
 pub(super) use moderation::run_background_moderation_refresh;
 pub(super) use profile_bio::run_background_profile_bio_scan;
 pub(super) use social_baseline::run_background_social_baseline_refresh;
+pub(super) use user_notes::run_background_user_notes_sync;
 
 pub(super) struct BackgroundTickContext<'a> {
     pub(super) db: &'a Arc<DatabaseService>,

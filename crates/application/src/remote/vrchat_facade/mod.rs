@@ -19,7 +19,7 @@ pub use avatars::AvatarListByUserQuery;
 
 use super::VrchatApiRuntime;
 use crate::media::MediaUploadPreprocessor;
-use crate::social::{PrintFavoritesStore, ProfileBioStore};
+use crate::social::{PrintFavoritesStore, ProfileBioStore, UserNoteStore};
 
 #[derive(Clone)]
 pub struct VrchatRemoteFacade {
@@ -27,6 +27,7 @@ pub struct VrchatRemoteFacade {
     media_upload: Arc<dyn MediaUploadPreprocessor>,
     prints: Arc<dyn PrintFavoritesStore>,
     profile_bio: Arc<dyn ProfileBioStore>,
+    user_notes: Arc<dyn UserNoteStore>,
     realtime: Arc<RealtimeHostRuntime>,
     auth_scope: RuntimeAuthScope,
 }
@@ -37,6 +38,7 @@ impl VrchatRemoteFacade {
         media_upload: Arc<dyn MediaUploadPreprocessor>,
         prints: Arc<dyn PrintFavoritesStore>,
         profile_bio: Arc<dyn ProfileBioStore>,
+        user_notes: Arc<dyn UserNoteStore>,
         realtime: Arc<RealtimeHostRuntime>,
         auth_scope: RuntimeAuthScope,
     ) -> Self {
@@ -45,6 +47,7 @@ impl VrchatRemoteFacade {
             media_upload,
             prints,
             profile_bio,
+            user_notes,
             realtime,
             auth_scope,
         }

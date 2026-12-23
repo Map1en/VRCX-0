@@ -5,10 +5,11 @@ use super::{
     run_background_current_user_refresh, run_background_group_instance_notification_refresh,
     run_background_group_instance_refresh, run_background_moderation_refresh,
     run_background_print_cleanup, run_background_profile_bio_scan,
-    run_background_social_baseline_refresh, AuthenticatedSessionProjection, BackendRuntime,
-    BackendRuntimePhase, BackendRuntimeSnapshot, BackendRuntimeTelemetryKind,
-    BackgroundTickContext, DatabaseService, RealtimeHostRuntime, RuntimeBackgroundJobs,
-    RuntimeHostContext, RuntimeHostState, SocialBaselineRefreshOutput, WebClient,
+    run_background_social_baseline_refresh, run_background_user_notes_sync,
+    AuthenticatedSessionProjection, BackendRuntime, BackendRuntimePhase, BackendRuntimeSnapshot,
+    BackendRuntimeTelemetryKind, BackgroundTickContext, DatabaseService, RealtimeHostRuntime,
+    RuntimeBackgroundJobs, RuntimeHostContext, RuntimeHostState, SocialBaselineRefreshOutput,
+    WebClient,
 };
 use crate::GroupOrderSource;
 use futures_util::future::BoxFuture;
@@ -195,6 +196,10 @@ impl SocialMaintenanceActions for RuntimeHostSocialMaintenanceActions {
             &self.backend_runtime,
             &self.background_jobs,
         ))
+    }
+
+    fn sync_user_notes(&self) -> BoxFuture<'_, ()> {
+        Box::pin(async move { run_background_user_notes_sync(&self.tick_context()).await })
     }
 
     fn schedule_print_cleanup(&self) {

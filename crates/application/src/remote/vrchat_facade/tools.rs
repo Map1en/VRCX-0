@@ -1,6 +1,7 @@
 use vrcx_0_application_core::Result;
 use vrcx_0_contracts::vrchat_api::{VrchatResponse, VrchatScope};
 use vrcx_0_core::vrchat_endpoints::VRCHAT_API_DEFAULT_ENDPOINT;
+use vrcx_0_core::OwnerId;
 use vrcx_0_vrchat_protocol::tools::{
     discover_calendars_get_input, following_calendars_get_input, group_calendar_event_get_input,
     group_calendar_get_input, group_calendar_ics_get_input, group_event_create_input,
@@ -11,6 +12,7 @@ use vrcx_0_vrchat_protocol::tools::{
 };
 
 use super::VrchatRemoteFacade;
+use crate::social::record_saved_user_note;
 
 impl VrchatRemoteFacade {
     pub async fn group_calendar(&self, group_id: String) -> Result<VrchatResponse> {
@@ -159,15 +161,30 @@ impl VrchatRemoteFacade {
         target_user_id: String,
         note: String,
     ) -> Result<VrchatResponse> {
-        let (target_user_id, request) =
-            user_note_save_input(VRCHAT_API_DEFAULT_ENDPOINT.into(), target_user_id, note)?;
-        self.execute(
-            "app__vrchat_tools_user_note_save",
-            format!("Saving note for user {target_user_id}."),
-            request,
-            VrchatScope::Vrchat,
-        )
-        .await
+        let (target_user_id, request) = user_note_save_input(
+            VRCHAT_API_DEFAULT_ENDPOINT.into(),
+            target_user_id,
+            note.clone(),
+        )?;
+        let owner = OwnerId::new(self.auth_scope.snapshot().current_user_id);
+        let response = self
+            .execute(
+                "app__vrchat_tools_user_note_save",
+                format!("Saving note for user {target_user_id}."),
+                request,
+                VrchatScope::Vrchat,
+            )
+            .await?;
+        if let Err(error) = record_saved_user_note(
+            self.user_notes.as_ref(),
+            &owner,
+            &target_user_id,
+            &note,
+            &response,
+        ) {
+            tracing::warn!(error = %error, "failed to store a saved user note");
+        }
+        Ok(response)
     }
 
     pub async fn report_user(

@@ -38,6 +38,47 @@ pub fn contains_lowercase_query_case_insensitive(value: &str, lowercase_query: &
     value.to_lowercase().contains(lowercase_query)
 }
 
+const VRCHAT_SYMBOLS: [(char, char); 27] = [
+    ('＠', '@'),
+    ('＃', '#'),
+    ('＄', '$'),
+    ('％', '%'),
+    ('＆', '&'),
+    ('＝', '='),
+    ('＋', '+'),
+    ('⁄', '/'),
+    ('＼', '\\'),
+    (';', ';'),
+    ('˸', ':'),
+    ('‚', ','),
+    ('？', '?'),
+    ('ǃ', '!'),
+    ('＂', '"'),
+    ('≺', '<'),
+    ('≻', '>'),
+    ('․', '.'),
+    ('＾', '^'),
+    ('｛', '{'),
+    ('｝', '}'),
+    ('［', '['),
+    ('］', ']'),
+    ('（', '('),
+    ('）', ')'),
+    ('｜', '|'),
+    ('∗', '*'),
+];
+
+pub fn restore_vrchat_symbols(text: &str) -> String {
+    text.chars()
+        .map(|ch| {
+            VRCHAT_SYMBOLS
+                .iter()
+                .find(|(from, _)| *from == ch)
+                .map_or(ch, |(_, to)| *to)
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::{contains_lowercase_query_case_insensitive, first_non_empty, first_owned};

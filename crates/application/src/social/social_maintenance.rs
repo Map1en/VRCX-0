@@ -18,12 +18,14 @@ pub const BACKGROUND_SOCIAL_BASELINE_REFRESH_JOB: &str = "backgroundSocialBaseli
 pub const BACKGROUND_MODERATION_REFRESH_JOB: &str = "backgroundModerationRefresh";
 pub const BACKGROUND_PRINT_CLEANUP_JOB: &str = "printAutoCleanup";
 pub const BACKGROUND_PROFILE_BIO_SCAN_JOB: &str = "backgroundProfileBioScan";
+pub const BACKGROUND_USER_NOTES_SYNC_JOB: &str = "backgroundUserNotesSync";
 pub const BACKGROUND_GROUP_INSTANCE_CADENCE_SECONDS: u64 = 300;
 pub const BACKGROUND_GROUP_INSTANCE_NOTIFICATION_CADENCE_SECONDS: u64 = 120;
 pub const BACKGROUND_CURRENT_USER_CADENCE_SECONDS: u64 = 300;
 pub const BACKGROUND_SOCIAL_BASELINE_CADENCE_SECONDS: u64 = 3_600;
 pub const BACKGROUND_MODERATION_CADENCE_SECONDS: u64 = 30 * 60;
 pub const BACKGROUND_PRINT_CLEANUP_CADENCE_SECONDS: u64 = 30 * 60;
+pub const BACKGROUND_USER_NOTES_CADENCE_SECONDS: u64 = 3_600;
 
 const SOCIAL_MAINTENANCE_SLEEP_CHUNK: Duration = Duration::from_secs(1);
 
@@ -50,6 +52,8 @@ pub trait SocialMaintenanceActions: Send + Sync {
 
     fn refresh_moderation(&self) -> BoxFuture<'_, ()>;
 
+    fn sync_user_notes(&self) -> BoxFuture<'_, ()>;
+
     fn schedule_print_cleanup(&self);
 
     fn scan_profile_bio(&self) -> BoxFuture<'_, ()>;
@@ -64,6 +68,7 @@ struct SocialMaintenanceTickPlan {
     refresh_group_instance_notifications: bool,
     refresh_social_baseline: bool,
     refresh_moderation: bool,
+    sync_user_notes: bool,
     schedule_print_cleanup: bool,
     scan_profile_bio: bool,
 }
@@ -77,6 +82,7 @@ struct SocialMaintenanceSchedule {
     next_group_instance_notifications: Instant,
     next_social: Instant,
     next_moderation: Instant,
+    next_user_notes: Instant,
     next_print_cleanup: Instant,
     next_profile_bio: Instant,
 }
@@ -96,6 +102,7 @@ impl SocialMaintenanceSchedule {
             next_group_instance_notifications: now,
             next_social: now + Duration::from_secs(BACKGROUND_SOCIAL_BASELINE_CADENCE_SECONDS),
             next_moderation: now,
+            next_user_notes: now,
             next_print_cleanup: now,
             next_profile_bio: now,
         }
@@ -117,6 +124,7 @@ impl SocialMaintenanceSchedule {
             self.next_social =
                 now + Duration::from_secs(BACKGROUND_SOCIAL_BASELINE_CADENCE_SECONDS);
             self.next_moderation = now;
+            self.next_user_notes = now;
             self.next_print_cleanup = now;
             self.next_profile_bio = now;
         }
@@ -152,6 +160,10 @@ impl SocialMaintenanceSchedule {
         if refresh_moderation {
             self.next_moderation = now + Duration::from_secs(BACKGROUND_MODERATION_CADENCE_SECONDS);
         }
+        let sync_user_notes = now >= self.next_user_notes;
+        if sync_user_notes {
+            self.next_user_notes = now + Duration::from_secs(BACKGROUND_USER_NOTES_CADENCE_SECONDS);
+        }
         let schedule_print_cleanup = now >= self.next_print_cleanup;
         if schedule_print_cleanup {
             self.next_print_cleanup =
@@ -170,6 +182,7 @@ impl SocialMaintenanceSchedule {
             refresh_group_instance_notifications,
             refresh_social_baseline,
             refresh_moderation,
+            sync_user_notes,
             schedule_print_cleanup,
             scan_profile_bio,
         }
@@ -257,6 +270,9 @@ impl SocialMaintenanceRuntime {
                 if plan.refresh_moderation {
                     actions.refresh_moderation().await;
                 }
+                if plan.sync_user_notes {
+                    actions.sync_user_notes().await;
+                }
                 if plan.schedule_print_cleanup {
                     actions.schedule_print_cleanup();
                 }
@@ -299,6 +315,11 @@ fn register_social_maintenance_jobs(background_jobs: &RuntimeBackgroundJobs) {
             BACKGROUND_MODERATION_REFRESH_JOB,
             BACKGROUND_MODERATION_CADENCE_SECONDS,
             "Background moderation refresh is scheduled.",
+        ),
+        (
+            BACKGROUND_USER_NOTES_SYNC_JOB,
+            BACKGROUND_USER_NOTES_CADENCE_SECONDS,
+            "Background user notes sync is scheduled.",
         ),
         (
             BACKGROUND_PRINT_CLEANUP_JOB,
@@ -344,6 +365,10 @@ fn mark_social_maintenance_jobs_stopped(background_jobs: &RuntimeBackgroundJobs)
             "Background moderation refresh stopped.",
         ),
         (
+            BACKGROUND_USER_NOTES_SYNC_JOB,
+            "Background user notes sync stopped.",
+        ),
+        (
             BACKGROUND_PRINT_CLEANUP_JOB,
             "Print auto cleanup fallback stopped.",
         ),
@@ -374,6 +399,7 @@ mod tests {
                 refresh_current_user: true,
                 refresh_group_instances: true,
                 refresh_moderation: true,
+                sync_user_notes: true,
                 schedule_print_cleanup: true,
                 scan_profile_bio: true,
                 ..Default::default()
@@ -418,6 +444,7 @@ mod tests {
         assert!(five_minutes.refresh_group_instances);
         assert!(!five_minutes.refresh_social_baseline);
         assert!(!five_minutes.refresh_moderation);
+        assert!(!five_minutes.sync_user_notes);
         assert!(!five_minutes.schedule_print_cleanup);
         assert!(five_minutes.scan_profile_bio);
 
@@ -428,6 +455,7 @@ mod tests {
         );
         assert!(one_hour.refresh_social_baseline);
         assert!(one_hour.refresh_moderation);
+        assert!(one_hour.sync_user_notes);
         assert!(one_hour.schedule_print_cleanup);
     }
 
@@ -446,6 +474,7 @@ mod tests {
         assert!(switched.refresh_group_instances);
         assert!(!switched.refresh_social_baseline);
         assert!(switched.refresh_moderation);
+        assert!(switched.sync_user_notes);
         assert!(switched.schedule_print_cleanup);
     }
 

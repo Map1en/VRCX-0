@@ -2,7 +2,7 @@ use vrcx_0_contracts::memos::{
     AvatarMemoOutput, MemoSaveResult, UserMemoOutput, UserNoteOutput, WorldMemoOutput,
 };
 
-use crate::common::{normalize_text, now_iso, row_i64, row_string, ParamsBuilder};
+use crate::common::{normalize_text, now_iso, row_i64, row_string, DbParams, ParamsBuilder};
 use crate::database::schema::{ensure_global_store_tables, ensure_user_store_tables};
 use crate::database::DatabaseService;
 use crate::ownership::OwnerId;
@@ -108,6 +108,76 @@ pub fn memo_list_user_notes(
             created_at: row_string(&row, 3),
         })
         .collect())
+}
+
+pub fn memo_sync_user_notes(
+    db: &DatabaseService,
+    owner_user_id: &OwnerId,
+    remote: &[UserNoteOutput],
+    removed: &[UserNoteOutput],
+) -> Result<(), Error> {
+    let user_prefix = normalize_user_table_prefix(owner_user_id.as_str())?;
+    ensure_user_store_tables(db, &user_prefix)?;
+    db.write_transaction(|tx| {
+        for row in removed {
+            tx.execute_non_query(
+                &format!(
+                    "DELETE FROM {user_prefix}_notes WHERE user_id = @user_id AND COALESCE(note, '') = @note AND COALESCE(created_at, '') = @created_at"
+                ),
+                &ParamsBuilder::new()
+                    .set("user_id", row.user_id.clone())
+                    .set("note", row.note.clone())
+                    .set("created_at", row.created_at.clone())
+                    .build(),
+            )?;
+        }
+        for row in remote {
+            tx.execute_non_query(
+                &format!(
+                    "INSERT INTO {user_prefix}_notes (user_id, display_name, note, created_at) VALUES (@user_id, @display_name, @note, @created_at) \
+                     ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, note = excluded.note, created_at = excluded.created_at \
+                     WHERE excluded.created_at >= COALESCE(created_at, '')"
+                ),
+                &user_note_params(row),
+            )?;
+        }
+        Ok(())
+    })
+}
+
+pub fn memo_save_user_note(
+    db: &DatabaseService,
+    owner_user_id: &OwnerId,
+    row: &UserNoteOutput,
+) -> Result<(), Error> {
+    let user_prefix = normalize_user_table_prefix(owner_user_id.as_str())?;
+    ensure_user_store_tables(db, &user_prefix)?;
+    if row.note.is_empty() {
+        db.execute_non_query(
+            &format!("DELETE FROM {user_prefix}_notes WHERE user_id = @user_id"),
+            &ParamsBuilder::new()
+                .set("user_id", row.user_id.clone())
+                .build(),
+        )?;
+        return Ok(());
+    }
+    db.execute_non_query(
+        &format!(
+            "INSERT INTO {user_prefix}_notes (user_id, display_name, note, created_at) VALUES (@user_id, @display_name, @note, @created_at) \
+             ON CONFLICT(user_id) DO UPDATE SET display_name = COALESCE(NULLIF(excluded.display_name, ''), display_name), note = excluded.note, created_at = excluded.created_at"
+        ),
+        &user_note_params(row),
+    )?;
+    Ok(())
+}
+
+fn user_note_params(row: &UserNoteOutput) -> DbParams {
+    ParamsBuilder::new()
+        .set("user_id", row.user_id.clone())
+        .set("display_name", row.display_name.clone())
+        .set("note", row.note.clone())
+        .set("created_at", row.created_at.clone())
+        .build()
 }
 
 pub fn memo_get_world(

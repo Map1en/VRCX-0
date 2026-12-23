@@ -201,6 +201,14 @@ pub fn group_calendar_ics_get_input(
     ))
 }
 
+pub fn user_notes_get_input(endpoint: String, n: usize, offset: usize) -> VrchatRequest {
+    get_input(
+        endpoint,
+        "userNotes",
+        HashMap::from([("n".into(), json!(n)), ("offset".into(), json!(offset))]),
+    )
+}
+
 pub fn user_note_save_input(
     endpoint: String,
     target_user_id: String,
