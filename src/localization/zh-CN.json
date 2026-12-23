@@ -5185,8 +5185,13 @@
             },
             "account_standing": {
                 "status": "状态",
-                "issue_clear_days": "问题清除剩余天数",
-                "sanctions": "处罚",
+                "active_issues_other": "{count} 个生效中的问题",
+                "active_issues_note": "这些问题在移除前仍会影响你的账号状态。",
+                "restriction_other": "{count} 天限制 - 账号",
+                "permanent_restriction": "永久限制 - 账号",
+                "expired": "已过期",
+                "expires_at": "{date} 到期",
+                "removed_in_days_other": "{count} 天后从账号状态中移除",
                 "load_failed": "无法加载账号状态",
                 "raw_data": "原始数据"
             },

@@ -5178,8 +5178,13 @@
             },
             "account_standing": {
                 "status": "状態",
-                "issue_clear_days": "問題が解消されるまでの日数",
-                "sanctions": "処分",
+                "active_issues_other": "有効な問題 {count} 件",
+                "active_issues_note": "これらの問題は、消えるまでアカウントの状態に影響します。",
+                "restriction_other": "{count} 日間の制限 - アカウント",
+                "permanent_restriction": "無期限の制限 - アカウント",
+                "expired": "期限切れ",
+                "expires_at": "{date} まで",
+                "removed_in_days_other": "あと {count} 日でアカウントの状態から消えます",
                 "load_failed": "アカウントの状態を読み込めませんでした",
                 "raw_data": "生データ"
             },

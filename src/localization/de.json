@@ -5191,8 +5191,16 @@
             },
             "account_standing": {
                 "status": "Status",
-                "issue_clear_days": "Tage bis zur Aufhebung",
-                "sanctions": "Sanktionen",
+                "active_issues_one": "{count} aktives Problem",
+                "active_issues_other": "{count} aktive Probleme",
+                "active_issues_note": "Diese Probleme wirken sich auf deinen Kontostatus aus, bis sie entfernt werden.",
+                "restriction_one": "{count}-Tag-Einschränkung - Konto",
+                "restriction_other": "{count}-Tage-Einschränkung - Konto",
+                "permanent_restriction": "Dauerhafte Einschränkung - Konto",
+                "expired": "Abgelaufen",
+                "expires_at": "Läuft ab: {date}",
+                "removed_in_days_one": "Wird in {count} Tag aus dem Kontostatus entfernt",
+                "removed_in_days_other": "Wird in {count} Tagen aus dem Kontostatus entfernt",
                 "load_failed": "Kontostatus konnte nicht geladen werden",
                 "raw_data": "Rohdaten"
             },

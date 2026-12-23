@@ -5195,8 +5195,16 @@
             },
             "account_standing": {
                 "status": "Estado",
-                "issue_clear_days": "Días hasta que se resuelva",
-                "sanctions": "Sanciones",
+                "active_issues_one": "{count} problema activo",
+                "active_issues_other": "{count} problemas activos",
+                "active_issues_note": "Estos problemas afectan al estado de tu cuenta hasta que se eliminen.",
+                "restriction_one": "Restricción de {count} día - Cuenta",
+                "restriction_other": "Restricción de {count} días - Cuenta",
+                "permanent_restriction": "Restricción permanente - Cuenta",
+                "expired": "Caducada",
+                "expires_at": "Caduca: {date}",
+                "removed_in_days_one": "Se eliminará del estado de la cuenta en {count} día",
+                "removed_in_days_other": "Se eliminará del estado de la cuenta en {count} días",
                 "load_failed": "No se pudo cargar el estado de la cuenta",
                 "raw_data": "Datos sin procesar"
             },

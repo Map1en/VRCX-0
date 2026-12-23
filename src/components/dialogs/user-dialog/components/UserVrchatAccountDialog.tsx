@@ -1,5 +1,6 @@
 import {
     ChevronRightIcon,
+    HourglassIcon,
     ShieldAlertIcon,
     ShieldCheckIcon
 } from 'lucide-react';
@@ -7,7 +8,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { HighlightedCodeBlock } from '@/components/HighlightedCodeBlock';
+import { formatDateFilter } from '@/lib/dateTime';
 import { userFacingErrorMessage } from '@/lib/errorDisplay';
+import { cn } from '@/lib/utils';
 import { commands, type ContentFilter } from '@/platform/tauri/bindings';
 import { unwrapVrchatResponse } from '@/repositories/vrchatRequest';
 import currentUserProfileService from '@/services/currentUserProfileService';
@@ -50,7 +53,7 @@ function knownContentFilters(value: unknown): ContentFilter[] {
 type AccountStandingState =
     | { status: 'loading' }
     | { status: 'error'; message: string }
-    | { status: 'loaded'; json: Record<string, unknown> };
+    | { status: 'loaded'; json: Record<string, unknown>; loadedAt: number };
 
 export function UserVrchatAccountDialog({
     open,
@@ -217,7 +220,8 @@ function AccountStandingPanel() {
                 if (!cancelled) {
                     setState({
                         status: 'loaded',
-                        json: isRecord(json) ? json : {}
+                        json: isRecord(json) ? json : {},
+                        loadedAt: Date.now()
                     });
                 }
             })
@@ -247,53 +251,145 @@ function AccountStandingPanel() {
     if (state.status === 'error') {
         return <p className="text-destructive text-sm">{state.message}</p>;
     }
-    return <AccountStandingContent json={state.json} />;
+    return <AccountStandingContent json={state.json} now={state.loadedAt} />;
 }
 
-function AccountStandingContent({ json }: { json: Record<string, unknown> }) {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function SanctionCard({
+    sanction,
+    issueClearDays,
+    now
+}: {
+    sanction: Record<string, unknown>;
+    issueClearDays: unknown;
+    now: number;
+}) {
+    const { t } = useTranslation();
+    const created = Date.parse(String(sanction.created));
+    const expires = Date.parse(String(sanction.expires));
+    const isPermanent = sanction.isPermanent === true;
+    const clearDays =
+        isPermanent || typeof issueClearDays !== 'number'
+            ? NaN
+            : Math.floor((created - now) / DAY_MS + issueClearDays);
+    const isExpired = expires <= now;
+    const restrictionDays = Math.max(
+        1,
+        Math.floor((expires - created) / DAY_MS)
+    );
+
+    let title = typeof sanction.type === 'string' ? sanction.type : '';
+    if (sanction.type === 'ban' && isPermanent) {
+        title = t('dialog.user.account_standing.permanent_restriction');
+    } else if (sanction.type === 'ban' && restrictionDays > 0) {
+        title = t('dialog.user.account_standing.restriction', {
+            count: restrictionDays
+        });
+    }
+
+    return (
+        <li className="bg-card/40 flex flex-col gap-2 rounded-lg border p-3 text-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                <span className="font-medium">{title || '—'}</span>
+                {!isPermanent && !Number.isNaN(expires) ? (
+                    <span
+                        className={cn(
+                            'text-xs',
+                            isExpired
+                                ? 'text-content-tertiary'
+                                : 'text-amber-500'
+                        )}
+                    >
+                        {isExpired
+                            ? t('dialog.user.account_standing.expired')
+                            : t('dialog.user.account_standing.expires_at', {
+                                  date: formatDateFilter(
+                                      sanction.expires,
+                                      'long'
+                                  )
+                              })}
+                    </span>
+                ) : null}
+            </div>
+            {typeof sanction.reason === 'string' && sanction.reason ? (
+                <p className="text-content-secondary leading-relaxed wrap-break-word">
+                    {sanction.reason}
+                </p>
+            ) : null}
+            {clearDays >= 0 ? (
+                <p className="text-content-secondary mt-1 flex items-center gap-1.5 border-t pt-2.5 tabular-nums">
+                    <HourglassIcon className="text-content-tertiary size-3.5 shrink-0" />
+                    {t('dialog.user.account_standing.removed_in_days', {
+                        count: clearDays
+                    })}
+                </p>
+            ) : null}
+        </li>
+    );
+}
+
+function AccountStandingContent({
+    json,
+    now
+}: {
+    json: Record<string, unknown>;
+    now: number;
+}) {
     const { t } = useTranslation();
     const standing = typeof json.standing === 'string' ? json.standing : '';
-    const issueClearDays =
-        typeof json.issueClearDays === 'number' ? json.issueClearDays : 0;
-    const sanctionCount = Array.isArray(json.sanctions)
-        ? json.sanctions.length
-        : 0;
+    const sanctions = Array.isArray(json.sanctions)
+        ? json.sanctions.filter(isRecord)
+        : [];
     const isGood = standing === 'good';
     const StandingIcon = isGood ? ShieldCheckIcon : ShieldAlertIcon;
 
     return (
-        <div className="flex min-w-0 flex-col gap-3">
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border px-3 py-2.5 text-sm">
-                <dt className="text-muted-foreground">
+        <div className="flex min-w-0 flex-col gap-5">
+            <dl className="flex flex-col gap-1">
+                <dt className="text-content-tertiary text-xs">
                     {t('dialog.user.account_standing.status')}
                 </dt>
                 <dd
-                    className={
-                        isGood
-                            ? 'flex items-center gap-1.5 text-emerald-500 capitalize'
-                            : 'flex items-center gap-1.5 text-amber-500 capitalize'
-                    }
+                    className={cn(
+                        'flex items-center gap-1.5 text-base font-medium capitalize',
+                        isGood ? 'text-emerald-500' : 'text-amber-500'
+                    )}
                 >
                     <StandingIcon className="size-4" />
                     {standing || '—'}
                 </dd>
-                {issueClearDays > 0 ? (
-                    <>
-                        <dt className="text-muted-foreground">
-                            {t('dialog.user.account_standing.issue_clear_days')}
-                        </dt>
-                        <dd>{issueClearDays}</dd>
-                    </>
-                ) : null}
-                {sanctionCount > 0 ? (
-                    <>
-                        <dt className="text-muted-foreground">
-                            {t('dialog.user.account_standing.sanctions')}
-                        </dt>
-                        <dd>{sanctionCount}</dd>
-                    </>
-                ) : null}
             </dl>
+            {sanctions.length > 0 ? (
+                <section className="flex flex-col gap-2.5">
+                    <div className="flex flex-col gap-0.5">
+                        <h3 className="text-sm font-semibold">
+                            {t('dialog.user.account_standing.active_issues', {
+                                count: sanctions.length
+                            })}
+                        </h3>
+                        <p className="text-content-tertiary text-xs">
+                            {t(
+                                'dialog.user.account_standing.active_issues_note'
+                            )}
+                        </p>
+                    </div>
+                    <ul className="flex flex-col gap-2">
+                        {sanctions.map((sanction, index) => (
+                            <SanctionCard
+                                key={
+                                    typeof sanction.id === 'string'
+                                        ? sanction.id
+                                        : index
+                                }
+                                sanction={sanction}
+                                issueClearDays={json.issueClearDays}
+                                now={now}
+                            />
+                        ))}
+                    </ul>
+                </section>
+            ) : null}
             <Collapsible>
                 <CollapsibleTrigger
                     render={

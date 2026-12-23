@@ -5185,8 +5185,13 @@
             },
             "account_standing": {
                 "status": "狀態",
-                "issue_clear_days": "問題清除剩餘天數",
-                "sanctions": "處分",
+                "active_issues_other": "{count} 個有效的問題",
+                "active_issues_note": "這些問題在移除前仍會影響你的帳號狀態。",
+                "restriction_other": "{count} 天限制 - 帳號",
+                "permanent_restriction": "永久限制 - 帳號",
+                "expired": "已過期",
+                "expires_at": "{date} 到期",
+                "removed_in_days_other": "{count} 天後從帳號狀態中移除",
                 "load_failed": "無法載入帳號狀態",
                 "raw_data": "原始資料"
             },

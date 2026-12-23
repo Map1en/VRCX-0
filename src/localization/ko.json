@@ -5119,8 +5119,13 @@
             },
             "account_standing": {
                 "status": "상태",
-                "issue_clear_days": "문제 해소까지 남은 일수",
-                "sanctions": "제재",
+                "active_issues_other": "활성 문제 {count}건",
+                "active_issues_note": "이 문제들은 제거될 때까지 계정 상태에 영향을 줍니다.",
+                "restriction_other": "{count}일 제한 - 계정",
+                "permanent_restriction": "영구 제한 - 계정",
+                "expired": "만료됨",
+                "expires_at": "{date} 만료",
+                "removed_in_days_other": "{count}일 후 계정 상태에서 제거됨",
                 "load_failed": "계정 상태를 불러오지 못했습니다",
                 "raw_data": "원본 데이터"
             },

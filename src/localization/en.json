@@ -5197,8 +5197,16 @@
             },
             "account_standing": {
                 "status": "Status",
-                "issue_clear_days": "Days until cleared",
-                "sanctions": "Sanctions",
+                "active_issues_one": "Active {count} Issue",
+                "active_issues_other": "Active {count} Issues",
+                "active_issues_note": "These issues still count against your standing until they are removed.",
+                "restriction_one": "{count}-Day Restriction - Account",
+                "restriction_other": "{count}-Day Restriction - Account",
+                "permanent_restriction": "Permanent Restriction - Account",
+                "expired": "Expired",
+                "expires_at": "Expires {date}",
+                "removed_in_days_one": "Removed from standing in {count} day",
+                "removed_in_days_other": "Removed from standing in {count} days",
                 "load_failed": "Couldn't load account standing",
                 "raw_data": "Raw data"
             },

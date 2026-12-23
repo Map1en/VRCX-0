@@ -5191,8 +5191,16 @@
             },
             "account_standing": {
                 "status": "Status",
-                "issue_clear_days": "Dias até a regularização",
-                "sanctions": "Sanções",
+                "active_issues_one": "{count} problema ativo",
+                "active_issues_other": "{count} problemas ativos",
+                "active_issues_note": "Esses problemas afetam a situação da sua conta até serem removidos.",
+                "restriction_one": "Restrição de {count} dia - Conta",
+                "restriction_other": "Restrição de {count} dias - Conta",
+                "permanent_restriction": "Restrição permanente - Conta",
+                "expired": "Expirada",
+                "expires_at": "Expira: {date}",
+                "removed_in_days_one": "Será removido da situação da conta em {count} dia",
+                "removed_in_days_other": "Será removido da situação da conta em {count} dias",
                 "load_failed": "Não foi possível carregar a situação da conta",
                 "raw_data": "Dados brutos"
             },
