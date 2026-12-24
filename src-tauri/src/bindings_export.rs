@@ -30,8 +30,8 @@ use vrcx_0_application_realtime::{
 };
 use vrcx_0_assistant::{
     AssistantApprovalRequestEvent, AssistantChoiceRequestEvent, AssistantDeltaEvent,
-    AssistantDoneEvent, AssistantErrorEvent, AssistantToolCallEvent, AssistantToolResultEvent,
-    AssistantTurnEntitiesEvent,
+    AssistantDoneEvent, AssistantErrorEvent, AssistantHistoryTrimmedEvent, AssistantToolCallEvent,
+    AssistantToolResultEvent, AssistantTurnEntitiesEvent,
 };
 use vrcx_0_core::realtime::RealtimeWsStatusPayload;
 use vrcx_0_core::screenshots::{
@@ -119,6 +119,7 @@ pub fn builder() -> Builder<tauri::Wry> {
         .typ::<AssistantChoiceRequestEvent>()
         .typ::<AssistantApprovalRequestEvent>()
         .typ::<AssistantTurnEntitiesEvent>()
+        .typ::<AssistantHistoryTrimmedEvent>()
         .typ::<AssistantDoneEvent>()
         .typ::<AssistantErrorEvent>()
         .typ::<BackendRuntimeEventPayloadMap>()

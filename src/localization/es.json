@@ -124,6 +124,7 @@
     "assistant": {
         "title": "IA social",
         "new_chat": "Nuevo chat",
+        "history_trimmed": "Este chat es muy largo y los datos que el asistente consultó antes ya no se conservan completos. Para cambiar de tema, es mejor empezar un chat nuevo.",
         "session_group": {
             "pinned": "Fijados",
             "today": "Hoy",

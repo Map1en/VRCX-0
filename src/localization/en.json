@@ -124,6 +124,7 @@
     "assistant": {
         "title": "Social AI",
         "new_chat": "New chat",
+        "history_trimmed": "This chat is very long, so data the assistant looked up earlier is no longer kept in full. Start a new chat when you change topics.",
         "session_group": {
             "pinned": "Pinned",
             "today": "Today",

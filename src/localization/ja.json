@@ -124,6 +124,7 @@
     "assistant": {
         "title": "ソーシャル AI",
         "new_chat": "新しいチャット",
+        "history_trimmed": "チャットが長くなったため、以前に調べたデータの一部は省略されています。話題を変えるときは新しいチャットをおすすめします。",
         "session_group": {
             "pinned": "ピン留め",
             "today": "今日",

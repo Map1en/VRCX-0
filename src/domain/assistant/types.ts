@@ -12,6 +12,12 @@ export type AssistantDoneEvent = {
     turnId: string;
 };
 
+export type AssistantHistoryTrimmedEvent = {
+    ownerUserId: string;
+    sessionId: string;
+    turnId: string;
+};
+
 export type AssistantErrorEvent = {
     ownerUserId: string;
     sessionId: string;

@@ -12,8 +12,9 @@ use super::{TurnContext, SYSTEM_PROMPT};
 const HISTORY_LIMIT: usize = 8;
 const KNOWN_REFERENCES_LIMIT: usize = 12;
 const KNOWN_REFERENCE_TEXT_LIMIT: usize = 80;
-const OPEN_CONTEXT_CHAR_BUDGET: usize = 200_000;
-const OPEN_RECENT_FULL_TURNS: usize = 2;
+const WIDE_CONTEXT_CHAR_BUDGET: usize = 600_000;
+const COMPACT_CONTEXT_CHAR_BUDGET: usize = 200_000;
+const COMPACT_RECENT_FULL_TURNS: usize = 2;
 const STALE_ASSISTANT_STUB: &str = "\
 [earlier assistant reply omitted; if relevant, resolve references and recompute social facts \
 with tools this turn]";
@@ -52,6 +53,19 @@ pub(crate) enum ContextMode {
     Open,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum OpenHistoryLimit {
+    Wide,
+    Compact,
+}
+
+pub(super) struct TurnMessages {
+    pub messages: Vec<ChatMessage>,
+    pub trimmed: bool,
+    /// The same request with a shorter history, for a model that refuses `messages` as too long.
+    pub compact: Option<Vec<ChatMessage>>,
+}
+
 fn current_time_directive(now_local: DateTime<FixedOffset>) -> String {
     format!(
         "Current local date: {date} ({weekday}). The user's local timezone is UTC{offset}. \
@@ -69,7 +83,7 @@ pub(super) fn build_context(
     ctx: &TurnContext,
     route: Option<playbook::Playbook>,
     now_local: DateTime<FixedOffset>,
-) -> Vec<ChatMessage> {
+) -> TurnMessages {
     let (history, surfaced) = ctx
         .sessions
         .get_unscoped(&ctx.session_id)
@@ -77,6 +91,7 @@ pub(super) fn build_context(
         .unwrap_or_default();
     build_context_messages(
         ctx.context_mode(),
+        ctx.open_history_limit,
         ctx.locale.as_deref(),
         &history,
         &surfaced,
@@ -87,12 +102,13 @@ pub(super) fn build_context(
 
 fn build_context_messages(
     mode: ContextMode,
+    limit: OpenHistoryLimit,
     locale: Option<&str>,
     history: &[Message],
     surfaced: &[Entity],
     route: Option<playbook::Playbook>,
     now_local: DateTime<FixedOffset>,
-) -> Vec<ChatMessage> {
+) -> TurnMessages {
     let history_prompt = match mode {
         ContextMode::Narrator => NARRATOR_HISTORY_PROMPT,
         ContextMode::Open => OPEN_HISTORY_PROMPT,
@@ -118,12 +134,30 @@ proper nouns (names, world titles) as-is."
         }
     }
 
-    let mut working = vec![ChatMessage::system(system_sections.join("\n\n"))];
-    match mode {
-        ContextMode::Narrator => working.extend(assemble_narrator_history(history)),
-        ContextMode::Open => working.extend(assemble_open_history(history)),
+    let system = ChatMessage::system(system_sections.join("\n\n"));
+    let with_system = |history: Vec<ChatMessage>| -> Vec<ChatMessage> {
+        std::iter::once(system.clone()).chain(history).collect()
+    };
+    let untrimmed = |history| TurnMessages {
+        messages: with_system(history),
+        trimmed: false,
+        compact: None,
+    };
+    match (mode, limit) {
+        (ContextMode::Narrator, _) => untrimmed(assemble_narrator_history(history)),
+        (ContextMode::Open, OpenHistoryLimit::Compact) => {
+            untrimmed(assemble_open_history(history, limit).messages)
+        }
+        (ContextMode::Open, OpenHistoryLimit::Wide) => {
+            let wide = assemble_open_history(history, limit);
+            let compact = assemble_open_history(history, OpenHistoryLimit::Compact);
+            TurnMessages {
+                compact: (compact.chars < wide.chars).then(|| with_system(compact.messages)),
+                messages: with_system(wide.messages),
+                trimmed: wide.trimmed,
+            }
+        }
     }
-    working
 }
 
 pub(super) fn latest_user_message(ctx: &TurnContext) -> Option<String> {
@@ -182,34 +216,48 @@ struct OpenTurn {
     tool_summaries: HashMap<String, String>,
 }
 
-fn assemble_open_history(history: &[Message]) -> Vec<ChatMessage> {
-    let turns = split_open_turns(history);
-    let recent_start = turns.len().saturating_sub(OPEN_RECENT_FULL_TURNS);
-    let mut budgeted: Vec<OpenTurn> = Vec::with_capacity(turns.len());
-    for (index, turn) in turns.into_iter().enumerate() {
-        budgeted.push(if index < recent_start {
-            collapse_turn(turn)
-        } else {
-            turn
-        });
-    }
+struct OpenHistory {
+    messages: Vec<ChatMessage>,
+    chars: usize,
+    trimmed: bool,
+}
 
-    let mut keep_from = budgeted.len().saturating_sub(1);
-    let mut chars = budgeted.last().map_or(0, |turn| turn.chars);
-    while keep_from > 0 {
-        let next = budgeted[keep_from - 1].chars;
-        if chars + next > OPEN_CONTEXT_CHAR_BUDGET {
-            break;
+fn assemble_open_history(history: &[Message], limit: OpenHistoryLimit) -> OpenHistory {
+    let mut turns = split_open_turns(history);
+    let budget = match limit {
+        OpenHistoryLimit::Wide => WIDE_CONTEXT_CHAR_BUDGET,
+        OpenHistoryLimit::Compact => COMPACT_CONTEXT_CHAR_BUDGET,
+    };
+    let full_chars: usize = turns.iter().map(|turn| turn.chars).sum();
+    let mut chars = full_chars;
+    let count = turns.len();
+    for (index, turn) in turns.iter_mut().enumerate() {
+        let collapse = match limit {
+            OpenHistoryLimit::Wide => chars > budget && index + 1 < count,
+            OpenHistoryLimit::Compact => index + COMPACT_RECENT_FULL_TURNS < count,
+        };
+        if collapse {
+            chars -= turn.chars;
+            *turn = collapse_turn(std::mem::take(turn));
+            chars += turn.chars;
         }
-        chars += next;
-        keep_from -= 1;
     }
 
-    budgeted
-        .into_iter()
-        .skip(keep_from)
-        .flat_map(|turn| turn.messages)
-        .collect()
+    let mut dropped = 0;
+    while chars > budget && dropped + 1 < count {
+        chars -= turns[dropped].chars;
+        dropped += 1;
+    }
+
+    OpenHistory {
+        messages: turns
+            .into_iter()
+            .skip(dropped)
+            .flat_map(|turn| turn.messages)
+            .collect(),
+        chars,
+        trimmed: chars < full_chars,
+    }
 }
 
 fn split_open_turns(history: &[Message]) -> Vec<OpenTurn> {
@@ -631,12 +679,14 @@ mod tests {
 
         let narrator = build_context_messages(
             ContextMode::Narrator,
+            OpenHistoryLimit::Wide,
             Some("zh-CN"),
             &history,
             &[entity("usr_1", "Alice")],
             playbook::classify_keyword("best time to play"),
             now,
-        );
+        )
+        .messages;
         let roles: Vec<&str> = narrator.iter().map(|m| m.role.as_str()).collect();
         assert_eq!(roles, vec!["system", "user"]);
         let system = narrator[0].content.as_deref().unwrap();
@@ -648,12 +698,14 @@ mod tests {
 
         let open = build_context_messages(
             ContextMode::Open,
+            OpenHistoryLimit::Wide,
             Some("zh-CN"),
             &history,
             &[entity("usr_1", "Alice")],
             None,
             now,
-        );
+        )
+        .messages;
         let roles: Vec<&str> = open.iter().map(|m| m.role.as_str()).collect();
         assert_eq!(roles, vec!["system", "user"]);
         let system = open[0].content.as_deref().unwrap();
@@ -687,7 +739,7 @@ mod tests {
             message(Role::User, "what about her last week?"),
         ];
 
-        let assembled = assemble_open_history(&history);
+        let assembled = assemble_open_history(&history, OpenHistoryLimit::Compact).messages;
         let roles: Vec<&str> = assembled.iter().map(|m| m.role.as_str()).collect();
         assert_eq!(
             roles,
@@ -720,7 +772,7 @@ mod tests {
             message(Role::User, "follow-up"),
         ];
 
-        let assembled = assemble_open_history(&history);
+        let assembled = assemble_open_history(&history, OpenHistoryLimit::Compact).messages;
 
         assert_eq!(assembled[1].tool_calls[0].extra_content, Some(signature));
     }
@@ -735,7 +787,7 @@ mod tests {
             message(Role::Assistant, "a2"),
         ];
 
-        let assembled = assemble_open_history(&history);
+        let assembled = assemble_open_history(&history, OpenHistoryLimit::Compact).messages;
         let roles: Vec<&str> = assembled.iter().map(|m| m.role.as_str()).collect();
         assert_eq!(
             roles,
@@ -746,7 +798,7 @@ mod tests {
     }
 
     #[test]
-    fn open_history_collapses_tool_results_older_than_the_recent_turns() {
+    fn compact_history_collapses_tool_results_older_than_the_recent_turns() {
         let old_content = "{\"summary\":\"Alice tops the list.\",\"rows\":[{\"a\":1}]}";
         let history = vec![
             message(Role::User, "q1"),
@@ -764,7 +816,7 @@ mod tests {
             message(Role::User, "q3"),
         ];
 
-        let assembled = assemble_open_history(&history);
+        let assembled = assemble_open_history(&history, OpenHistoryLimit::Compact).messages;
         let first_tool = assembled.iter().find(|m| m.role == "tool").unwrap();
         assert_eq!(
             first_tool.content.as_deref(),
@@ -802,7 +854,7 @@ mod tests {
             message(Role::User, "q3"),
         ];
 
-        let assembled = assemble_open_history(&history);
+        let assembled = assemble_open_history(&history, OpenHistoryLimit::Compact).messages;
         let collapsed = assembled.iter().find(|m| m.role == "tool").unwrap();
         assert_eq!(
             collapsed.content.as_deref(),
@@ -811,8 +863,8 @@ mod tests {
     }
 
     #[test]
-    fn open_history_drops_oldest_turns_over_the_char_budget() {
-        let big = "x".repeat(OPEN_CONTEXT_CHAR_BUDGET / 2 + 1);
+    fn compact_history_drops_oldest_turns_over_the_char_budget() {
+        let big = "x".repeat(COMPACT_CONTEXT_CHAR_BUDGET / 2 + 1);
         let history = vec![
             message(Role::User, &big),
             message(Role::Assistant, "a1"),
@@ -821,7 +873,7 @@ mod tests {
             message(Role::User, "q3"),
         ];
 
-        let assembled = assemble_open_history(&history);
+        let assembled = assemble_open_history(&history, OpenHistoryLimit::Compact).messages;
         let roles: Vec<&str> = assembled.iter().map(|m| m.role.as_str()).collect();
         assert_eq!(roles, vec!["user", "assistant", "user"]);
         assert_eq!(assembled[2].content.as_deref(), Some("q3"));
@@ -829,11 +881,101 @@ mod tests {
 
     #[test]
     fn open_history_always_keeps_the_current_question() {
-        let big = "x".repeat(OPEN_CONTEXT_CHAR_BUDGET + 10);
+        let big = "x".repeat(COMPACT_CONTEXT_CHAR_BUDGET + 10);
         let history = vec![message(Role::User, &big)];
 
-        let assembled = assemble_open_history(&history);
+        let assembled = assemble_open_history(&history, OpenHistoryLimit::Compact).messages;
         assert_eq!(assembled.len(), 1);
         assert_eq!(assembled[0].role, "user");
+    }
+
+    fn queried_turn(index: usize, content: &str) -> [Message; 4] {
+        let id = format!("call_{index}");
+        [
+            message(Role::User, &format!("q{index}")),
+            tool_call(&id, "t", "{}"),
+            tool_result(&id, &format!("summary {index}"), content),
+            message(Role::Assistant, &format!("a{index}")),
+        ]
+    }
+
+    fn tool_contents(history: &OpenHistory) -> Vec<&str> {
+        history
+            .messages
+            .iter()
+            .filter(|message| message.role == "tool")
+            .filter_map(|message| message.content.as_deref())
+            .collect()
+    }
+
+    #[test]
+    fn wide_history_keeps_every_result_that_fits() {
+        let results = (0..6)
+            .map(|index| "x".repeat(1_000 + index))
+            .collect::<Vec<_>>();
+        let mut history = results
+            .iter()
+            .enumerate()
+            .flat_map(|(index, content)| queried_turn(index, content))
+            .collect::<Vec<_>>();
+        history.push(message(Role::User, "last"));
+
+        let wide = assemble_open_history(&history, OpenHistoryLimit::Wide);
+        assert_eq!(tool_contents(&wide), results);
+        assert!(!wide.trimmed);
+    }
+
+    #[test]
+    fn wide_history_collapses_only_the_oldest_results_over_the_budget() {
+        let big = "x".repeat(WIDE_CONTEXT_CHAR_BUDGET / 3);
+        let mut history = (0..4)
+            .flat_map(|index| queried_turn(index, &big))
+            .collect::<Vec<_>>();
+        history.push(message(Role::User, "last"));
+
+        let wide = assemble_open_history(&history, OpenHistoryLimit::Wide);
+        assert_eq!(
+            tool_contents(&wide),
+            vec![
+                "[tool result collapsed to its summary] summary 0",
+                "[tool result collapsed to its summary] summary 1",
+                &big,
+                &big,
+            ]
+        );
+        assert!(wide.trimmed);
+        assert!(wide.chars <= WIDE_CONTEXT_CHAR_BUDGET);
+    }
+
+    #[test]
+    fn a_shorter_request_is_prepared_only_when_it_would_be_shorter() {
+        let now = DateTime::parse_from_rfc3339("2026-06-28T06:00:00+09:00").unwrap();
+        let big = "x".repeat(10_000);
+        let mut history = (0..3)
+            .flat_map(|index| queried_turn(index, &big))
+            .collect::<Vec<_>>();
+        history.push(message(Role::User, "last"));
+        let build = |mode, limit, history: &[Message]| {
+            build_context_messages(mode, limit, None, history, &[], None, now)
+        };
+
+        let wide = build(ContextMode::Open, OpenHistoryLimit::Wide, &history);
+        let local = build(ContextMode::Open, OpenHistoryLimit::Compact, &history);
+        let compact = wide.compact.expect("shorter request");
+        assert_eq!(
+            serde_json::to_value(&compact).unwrap(),
+            serde_json::to_value(&local.messages).unwrap()
+        );
+        assert!(local.compact.is_none());
+        assert!(
+            build(ContextMode::Open, OpenHistoryLimit::Wide, &history[..4])
+                .compact
+                .is_none()
+        );
+        assert!(
+            build(ContextMode::Narrator, OpenHistoryLimit::Wide, &history)
+                .compact
+                .is_none()
+        );
     }
 }

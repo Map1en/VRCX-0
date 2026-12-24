@@ -9,10 +9,10 @@ use vrcx_0_application_core::{RuntimeAuthScope, RuntimeEventBus, TaskSupervisor}
 use vrcx_0_contracts::llm::{LlmEndpointDetectModelsResult, LlmRequestOptions, ToolDefinition};
 use vrcx_0_mcp::{spawn_in_process_tools, InProcessMcpTools, McpRuntime};
 
-use crate::agent::{run_turn, TurnContext};
+use crate::agent::{run_turn, OpenHistoryLimit, TurnContext};
 use crate::approvals::{tool_definitions, PendingApprovals, ToolApprovalPolicy};
 use crate::choices::PendingChoices;
-use crate::config::{should_apply_playbook, PlaybookMode};
+use crate::config::{is_local_llm_endpoint, should_apply_playbook, PlaybookMode};
 use crate::endpoints::{
     resolve_reasoning_effort, AssistantRuntimeSelection, AssistantRuntimeStatus, EndpointStore,
     LlmEndpointDetectModelsInput, LlmEndpointDto, LlmEndpointUpsertInput, LlmTranslateInput,
@@ -324,6 +324,11 @@ impl AssistantController {
             locale,
             cancel,
             apply_playbook: should_apply_playbook(session.playbook_mode, &endpoint.base_url),
+            open_history_limit: if is_local_llm_endpoint(&endpoint.base_url) {
+                OpenHistoryLimit::Compact
+            } else {
+                OpenHistoryLimit::Wide
+            },
             options,
         };
 

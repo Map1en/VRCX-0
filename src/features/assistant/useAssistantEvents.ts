@@ -6,6 +6,7 @@ import type {
     AssistantDeltaEvent,
     AssistantDoneEvent,
     AssistantErrorEvent,
+    AssistantHistoryTrimmedEvent,
     AssistantToolCallEvent,
     AssistantToolResultEvent,
     AssistantTurnEntitiesEvent
@@ -149,6 +150,11 @@ export function useAssistantEvents(): void {
                     store.applyTurnEntities(event);
                 }
             },
+            assistantHistoryTrimmed: (event: AssistantHistoryTrimmedEvent) => {
+                if (isCurrentAccountEvent(event)) {
+                    store.applyHistoryTrimmed(event);
+                }
+            },
             assistantDone: (event: AssistantDoneEvent) => {
                 if (isCurrentAccountEvent(event)) {
                     flushNow();
@@ -210,6 +216,10 @@ export function useAssistantEvents(): void {
             tauriClient.events.subscribe(
                 'assistantTurnEntities',
                 handlers.assistantTurnEntities
+            ),
+            tauriClient.events.subscribe(
+                'assistantHistoryTrimmed',
+                handlers.assistantHistoryTrimmed
             ),
             tauriClient.events.subscribe(
                 'assistantDone',

@@ -313,6 +313,25 @@ fn empty_final_answer_can_fall_back_to_tool_error_summary() {
 }
 
 #[test]
+fn only_refusals_that_a_shorter_history_can_fix_are_sent_again() {
+    let api = |status, message: &str| AssistantLlmError::Api {
+        status,
+        message: message.into(),
+    };
+
+    assert!(may_be_too_long(&api(400, "input is too long")));
+    assert!(may_be_too_long(&api(413, "")));
+    assert!(may_be_too_long(&api(
+        429,
+        "Request too large for gpt-4o on tokens per min (TPM): Limit 30000, Requested 90000"
+    )));
+    assert!(!may_be_too_long(&api(429, "Rate limit reached")));
+    assert!(!may_be_too_long(&api(401, "invalid key")));
+    assert!(!may_be_too_long(&api(502, "bad gateway")));
+    assert!(!may_be_too_long(&AssistantLlmError::Http("timeout".into())));
+}
+
+#[test]
 fn llm_api_error_summary_omits_provider_response_body() {
     let error = AssistantLlmError::Api {
         status: 429,

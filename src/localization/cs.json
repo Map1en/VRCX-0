@@ -124,6 +124,7 @@
     "assistant": {
         "title": "Sociální AI",
         "new_chat": "Nový chat",
+        "history_trimmed": "Tento chat je už velmi dlouhý, takže dříve vyhledaná data se už neuchovávají celá. Pro nové téma raději začněte nový chat.",
         "session_group": {
             "pinned": "Připnuté",
             "today": "Dnes",

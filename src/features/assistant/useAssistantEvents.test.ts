@@ -47,6 +47,30 @@ describe('useAssistantEvents auth scope', () => {
         cleanup();
     });
 
+    it('remembers which chats no longer send their whole history', async () => {
+        renderHook(() => useAssistantEvents());
+        await waitFor(() => {
+            expect(mocks.handlers.has('assistantHistoryTrimmed')).toBe(true);
+        });
+        const trimmed = (ownerUserId: string, sessionId: string) =>
+            act(() => {
+                mocks.handlers.get('assistantHistoryTrimmed')?.({
+                    ownerUserId,
+                    sessionId,
+                    turnId: 'turn-1'
+                });
+            });
+
+        trimmed('usr_previous', 'session-1');
+        trimmed('usr_current', 'session-2');
+        expect(useAssistantChatStore.getState().trimmedSessions).toEqual({
+            'session-2': true
+        });
+
+        useAssistantChatStore.getState().removeSession('session-2');
+        expect(useAssistantChatStore.getState().trimmedSessions).toEqual({});
+    });
+
     it('ignores events emitted by a previous account', async () => {
         renderHook(() => useAssistantEvents());
         await waitFor(() => {

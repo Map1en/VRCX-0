@@ -99,6 +99,21 @@ fn function_call_without_arguments_is_still_dispatched() {
 }
 
 #[test]
+fn a_context_overflow_reported_in_the_stream_reads_as_a_refused_request() {
+    for line in [
+        r#"data: {"type":"response.failed","response":{"error":{"message":"too long","code":"context_length_exceeded"}}}"#,
+        r#"data: {"type":"error","message":"too long","code":"context_length_exceeded"}"#,
+    ] {
+        let mut state = ResponsesStreamState::default();
+        apply_line(line, &mut |_| {}, &mut state);
+        assert!(matches!(
+            state.error,
+            Some(LlmError::Api { status: 400, message }) if message == "too long"
+        ));
+    }
+}
+
+#[test]
 fn incomplete_and_failed_responses_do_not_succeed_silently() {
     let mut state = ResponsesStreamState::default();
     apply_line(

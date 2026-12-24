@@ -5771,6 +5771,12 @@ export type AssistantFavoriteMoveStatus =
     | 'alreadyInTarget'
     | 'notFavorited';
 
+export type AssistantHistoryTrimmedEvent = {
+    ownerUserId: OwnerId;
+    sessionId: string;
+    turnId: string;
+};
+
 export type AssistantRuntimeSelection = {
     endpointId: string | null;
     model: string | null;

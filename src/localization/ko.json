@@ -124,6 +124,7 @@
     "assistant": {
         "title": "소셜 AI",
         "new_chat": "새 대화",
+        "history_trimmed": "대화가 길어져 어시스턴트가 앞서 조회한 데이터가 더 이상 전부 유지되지 않아요. 주제를 바꿀 때는 새 대화를 시작하는 것이 좋아요.",
         "session_group": {
             "pinned": "고정됨",
             "today": "오늘",

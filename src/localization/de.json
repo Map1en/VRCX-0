@@ -124,6 +124,7 @@
     "assistant": {
         "title": "Social AI",
         "new_chat": "Neuer Chat",
+        "history_trimmed": "Dieser Chat ist sehr lang. Früher abgerufene Daten bleiben daher nicht mehr vollständig erhalten. Starte für ein neues Thema am besten einen neuen Chat.",
         "session_group": {
             "pinned": "Angeheftet",
             "today": "Heute",

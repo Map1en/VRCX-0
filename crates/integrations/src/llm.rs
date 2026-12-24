@@ -609,12 +609,14 @@ where
 }
 
 fn stream_error(error: &Value) -> LlmError {
-    let status = error
-        .get("code")
-        .and_then(Value::as_u64)
-        .and_then(|code| u16::try_from(code).ok())
-        .filter(|code| (400..600).contains(code))
-        .unwrap_or(200);
+    let status = match error.get("code") {
+        Some(Value::String(code)) if code == "context_length_exceeded" => 400,
+        code => code
+            .and_then(Value::as_u64)
+            .and_then(|code| u16::try_from(code).ok())
+            .filter(|code| (400..600).contains(code))
+            .unwrap_or(200),
+    };
     let message = error
         .get("message")
         .and_then(Value::as_str)

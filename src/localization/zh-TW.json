@@ -124,6 +124,7 @@
     "assistant": {
         "title": "社交 AI",
         "new_chat": "新對話",
+        "history_trimmed": "這段對話很長，助手較早查到的資料已不再完整保留。換話題時建議開新對話。",
         "session_group": {
             "pinned": "釘選",
             "today": "今天",

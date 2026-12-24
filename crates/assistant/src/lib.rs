@@ -30,8 +30,8 @@ pub use entities::{Entity, EntityKind};
 pub use error::AssistantError;
 pub use events::{
     AssistantApprovalRequestEvent, AssistantChoiceRequestEvent, AssistantDeltaEvent,
-    AssistantDoneEvent, AssistantErrorEvent, AssistantToolCallEvent, AssistantToolResultEvent,
-    AssistantTurnEntitiesEvent,
+    AssistantDoneEvent, AssistantErrorEvent, AssistantHistoryTrimmedEvent, AssistantToolCallEvent,
+    AssistantToolResultEvent, AssistantTurnEntitiesEvent,
 };
 pub use ports::{
     AssistantConfig, AssistantConfigPort, AssistantLlmClient, AssistantLlmClientFactory,

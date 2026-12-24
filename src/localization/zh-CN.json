@@ -124,6 +124,7 @@
     "assistant": {
         "title": "AI 助手",
         "new_chat": "新建对话",
+        "history_trimmed": "这段对话很长，助手较早查到的数据已不再完整保留。换话题时建议新建对话。",
         "session_group": {
             "pinned": "置顶",
             "today": "今天",

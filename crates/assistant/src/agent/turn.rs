@@ -6,7 +6,9 @@ use std::time::Duration;
 use futures_util::future::join_all;
 use serde_json::Value;
 use tokio_util::sync::CancellationToken;
-use vrcx_0_contracts::llm::{ChatMessage, LlmRequestOptions, ToolCall, ToolDefinition};
+use vrcx_0_contracts::llm::{
+    AssistantTurn, ChatMessage, LlmRequestOptions, ToolCall, ToolDefinition,
+};
 use vrcx_0_mcp::{
     apply_user_choice, InProcessMcpTools, McpError, ToolCallOutcome, UserChoiceRequest,
 };
@@ -26,7 +28,7 @@ use crate::session::{
     random_hex, ActiveTurn, Role, SessionStore, ToolCallRecord, ToolResultRecord, TurnStatus,
 };
 
-use super::context::{build_context, latest_user_message, ContextMode};
+use super::context::{build_context, latest_user_message, ContextMode, OpenHistoryLimit};
 use super::tool_budget::tool_content;
 use super::tool_summary::{
     apply_tool_summary_fallback, brief_summary_from_value, nest_time_window_bounds,
@@ -160,6 +162,7 @@ pub(crate) struct TurnContext {
     pub locale: Option<String>,
     pub cancel: CancellationToken,
     pub apply_playbook: bool,
+    pub open_history_limit: OpenHistoryLimit,
     pub options: LlmRequestOptions,
 }
 
@@ -196,7 +199,15 @@ pub(crate) async fn run_turn(ctx: TurnContext) {
     let fallback_tools = (ctx.apply_playbook && playbook_tools.is_none())
         .then(|| playbook::weak_fallback_tools(ctx.tool_defs.as_slice()));
     let now_local = chrono::Local::now().fixed_offset();
-    let mut working = build_context(&ctx, route, now_local);
+    let context = build_context(&ctx, route, now_local);
+    if context.trimmed {
+        ctx.emitter.history_trimmed();
+    }
+    let mut request = TurnRequest {
+        history_len: context.messages.len(),
+        messages: context.messages,
+        compact: context.compact,
+    };
     let tool_defs = playbook_tools
         .as_deref()
         .or(fallback_tools.as_deref())
@@ -217,26 +228,10 @@ pub(crate) async fn run_turn(ctx: TurnContext) {
             return finish_cancelled(&ctx);
         }
 
-        let turn = {
-            let emitter = &ctx.emitter;
-            let stream = ctx.client.stream_chat(
-                &working,
-                tool_defs,
-                &ctx.options,
-                Box::new(|delta| {
-                    emitter.delta(delta);
-                }),
-            );
-            tokio::pin!(stream);
-            tokio::select! {
-                result = &mut stream => result,
-                _ = ctx.cancel.cancelled() => return finish_cancelled(&ctx),
-            }
-        };
-
-        let turn = match turn {
-            Ok(turn) => turn,
-            Err(error) => return finish_llm_error(&ctx, &error),
+        let turn = match request.send(&ctx, tool_defs, &ctx.options).await {
+            Some(Ok(turn)) => turn,
+            Some(Err(error)) => return finish_llm_error(&ctx, &error),
+            None => return finish_cancelled(&ctx),
         };
         last_finish_reason = turn.finish_reason.clone();
 
@@ -245,7 +240,7 @@ pub(crate) async fn run_turn(ctx: TurnContext) {
             break;
         }
 
-        working.push(turn.clone().into_message());
+        request.messages.push(turn.clone().into_message());
         used_tools = true;
 
         // Announce and record every call in the model's order first, then run
@@ -296,38 +291,27 @@ pub(crate) async fn run_turn(ctx: TurnContext) {
             let record = tool_result_record(call, &resolved);
             ctx.emitter.tool_result(&record);
             record_tool_result(&ctx, record, resolved.content.clone());
-            working.push(ChatMessage::tool(call.id.clone(), resolved.content));
+            request
+                .messages
+                .push(ChatMessage::tool(call.id.clone(), resolved.content));
         }
     }
 
     if final_answer.trim().is_empty() {
-        working.push(ChatMessage::user(final_answer_retry_prompt(used_tools)));
+        request
+            .messages
+            .push(ChatMessage::user(final_answer_retry_prompt(used_tools)));
         let retry_options = LlmRequestOptions {
             forbid_tool_calls: true,
             ..ctx.options.clone()
         };
-        let turn = {
-            let emitter = &ctx.emitter;
-            let stream = ctx.client.stream_chat(
-                &working,
-                tool_defs,
-                &retry_options,
-                Box::new(|delta| {
-                    emitter.delta(delta);
-                }),
-            );
-            tokio::pin!(stream);
-            tokio::select! {
-                result = &mut stream => result,
-                _ = ctx.cancel.cancelled() => return finish_cancelled(&ctx),
-            }
-        };
-        match turn {
-            Ok(turn) => {
+        match request.send(&ctx, tool_defs, &retry_options).await {
+            Some(Ok(turn)) => {
                 final_answer = turn.content;
                 retry_finish_reason = turn.finish_reason;
             }
-            Err(error) => return finish_llm_error(&ctx, &error),
+            Some(Err(error)) => return finish_llm_error(&ctx, &error),
+            None => return finish_cancelled(&ctx),
         }
     }
 
@@ -403,6 +387,76 @@ pub(crate) async fn run_turn(ctx: TurnContext) {
         }),
     );
     ctx.emitter.done();
+}
+
+struct TurnRequest {
+    messages: Vec<ChatMessage>,
+    history_len: usize,
+    compact: Option<Vec<ChatMessage>>,
+}
+
+impl TurnRequest {
+    /// `None` means the turn was cancelled.
+    async fn send(
+        &mut self,
+        ctx: &TurnContext,
+        tool_defs: &[ToolDefinition],
+        options: &LlmRequestOptions,
+    ) -> Option<Result<AssistantTurn, AssistantLlmError>> {
+        let mut streamed = false;
+        let result = stream_turn(ctx, &self.messages, tool_defs, options, &mut streamed).await?;
+        if streamed || !result.as_ref().is_err_and(may_be_too_long) {
+            return Some(result);
+        }
+        let Some(mut messages) = self.compact.take() else {
+            return Some(result);
+        };
+        tracing::warn!("assistant: request refused, retrying with a shorter history");
+        messages.extend(self.messages.drain(self.history_len..));
+        self.messages = messages;
+        let result = stream_turn(ctx, &self.messages, tool_defs, options, &mut streamed).await?;
+        if result.is_ok() {
+            ctx.emitter.history_trimmed();
+        }
+        Some(result)
+    }
+}
+
+/// Providers word an exceeded context window differently, so the status decides. A request over
+/// a tokens-per-minute limit shares its status with ordinary rate limiting and is told by its text.
+fn may_be_too_long(error: &AssistantLlmError) -> bool {
+    match error {
+        AssistantLlmError::Api {
+            status: 400 | 413 | 422,
+            ..
+        } => true,
+        AssistantLlmError::Api { message, .. } => {
+            message.to_ascii_lowercase().contains("request too large")
+        }
+        _ => false,
+    }
+}
+
+async fn stream_turn(
+    ctx: &TurnContext,
+    messages: &[ChatMessage],
+    tool_defs: &[ToolDefinition],
+    options: &LlmRequestOptions,
+    streamed: &mut bool,
+) -> Option<Result<AssistantTurn, AssistantLlmError>> {
+    let stream = ctx.client.stream_chat(
+        messages,
+        tool_defs,
+        options,
+        Box::new(|delta| {
+            *streamed = true;
+            ctx.emitter.delta(delta);
+        }),
+    );
+    tokio::select! {
+        result = stream => Some(result),
+        _ = ctx.cancel.cancelled() => None,
+    }
 }
 
 struct PreparedCall<'a> {

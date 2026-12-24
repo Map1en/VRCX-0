@@ -150,6 +150,7 @@ impl RuntimeEventSink for ChannelSink {
 struct LlmMeter {
     requests: AtomicUsize,
     prompt_chars: AtomicUsize,
+    largest_prompt_chars: AtomicUsize,
 }
 
 impl LlmMeter {
@@ -165,9 +166,11 @@ impl LlmMeter {
         let message_chars = serde_json::to_string(messages)
             .map(|text| text.chars().count())
             .unwrap_or_default();
+        let chars = message_chars + tool_chars;
         self.requests.fetch_add(1, Ordering::Relaxed);
-        self.prompt_chars
-            .fetch_add(message_chars + tool_chars, Ordering::Relaxed);
+        self.prompt_chars.fetch_add(chars, Ordering::Relaxed);
+        self.largest_prompt_chars
+            .fetch_max(chars, Ordering::Relaxed);
     }
 
     fn reading(&self) -> (usize, usize) {
@@ -238,6 +241,7 @@ struct TurnLog {
     failed_tools: Vec<String>,
     choices: usize,
     approvals: Vec<String>,
+    history_trimmed: bool,
     answer: String,
     error: Option<String>,
     metrics: TurnMetrics,
@@ -247,6 +251,7 @@ struct TurnLog {
 struct TurnMetrics {
     llm_requests: usize,
     prompt_chars: usize,
+    largest_prompt_chars: usize,
     tool_result_chars: usize,
     elapsed: Duration,
 }
@@ -259,9 +264,10 @@ impl TurnLog {
             println!("  {name} {arguments}");
         }
         println!(
-            "metrics: llm_requests={} prompt_chars={} tool_result_chars={} secs={:.1}",
+            "metrics: llm_requests={} prompt_chars={} largest_prompt_chars={} tool_result_chars={} secs={:.1}",
             self.metrics.llm_requests,
             self.metrics.prompt_chars,
+            self.metrics.largest_prompt_chars,
             self.metrics.tool_result_chars,
             self.metrics.elapsed.as_secs_f64()
         );
@@ -316,6 +322,7 @@ impl Harness {
             .as_deref()
             .map_or(0, |session_id| self.tool_result_chars(session_id));
         let (requests_before, prompt_chars_before) = self.meter.reading();
+        self.meter.largest_prompt_chars.store(0, Ordering::Relaxed);
         let started = Instant::now();
         let sent = self
             .controller
@@ -376,6 +383,7 @@ impl Harness {
                         log.answer.push_str(text);
                     }
                 }
+                "assistantHistoryTrimmed" => log.history_trimmed = true,
                 "assistantDone" => break,
                 "assistantError" => {
                     log.error = Some(format!("{} {}", payload["code"], payload["message"]));
@@ -388,6 +396,7 @@ impl Harness {
         log.metrics = TurnMetrics {
             llm_requests: requests_after - requests_before,
             prompt_chars: prompt_chars_after - prompt_chars_before,
+            largest_prompt_chars: self.meter.largest_prompt_chars.load(Ordering::Relaxed),
             tool_result_chars: self
                 .tool_result_chars(&log.session_id)
                 .saturating_sub(tool_chars_before),
@@ -525,6 +534,7 @@ impl Harness {
                     "tools": run.tool_calls,
                     "llmRequests": run.metrics.llm_requests,
                     "promptChars": run.metrics.prompt_chars,
+                    "largestPromptChars": run.metrics.largest_prompt_chars,
                     "toolResultChars": run.metrics.tool_result_chars,
                     "secs": run.metrics.elapsed.as_secs_f64(),
                 })
@@ -1012,6 +1022,80 @@ async fn play_screenshots(harness: &mut Harness, truth: &ScreenshotTruth) {
     );
 }
 
+async fn play_long_conversation(harness: &mut Harness) {
+    let first = harness
+        .ask(
+            "long_1",
+            None,
+            "zh-CN",
+            "今年和我一起玩得最久的十个好友是谁？列出各自的分钟数。",
+        )
+        .await;
+    let session_id = first.session_id;
+    let runner_up = harness
+        .controller
+        .get_session(&session_id)
+        .ok()
+        .flatten()
+        .into_iter()
+        .flat_map(|session| session.messages)
+        .filter_map(|message| serde_json::from_str::<Value>(message.tool_content.as_deref()?).ok())
+        .find_map(|content| {
+            let row = rows(&content).get(1)?;
+            Some((
+                row["displayName"].as_str()?.to_string(),
+                row["coDays"].as_i64()?,
+            ))
+        });
+    for (node, question) in [
+        ("long_2", "最近去过的 50 个世界有哪些？"),
+        ("long_3", "其中最近一次去的时候，房间里都有谁，几点进出的？"),
+        ("long_4", "我的好友里有哪些互相认识的圈子？"),
+        ("long_5", "我收藏了哪些世界？"),
+        ("long_6", "最近哪些好友和我疏远了？"),
+        ("long_7", "今年每个月我各玩了多久？"),
+    ] {
+        harness
+            .ask(node, Some(session_id.clone()), "zh-CN", question)
+            .await;
+    }
+    let last = harness
+        .ask(
+            "long_8",
+            Some(session_id.clone()),
+            "zh-CN",
+            "回到第一个问题：排第二的是谁，一起玩了多少分钟？",
+        )
+        .await;
+    let days = harness
+        .ask(
+            "long_9",
+            Some(session_id),
+            "zh-CN",
+            "还是他：今年有多少天和我一起玩过？",
+        )
+        .await;
+    match runner_up {
+        Some((name, co_days)) => {
+            harness.check(
+                "long_8",
+                last.answer.contains(&name),
+                "the turn lost the runner-up of the first answer",
+            );
+            println!(
+                "long_9: {co_days} days expected; already in the first answer: {}",
+                first.answer.contains(&co_days.to_string())
+            );
+            harness.check(
+                "long_9",
+                days.answer.contains(&co_days.to_string()),
+                "the answer missed a detail that only the first tool result held",
+            );
+        }
+        None => println!("long_8: the first turn returned no ranking"),
+    }
+}
+
 async fn play_world_profile(harness: &mut Harness, world: &WorldTruth) {
     let mention = format!("[@{}](vrcx-0://world/open?id={})", world.name, world.id);
     let visits = harness
@@ -1327,6 +1411,9 @@ impl Scenarios {
                 None => println!("en_recent: no co-presence in the last 7 days"),
             }
         }
+        if self.runs("long_conversation") {
+            play_long_conversation(harness).await;
+        }
         if self.runs("screenshots") {
             match &self.truth.screenshots {
                 Some(truth) => play_screenshots(harness, truth).await,
@@ -1615,6 +1702,8 @@ const SCRIPTED_OWNER: &str = "usr_owner";
 struct ScriptedLlm {
     turns: Mutex<VecDeque<AssistantTurn>>,
     requests: Mutex<Vec<Vec<ChatMessage>>>,
+    window_chars: AtomicUsize,
+    text_before_refusal: Mutex<String>,
 }
 
 impl ScriptedLlm {
@@ -1654,6 +1743,24 @@ impl AssistantLlmClientPort for ScriptedLlm {
         mut on_text: Box<dyn FnMut(&str) + Send + 'a>,
     ) -> AssistantLlmFuture<'a, AssistantTurn> {
         self.requests.lock().unwrap().push(messages.to_vec());
+        let window = self.window_chars.load(Ordering::Relaxed);
+        let chars: usize = messages
+            .iter()
+            .filter_map(|message| message.content.as_deref())
+            .map(|content| content.chars().count())
+            .sum();
+        if window > 0 && chars > window {
+            let partial = self.text_before_refusal.lock().unwrap();
+            if !partial.is_empty() {
+                on_text(&partial);
+            }
+            return Box::pin(async {
+                Err(AssistantLlmError::Api {
+                    status: 400,
+                    message: "input is too long".into(),
+                })
+            });
+        }
         let turn = self.turns.lock().unwrap().pop_front();
         Box::pin(async move {
             let turn =
@@ -1858,6 +1965,90 @@ async fn scripted_broken_and_truncated_calls_come_back_as_tool_errors() {
         .contains("not a valid JSON object"));
     assert!(run.llm.last_tool_message(2).contains("output token limit"));
     assert_eq!(log.answer, "I could not look that up.");
+    run.finish().await;
+}
+
+#[tokio::test]
+async fn scripted_refused_long_history_is_sent_again_shorter_with_this_turns_results() {
+    let mut run = ScriptedRun::start(vec![
+        answer("Noted."),
+        answer("Noted again."),
+        tool_turn(
+            vec![call("call_1", "find_user", r#"{"name":"Alicia"}"#)],
+            "tool_calls",
+        ),
+        answer("You met Alicia."),
+    ])
+    .await;
+    let padding = "x".repeat(120_000);
+    let session = run.ask(&format!("one {padding}")).await.session_id;
+    let second = run
+        .rig
+        .harness
+        .ask(
+            "scripted",
+            Some(session.clone()),
+            "en",
+            &format!("two {padding}"),
+        )
+        .await;
+    assert!(!second.history_trimmed);
+    run.llm.window_chars.store(200_000, Ordering::Relaxed);
+
+    let third = run
+        .rig
+        .harness
+        .ask("scripted", Some(session), "en", "Who is Alicia?")
+        .await;
+
+    assert!(third.error.is_none(), "{:?}", third.error);
+    assert_eq!(third.answer, "You met Alicia.");
+    assert!(third.history_trimmed);
+    let requests = run.llm.requests.lock().unwrap().clone();
+    let asked = |request: usize| {
+        requests[request]
+            .iter()
+            .filter(|message| message.role == "user")
+            .filter_map(|message| message.content.as_deref()?.split(' ').next())
+            .map(str::to_string)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(requests.len(), 5);
+    assert_eq!(asked(2), ["one", "two", "Who"]);
+    assert_eq!(asked(3), ["two", "Who"]);
+    assert_eq!(asked(4), ["two", "Who"]);
+    assert!(run.llm.last_tool_message(4).contains("usr_alicia"));
+    run.finish().await;
+}
+
+#[tokio::test]
+async fn scripted_failure_after_text_started_is_not_sent_again() {
+    let mut run = ScriptedRun::start(vec![answer("Noted."), answer("Noted again.")]).await;
+    let padding = "x".repeat(120_000);
+    let session = run.ask(&format!("one {padding}")).await.session_id;
+    run.rig
+        .harness
+        .ask(
+            "scripted",
+            Some(session.clone()),
+            "en",
+            &format!("two {padding}"),
+        )
+        .await;
+    run.llm.window_chars.store(200_000, Ordering::Relaxed);
+    *run.llm.text_before_refusal.lock().unwrap() = "You met".into();
+
+    let third = run
+        .rig
+        .harness
+        .ask("scripted", Some(session), "en", "Who is Alicia?")
+        .await;
+
+    assert!(third.error.is_some());
+    assert!(!third.history_trimmed);
+    assert_eq!(third.answer, "You met");
+    assert_eq!(run.llm.requests.lock().unwrap().len(), 3);
+    assert_eq!(run.rig.harness.failures.drain(..).count(), 1);
     run.finish().await;
 }
 
