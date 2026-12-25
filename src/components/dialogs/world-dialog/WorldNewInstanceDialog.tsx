@@ -442,6 +442,7 @@ export function WorldNewInstanceDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <Tabs
+                    className="min-w-0"
                     value={form.selectedTab}
                     onValueChange={(value) => {
                         if (isWorldNewInstanceTab(value)) {
