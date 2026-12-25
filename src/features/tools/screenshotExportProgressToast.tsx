@@ -70,7 +70,7 @@ export function startScreenshotExportProgressToast({
     return {
         update(progress) {
             latestProgress = progress;
-            if (progress.finalizing && finalizingStartedAt === 0) {
+            if (progress.status === 'finalizing' && finalizingStartedAt === 0) {
                 finalizingStartedAt = Date.now();
                 clearSpinnerTimer();
                 spinnerTimer = window.setTimeout(

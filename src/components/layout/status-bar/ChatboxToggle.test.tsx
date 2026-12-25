@@ -78,9 +78,7 @@ function monitorAvailable(available: boolean) {
         hostCapabilities: {
             ...state.hostCapabilities,
             gameProcessMonitor: {
-                supported: true,
-                enabled: true,
-                available,
+                state: available ? 'available' : 'unavailable',
                 reason: ''
             }
         }

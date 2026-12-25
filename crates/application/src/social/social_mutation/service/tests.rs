@@ -244,7 +244,13 @@ fn apply_friend_request_accept_locally_reports_remote_ok_local_failed_when_persi
 fn write_friend_request_history_records_the_given_request_type() {
     let fixture = fixture("friend-request-history-only");
 
-    for history_type in ["FriendRequest", "CancelFriendRequest"] {
+    for (history_type, stored_type) in [
+        (FriendLogEntryType::FriendRequest, "FriendRequest"),
+        (
+            FriendLogEntryType::CancelFriendRequest,
+            "CancelFriendRequest",
+        ),
+    ] {
         let outcome = write_friend_request_history(
             &fixture.deps(),
             &OwnerId::new("usr_self"),
@@ -255,7 +261,7 @@ fn write_friend_request_history_records_the_given_request_type() {
 
         assert_eq!(outcome.status, SocialFriendMutationStatus::Applied);
         assert_eq!(
-            history_rows(&fixture.runtime, "usr_self", "usr_target", history_type),
+            history_rows(&fixture.runtime, "usr_self", "usr_target", stored_type),
             1
         );
     }

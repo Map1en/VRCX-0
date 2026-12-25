@@ -5,20 +5,19 @@ import { ActivityIcon } from 'lucide-react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { CapabilityState } from '@/platform/tauri/bindings';
+
 import { ActivityNoHistoryState } from './ActivityEmptyState';
 
-const mocks = vi.hoisted(() => ({
-    ingest: { supported: true, available: true }
+const mocks = vi.hoisted<{ ingest: { state: CapabilityState } }>(() => ({
+    ingest: { state: 'available' }
 }));
 
 vi.mock('@/state/runtimeStore', () => ({
     useRuntimeStore: <T,>(
         selector: (state: {
             hostCapabilities: {
-                runtimeGameLogIngest: {
-                    supported: boolean;
-                    available: boolean;
-                };
+                runtimeGameLogIngest: { state: CapabilityState };
             };
         }) => T
     ) => selector({ hostCapabilities: { runtimeGameLogIngest: mocks.ingest } })
@@ -49,7 +48,7 @@ afterEach(cleanup);
 
 describe('ActivityNoHistoryState', () => {
     it('asks to keep VRCX-0 running when game logs are being read', () => {
-        mocks.ingest = { supported: true, available: true };
+        mocks.ingest = { state: 'available' };
         renderState();
 
         expect(
@@ -59,7 +58,7 @@ describe('ActivityNoHistoryState', () => {
     });
 
     it('explains a missing log folder and links to the log import setting', () => {
-        mocks.ingest = { supported: true, available: false };
+        mocks.ingest = { state: 'unavailable' };
         renderState();
 
         expect(
@@ -73,7 +72,7 @@ describe('ActivityNoHistoryState', () => {
     });
 
     it('explains that this platform cannot record and offers no import', () => {
-        mocks.ingest = { supported: false, available: false };
+        mocks.ingest = { state: 'unsupported' };
         renderState();
 
         expect(

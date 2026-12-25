@@ -36,11 +36,18 @@ pub struct LegacyVrcxSource {
     pub version: i64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum LegacyVrcxMigrationState {
+    NotFound,
+    Available,
+    Blocked,
+}
+
 #[derive(Clone, Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct LegacyVrcxMigrationStatus {
-    pub detected: bool,
-    pub available: bool,
+    pub state: LegacyVrcxMigrationState,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub version: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -54,8 +61,7 @@ pub struct LegacyVrcxMigrationStatus {
 impl LegacyVrcxMigrationStatus {
     pub fn unavailable() -> Self {
         Self {
-            detected: false,
-            available: false,
+            state: LegacyVrcxMigrationState::NotFound,
             version: None,
             db_path: None,
             config_path: None,
@@ -65,8 +71,7 @@ impl LegacyVrcxMigrationStatus {
 
     pub fn from_source(source: &LegacyVrcxSource) -> Self {
         Self {
-            detected: true,
-            available: true,
+            state: LegacyVrcxMigrationState::Available,
             version: Some(source.version),
             db_path: Some(source.db_path.to_string_lossy().into_owned()),
             config_path: source
@@ -79,8 +84,7 @@ impl LegacyVrcxMigrationStatus {
 
     pub fn blocked(source: Option<&LegacyVrcxSource>, reason: String) -> Self {
         Self {
-            detected: true,
-            available: false,
+            state: LegacyVrcxMigrationState::Blocked,
             version: source.map(|source| source.version),
             db_path: source.map(|source| source.db_path.to_string_lossy().into_owned()),
             config_path: source

@@ -1,4 +1,4 @@
-use vrcx_0_core::game_log_parser::{GameLogEvent, GameLogEventKind};
+use vrcx_0_core::game_log_parser::{GameLogEvent, GameLogEventKind, ResourceLoadType};
 use vrcx_0_core::game_process::GameProcessEvent;
 
 use super::{
@@ -163,7 +163,7 @@ fn resource_load_without_write_does_not_emit_runtime_persisted_mirror() {
         &[event(
             "2026-05-14T00:00:00.000Z",
             GameLogEventKind::ResourceLoad {
-                resource_type: "ImageLoad".into(),
+                resource_type: ResourceLoadType::Image,
                 resource_url: "https://example.test/image.png".into(),
             },
         )],

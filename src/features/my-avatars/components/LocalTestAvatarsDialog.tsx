@@ -32,7 +32,7 @@ export function LocalTestAvatarsButton() {
     const { t } = useTranslation();
     const vrchatPathUnavailable = useRuntimeStore(
         (state) =>
-            state.hostCapabilities.vrchatPathDiscovery?.available === false
+            state.hostCapabilities.vrchatPathDiscovery.state !== 'available'
     );
     const [open, setOpen] = useState(false);
 

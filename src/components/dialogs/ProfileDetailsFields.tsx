@@ -28,6 +28,8 @@ import {
     InputGroupInput
 } from '@/ui/shadcn/input-group';
 
+import type { LanguageOptionsStatus } from './useSpokenLanguageSelection';
+
 type LanguageOption = { key: string; value: string };
 
 export function ProfileLanguagesField({
@@ -40,7 +42,7 @@ export function ProfileLanguagesField({
 }: {
     languageRows: LanguageOption[];
     availableLanguageOptions: LanguageOption[];
-    languageOptionsStatus: string;
+    languageOptionsStatus: LanguageOptionsStatus;
     busy: boolean;
     limit?: number;
     onChange: (languageKeys: string[]) => void;
@@ -60,13 +62,9 @@ export function ProfileLanguagesField({
             : availableLanguageOptions.map((option) => option.key);
     const languageInputDisabled =
         busy ||
-        languageOptionsStatus === 'running' ||
         selectedLanguageKeys.length >= limit ||
         !availableLanguageOptions.length;
-    const languageInputPlaceholder =
-        languageOptionsStatus === 'running'
-            ? t('dialog.user.loading.loading_languages')
-            : t('dialog.user.action.select_language');
+    const languageInputPlaceholder = t('dialog.user.action.select_language');
 
     return (
         <Field>

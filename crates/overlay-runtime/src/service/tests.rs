@@ -11,7 +11,7 @@ use vrcx_0_vr_overlay::{OverlaySize, OverlaySurfaceId, RgbaFrame};
 use vrcx_0_vr_overlay_backend::{
     BackendStartError, OverlayActivationButton, OverlayActorHandle, OverlayBackend,
     OverlayCommandError, OverlayPlacement, OverlayServiceCommand, OverlayServicePhase,
-    OverlaySurfaceConfig, VrDeviceSnapshot,
+    OverlaySurfaceConfig, TrackedDeviceHint, VrDeviceSnapshot,
 };
 
 use super::{
@@ -286,7 +286,7 @@ fn surface_config(value: &str) -> OverlaySurfaceConfig {
         size: OverlaySize::new(16, 8),
         physical_width_meters: 0.22,
         placement: OverlayPlacement::TrackedDeviceRelative {
-            device_hint: "left-hand".to_string(),
+            device_hint: TrackedDeviceHint::LeftHand,
         },
         activation_button: OverlayActivationButton::Grip,
         force_visible: false,

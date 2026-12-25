@@ -11,14 +11,12 @@ function progress(
     overrides: Partial<ScreenshotExportProgress> = {}
 ): ScreenshotExportProgress {
     return {
-        running: true,
-        finalizing: false,
+        status: 'writing',
         totalFiles: 4,
         writtenFiles: 0,
         skippedFiles: 0,
         totalBytes: 1000,
         writtenBytes: 0,
-        cancelled: false,
         error: null,
         outputPath: null,
         ...overrides
@@ -53,7 +51,7 @@ describe('resolveScreenshotExportToastView', () => {
 
     it('keeps the full bar during a short finalize and only then spins', () => {
         const finalizing = progress({
-            finalizing: true,
+            status: 'finalizing',
             writtenBytes: 1000,
             writtenFiles: 4
         });

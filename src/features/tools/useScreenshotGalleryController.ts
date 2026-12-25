@@ -298,7 +298,7 @@ export function useScreenshotGalleryController({
     useEffect(() => {
         if (
             !isGalleryMode ||
-            !screenshotCacheStatus?.available ||
+            screenshotCacheStatus?.state !== 'available' ||
             !isGalleryFolderPreferenceLoaded
         ) {
             return undefined;
@@ -328,7 +328,7 @@ export function useScreenshotGalleryController({
     }, [
         isGalleryFolderPreferenceLoaded,
         isGalleryMode,
-        screenshotCacheStatus?.available
+        screenshotCacheStatus?.state
     ]);
 
     useEffect(() => {

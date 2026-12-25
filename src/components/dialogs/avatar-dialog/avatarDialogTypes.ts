@@ -25,7 +25,6 @@ export type AvatarActionStatus =
     | 'gallery-upload'
     | 'gallery-edit'
     | 'cache'
-    | 'tags'
     | 'imposter'
     | 'avatar-block';
 

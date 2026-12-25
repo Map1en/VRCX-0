@@ -26,7 +26,7 @@ pub use background_capabilities::{
     BackgroundDiscordActivityPayload, BackgroundDiscordPresenceCommand,
     BackgroundDiscordPresenceState, BackgroundPresenceAutomationResult,
     BackgroundPresenceAutomationState, BackgroundPresenceFacts, BackgroundPresenceFactsInput,
-    DiscordPresenceLabels, PresenceAutomationRuleKind, PresencePlayer,
+    DiscordPresenceLabels, PresenceAutomationOutcome, PresenceAutomationRuleKind, PresencePlayer,
 };
 pub use game_client::{
     DebugLoggingOutcome, DebugLoggingOutcomeKind, GameClientActions, GameClientCacheActions,
@@ -75,6 +75,7 @@ pub use registry_backup::{
     registry_backup_import_json, registry_backup_list, registry_backup_maintenance_run,
     registry_backup_prepare_export, registry_backup_restore,
     registry_backup_restore_prompt_acknowledge, RegistryBackupExport, RegistryBackupHostActions,
-    RegistryBackupMaintenanceMode, RegistryBackupMaintenanceResult, RegistryBackupSnapshot,
+    RegistryBackupMaintenanceMode, RegistryBackupMaintenanceOutcome,
+    RegistryBackupMaintenanceResult, RegistryBackupSnapshot,
 };
 pub use worker::{OverflowPolicy, RuntimeJobHandler, RuntimePushReport};

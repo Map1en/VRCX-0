@@ -21,13 +21,15 @@ import {
 } from '@/shared/utils/imageUpload';
 import { normalizeString } from '@/shared/utils/string';
 
+import type { WorldActionStatus } from './worldDialogTypes';
+
 interface UseWorldImageUploadInput {
     world: WorldProfileRecord | null;
     canManageWorld: boolean;
     currentEndpoint: string;
     profileWorldId: string;
-    actionStatusRef: MutableRefObject<string>;
-    setActionStatus: Dispatch<SetStateAction<string>>;
+    actionStatusRef: MutableRefObject<WorldActionStatus>;
+    setActionStatus: Dispatch<SetStateAction<WorldActionStatus>>;
     activeWorldTargetRef: MutableRefObject<{
         worldId: string;
         endpoint: string;

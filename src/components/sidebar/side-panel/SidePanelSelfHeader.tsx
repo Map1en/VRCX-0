@@ -106,7 +106,8 @@ export function SidePanelSelfHeader() {
     const { statusPresets } = useFriendsSidebarPreferences();
     const confirm = useModalStore((state) => state.confirm);
     const gameIsolationAvailable = useRuntimeStore(
-        (state) => state.hostCapabilities.gameProcessMonitor.available
+        (state) =>
+            state.hostCapabilities.gameProcessMonitor.state === 'available'
     );
     const gameIsolationEnabled = useRuntimeStore(
         (state) => state.gameIsolation.enabled

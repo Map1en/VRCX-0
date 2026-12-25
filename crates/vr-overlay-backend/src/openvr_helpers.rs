@@ -5,7 +5,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use vrcx_0_vr_overlay::RgbaFrame;
 
-use super::types::{OverlayActivationButton, OverlayPlacement, VrDeviceStatus};
+use super::types::{OverlayActivationButton, OverlayPlacement, TrackedDeviceHint, VrDeviceStatus};
 
 pub(super) fn load_overlay_fn_table() -> Result<&'static openvr_sys::VR_IVROverlay_FnTable, String>
 {
@@ -83,20 +83,20 @@ pub(super) fn is_oculus_tracking_system(value: Option<&str>) -> bool {
 
 pub(super) fn surface_transform(placement: &OverlayPlacement) -> Matrix3x4 {
     match placement {
-        OverlayPlacement::TrackedDeviceRelative { device_hint } if device_hint == "left-hand" => {
-            Matrix3x4([
-                [0.0, 0.0, -1.0, -0.07],
-                [0.0, -1.0, 0.0, -0.05],
-                [-1.0, 0.0, 0.0, 0.06],
-            ])
-        }
-        OverlayPlacement::TrackedDeviceRelative { device_hint } if device_hint == "right-hand" => {
-            Matrix3x4([
-                [0.0, 0.0, 1.0, 0.07],
-                [0.0, -1.0, 0.0, -0.05],
-                [1.0, 0.0, 0.0, 0.06],
-            ])
-        }
+        OverlayPlacement::TrackedDeviceRelative {
+            device_hint: TrackedDeviceHint::LeftHand,
+        } => Matrix3x4([
+            [0.0, 0.0, -1.0, -0.07],
+            [0.0, -1.0, 0.0, -0.05],
+            [-1.0, 0.0, 0.0, 0.06],
+        ]),
+        OverlayPlacement::TrackedDeviceRelative {
+            device_hint: TrackedDeviceHint::RightHand,
+        } => Matrix3x4([
+            [0.0, 0.0, 1.0, 0.07],
+            [0.0, -1.0, 0.0, -0.05],
+            [1.0, 0.0, 0.0, 0.06],
+        ]),
         OverlayPlacement::HeadLocked {
             offset_y_meters,
             distance_meters,
@@ -104,11 +104,6 @@ pub(super) fn surface_transform(placement: &OverlayPlacement) -> Matrix3x4 {
             [1.0, 0.0, 0.0, 0.0],
             [0.0, 1.0, 0.0, *offset_y_meters],
             [0.0, 0.0, 1.0, -distance_meters],
-        ]),
-        OverlayPlacement::TrackedDeviceRelative { .. } => Matrix3x4([
-            [1.0, 0.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0, 0.035],
-            [0.0, 0.0, 1.0, 0.055],
         ]),
     }
 }

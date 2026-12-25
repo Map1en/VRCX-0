@@ -47,6 +47,7 @@ import {
     ProfileLanguagesField,
     ProfileLinksField
 } from '../ProfileDetailsFields';
+import type { LanguageOptionsStatus } from '../useSpokenLanguageSelection';
 import type { useCurrentUserSocialStatusDialog } from './useCurrentUserSocialStatusDialog';
 import { normalizeSelfStatusInput } from './userProfileFields';
 import type {
@@ -413,7 +414,7 @@ export function UserProfileDetailsFields({
     setDraft: Dispatch<SetStateAction<ProfileDetailsDraft>>;
     languageRows: LanguageOption[];
     availableLanguageOptions: LanguageOption[];
-    languageOptionsStatus: string;
+    languageOptionsStatus: LanguageOptionsStatus;
 }) {
     const { t } = useTranslation();
 

@@ -94,10 +94,10 @@ export function isToolCapabilityAvailable(
     }
     if (hostCapabilities) {
         return capabilities.every((capability) => {
-            const status = hostCapabilities[capability];
+            const { state } = hostCapabilities[capability];
             return tool?.requiredCapabilityMode === 'supported'
-                ? status.supported && status.enabled
-                : status.available;
+                ? state !== 'unsupported'
+                : state === 'available';
         });
     }
     if (tool?.requiredCapabilityMode === 'supported') {

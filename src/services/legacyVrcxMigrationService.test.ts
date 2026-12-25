@@ -31,7 +31,7 @@ describe('legacyVrcxMigrationService', () => {
     beforeEach(() => {
         vi.resetAllMocks();
         commandMocks.appGetLegacyVrcxForceMigrationStatus.mockResolvedValue({
-            available: true,
+            state: 'available',
             dbPath: 'C:/Users/Example/AppData/Roaming/VRCX/VRCX.sqlite3'
         });
         commandMocks.appIsLegacyVrcxRunning.mockResolvedValue(false);
@@ -60,7 +60,7 @@ describe('legacyVrcxMigrationService', () => {
         const options = createPromptOptions();
         commandMocks.appGetLegacyVrcxForceMigrationStatus.mockResolvedValueOnce(
             {
-                available: false,
+                state: 'blocked',
                 reason: 'Legacy DB is too new.'
             }
         );

@@ -11,8 +11,8 @@ use vrcx_0_vr_overlay::{OverlaySurfaceId, RgbaFrame};
 use super::super::{
     policy::WristVisibilityPolicy,
     types::{
-        BackendStartError, OverlayPlacement, OverlaySurfaceConfig, VrDeviceRole, VrDeviceSnapshot,
-        VrDeviceStatus,
+        BackendStartError, OverlayPlacement, OverlaySurfaceConfig, TrackedDeviceHint, VrDeviceRole,
+        VrDeviceSnapshot, VrDeviceStatus,
     },
 };
 use super::backend::load_entry;
@@ -403,7 +403,7 @@ impl SessionContext {
     }
 
     fn register_surface(&mut self, config: OverlaySurfaceConfig) -> Result<(), String> {
-        let attachment = parse_attachment(&config.placement)?;
+        let attachment = placement_attachment(&config.placement);
         if let Some(existing) = self.surfaces.get_mut(&config.surface_id) {
             if existing.width == config.size.width && existing.height == config.size.height {
                 existing.attachment = attachment;
@@ -626,33 +626,32 @@ fn create_overlay_session(
     Ok((session, frame_waiter, frame_stream))
 }
 
-fn parse_attachment(placement: &OverlayPlacement) -> Result<Attachment, String> {
+fn placement_attachment(placement: &OverlayPlacement) -> Attachment {
     match placement {
-        OverlayPlacement::TrackedDeviceRelative { device_hint } => match device_hint.as_str() {
-            "left-hand" => Ok(Attachment::Hand(Hand::Left)),
-            "right-hand" => Ok(Attachment::Hand(Hand::Right)),
-            _ => Err(format!("unknown tracked device hint '{device_hint}'")),
+        OverlayPlacement::TrackedDeviceRelative { device_hint } => match device_hint {
+            TrackedDeviceHint::LeftHand => Attachment::Hand(Hand::Left),
+            TrackedDeviceHint::RightHand => Attachment::Hand(Hand::Right),
         },
-        OverlayPlacement::HeadLocked { .. } => Ok(Attachment::Head),
+        OverlayPlacement::HeadLocked { .. } => Attachment::Head,
     }
 }
 
 fn placement_pose(placement: &OverlayPlacement) -> xr::Posef {
     match placement {
-        OverlayPlacement::TrackedDeviceRelative { device_hint } if device_hint == "left-hand" => {
-            matrix3x4_to_posef([
-                [0.0, 0.0, -1.0, -0.07],
-                [0.0, -1.0, 0.0, -0.05],
-                [-1.0, 0.0, 0.0, 0.06],
-            ])
-        }
-        OverlayPlacement::TrackedDeviceRelative { device_hint } if device_hint == "right-hand" => {
-            matrix3x4_to_posef([
-                [0.0, 0.0, 1.0, 0.07],
-                [0.0, -1.0, 0.0, -0.05],
-                [1.0, 0.0, 0.0, 0.06],
-            ])
-        }
+        OverlayPlacement::TrackedDeviceRelative {
+            device_hint: TrackedDeviceHint::LeftHand,
+        } => matrix3x4_to_posef([
+            [0.0, 0.0, -1.0, -0.07],
+            [0.0, -1.0, 0.0, -0.05],
+            [-1.0, 0.0, 0.0, 0.06],
+        ]),
+        OverlayPlacement::TrackedDeviceRelative {
+            device_hint: TrackedDeviceHint::RightHand,
+        } => matrix3x4_to_posef([
+            [0.0, 0.0, 1.0, 0.07],
+            [0.0, -1.0, 0.0, -0.05],
+            [1.0, 0.0, 0.0, 0.06],
+        ]),
         OverlayPlacement::HeadLocked {
             offset_y_meters,
             distance_meters,
@@ -660,11 +659,6 @@ fn placement_pose(placement: &OverlayPlacement) -> xr::Posef {
             [1.0, 0.0, 0.0, 0.0],
             [0.0, 1.0, 0.0, *offset_y_meters],
             [0.0, 0.0, 1.0, -distance_meters],
-        ]),
-        OverlayPlacement::TrackedDeviceRelative { .. } => matrix3x4_to_posef([
-            [1.0, 0.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0, 0.035],
-            [0.0, 0.0, 1.0, 0.055],
         ]),
     }
 }

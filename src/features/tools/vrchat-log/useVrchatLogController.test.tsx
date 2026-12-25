@@ -70,9 +70,7 @@ beforeEach(() => {
         hostCapabilities: {
             ...state.hostCapabilities,
             vrchatPathDiscovery: {
-                available: true,
-                enabled: true,
-                supported: true
+                state: 'available'
             }
         }
     }));

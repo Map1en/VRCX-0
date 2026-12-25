@@ -29,8 +29,8 @@ async function refreshGameLogCapabilityIfPrewatching() {
     const capabilities = useRuntimeStore.getState().hostCapabilities;
     if (
         capabilities?.platform !== 'linux' ||
-        capabilities?.gameLogWatcher?.available ||
-        !capabilities?.vrchatPathDiscovery?.available
+        capabilities?.gameLogWatcher?.state === 'available' ||
+        capabilities?.vrchatPathDiscovery?.state !== 'available'
     ) {
         return;
     }

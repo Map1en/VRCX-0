@@ -3,7 +3,7 @@ use vrcx_0_contracts::game_log::{
     GameLogLocationTimeUpdate, GameLogPortalSpawnEntry, GameLogResourceLoadEntry,
     GameLogWriteBatch,
 };
-use vrcx_0_core::game_log_parser::{GameLogEvent, GameLogEventKind};
+use vrcx_0_core::game_log_parser::{GameLogEvent, GameLogEventKind, ResourceLoadType};
 use vrcx_0_core::game_process::GameProcessEvent;
 use vrcx_0_core::location::parse_location;
 
@@ -247,7 +247,7 @@ impl GameLogIngestEngine {
                 } => self.ingest_resource_load(
                     &mut output.batch,
                     event,
-                    resource_type,
+                    *resource_type,
                     resource_url,
                     options.log_resource_load,
                 ),
@@ -559,7 +559,7 @@ impl GameLogIngestEngine {
         &mut self,
         batch: &mut GameLogWriteBatch,
         event: &GameLogEvent,
-        resource_type: &str,
+        resource_type: ResourceLoadType,
         resource_url: &str,
         log_resource_load: bool,
     ) {
@@ -574,7 +574,7 @@ impl GameLogIngestEngine {
         batch.resource_loads.push(GameLogResourceLoadEntry {
             created_at: event.created_at.clone(),
             resource_url: resource_url.to_string(),
-            resource_type: resource_type.to_string(),
+            resource_type: resource_type.as_str().to_string(),
             location: self.state.current_location.clone(),
         });
     }

@@ -10,11 +10,11 @@ use vrcx_0_core::screenshots::{
     plan_screenshot_zip_entries, screenshot_export_file_name, ScreenshotZipEntry,
 };
 use vrcx_0_core::screenshots::{
-    FavoriteScreenshots, ScreenshotExportProgress, ScreenshotExternalDirectory,
-    ScreenshotExternalDirectoryChange, ScreenshotFacet, ScreenshotFilter, ScreenshotPrintInput,
-    ScreenshotQueryResult, ScreenshotShareFacts, ScreenshotShareMessage, ScreenshotShareProgress,
-    ScreenshotShareRecord, ScreenshotShareSendResult, ScreenshotShareTarget,
-    ScreenshotShareTargetInput,
+    FavoriteScreenshots, ScreenshotExportProgress, ScreenshotExportStatus,
+    ScreenshotExternalDirectory, ScreenshotExternalDirectoryChange, ScreenshotFacet,
+    ScreenshotFilter, ScreenshotPrintInput, ScreenshotQueryResult, ScreenshotShareFacts,
+    ScreenshotShareMessage, ScreenshotShareProgress, ScreenshotShareRecord,
+    ScreenshotShareSendResult, ScreenshotShareTarget, ScreenshotShareTargetInput,
 };
 use vrcx_0_media::screenshot_print::compose_screenshot_print;
 use vrcx_0_outbound_adapters::screenshots::{
@@ -712,7 +712,7 @@ impl DesktopScreenshotRuntime {
                 }
                 *last = Instant::now();
                 self.event_bus.emit(ScreenshotExportProgress {
-                    running: true,
+                    status: ScreenshotExportStatus::Writing,
                     total_files,
                     written_files,
                     total_bytes,
@@ -722,8 +722,7 @@ impl DesktopScreenshotRuntime {
             },
             &|| {
                 self.event_bus.emit(ScreenshotExportProgress {
-                    running: true,
-                    finalizing: true,
+                    status: ScreenshotExportStatus::Finalizing,
                     total_files,
                     written_files: total_files,
                     total_bytes,

@@ -274,14 +274,14 @@ describe('runtimeStore render mirrors', () => {
     it('mirrors database upgrade open state into system hosts', () => {
         useRuntimeStore.getState().setDatabaseUpgradeState({
             open: true,
-            phase: 'copying',
+            phase: 'running',
             fromVersion: 17,
             toVersion: 18
         });
 
         expect(useRuntimeStore.getState().databaseUpgrade).toMatchObject({
             open: true,
-            phase: 'copying',
+            phase: 'running',
             fromVersion: 17,
             toVersion: 18
         });
@@ -290,7 +290,7 @@ describe('runtimeStore render mirrors', () => {
         );
 
         useRuntimeStore.getState().setDatabaseUpgradeState({
-            phase: 'done'
+            phase: 'completed'
         });
         expect(useRuntimeStore.getState().systemHosts.databaseUpgradeOpen).toBe(
             true

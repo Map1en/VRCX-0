@@ -669,7 +669,7 @@ fn apply_friend_upsert(
             FriendLogHistoryOutput {
                 row_id: 0,
                 created_at: entry.created_at.clone(),
-                r#type: history.entry_type.to_string(),
+                r#type: history.entry_type.as_str().to_string(),
                 user_id: plan.user_id.clone(),
                 display_name: plan.display_name.clone(),
                 previous_display_name: history.previous_display_name.clone(),

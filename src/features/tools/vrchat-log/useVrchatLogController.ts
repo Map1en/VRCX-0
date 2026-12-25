@@ -96,7 +96,7 @@ export function useVrchatLogController() {
         (file) => file.fileName === selectedFileName
     );
     const selectedIsLatest = Boolean(selectedFile?.latest);
-    const vrchatPathUnavailable = vrchatPathStatus?.available === false;
+    const vrchatPathUnavailable = vrchatPathStatus.state !== 'available';
     const categoryOptions = useMemo(() => {
         const nextCategories = [...knownCategories];
         for (const category of selectedCategories) {

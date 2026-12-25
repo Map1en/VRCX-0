@@ -21,6 +21,7 @@ import { useVrchatConfigStore } from '@/state/vrchatConfigStore';
 
 import type { WorldWorldSideData } from './useWorldDialogData';
 import type { useWorldDialogRuntimeState } from './useWorldDialogRuntimeState';
+import type { WorldActionStatus } from './worldDialogTypes';
 
 type WorldRecord = ReturnType<typeof worldProfileRepository.normalize>;
 type RuntimeState = ReturnType<typeof useWorldDialogRuntimeState>;
@@ -36,8 +37,8 @@ interface UseWorldActionsInput {
     worldDialogShortName: string;
     isHomeWorld: boolean;
     canUpdateHome: boolean;
-    actionStatusRef: MutableRefObject<string>;
-    setActionStatus: Dispatch<SetStateAction<string>>;
+    actionStatusRef: MutableRefObject<WorldActionStatus>;
+    setActionStatus: Dispatch<SetStateAction<WorldActionStatus>>;
     activeWorldTargetRef: MutableRefObject<{
         worldId: string;
         endpoint: string;

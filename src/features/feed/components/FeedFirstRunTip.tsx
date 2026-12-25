@@ -65,7 +65,8 @@ export function FeedFirstRunTip() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const gameLogImportSupported = useRuntimeStore(
-        (state) => state.hostCapabilities.runtimeGameLogIngest.supported
+        (state) =>
+            state.hostCapabilities.runtimeGameLogIngest.state !== 'unsupported'
     );
     const { visible, dismiss } = useFirstRunTipVisibility();
 

@@ -1,4 +1,7 @@
-use super::{plan_friend_log_upsert, FriendLogCurrent, FriendLogHistoryPlan, FriendLogUpsertInput};
+use super::{
+    plan_friend_log_upsert, FriendLogCurrent, FriendLogEntryType, FriendLogHistoryPlan,
+    FriendLogUpsertInput,
+};
 
 fn upsert<'a>(display_name: &'a str, trust_level: &'a str) -> FriendLogUpsertInput<'a> {
     FriendLogUpsertInput {
@@ -19,7 +22,7 @@ fn current<'a>(display_name: &'a str, trust_level: &'a str) -> FriendLogCurrent<
 }
 
 fn history(
-    entry_type: &'static str,
+    entry_type: FriendLogEntryType,
     previous_display_name: &str,
     previous_trust_level: &str,
 ) -> FriendLogHistoryPlan {
@@ -40,7 +43,10 @@ fn a_new_friend_gets_a_friend_row_with_visitor_and_unknown_defaults() {
     assert_eq!(plan.display_name, "Unknown");
     assert_eq!(plan.trust_level, "Visitor");
     assert_eq!(plan.friend_number, 12);
-    assert_eq!(plan.history, vec![history("Friend", "", "")]);
+    assert_eq!(
+        plan.history,
+        vec![history(FriendLogEntryType::Friend, "", "")]
+    );
 }
 
 #[test]
@@ -57,8 +63,8 @@ fn a_rename_and_trust_change_record_their_previous_values() {
     assert_eq!(
         plan.history,
         vec![
-            history("DisplayName", "Old Name", ""),
-            history("TrustLevel", "", "Known User"),
+            history(FriendLogEntryType::DisplayName, "Old Name", ""),
+            history(FriendLogEntryType::TrustLevel, "", "Known User"),
         ]
     );
 }
@@ -114,7 +120,10 @@ fn forced_history_appends_a_friend_row_for_an_existing_friend() {
     .unwrap()
     .unwrap();
 
-    assert_eq!(plan.history, vec![history("Friend", "", "")]);
+    assert_eq!(
+        plan.history,
+        vec![history(FriendLogEntryType::Friend, "", "")]
+    );
 }
 
 #[test]

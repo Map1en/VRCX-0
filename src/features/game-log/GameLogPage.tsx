@@ -73,10 +73,12 @@ export function GameLogPage({ embedded = false }: { embedded?: boolean } = {}) {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const gameLogIngestSupported = useRuntimeStore(
-        (state) => state.hostCapabilities.runtimeGameLogIngest.supported
+        (state) =>
+            state.hostCapabilities.runtimeGameLogIngest.state !== 'unsupported'
     );
     const gameLogIngestAvailable = useRuntimeStore(
-        (state) => state.hostCapabilities.runtimeGameLogIngest.available
+        (state) =>
+            state.hostCapabilities.runtimeGameLogIngest.state === 'available'
     );
     const {
         annotations,

@@ -31,7 +31,7 @@ vi.mock('react-i18next', async (importOriginal) => ({
 vi.mock('@/state/runtimeStore', () => ({
     useRuntimeStore: (select: (state: unknown) => unknown) =>
         select({
-            hostCapabilities: { screenshotCache: { available: true } },
+            hostCapabilities: { screenshotCache: { state: 'available' } },
             auth: {}
         })
 }));

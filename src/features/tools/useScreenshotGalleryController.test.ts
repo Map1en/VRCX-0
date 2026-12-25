@@ -59,9 +59,7 @@ describe('useScreenshotGalleryController', () => {
                     isGalleryMode: true,
                     routeFolder,
                     screenshotCacheStatus: {
-                        supported: true,
-                        enabled: true,
-                        available: true,
+                        state: 'available',
                         reason: ''
                     },
                     setSearchParams

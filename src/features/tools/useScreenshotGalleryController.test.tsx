@@ -34,9 +34,7 @@ describe('returning to the screenshot gallery', () => {
                         isGalleryMode: false,
                         routeFolder,
                         screenshotCacheStatus: {
-                            supported: true,
-                            enabled: false,
-                            available: false
+                            state: 'unavailable'
                         },
                         setSearchParams
                     });

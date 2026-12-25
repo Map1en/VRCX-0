@@ -63,12 +63,11 @@ function getHostCapabilityStatus(key: HostCapabilityKey): HostCapabilityStatus {
 }
 
 export function isHostCapabilityAvailable(key: HostCapabilityKey): boolean {
-    return getHostCapabilityStatus(key).available;
+    return getHostCapabilityStatus(key).state === 'available';
 }
 
 export function isHostCapabilitySupported(key: HostCapabilityKey): boolean {
-    const status = getHostCapabilityStatus(key);
-    return status.supported && status.enabled;
+    return getHostCapabilityStatus(key).state !== 'unsupported';
 }
 
 export function getHostCapabilityUnavailableReason(

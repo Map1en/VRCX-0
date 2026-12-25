@@ -19,7 +19,8 @@ export function useSettingsSearch(
         (state) => state.hostCapabilities.platform
     );
     const gameLogIngest = useRuntimeStore(
-        (state) => state.hostCapabilities.runtimeGameLogIngest.supported
+        (state) =>
+            state.hostCapabilities.runtimeGameLogIngest.state !== 'unsupported'
     );
     const index = useMemo(
         () =>

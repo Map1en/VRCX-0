@@ -12,6 +12,7 @@ import type {
     WorldTagsUpdate
 } from '../WorldOwnerEditDialogs';
 import type { useWorldDialogRuntimeState } from './useWorldDialogRuntimeState';
+import type { WorldActionStatus } from './worldDialogTypes';
 
 type RuntimeState = ReturnType<typeof useWorldDialogRuntimeState>;
 type WorldPatch = Omit<WorldUpdateRequest, 'id'>;
@@ -23,7 +24,7 @@ interface SaveWorldPatchMessages {
 }
 
 interface UseWorldDialogOwnerActionsInput {
-    actionStatusRef: MutableRefObject<string>;
+    actionStatusRef: MutableRefObject<WorldActionStatus>;
     canManageWorld: boolean;
     closeDialog: RuntimeState['closeDialog'];
     confirm: RuntimeState['confirm'];
@@ -31,7 +32,7 @@ interface UseWorldDialogOwnerActionsInput {
     currentUserId: string | null;
     isCurrentWorldTarget: (worldId: string, endpoint: string) => boolean;
     prompt: RuntimeState['prompt'];
-    setActionStatus: Dispatch<SetStateAction<string>>;
+    setActionStatus: Dispatch<SetStateAction<WorldActionStatus>>;
     setHasPersistData: Dispatch<SetStateAction<boolean>>;
     setOwnerEditor: Dispatch<SetStateAction<string>>;
     setWorld: Dispatch<SetStateAction<WorldProfileRecord | null>>;

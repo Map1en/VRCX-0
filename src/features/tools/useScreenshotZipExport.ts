@@ -30,7 +30,10 @@ export function useScreenshotZipExport() {
 
         const unsubscribe = subscribeScreenshotExportProgress((progress) => {
             session.progress = progress;
-            if (!progress.running) {
+            if (
+                progress.status !== 'writing' &&
+                progress.status !== 'finalizing'
+            ) {
                 return;
             }
             session.progressToast ??= startScreenshotExportProgressToast({
@@ -55,7 +58,7 @@ export function useScreenshotZipExport() {
                 paths,
                 groupByFolder
             );
-            if (session.progress?.cancelled) {
+            if (session.progress?.status === 'cancelled') {
                 toast.add({
                     type: 'warning',
                     title: t('message.screenshot_metadata.export_cancelled')

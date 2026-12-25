@@ -88,7 +88,7 @@ export async function promptLegacyVrcxForceMigration({
         return;
     }
 
-    if (!status?.available) {
+    if (status?.state !== 'available') {
         await showLegacyMigrationFailure(
             { alert, t },
             status?.reason ||

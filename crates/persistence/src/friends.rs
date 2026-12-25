@@ -17,7 +17,8 @@ use crate::realtime::{ensure_realtime_tables, normalize_user_table_prefix};
 use crate::Error;
 use vrcx_0_contracts::realtime::{FriendLogDelete, FriendLogUpsert};
 use vrcx_0_core::friend_log::{
-    plan_friend_log_upsert, FriendLogCurrent, FriendLogUpsertInput, FriendLogUpsertPlan,
+    plan_friend_log_upsert, FriendLogCurrent, FriendLogEntryType, FriendLogUpsertInput,
+    FriendLogUpsertPlan,
 };
 
 pub fn friend_log_current_list(
@@ -443,7 +444,7 @@ pub(crate) fn current_friend_trust_level(entry: &FriendLogCurrentEntryInput) -> 
 
 struct FriendLogHistoryEntry<'a> {
     created_at: &'a str,
-    entry_type: &'a str,
+    entry_type: FriendLogEntryType,
     user_id: &'a str,
     display_name: &'a str,
     previous_display_name: &'a str,
@@ -589,7 +590,7 @@ pub(crate) fn delete_friend_log_current(
             user_prefix,
             &FriendLogHistoryEntry {
                 created_at: &entry.created_at,
-                entry_type: "Unfriend",
+                entry_type: FriendLogEntryType::Unfriend,
                 user_id: &existing.user_id,
                 display_name: &existing.display_name,
                 previous_display_name: "",
@@ -613,7 +614,7 @@ fn add_friend_log_history(
         ),
         &ParamsBuilder::new()
             .set("created_at", entry.created_at)
-            .set("type", entry.entry_type)
+            .set("type", entry.entry_type.as_str())
             .set("user_id", entry.user_id)
             .set("display_name", entry.display_name)
             .set("previous_display_name", entry.previous_display_name)

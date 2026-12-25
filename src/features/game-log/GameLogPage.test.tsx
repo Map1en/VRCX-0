@@ -10,6 +10,7 @@ import type {
     GameLogSession,
     GameLogViewMode
 } from '@/components/game-log/gameLogTypes';
+import type { CapabilityState } from '@/platform/tauri/bindings';
 import {
     createUnavailableHostCapabilities,
     useRuntimeStore
@@ -31,21 +32,11 @@ const mocks = vi.hoisted<{
     isLoading: false
 }));
 
-const availableCapability = {
-    supported: true,
-    enabled: true,
-    available: true
-};
-
-function setGameLogIngest(supported: boolean, available: boolean) {
+function setGameLogIngest(state: CapabilityState) {
     useRuntimeStore.setState({
         hostCapabilities: {
             ...createUnavailableHostCapabilities(),
-            runtimeGameLogIngest: {
-                ...availableCapability,
-                supported,
-                available
-            }
+            runtimeGameLogIngest: { state }
         }
     });
 }
@@ -197,7 +188,7 @@ describe('GameLogPage', () => {
     });
 
     it('asks to keep VRCX-0 running and offers the log backfill when there is no history', async () => {
-        setGameLogIngest(true, true);
+        setGameLogIngest('available');
         mocks.rows = [];
         mocks.gameLogDisabled = false;
         renderPage();
@@ -218,7 +209,7 @@ describe('GameLogPage', () => {
     });
 
     it('points to the recording setting instead of the warning when recording is off and nothing is saved', async () => {
-        setGameLogIngest(true, true);
+        setGameLogIngest('available');
         mocks.rows = [];
         renderPage();
 
@@ -241,7 +232,7 @@ describe('GameLogPage', () => {
     });
 
     it('keeps the recording warning hidden while a history-less game log reloads', () => {
-        setGameLogIngest(true, true);
+        setGameLogIngest('available');
         mocks.rows = [];
         mocks.isLoading = true;
         renderPage();
@@ -257,7 +248,7 @@ describe('GameLogPage', () => {
     });
 
     it('offers manual log import when the VRChat log folder is not found', () => {
-        setGameLogIngest(true, false);
+        setGameLogIngest('unavailable');
         mocks.rows = [];
         mocks.gameLogDisabled = false;
         renderPage();
@@ -273,7 +264,7 @@ describe('GameLogPage', () => {
     });
 
     it('explains that game activity cannot be recorded on unsupported platforms', () => {
-        setGameLogIngest(false, false);
+        setGameLogIngest('unsupported');
         mocks.rows = [];
         mocks.gameLogDisabled = false;
         renderPage();

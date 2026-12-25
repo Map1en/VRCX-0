@@ -1,4 +1,5 @@
 use super::*;
+use vrcx_0_contracts::LegacyVrcxMigrationState;
 
 struct TestDir {
     path: PathBuf,
@@ -74,8 +75,7 @@ fn existing_vrcx0_target_skips_auto_migration_without_version_gate() {
     let discovery = discover_legacy_vrcx_migration(&target_db, &target_config);
 
     assert!(discovery.importable_source.is_none());
-    assert!(!discovery.status.detected);
-    assert!(!discovery.status.available);
+    assert_eq!(discovery.status.state, LegacyVrcxMigrationState::NotFound);
     assert_eq!(discovery.status.version, None);
 }
 

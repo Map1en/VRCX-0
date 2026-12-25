@@ -27,5 +27,5 @@ pub use openxr_backend::{probe_runtime as probe_openxr_runtime, OpenXrOverlayBac
 pub use status::{OverlayServicePhase, OverlayServiceStatus};
 pub use types::{
     BackendStartError, BackendStartErrorReason, OverlayActivationButton, OverlayPlacement,
-    OverlaySurfaceConfig, VrDeviceRole, VrDeviceSnapshot, VrDeviceStatus,
+    OverlaySurfaceConfig, TrackedDeviceHint, VrDeviceRole, VrDeviceSnapshot, VrDeviceStatus,
 };

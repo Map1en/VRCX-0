@@ -50,26 +50,34 @@ pub struct NotificationMarkSeenBatchResult {
     pub last_error: Option<String>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NotificationRemoteActionErrorKind {
+    Terminal,
+    Retryable,
+    NotFound,
+}
+
 pub struct NotificationRemoteActionError {
     message: String,
-    retryable: bool,
-    not_found: bool,
+    kind: NotificationRemoteActionErrorKind,
 }
 
 impl NotificationRemoteActionError {
     pub fn terminal(error: impl ToString) -> Self {
         Self {
             message: error.to_string(),
-            retryable: false,
-            not_found: false,
+            kind: NotificationRemoteActionErrorKind::Terminal,
         }
     }
 
     pub fn response(payload: &Value, status: i32) -> Self {
         Self {
             message: response_error_message(payload, status),
-            retryable: status == 429 || status >= 500,
-            not_found: status == 404,
+            kind: match status {
+                404 => NotificationRemoteActionErrorKind::NotFound,
+                429 | 500.. => NotificationRemoteActionErrorKind::Retryable,
+                _ => NotificationRemoteActionErrorKind::Terminal,
+            },
         }
     }
 }
@@ -107,7 +115,7 @@ async fn mark_notifications_seen_batch_with_delay(
         let attempts = crate::wire_count(attempts);
         let (state, message) = match result {
             Ok(()) => (NotificationMarkSeenItemState::Succeeded, String::new()),
-            Err(error) if error.not_found => {
+            Err(error) if error.kind == NotificationRemoteActionErrorKind::NotFound => {
                 (NotificationMarkSeenItemState::Succeeded, error.message)
             }
             Err(error) => {
@@ -146,7 +154,10 @@ async fn mark_remote_with_backoff(
     for attempt in 0..=NOTIFICATION_MARK_SEEN_MAX_RETRIES {
         match actions.mark_remote(item).await {
             Ok(()) => return (attempt + 1, Ok(())),
-            Err(error) if error.retryable && attempt < NOTIFICATION_MARK_SEEN_MAX_RETRIES => {
+            Err(error)
+                if error.kind == NotificationRemoteActionErrorKind::Retryable
+                    && attempt < NOTIFICATION_MARK_SEEN_MAX_RETRIES =>
+            {
                 tokio::time::sleep(base_delay.saturating_mul(2u32.saturating_pow(attempt as u32)))
                     .await;
             }

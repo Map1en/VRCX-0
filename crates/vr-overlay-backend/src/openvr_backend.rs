@@ -24,7 +24,7 @@ use super::{
     policy::WristVisibilityPolicy,
     types::{
         BackendStartError, OverlayActivationButton, OverlayPlacement, OverlaySurfaceConfig,
-        VrDeviceSnapshot,
+        TrackedDeviceHint, VrDeviceSnapshot,
     },
 };
 use openvr_devices::{snapshot_openvr_devices, string_property, BatteryReadingState};
@@ -37,34 +37,26 @@ const OPENVR_CONTEXT_IN_USE_MESSAGE: &str =
 static OPENVR_CONTEXT_OWNED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-enum TrackedDeviceResolutionError {
-    UnknownHint {
-        device_hint: String,
-    },
-    Unavailable {
-        device_hint: String,
-        left: String,
-        right: String,
-        connected: String,
-    },
+struct TrackedDeviceUnavailable {
+    device_hint: TrackedDeviceHint,
+    left: String,
+    right: String,
+    connected: String,
 }
 
-impl std::fmt::Display for TrackedDeviceResolutionError {
+impl std::fmt::Display for TrackedDeviceUnavailable {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::UnknownHint { device_hint } => {
-                write!(formatter, "unknown tracked device hint '{device_hint}'")
-            }
-            Self::Unavailable {
-                device_hint,
-                left,
-                right,
-                connected,
-            } => write!(
-                formatter,
-                "tracked device '{device_hint}' is unavailable; controller_roles={{left:{left}, right:{right}}}; connected_devices=[{connected}]"
-            ),
-        }
+        let Self {
+            device_hint,
+            left,
+            right,
+            connected,
+        } = self;
+        write!(
+            formatter,
+            "tracked device '{}' is unavailable; controller_roles={{left:{left}, right:{right}}}; connected_devices=[{connected}]",
+            device_hint.as_str()
+        )
     }
 }
 
@@ -658,7 +650,7 @@ impl OpenVrOverlayBackend {
                 }
                 Some(device)
             }
-            Err(error @ TrackedDeviceResolutionError::Unavailable { .. }) => {
+            Err(error) => {
                 tracing::warn!(
                     error = %error,
                     surface_id = config.surface_id.as_str(),
@@ -666,7 +658,6 @@ impl OpenVrOverlayBackend {
                 );
                 None
             }
-            Err(error) => return Err(error.to_string()),
         };
         if let Some(surface) = self.surfaces.get_mut(&config.surface_id) {
             surface.transform_device = transform_device;
@@ -965,20 +956,15 @@ fn device_button_pressed(
 fn resolve_device(
     system: &openvr::System,
     placement: &OverlayPlacement,
-) -> Result<TrackedDeviceIndex, TrackedDeviceResolutionError> {
+) -> Result<TrackedDeviceIndex, TrackedDeviceUnavailable> {
     match placement {
         OverlayPlacement::TrackedDeviceRelative { device_hint } => {
-            let role = match device_hint.as_str() {
-                "right-hand" => Some(TrackedControllerRole::RightHand),
-                "left-hand" => Some(TrackedControllerRole::LeftHand),
-                _ => {
-                    return Err(TrackedDeviceResolutionError::UnknownHint {
-                        device_hint: device_hint.clone(),
-                    })
-                }
+            let role = match device_hint {
+                TrackedDeviceHint::RightHand => TrackedControllerRole::RightHand,
+                TrackedDeviceHint::LeftHand => TrackedControllerRole::LeftHand,
             };
-            resolve_controller_device(system, role.unwrap())
-                .ok_or_else(|| tracked_device_unavailable_error(system, device_hint))
+            resolve_controller_device(system, role)
+                .ok_or_else(|| tracked_device_unavailable(system, *device_hint))
         }
         OverlayPlacement::HeadLocked { .. } => Ok(tracked_device_index::HMD),
     }
@@ -1041,15 +1027,15 @@ fn controller_role_hint(
     }
 }
 
-fn tracked_device_unavailable_error(
+fn tracked_device_unavailable(
     system: &openvr::System,
-    device_hint: &str,
-) -> TrackedDeviceResolutionError {
+    device_hint: TrackedDeviceHint,
+) -> TrackedDeviceUnavailable {
     let left = controller_role_index(system, TrackedControllerRole::LeftHand);
     let right = controller_role_index(system, TrackedControllerRole::RightHand);
     let connected = tracked_device_diagnostics(system);
-    TrackedDeviceResolutionError::Unavailable {
-        device_hint: device_hint.to_string(),
+    TrackedDeviceUnavailable {
+        device_hint,
         left,
         right,
         connected,

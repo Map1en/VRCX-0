@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use serde_json::Value;
 use vrcx_0_application_game::{
     build_background_presence_facts, run_background_presence_automation,
-    BackgroundPresenceAutomationState, BackgroundPresenceFactsInput,
+    BackgroundPresenceAutomationState, BackgroundPresenceFactsInput, PresenceAutomationOutcome,
 };
 
 use super::{
@@ -111,7 +111,7 @@ pub(in crate::state) async fn run_background_presence_tick(
             tracing::warn!("ignored background presence automation update rejected by realtime");
         }
     }
-    if result.applied {
+    if result.outcome == PresenceAutomationOutcome::Applied {
         tracing::info!(
             patch = %result.patch.as_value(),
             rules = ?result.matched_rule_ids,
@@ -125,7 +125,10 @@ pub(in crate::state) async fn run_background_presence_tick(
     }
     context.background_jobs.mark_completed(
         BACKGROUND_PRESENCE_AUTOMATION_JOB,
-        format!("Background presence automation tick: {}.", result.reason),
+        format!(
+            "Background presence automation tick: {}.",
+            result.outcome.as_str()
+        ),
     );
     context.background_jobs.mark_scheduled(
         BACKGROUND_PRESENCE_AUTOMATION_JOB,

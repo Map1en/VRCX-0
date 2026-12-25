@@ -54,6 +54,7 @@ import {
     useWorldInstanceActions
 } from './useWorldInstanceActions';
 import { normalizeMinimumAvatarPerformance } from './worldDialogHelpers';
+import type { WorldActionStatus } from './worldDialogTypes';
 import type {
     NewInstanceAfterCreateAction,
     WorldNewInstanceForm
@@ -106,7 +107,7 @@ function renderCreateFlow(
     isGameRunning = false,
     options: InstanceCreateOptions | null = createOptions
 ) {
-    const actionStatusRef = { current: 'idle' };
+    const actionStatusRef: { current: WorldActionStatus } = { current: 'idle' };
     const { result } = renderHook(() =>
         useWorldInstanceActions({
             world: worldProfileRepository.normalize({

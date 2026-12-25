@@ -29,6 +29,7 @@ import {
     normalizeMinimumAvatarPerformance,
     normalizeNewInstanceSeed
 } from './worldDialogHelpers';
+import type { WorldActionStatus } from './worldDialogTypes';
 import { pickInstanceCreateOptionIds } from './worldInstanceCreateOptions';
 import {
     INSTANCE_DIALOG_DISPLAY_NAME_KEY,
@@ -80,8 +81,8 @@ interface UseWorldInstanceActionsInput {
     profileWorldId: string;
     newInstanceGroups: InstanceGroupOption[];
     loadNewInstanceGroups: () => Promise<InstanceGroupOption[]>;
-    actionStatusRef: MutableRefObject<string>;
-    setActionStatus: Dispatch<SetStateAction<string>>;
+    actionStatusRef: MutableRefObject<WorldActionStatus>;
+    setActionStatus: Dispatch<SetStateAction<WorldActionStatus>>;
     isCurrentWorldTarget: (worldId: string, endpoint: string) => boolean;
     showLaunchDialog: LaunchStoreState['showLaunchDialog'];
 }

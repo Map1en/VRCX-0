@@ -776,12 +776,11 @@ pub(super) fn local_group_id(group: &str) -> Result<i64> {
         .map_err(|_| Error::Custom(format!("Invalid local favorite group id: {group}")))
 }
 
-pub(super) fn kind_equivalent_favorite_types(kind: &str) -> &'static [&'static str] {
+pub(super) fn kind_equivalent_favorite_types(kind: FavoriteEntityKind) -> &'static [&'static str] {
     match kind {
-        "world" => &["world", "vrcPlusWorld"],
-        "avatar" => &["avatar"],
-        "friend" => &["friend"],
-        _ => &[],
+        FavoriteEntityKind::World => &["world", "vrcPlusWorld"],
+        FavoriteEntityKind::Avatar => &["avatar"],
+        FavoriteEntityKind::Friend => &["friend"],
     }
 }
 
@@ -791,7 +790,7 @@ pub(super) fn favorite_group_count_key(favorite_type: &str, group: &str) -> Stri
 
 pub(super) async fn fetch_online_favorite_index(
     deps: &FavoriteTransferDeps<'_>,
-    kind: &str,
+    kind: FavoriteEntityKind,
 ) -> Result<OnlineFavoriteIndex> {
     let equivalent_types = kind_equivalent_favorite_types(kind);
     let mut by_object_id = HashMap::new();
@@ -904,12 +903,11 @@ async fn precheck_remote_target(
         return Ok(None);
     }
 
-    let kind = input.kind.as_str();
     let favorite_type = remote_favorite_type(input);
     let favorite_type_name = favorite_type.as_str();
     let target_group = normalize_text(&input.target.group);
 
-    let index = fetch_online_favorite_index(deps, kind).await?;
+    let index = fetch_online_favorite_index(deps, input.kind).await?;
     let capacity = fetch_favorite_group_capacity(deps, favorite_type_name).await?;
     let current_count = index
         .group_counts
@@ -1177,11 +1175,16 @@ mod tests {
     #[test]
     fn kind_equivalent_favorite_types_maps_world_to_world_and_vrc_plus_world() {
         assert_eq!(
-            kind_equivalent_favorite_types("world"),
+            kind_equivalent_favorite_types(FavoriteEntityKind::World),
             &["world", "vrcPlusWorld"]
         );
-        assert_eq!(kind_equivalent_favorite_types("avatar"), &["avatar"]);
-        assert_eq!(kind_equivalent_favorite_types("friend"), &["friend"]);
-        assert!(kind_equivalent_favorite_types("unknown").is_empty());
+        assert_eq!(
+            kind_equivalent_favorite_types(FavoriteEntityKind::Avatar),
+            &["avatar"]
+        );
+        assert_eq!(
+            kind_equivalent_favorite_types(FavoriteEntityKind::Friend),
+            &["friend"]
+        );
     }
 }

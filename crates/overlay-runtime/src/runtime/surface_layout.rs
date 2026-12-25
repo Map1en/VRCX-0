@@ -1,5 +1,7 @@
 use vrcx_0_vr_overlay::{OverlaySize, OverlaySurfaceId, MAIN_SURFACE_ID};
-use vrcx_0_vr_overlay_backend::{OverlayActivationButton, OverlayPlacement, OverlaySurfaceConfig};
+use vrcx_0_vr_overlay_backend::{
+    OverlayActivationButton, OverlayPlacement, OverlaySurfaceConfig, TrackedDeviceHint,
+};
 
 use crate::config::{
     HmdNotificationPosition, HmdNotificationStyle, VrOverlayRuntimeConfig, WristOverlayHand,
@@ -50,9 +52,9 @@ fn wrist_surface_configs(
         .into_iter()
         .map(|surface_id| {
             let device_hint = if surface_id.as_str() == "wrist-right" {
-                "right-hand"
+                TrackedDeviceHint::RightHand
             } else {
-                "left-hand"
+                TrackedDeviceHint::LeftHand
             };
             wrist_surface_config(
                 surface_id.as_str(),
@@ -78,7 +80,7 @@ pub(super) fn wrist_surface_ids(hand: WristOverlayHand) -> Vec<OverlaySurfaceId>
 
 fn wrist_surface_config(
     surface_id: &str,
-    device_hint: &str,
+    device_hint: TrackedDeviceHint,
     size: WristOverlaySizePreset,
     button: OverlayActivationButton,
     force_visible: bool,
@@ -87,9 +89,7 @@ fn wrist_surface_config(
         surface_id: OverlaySurfaceId::new(surface_id),
         size: size.overlay_size(),
         physical_width_meters: size.physical_width_meters(),
-        placement: OverlayPlacement::TrackedDeviceRelative {
-            device_hint: device_hint.to_string(),
-        },
+        placement: OverlayPlacement::TrackedDeviceRelative { device_hint },
         activation_button: button,
         force_visible,
     }

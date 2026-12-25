@@ -186,7 +186,7 @@ export function RecapSummaryPage({
     >({});
     const snapshot = useRuntimeStore((state) => state.auth.currentUserSnapshot);
     const screenshotsReadable = useRuntimeStore(
-        (state) => state.hostCapabilities.screenshotCache?.available === true
+        (state) => state.hostCapabilities.screenshotCache?.state === 'available'
     );
     const avatarUrl =
         userImage(snapshot, AVATAR_RESOLUTION) ||

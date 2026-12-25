@@ -60,7 +60,8 @@ export function SettingsAdvancedTabContent({
     advanced
 }: SettingsAdvancedTabContentProps) {
     const gameLogPersistenceSupported = useRuntimeStore(
-        (state) => state.hostCapabilities.runtimeGameLogIngest.supported
+        (state) =>
+            state.hostCapabilities.runtimeGameLogIngest.state !== 'unsupported'
     );
     const {
         prefs,

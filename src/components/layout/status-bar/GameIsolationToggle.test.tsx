@@ -145,9 +145,7 @@ beforeEach(() => {
         hostCapabilities: {
             ...state.hostCapabilities,
             gameProcessMonitor: {
-                supported: true,
-                enabled: true,
-                available: true,
+                state: 'available',
                 reason: ''
             }
         }
@@ -171,7 +169,7 @@ describe('status bar game isolation', () => {
                 ...state.hostCapabilities,
                 gameProcessMonitor: {
                     ...state.hostCapabilities.gameProcessMonitor,
-                    available: false
+                    state: 'unavailable'
                 }
             }
         }));

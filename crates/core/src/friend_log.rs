@@ -17,9 +17,32 @@ pub struct FriendLogCurrent<'a> {
     pub friend_number: i64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FriendLogEntryType {
+    Friend,
+    Unfriend,
+    FriendRequest,
+    CancelFriendRequest,
+    DisplayName,
+    TrustLevel,
+}
+
+impl FriendLogEntryType {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Friend => "Friend",
+            Self::Unfriend => "Unfriend",
+            Self::FriendRequest => "FriendRequest",
+            Self::CancelFriendRequest => "CancelFriendRequest",
+            Self::DisplayName => "DisplayName",
+            Self::TrustLevel => "TrustLevel",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FriendLogHistoryPlan {
-    pub entry_type: &'static str,
+    pub entry_type: FriendLogEntryType,
     pub previous_display_name: String,
     pub previous_trust_level: String,
 }
@@ -72,16 +95,24 @@ pub fn plan_friend_log_upsert<E>(
             && display_name != "Unknown"
             && display_name != existing_display_name;
         if renamed {
-            history.push(history_row("DisplayName", existing_display_name, ""));
+            history.push(history_row(
+                FriendLogEntryType::DisplayName,
+                existing_display_name,
+                "",
+            ));
         }
         if trust_level_changed(existing_trust_level, trust_level) {
-            history.push(history_row("TrustLevel", "", existing_trust_level));
+            history.push(history_row(
+                FriendLogEntryType::TrustLevel,
+                "",
+                existing_trust_level,
+            ));
         }
         if entry.force_history {
-            history.push(history_row("Friend", "", ""));
+            history.push(history_row(FriendLogEntryType::Friend, "", ""));
         }
     } else {
-        history.push(history_row("Friend", "", ""));
+        history.push(history_row(FriendLogEntryType::Friend, "", ""));
     }
     Ok(Some(FriendLogUpsertPlan {
         user_id: user_id.to_string(),

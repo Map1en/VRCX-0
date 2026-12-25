@@ -40,7 +40,8 @@ use vrcx_0_application_core::{
     RuntimeTaskExecutor, SessionHostRuntime, TaskStopToken,
 };
 use vrcx_0_application_game::{
-    ProcessMonitor, RegistryBackupMaintenanceMode, RegistryBackupMaintenanceResult,
+    ProcessMonitor, RegistryBackupMaintenanceMode, RegistryBackupMaintenanceOutcome,
+    RegistryBackupMaintenanceResult,
 };
 use vrcx_0_composition::{
     Result, RuntimeHostDesktopAssemblyDeps, RuntimeHostOptions, RuntimeHostProfile,
@@ -837,7 +838,7 @@ impl DesktopRuntimeProfileExtension {
                     };
                     match result {
                         Ok(result) => {
-                            if result.auto_backup_created {
+                            if result.outcome == RegistryBackupMaintenanceOutcome::BackupCreated {
                                 emit_profile_background_info(
                                     &desktop_assembly,
                                     &backend_runtime,
@@ -1160,7 +1161,7 @@ fn run_coordinated_registry_backup_maintenance(
                     .checked_duration_since(completed.completed_at)
                     .is_some_and(|elapsed| elapsed <= REGISTRY_BACKUP_FOREGROUND_REUSE_WINDOW)
         }) {
-            if !completed.result.restore_prompt_check_deferred {
+            if completed.result.outcome != RegistryBackupMaintenanceOutcome::RestorePromptDeferred {
                 return Ok(completed.result.clone());
             }
             let result = run_foreground_followup()?;
@@ -1348,14 +1349,11 @@ mod background {
         use std::cell::Cell;
 
         fn result(
-            restore_prompt_check_deferred: bool,
+            outcome: RegistryBackupMaintenanceOutcome,
             detail: &str,
         ) -> RegistryBackupMaintenanceResult {
             RegistryBackupMaintenanceResult {
-                auto_backup_created: false,
-                restore_prompt_needed: false,
-                restore_prompt_backup_date: None,
-                restore_prompt_check_deferred,
+                outcome,
                 detail: detail.into(),
             }
         }
@@ -1373,11 +1371,11 @@ mod background {
                 RegistryBackupMaintenanceMode::Silent,
                 || {
                     full_runs.set(full_runs.get() + 1);
-                    Ok(result(false, "background"))
+                    Ok(result(RegistryBackupMaintenanceOutcome::Idle, "background"))
                 },
                 || {
                     followup_runs.set(followup_runs.get() + 1);
-                    Ok(result(false, "followup"))
+                    Ok(result(RegistryBackupMaintenanceOutcome::Idle, "followup"))
                 },
             )
             .unwrap();
@@ -1387,11 +1385,11 @@ mod background {
                 RegistryBackupMaintenanceMode::Foreground,
                 || {
                     full_runs.set(full_runs.get() + 1);
-                    Ok(result(false, "foreground"))
+                    Ok(result(RegistryBackupMaintenanceOutcome::Idle, "foreground"))
                 },
                 || {
                     followup_runs.set(followup_runs.get() + 1);
-                    Ok(result(false, "followup"))
+                    Ok(result(RegistryBackupMaintenanceOutcome::Idle, "followup"))
                 },
             )
             .unwrap();
@@ -1414,11 +1412,14 @@ mod background {
                 RegistryBackupMaintenanceMode::Silent,
                 || {
                     full_runs.set(full_runs.get() + 1);
-                    Ok(result(true, "background-deferred"))
+                    Ok(result(
+                        RegistryBackupMaintenanceOutcome::RestorePromptDeferred,
+                        "background-deferred",
+                    ))
                 },
                 || {
                     followup_runs.set(followup_runs.get() + 1);
-                    Ok(result(false, "unexpected"))
+                    Ok(result(RegistryBackupMaintenanceOutcome::Idle, "unexpected"))
                 },
             )
             .unwrap();
@@ -1428,11 +1429,17 @@ mod background {
                 RegistryBackupMaintenanceMode::Foreground,
                 || {
                     full_runs.set(full_runs.get() + 1);
-                    Ok(result(false, "foreground-full"))
+                    Ok(result(
+                        RegistryBackupMaintenanceOutcome::Idle,
+                        "foreground-full",
+                    ))
                 },
                 || {
                     followup_runs.set(followup_runs.get() + 1);
-                    Ok(result(false, "foreground-followup"))
+                    Ok(result(
+                        RegistryBackupMaintenanceOutcome::Idle,
+                        "foreground-followup",
+                    ))
                 },
             )
             .unwrap();

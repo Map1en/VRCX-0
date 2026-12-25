@@ -27,7 +27,7 @@ export function resolveScreenshotExportToastView(
               : 0;
 
     if (
-        progress.finalizing &&
+        progress.status === 'finalizing' &&
         finalizingElapsedMs >= SCREENSHOT_EXPORT_SPINNER_DELAY_MS
     ) {
         return { kind: 'spinner', writtenFiles: progress.writtenFiles };

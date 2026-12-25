@@ -160,11 +160,11 @@ fn pronouns_rule_writes_truncated_pronouns_and_skips_rewriting_the_same_value_br
     let mut state = BackgroundPresenceAutomationState::default();
     update_presence_write_timestamps(&mut state, &changed, 1_000);
     assert_eq!(
-        throttle_skip_reason(&changed, throttle, 10_000, &state),
-        Some("pronouns-throttled")
+        throttle_skip_outcome(&changed, throttle, 10_000, &state),
+        Some(PresenceAutomationOutcome::PronounsThrottled)
     );
     assert_eq!(
-        throttle_skip_reason(&changed, throttle, 16_000, &state),
+        throttle_skip_outcome(&changed, throttle, 16_000, &state),
         None
     );
 }

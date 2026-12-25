@@ -32,7 +32,8 @@ export function GameIsolationToggle(): ReactElement | null {
     const anchorRef = useRef<HTMLSpanElement>(null);
     const [updating, setUpdating] = useState(false);
     const available = useRuntimeStore(
-        (state) => state.hostCapabilities.gameProcessMonitor.available
+        (state) =>
+            state.hostCapabilities.gameProcessMonitor.state === 'available'
     );
     const enabled = useRuntimeStore((state) => state.gameIsolation.enabled);
     const isGameRunning = useRuntimeStore(

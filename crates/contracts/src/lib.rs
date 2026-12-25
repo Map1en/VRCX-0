@@ -62,8 +62,8 @@ pub use favorites::{
     SavedGroupFavoritesSnapshot, VrchatFavoriteType,
 };
 pub use legacy_migration::{
-    LegacyMigrationPaths, LegacyMigrationProgress, LegacyVrcxDiscovery, LegacyVrcxMigrationStatus,
-    LegacyVrcxSource,
+    LegacyMigrationPaths, LegacyMigrationProgress, LegacyVrcxDiscovery, LegacyVrcxMigrationState,
+    LegacyVrcxMigrationStatus, LegacyVrcxSource,
 };
 pub use llm::{
     AssistantTurn, ChatMessage, FunctionCall, LlmEndpointDetectModelsResult, LlmModelReasoning,

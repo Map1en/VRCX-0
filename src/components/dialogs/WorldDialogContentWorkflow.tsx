@@ -24,6 +24,7 @@ import { useWorldDialogRuntimeState } from './world-dialog/useWorldDialogRuntime
 import { useWorldImageUpload } from './world-dialog/useWorldImageUpload';
 import { useWorldInstanceActions } from './world-dialog/useWorldInstanceActions';
 import { WorldDialogTabbedView } from './world-dialog/WorldDialogTabbedView';
+import type { WorldActionStatus } from './world-dialog/worldDialogTypes';
 import { WorldNewInstanceDialog } from './world-dialog/WorldNewInstanceDialog';
 import {
     WorldAllowedDomainsDialog,
@@ -97,9 +98,9 @@ export function WorldDialogContentWorkflow({
         updateEntityDialogMetadata
     } = useWorldDialogRuntimeState();
 
-    const [actionStatus, setActionStatus] = useState('idle');
+    const [actionStatus, setActionStatus] = useState<WorldActionStatus>('idle');
     const [ownerEditor, setOwnerEditor] = useState('');
-    const actionStatusRef = useRef('idle');
+    const actionStatusRef = useRef<WorldActionStatus>('idle');
     const memoRevisionRef = useRef(0);
     const activeWorldTargetRef = useRef<{
         worldId: string;

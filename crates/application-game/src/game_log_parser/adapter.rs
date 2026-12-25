@@ -1,5 +1,5 @@
 use vrchat_output_log::{InstanceTransition, LogEvent, ResourceKind};
-use vrcx_0_core::game_log_parser::{clean_location, GameLogEventKind};
+use vrcx_0_core::game_log_parser::{clean_location, GameLogEventKind, ResourceLoadType};
 
 use super::context::LogContext;
 use super::rules;
@@ -105,7 +105,7 @@ fn translate(
                 return None;
             }
             GameLogEventKind::ResourceLoad {
-                resource_type: resource_type(kind)?.into(),
+                resource_type: resource_type(kind)?,
                 resource_url: url,
             }
         }
@@ -152,10 +152,10 @@ fn translate(
     Some(kind)
 }
 
-fn resource_type(kind: ResourceKind) -> Option<&'static str> {
+fn resource_type(kind: ResourceKind) -> Option<ResourceLoadType> {
     match kind {
-        ResourceKind::String => Some("StringLoad"),
-        ResourceKind::Image => Some("ImageLoad"),
+        ResourceKind::String => Some(ResourceLoadType::String),
+        ResourceKind::Image => Some(ResourceLoadType::Image),
         _ => None,
     }
 }

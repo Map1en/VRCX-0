@@ -148,7 +148,7 @@ export function ActivityPageImpl() {
         homeWorldIdFrom(state.auth.currentUserSnapshot?.homeLocation)
     );
     const screenshotsAvailable = useRuntimeStore(
-        (state) => state.hostCapabilities.screenshotCache?.available === true
+        (state) => state.hostCapabilities.screenshotCache?.state === 'available'
     );
     const palette = useActivityPalette(skinElement, isDarkMode);
     const todayDate = useTodayDate();

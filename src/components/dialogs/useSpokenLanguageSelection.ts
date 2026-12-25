@@ -6,13 +6,17 @@ import {
 } from '@/shared/utils/userLanguage';
 import { useVrchatConfigStore } from '@/state/vrchatConfigStore';
 
+export type LanguageOptionsStatus = 'ready' | 'error';
+
 export function useSpokenLanguageSelection(selectedKeys: readonly string[]) {
     const vrchatConfig = useVrchatConfigStore((state) => state.snapshot);
     const languageOptions = useMemo(() => {
         const options = normalizeLanguageOptionsFromConfig(vrchatConfig);
         return options.length ? options : fallbackLanguageOptions();
     }, [vrchatConfig]);
-    const languageOptionsStatus = vrchatConfig ? 'ready' : 'error';
+    const languageOptionsStatus: LanguageOptionsStatus = vrchatConfig
+        ? 'ready'
+        : 'error';
     const languageOptionsMap = useMemo(
         () => new Map(languageOptions.map((option) => [option.key, option])),
         [languageOptions]

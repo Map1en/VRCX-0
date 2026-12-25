@@ -50,17 +50,28 @@ pub struct ScreenshotBackfillProgress {
     pub total: u32,
 }
 
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type,
+)]
+#[serde(rename_all = "camelCase")]
+pub enum ScreenshotExportStatus {
+    #[default]
+    Writing,
+    Finalizing,
+    Completed,
+    Cancelled,
+    Failed,
+}
+
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ScreenshotExportProgress {
-    pub running: bool,
-    pub finalizing: bool,
+    pub status: ScreenshotExportStatus,
     pub total_files: u32,
     pub written_files: u32,
     pub skipped_files: u32,
     pub total_bytes: u64,
     pub written_bytes: u64,
-    pub cancelled: bool,
     pub error: Option<String>,
     pub output_path: Option<String>,
 }

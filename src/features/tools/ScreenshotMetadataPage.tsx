@@ -115,6 +115,8 @@ export function ScreenshotMetadataPage() {
     const screenshotCacheStatus = useRuntimeStore(
         (state) => state.hostCapabilities.screenshotCache
     );
+    const screenshotCacheAvailable =
+        screenshotCacheStatus?.state === 'available';
     const currentUserSnapshot = useRuntimeStore(
         (state) => state.auth.currentUserSnapshot
     );
@@ -205,7 +207,7 @@ export function ScreenshotMetadataPage() {
         missingCount: favoritesMissingCount,
         reloadFavorites,
         setFavorite
-    } = useScreenshotFavorites(Boolean(screenshotCacheStatus?.available));
+    } = useScreenshotFavorites(screenshotCacheAvailable);
     const lastScanAt = scanStatus?.lastScanAt;
     const [directoryRevision, setDirectoryRevision] = useState(0);
     const [externalDirectories, setExternalDirectories] = useState<
@@ -220,7 +222,6 @@ export function ScreenshotMetadataPage() {
             setExternalDirectories(directories);
         }
     }, []);
-    const screenshotCacheAvailable = Boolean(screenshotCacheStatus?.available);
     useEffect(() => {
         if (!screenshotCacheAvailable) return undefined;
         let active = true;
@@ -251,7 +252,7 @@ export function ScreenshotMetadataPage() {
         activeExternalDirectories
     );
     const { peopleFacets, worldFacets } = useScreenshotSearchFacets(
-        Boolean(screenshotCacheStatus?.available),
+        screenshotCacheAvailable,
         `${lastScanAt ?? ''}:${directoryRevision}`
     );
     const peopleSections = useScreenshotPeopleSections(
@@ -943,7 +944,7 @@ export function ScreenshotMetadataPage() {
     }, [routeFilter]);
 
     const fileDropActive = useFileDropTarget({
-        enabled: Boolean(screenshotCacheStatus?.available),
+        enabled: screenshotCacheAvailable,
         onDrop: (paths) => {
             const [path] = paths;
             resetSearchContext({ clearQuery: true });
@@ -959,7 +960,7 @@ export function ScreenshotMetadataPage() {
         }
     });
 
-    if (!screenshotCacheStatus?.available) {
+    if (!screenshotCacheAvailable) {
         return (
             <PageScaffold className="screenshot-metadata-page flex-1">
                 <ToolPageHeader toolKey="screenshot-metadata" />

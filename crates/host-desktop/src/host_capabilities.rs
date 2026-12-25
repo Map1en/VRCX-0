@@ -6,12 +6,18 @@ pub use vrcx_0_platform::host_capabilities::{
 };
 use vrcx_0_platform::Error;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum CapabilityState {
+    Available,
+    Unavailable,
+    Unsupported,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityStatus {
-    pub supported: bool,
-    pub enabled: bool,
-    pub available: bool,
+    pub state: CapabilityState,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
 }
@@ -63,9 +69,7 @@ pub enum HostCapability {
 impl CapabilityStatus {
     fn available() -> Self {
         Self {
-            supported: true,
-            enabled: true,
-            available: true,
+            state: CapabilityState::Available,
             reason: None,
         }
     }
@@ -73,20 +77,20 @@ impl CapabilityStatus {
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn unavailable(reason: &str) -> Self {
         Self {
-            supported: true,
-            enabled: true,
-            available: false,
+            state: CapabilityState::Unavailable,
             reason: Some(reason.to_string()),
         }
     }
 
     fn unsupported(label: &str, platform: impl std::fmt::Display) -> Self {
         Self {
-            supported: false,
-            enabled: false,
-            available: false,
+            state: CapabilityState::Unsupported,
             reason: Some(format!("{label} is not supported on {platform}")),
         }
+    }
+
+    fn is_available(&self) -> bool {
+        self.state == CapabilityState::Available
     }
 }
 
@@ -251,13 +255,14 @@ fn wine_host_capabilities(
     let vrchat_launch_pipe = wine_capability_status(HostCapability::VrchatLaunchPipe);
     let screenshot_cache = wine_capability_status(HostCapability::ScreenshotCache);
 
-    let runtime_game_client_lifecycle = if game_launch.available && game_log_watcher.available {
-        available.clone()
-    } else if !game_launch.available {
-        game_launch.clone()
-    } else {
-        game_log_watcher.clone()
-    };
+    let runtime_game_client_lifecycle =
+        if game_launch.is_available() && game_log_watcher.is_available() {
+            available.clone()
+        } else if !game_launch.is_available() {
+            game_launch.clone()
+        } else {
+            game_log_watcher.clone()
+        };
 
     HostCapabilities {
         platform,
@@ -329,7 +334,7 @@ fn host_capability_status(capability: HostCapability) -> CapabilityStatus {
 
 pub fn require_host_capability(capability: HostCapability) -> Result<(), Error> {
     let status = host_capability_status(capability);
-    if status.available {
+    if status.is_available() {
         return Ok(());
     }
 
@@ -344,7 +349,7 @@ pub fn require_host_capability(capability: HostCapability) -> Result<(), Error> 
 
 pub fn require_host_capability_supported(capability: HostCapability) -> Result<(), Error> {
     let status = host_capability_status(capability);
-    if status.supported && status.enabled {
+    if status.state != CapabilityState::Unsupported {
         return Ok(());
     }
 
@@ -358,7 +363,7 @@ pub fn require_host_capability_supported(capability: HostCapability) -> Result<(
 }
 
 pub fn is_host_capability_available(capability: HostCapability) -> bool {
-    host_capability_status(capability).available
+    host_capability_status(capability).is_available()
 }
 
 #[cfg(test)]

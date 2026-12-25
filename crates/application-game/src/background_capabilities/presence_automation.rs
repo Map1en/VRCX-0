@@ -32,8 +32,8 @@ pub use rules::{
 };
 use write_back::{
     build_patch_with_time_restore, changed_patch, complete_time_restores,
-    has_location_scoped_changes, merge_object_patch, stable_location_skip_reason,
-    throttle_skip_reason, update_presence_write_timestamps, PresenceAutomationThrottle, TimeHold,
+    has_location_scoped_changes, merge_object_patch, stable_location_skip_outcome,
+    throttle_skip_outcome, update_presence_write_timestamps, PresenceAutomationThrottle, TimeHold,
     TimeRestoreSnapshot,
 };
 
@@ -78,11 +78,42 @@ impl BackgroundPresenceAutomationState {
     }
 }
 
-#[derive(Clone, Debug, Default, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PresenceAutomationOutcome {
+    Applied,
+    Disabled,
+    NoMatch,
+    NoChange,
+    Traveling,
+    LocationStabilizing,
+    Backoff,
+    StatusThrottled,
+    DescriptionThrottled,
+    PronounsThrottled,
+    Error,
+}
+
+impl PresenceAutomationOutcome {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Applied => "applied",
+            Self::Disabled => "disabled",
+            Self::NoMatch => "no-match",
+            Self::NoChange => "no-change",
+            Self::Traveling => "traveling",
+            Self::LocationStabilizing => "location-stabilizing",
+            Self::Backoff => "backoff",
+            Self::StatusThrottled => "status-throttled",
+            Self::DescriptionThrottled => "description-throttled",
+            Self::PronounsThrottled => "pronouns-throttled",
+            Self::Error => "error",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
 pub struct BackgroundPresenceAutomationResult {
-    pub applied: bool,
-    pub reason: String,
+    pub outcome: PresenceAutomationOutcome,
     pub patch: RawJson,
     pub updated_user: Option<RawJson>,
     pub matched_rule_ids: Vec<String>,
@@ -108,8 +139,7 @@ pub async fn run_background_presence_automation(
     if !automation_config.enabled {
         state.time_holds.clear();
         return Ok(presence_result(
-            false,
-            "disabled",
+            PresenceAutomationOutcome::Disabled,
             Value::Null,
             None,
             Vec::new(),
@@ -123,11 +153,10 @@ pub async fn run_background_presence_automation(
     if changed_patch.is_empty() {
         complete_time_restores(state, &effective.pending_snapshot_completions);
         return Ok(presence_result(
-            false,
             if evaluation.patch.is_empty() {
-                "no-match"
+                PresenceAutomationOutcome::NoMatch
             } else {
-                "no-change"
+                PresenceAutomationOutcome::NoChange
             },
             Value::Object(effective.patch),
             None,
@@ -136,12 +165,11 @@ pub async fn run_background_presence_automation(
     }
 
     if has_location_scoped_changes(&evaluation, &changed_patch) {
-        if let Some(reason) =
-            stable_location_skip_reason(facts, automation_config.throttle.stable_location_ms)
+        if let Some(outcome) =
+            stable_location_skip_outcome(facts, automation_config.throttle.stable_location_ms)
         {
             return Ok(presence_result(
-                false,
-                reason,
+                outcome,
                 Value::Object(changed_patch),
                 None,
                 matched_rule_ids(&evaluation),
@@ -151,20 +179,18 @@ pub async fn run_background_presence_automation(
 
     if now_ms < state.next_allowed_at_ms {
         return Ok(presence_result(
-            false,
-            "backoff",
+            PresenceAutomationOutcome::Backoff,
             Value::Object(changed_patch),
             None,
             matched_rule_ids(&evaluation),
         ));
     }
 
-    if let Some(reason) =
-        throttle_skip_reason(&changed_patch, automation_config.throttle, now_ms, state)
+    if let Some(outcome) =
+        throttle_skip_outcome(&changed_patch, automation_config.throttle, now_ms, state)
     {
         return Ok(presence_result(
-            false,
-            reason,
+            outcome,
             Value::Object(changed_patch),
             None,
             matched_rule_ids(&evaluation),
@@ -196,8 +222,7 @@ pub async fn run_background_presence_automation(
             state.last_error = format!("VRChat API returned HTTP {}", response.status);
             state.next_allowed_at_ms = now_ms + DEFAULT_MIN_STATUS_WRITE_INTERVAL_MS;
             return Ok(presence_result(
-                false,
-                "error",
+                PresenceAutomationOutcome::Error,
                 Value::Object(changed_patch),
                 None,
                 matched_rule_ids(&evaluation),
@@ -207,8 +232,7 @@ pub async fn run_background_presence_automation(
             state.last_error = error.to_string();
             state.next_allowed_at_ms = now_ms + DEFAULT_MIN_STATUS_WRITE_INTERVAL_MS;
             return Ok(presence_result(
-                false,
-                "error",
+                PresenceAutomationOutcome::Error,
                 Value::Object(changed_patch),
                 None,
                 matched_rule_ids(&evaluation),
@@ -229,8 +253,7 @@ pub async fn run_background_presence_automation(
     });
 
     Ok(presence_result(
-        true,
-        "applied",
+        PresenceAutomationOutcome::Applied,
         Value::Object(changed_patch),
         Some(updated_user),
         matched_rule_ids(&evaluation),
@@ -286,15 +309,13 @@ fn ensure_presence_state_scope(
 }
 
 fn presence_result(
-    applied: bool,
-    reason: impl Into<String>,
+    outcome: PresenceAutomationOutcome,
     patch: Value,
     updated_user: Option<Value>,
     matched_rule_ids: Vec<String>,
 ) -> BackgroundPresenceAutomationResult {
     BackgroundPresenceAutomationResult {
-        applied,
-        reason: reason.into(),
+        outcome,
         patch: patch.into(),
         updated_user: updated_user.map(RawJson::from),
         matched_rule_ids,

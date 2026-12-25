@@ -4,6 +4,7 @@ use rusqlite::{params, Connection};
 
 use super::*;
 use crate::legacy_vrcx::LegacyVrcxMigrationStatus;
+use vrcx_0_contracts::LegacyVrcxMigrationState;
 
 struct TestDir {
     path: PathBuf,
@@ -538,8 +539,7 @@ fn pending_legacy_migration_without_source_clears_flag_without_replacing_targets
     consume_pending_legacy_migration_with_discovery(&paths, || LegacyVrcxDiscovery {
         importable_source: None,
         status: LegacyVrcxMigrationStatus {
-            detected: true,
-            available: false,
+            state: LegacyVrcxMigrationState::Blocked,
             version: None,
             db_path: None,
             config_path: None,

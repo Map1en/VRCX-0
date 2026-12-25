@@ -50,15 +50,23 @@ pub struct RegistryBackupExport {
     pub json: String,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RegistryBackupMaintenanceOutcome {
+    Idle,
+    BackupCreated,
+    RestorePromptDeferred,
+    RestorePromptNeeded { backup_date: String },
+}
+
 #[derive(Clone, Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RegistryBackupMaintenanceResult {
-    pub auto_backup_created: bool,
-    pub restore_prompt_needed: bool,
-    pub restore_prompt_backup_date: Option<String>,
-    #[serde(skip)]
-    #[specta(skip)]
-    pub restore_prompt_check_deferred: bool,
+    pub outcome: RegistryBackupMaintenanceOutcome,
     pub detail: String,
 }
 
@@ -192,10 +200,7 @@ pub fn registry_backup_maintenance_run(
     let auto_backup_enabled = config.get_bool(CONFIG_AUTO_BACKUP, true)?;
     if !auto_backup_enabled {
         return maintenance_result(
-            false,
-            false,
-            None,
-            false,
+            RegistryBackupMaintenanceOutcome::Idle,
             "Registry auto backup is disabled.",
         );
     }
@@ -215,20 +220,17 @@ pub fn registry_backup_maintenance_run(
     if recent_auto_backup_exists(config, now)? {
         let detail =
             format!("Registry backup maintenance skipped; recent backup exists ({reason}).");
-        return maintenance_result(false, false, None, false, detail);
+        return maintenance_result(RegistryBackupMaintenanceOutcome::Idle, detail);
     }
 
     match create_backup_with_backups(config, host, AUTO_BACKUP_NAME.into(), now, &mut backups) {
         Ok(CreateBackupOutcome::Created) => {
             config.set_string(CONFIG_LAST_BACKUP_DATE, &iso_millis(now))?;
             let detail = format!("Registry auto backup created ({reason}).");
-            maintenance_result(true, false, None, false, detail)
+            maintenance_result(RegistryBackupMaintenanceOutcome::BackupCreated, detail)
         }
         Ok(CreateBackupOutcome::NoRegistryData) => maintenance_result(
-            false,
-            false,
-            None,
-            false,
+            RegistryBackupMaintenanceOutcome::Idle,
             "Registry auto backup skipped; no registry data was found.",
         ),
         Err(error) => Err(error),
@@ -334,19 +336,13 @@ fn maybe_restore_prompt(
 ) -> Result<RegistryBackupMaintenanceResult> {
     if mode != RegistryBackupMaintenanceMode::Foreground {
         return maintenance_result(
-            false,
-            false,
-            None,
-            true,
+            RegistryBackupMaintenanceOutcome::RestorePromptDeferred,
             "Registry folder is missing; silent maintenance does not prompt.",
         );
     }
     if !config.get_bool(CONFIG_ASK_RESTORE, true)? {
         return maintenance_result(
-            false,
-            false,
-            None,
-            false,
+            RegistryBackupMaintenanceOutcome::Idle,
             "Registry folder is missing; restore prompt is disabled.",
         );
     }
@@ -354,34 +350,24 @@ fn maybe_restore_prompt(
     let last_restore_check = config.get_string(CONFIG_LAST_RESTORE_CHECK, "")?;
     if last_backup_date.trim().is_empty() || last_restore_check == last_backup_date {
         return maintenance_result(
-            false,
-            false,
-            None,
-            false,
+            RegistryBackupMaintenanceOutcome::Idle,
             "Registry folder is missing; no restore prompt is due.",
         );
     }
     maintenance_result(
-        false,
-        true,
-        Some(last_backup_date),
-        false,
+        RegistryBackupMaintenanceOutcome::RestorePromptNeeded {
+            backup_date: last_backup_date,
+        },
         "Registry restore prompt is needed.",
     )
 }
 
 fn maintenance_result(
-    auto_backup_created: bool,
-    restore_prompt_needed: bool,
-    restore_prompt_backup_date: Option<String>,
-    restore_prompt_check_deferred: bool,
+    outcome: RegistryBackupMaintenanceOutcome,
     detail: impl Into<String>,
 ) -> Result<RegistryBackupMaintenanceResult> {
     Ok(RegistryBackupMaintenanceResult {
-        auto_backup_created,
-        restore_prompt_needed,
-        restore_prompt_backup_date,
-        restore_prompt_check_deferred,
+        outcome,
         detail: detail.into(),
     })
 }

@@ -22,10 +22,12 @@ export function ActivityNoHistoryState({
     const { t } = useTranslation();
     const navigate = useNavigate();
     const ingestSupported = useRuntimeStore(
-        (state) => state.hostCapabilities.runtimeGameLogIngest.supported
+        (state) =>
+            state.hostCapabilities.runtimeGameLogIngest.state !== 'unsupported'
     );
     const ingestAvailable = useRuntimeStore(
-        (state) => state.hostCapabilities.runtimeGameLogIngest.available
+        (state) =>
+            state.hostCapabilities.runtimeGameLogIngest.state === 'available'
     );
     const importEntry = getSettingsManifestEntry(GAME_LOG_IMPORT_SETTING_ID);
 

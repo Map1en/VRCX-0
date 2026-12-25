@@ -50,12 +50,16 @@ vi.mock('@/state/modalStore', () => ({
 vi.mock('@/state/runtimeStore', () => ({
     useRuntimeStore: <T,>(
         selector: (state: {
-            hostCapabilities: { vrchatPathDiscovery: { available: boolean } };
+            hostCapabilities: { vrchatPathDiscovery: { state: string } };
         }) => T
     ) =>
         selector({
             hostCapabilities: {
-                vrchatPathDiscovery: { available: mocks.vrchatPathAvailable }
+                vrchatPathDiscovery: {
+                    state: mocks.vrchatPathAvailable
+                        ? 'available'
+                        : 'unavailable'
+                }
             }
         })
 }));

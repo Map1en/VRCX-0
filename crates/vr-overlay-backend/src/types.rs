@@ -59,12 +59,28 @@ pub struct OverlaySurfaceConfig {
 #[serde(rename_all = "camelCase")]
 pub enum OverlayPlacement {
     TrackedDeviceRelative {
-        device_hint: String,
+        device_hint: TrackedDeviceHint,
     },
     HeadLocked {
         offset_y_meters: f32,
         distance_meters: f32,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "kebab-case")]
+pub enum TrackedDeviceHint {
+    LeftHand,
+    RightHand,
+}
+
+impl TrackedDeviceHint {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::LeftHand => "left-hand",
+            Self::RightHand => "right-hand",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]

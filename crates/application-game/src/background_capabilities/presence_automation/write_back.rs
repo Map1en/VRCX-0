@@ -7,7 +7,7 @@ use vrcx_0_core::json::{text_of, JsonExt};
 
 use super::super::presence_facts::BackgroundPresenceFacts;
 use super::evaluation::PresenceRuleEvaluation;
-use super::BackgroundPresenceAutomationState;
+use super::{BackgroundPresenceAutomationState, PresenceAutomationOutcome};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -162,26 +162,26 @@ pub(super) fn has_location_scoped_changes(
         .any(|field| location_fields.contains(field.as_str()))
 }
 
-pub(super) fn stable_location_skip_reason(
+pub(super) fn stable_location_skip_outcome(
     facts: &BackgroundPresenceFacts,
     stable_location_ms: i64,
-) -> Option<&'static str> {
+) -> Option<PresenceAutomationOutcome> {
     if facts.parsed_location.is_traveling {
-        return Some("traveling");
+        return Some(PresenceAutomationOutcome::Traveling);
     }
     let started_at_ms = parse_date_ms(&facts.current_location_started_at);
     if started_at_ms > 0 && Utc::now().timestamp_millis() - started_at_ms < stable_location_ms {
-        return Some("location-stabilizing");
+        return Some(PresenceAutomationOutcome::LocationStabilizing);
     }
     None
 }
 
-pub(super) fn throttle_skip_reason(
+pub(super) fn throttle_skip_outcome(
     changed_patch: &Map<String, Value>,
     throttle: PresenceAutomationThrottle,
     now_ms: i64,
     state: &BackgroundPresenceAutomationState,
-) -> Option<&'static str> {
+) -> Option<PresenceAutomationOutcome> {
     if let Some(value) = changed_patch
         .get("status")
         .map(|value| text_of(Some(value)))
@@ -189,7 +189,7 @@ pub(super) fn throttle_skip_reason(
         if value == state.last_status_value
             && now_ms - state.last_status_write_at_ms < throttle.min_status_write_interval_ms
         {
-            return Some("status-throttled");
+            return Some(PresenceAutomationOutcome::StatusThrottled);
         }
     }
     if let Some(value) = changed_patch
@@ -200,7 +200,7 @@ pub(super) fn throttle_skip_reason(
             && now_ms - state.last_description_write_at_ms
                 < throttle.min_description_write_interval_ms
         {
-            return Some("description-throttled");
+            return Some(PresenceAutomationOutcome::DescriptionThrottled);
         }
     }
     if let Some(value) = changed_patch
@@ -210,7 +210,7 @@ pub(super) fn throttle_skip_reason(
         if value == state.last_pronouns_value
             && now_ms - state.last_pronouns_write_at_ms < MIN_PRONOUNS_REWRITE_INTERVAL_MS
         {
-            return Some("pronouns-throttled");
+            return Some(PresenceAutomationOutcome::PronounsThrottled);
         }
     }
     None

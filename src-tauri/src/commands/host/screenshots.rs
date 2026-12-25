@@ -9,12 +9,13 @@ use crate::commands::blocking::run_blocking;
 use crate::error::AppError;
 use crate::state::AppState;
 use vrcx_0_core::screenshots::{
-    FavoriteScreenshots, ScreenshotExportProgress, ScreenshotExternalDirectory,
-    ScreenshotExternalDirectoryChange, ScreenshotFacet, ScreenshotFilter, ScreenshotFolderTree,
-    ScreenshotLibraryImage, ScreenshotLibraryScanStatus, ScreenshotPrintInput,
-    ScreenshotQueryResult, ScreenshotShareFacts, ScreenshotShareMessage, ScreenshotShareProgress,
-    ScreenshotShareRecord, ScreenshotShareSendResult, ScreenshotShareTarget,
-    ScreenshotShareTargetInput, ScreenshotTimeWindow, ScreenshotWindowImages,
+    FavoriteScreenshots, ScreenshotExportProgress, ScreenshotExportStatus,
+    ScreenshotExternalDirectory, ScreenshotExternalDirectoryChange, ScreenshotFacet,
+    ScreenshotFilter, ScreenshotFolderTree, ScreenshotLibraryImage, ScreenshotLibraryScanStatus,
+    ScreenshotPrintInput, ScreenshotQueryResult, ScreenshotShareFacts, ScreenshotShareMessage,
+    ScreenshotShareProgress, ScreenshotShareRecord, ScreenshotShareSendResult,
+    ScreenshotShareTarget, ScreenshotShareTargetInput, ScreenshotTimeWindow,
+    ScreenshotWindowImages,
 };
 
 use vrcx_0_host_desktop::host_capabilities::{require_host_capability, HostCapability};
@@ -503,7 +504,7 @@ pub async fn app__export_screenshots_zip(
     state.runtime_host().register_host_file_access(&output_path);
 
     screenshots.emit_export_progress(ScreenshotExportProgress {
-        running: true,
+        status: ScreenshotExportStatus::Writing,
         total_files,
         total_bytes,
         ..Default::default()
@@ -521,6 +522,7 @@ pub async fn app__export_screenshots_zip(
         Ok(Ok(outcome)) => outcome,
         Ok(Err(error)) => {
             screenshots.emit_export_progress(ScreenshotExportProgress {
+                status: ScreenshotExportStatus::Failed,
                 total_files,
                 total_bytes,
                 error: Some(error.to_string()),
@@ -530,6 +532,7 @@ pub async fn app__export_screenshots_zip(
         }
         Err(error) => {
             screenshots.emit_export_progress(ScreenshotExportProgress {
+                status: ScreenshotExportStatus::Failed,
                 total_files,
                 total_bytes,
                 error: Some(error.to_string()),
@@ -541,14 +544,16 @@ pub async fn app__export_screenshots_zip(
 
     let output_display = output_path.to_string_lossy().into_owned();
     screenshots.emit_export_progress(ScreenshotExportProgress {
-        running: false,
-        finalizing: false,
+        status: if outcome.cancelled {
+            ScreenshotExportStatus::Cancelled
+        } else {
+            ScreenshotExportStatus::Completed
+        },
         total_files,
         written_files: outcome.written_files,
         skipped_files: outcome.skipped_files,
         total_bytes,
         written_bytes: outcome.written_bytes,
-        cancelled: outcome.cancelled,
         error: None,
         output_path: Some(output_display.clone()),
     });

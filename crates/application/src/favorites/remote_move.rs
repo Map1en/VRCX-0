@@ -115,7 +115,7 @@ struct RemoteSnapshot {
 impl RemoteSnapshot {
     async fn fetch(deps: &FavoriteTransferDeps<'_>, kind: FavoriteEntityKind) -> Result<Self> {
         Ok(Self {
-            index: fetch_online_favorite_index(deps, kind.as_str()).await?,
+            index: fetch_online_favorite_index(deps, kind).await?,
             groups: fetch_remote_groups(deps, kind).await?,
         })
     }
@@ -485,7 +485,7 @@ async fn fetch_remote_groups(
     deps: &FavoriteTransferDeps<'_>,
     kind: FavoriteEntityKind,
 ) -> Result<Vec<FavoriteRemoteGroup>> {
-    let equivalent_types = kind_equivalent_favorite_types(kind.as_str());
+    let equivalent_types = kind_equivalent_favorite_types(kind);
     let mut groups = Vec::new();
     let mut offset = 0_i32;
     for _ in 0..FAVORITE_GROUPS_MAX_PAGES {

@@ -37,7 +37,8 @@ export function ChatboxToggle(): ReactElement | null {
     const [updating, setUpdating] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const available = useRuntimeStore(
-        (state) => state.hostCapabilities.gameProcessMonitor.available
+        (state) =>
+            state.hostCapabilities.gameProcessMonitor.state === 'available'
     );
     const config = useChatboxStore((state) => state.savedConfig);
     const status = useChatboxStore((state) => state.status);

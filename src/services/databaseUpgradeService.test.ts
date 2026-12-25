@@ -90,8 +90,7 @@ import {
 
 function unavailableLegacyStatus() {
     return {
-        detected: false,
-        available: false
+        state: 'notFound'
     };
 }
 
@@ -189,8 +188,7 @@ describe('databaseUpgradeService', () => {
             preflight('upgradeRequired', 0, 18)
         );
         mocks.appGetLegacyVrcxMigrationStatus.mockResolvedValueOnce({
-            detected: true,
-            available: true
+            state: 'available'
         });
 
         await expect(initializeDatabaseUpgradeFlow()).resolves.toBe(false);
@@ -208,8 +206,7 @@ describe('databaseUpgradeService', () => {
 
     it('explains in a dialog why a detected VRCX database cannot be migrated', async () => {
         mocks.appGetLegacyVrcxMigrationStatus.mockResolvedValueOnce({
-            detected: true,
-            available: false,
+            state: 'blocked',
             reason: 'Legacy DB is too new.'
         });
 
