@@ -138,8 +138,12 @@ impl RealtimeHostRuntime {
         endpoint: String,
         websocket: String,
         client_run_id: u64,
-        current_user_snapshot: serde_json::Value,
+        login_snapshot: serde_json::Value,
     ) -> Result<RealtimeTransportStartResult> {
+        let current_user_snapshot = self
+            .current_user
+            .reconnect_snapshot(&user_id)
+            .unwrap_or(login_snapshot);
         self.start_with_friend_baseline(
             user_id,
             endpoint,

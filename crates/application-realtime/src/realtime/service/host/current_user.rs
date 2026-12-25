@@ -18,6 +18,7 @@ pub struct RealtimeCurrentUserRefreshExpectation {
 }
 
 const AVATAR_WEAR_CHECKPOINT_INTERVAL_MS: i64 = 60_000;
+const CONNECT_REFRESH_ATTEMPTS: usize = 3;
 
 impl RealtimeHostRuntime {
     pub(super) fn spawn_avatar_wear_checkpoints(self: &Arc<Self>, generation: u64) {
@@ -82,12 +83,31 @@ impl RealtimeHostRuntime {
                 return;
             }
             if let Err(error) = runtime
-                .refresh_current_user_once(Value::Object(overlay_patch))
+                .refresh_current_user_once(|_| Value::Object(overlay_patch))
                 .await
             {
                 tracing::warn!("Realtime current user refresh failed: {error}");
             }
         });
+    }
+
+    pub(super) async fn refresh_current_user_after_connect(self: &Arc<Self>, generation: u64) {
+        for _ in 0..CONNECT_REFRESH_ATTEMPTS {
+            if !self
+                .active_current_user_context()
+                .is_some_and(|active| active.generation == generation)
+            {
+                return;
+            }
+            match self.refresh_current_user_once(status_fields).await {
+                Ok(true) => return,
+                Ok(false) => {}
+                Err(error) => {
+                    tracing::warn!("Current user refresh after connect failed: {error}");
+                    return;
+                }
+            }
+        }
     }
 
     pub fn capture_current_user_refresh_expectation(
@@ -158,7 +178,7 @@ impl RealtimeHostRuntime {
                 }
             },
             RefreshFlight::Leader(tx) => {
-                let result = self.refresh_current_user_once(overlay_patch).await;
+                let result = self.refresh_current_user_once(|_| overlay_patch).await;
                 if let Ok(mut slot) = self.current_user_refresh_inflight.lock() {
                     *slot = None;
                 }
@@ -173,7 +193,10 @@ impl RealtimeHostRuntime {
         }
     }
 
-    async fn refresh_current_user_once(self: &Arc<Self>, overlay_patch: Value) -> Result<bool> {
+    async fn refresh_current_user_once(
+        self: &Arc<Self>,
+        overlay_patch: impl FnOnce(&Value) -> Value,
+    ) -> Result<bool> {
         let Some(active) = self.active_current_user_context() else {
             return Ok(false);
         };
@@ -197,6 +220,7 @@ impl RealtimeHostRuntime {
         }
         let snapshot = serde_json::from_str::<Value>(&response.data)
             .map_err(|error| Error::Custom(format!("current user refresh json: {error}")))?;
+        let overlay_patch = overlay_patch(&snapshot);
         Ok(self.apply_current_user_refreshed_snapshot_if_sequence(
             RealtimeCurrentUserRefreshExpectation {
                 generation: active.generation,
@@ -277,4 +301,11 @@ impl RealtimeHostRuntime {
         self.current_user
             .interrupt_transport(generation, self.local_game_context())
     }
+}
+
+fn status_fields(snapshot: &Value) -> Value {
+    ["status", "statusDescription"]
+        .into_iter()
+        .filter_map(|field| Some((field.to_string(), snapshot.get(field)?.clone())))
+        .collect()
 }

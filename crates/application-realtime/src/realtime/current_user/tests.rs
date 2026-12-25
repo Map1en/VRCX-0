@@ -1014,3 +1014,28 @@ fn an_avatar_wear_checkpoint_that_was_not_stored_is_counted_again_by_the_next_on
         failed.ended_at_ms - failed.time_spent
     );
 }
+
+#[test]
+fn reconnect_snapshot_keeps_the_profile_but_not_the_location_or_another_account() {
+    let runtime = RealtimeCurrentUserRuntime::new();
+    runtime.set_snapshot(
+        "usr_self".into(),
+        7,
+        json!({ "id": "usr_self", "status": "busy", "bio": "bio" }),
+    );
+    runtime
+        .apply_ws_message(
+            7,
+            &current_user_location_message("wrld_remote:456", "", "2026-05-15T00:00:00Z"),
+            game_running_at("wrld_local:123", "Local World"),
+        )
+        .expect("location apply");
+
+    let snapshot = runtime.reconnect_snapshot("usr_self").expect("snapshot");
+
+    assert_eq!(snapshot["status"], json!("busy"));
+    assert_eq!(snapshot["bio"], json!("bio"));
+    assert!(snapshot.get("location").is_none());
+    assert!(snapshot.get("worldId").is_none());
+    assert!(runtime.reconnect_snapshot("usr_other").is_none());
+}

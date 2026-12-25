@@ -19,7 +19,7 @@ use super::patch::{
 use super::presence::current_user_presence;
 use super::state::{
     CurrentUserPatchOptions, RealtimeCurrentUserState, RealtimeCurrentUserStateSnapshot,
-    CURRENT_USER_REFRESH_LOCAL_AUTHORITY_FIELDS,
+    CURRENT_USER_REFRESH_LOCAL_AUTHORITY_FIELDS, CURRENT_USER_REMOTE_PRESENCE_FIELDS,
 };
 use super::utils::{has_remote_current_user_presence, map_from_json};
 use crate::realtime::event_time::EventTime;
@@ -122,6 +122,18 @@ impl RealtimeCurrentUserRuntime {
             return None;
         }
         Some(serde_json::Value::Object(state.snapshot.to_map()))
+    }
+
+    pub fn reconnect_snapshot(&self, current_user_id: &str) -> Option<serde_json::Value> {
+        let state = self.lock_state();
+        if state.current_user_id != normalize_user_id(current_user_id) {
+            return None;
+        }
+        let mut snapshot = state.remote_snapshot.to_map();
+        for field in CURRENT_USER_REMOTE_PRESENCE_FIELDS {
+            snapshot.remove(*field);
+        }
+        Some(serde_json::Value::Object(snapshot))
     }
 
     #[cfg(test)]

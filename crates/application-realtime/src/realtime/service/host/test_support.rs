@@ -653,23 +653,32 @@ fn test_request(endpoint: String, path: &str) -> vrcx_0_contracts::vrchat_api::V
 pub fn runtime_with_active_session(
     name: &str,
 ) -> Result<(TestDir, TestRealtimeHostRuntime, RealtimeSessionContext)> {
-    runtime_with_active_session_game_context(name, true)
+    runtime_with_active_session_game_context(name, true, NoopWebClientPort)
+}
+
+#[cfg(test)]
+pub(super) fn runtime_with_web_client(
+    name: &str,
+    web: impl vrcx_0_application_core::WebClientPort + 'static,
+) -> Result<(TestDir, TestRealtimeHostRuntime, RealtimeSessionContext)> {
+    runtime_with_active_session_game_context(name, true, web)
 }
 
 #[cfg(test)]
 pub(super) fn runtime_with_unavailable_game_context_active_session(
     name: &str,
 ) -> Result<(TestDir, TestRealtimeHostRuntime, RealtimeSessionContext)> {
-    runtime_with_active_session_game_context(name, false)
+    runtime_with_active_session_game_context(name, false, NoopWebClientPort)
 }
 
 fn runtime_with_active_session_game_context(
     name: &str,
     local_game_context_available: bool,
+    web: impl vrcx_0_application_core::WebClientPort + 'static,
 ) -> Result<(TestDir, TestRealtimeHostRuntime, RealtimeSessionContext)> {
     let dir = TestDir::new(name);
     let store = Arc::new(TestRealtimeStore::default());
-    let web = Arc::new(WebClient::new(NoopWebClientPort));
+    let web = Arc::new(WebClient::new(web));
     let session = HostSessionRuntime::new();
     let host_session_generation = session.set_realtime_context(RealtimeSessionContext::new(
         "usr_self".into(),

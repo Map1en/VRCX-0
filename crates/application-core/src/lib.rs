@@ -51,7 +51,7 @@ pub use contract_test_support::{
     assert_json_contract, CallRecorder, CountingTaskExecutor, DiscardTaskExecutor,
     MemoryConfigStore, MemoryCookieWebClientPort, MemoryFileCachePort, MemoryWorldCachePort,
     NoopAvatarCachePort, NoopImageCachePort, NoopWebClientPort, NoopWorldCachePort,
-    ScriptedResults,
+    RespondingWebClientPort, ScriptedResults,
 };
 pub use diagnostics::RuntimeDiagnostics;
 pub use error::Error;

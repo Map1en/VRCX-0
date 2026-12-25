@@ -152,6 +152,85 @@ impl WebClientPort for NoopWebClientPort {
     }
 }
 
+pub struct RespondingWebClientPort<F>(pub F);
+
+#[async_trait::async_trait]
+impl<F> WebClientPort for RespondingWebClientPort<F>
+where
+    F: Fn(vrcx_0_contracts::VrchatRequest) -> Result<vrcx_0_contracts::VrchatResponse>
+        + Send
+        + Sync,
+{
+    fn save_cookies(&self) {}
+    fn proxy_url(&self) -> Option<String> {
+        None
+    }
+    async fn fetch_image(&self, url: &str) -> Result<Vec<u8>> {
+        NoopWebClientPort.fetch_image(url).await
+    }
+    fn realtime_connection_options(&self) -> vrcx_0_contracts::RealtimeConnectionOptions {
+        NoopWebClientPort.realtime_connection_options()
+    }
+    fn clear_cookies(&self) {}
+    fn clear_cookies_everywhere(&self) {}
+    fn clear_auth_cookies(&self) {}
+    fn cookie_diagnostics(&self) -> serde_json::Value {
+        serde_json::Value::Null
+    }
+    fn auth_cookie_value(&self) -> Option<String> {
+        None
+    }
+    fn get_cookies(&self) -> String {
+        String::new()
+    }
+    fn set_cookies(&self, b64: &str) -> Result<()> {
+        NoopWebClientPort.set_cookies(b64)
+    }
+    async fn execute(&self, request: vrcx_0_contracts::WebExecuteRequest) -> Result<(i32, String)> {
+        NoopWebClientPort.execute(request).await
+    }
+    async fn execute_external(
+        &self,
+        request: vrcx_0_contracts::external_api::ExternalWebExecuteRequest,
+    ) -> Result<(i32, String)> {
+        NoopWebClientPort.execute_external(request).await
+    }
+    async fn execute_api(
+        &self,
+        input: vrcx_0_contracts::VrchatRequest,
+        _scope: vrcx_0_contracts::VrchatScope,
+    ) -> Result<vrcx_0_contracts::VrchatResponse> {
+        (self.0)(input)
+    }
+    fn vrchat_config_snapshot(&self, _endpoint: &str) -> Option<vrcx_0_contracts::VrchatResponse> {
+        None
+    }
+    fn clear_vrchat_config_snapshot(&self) {}
+    async fn fetch_realtime_auth_token(
+        &self,
+        endpoint: &str,
+    ) -> Result<vrcx_0_contracts::RealtimeAuthTokenFetch> {
+        NoopWebClientPort.fetch_realtime_auth_token(endpoint).await
+    }
+    async fn execute_external_api(
+        &self,
+        input: vrcx_0_contracts::external_api::ExternalHttpRequestInput,
+        scope: vrcx_0_contracts::external_api::ExternalApiScope,
+    ) -> Result<vrcx_0_contracts::external_api::ExternalApiExecuteResponse> {
+        NoopWebClientPort.execute_external_api(input, scope).await
+    }
+    async fn execute_external_api_limited(
+        &self,
+        input: vrcx_0_contracts::external_api::ExternalHttpRequestInput,
+        scope: vrcx_0_contracts::external_api::ExternalApiScope,
+        max_response_bytes: usize,
+    ) -> Result<vrcx_0_contracts::external_api::ExternalApiExecuteResponse> {
+        NoopWebClientPort
+            .execute_external_api_limited(input, scope, max_response_bytes)
+            .await
+    }
+}
+
 #[derive(Default)]
 pub struct MemoryCookieWebClientPort {
     cookies: Mutex<String>,

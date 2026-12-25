@@ -29,6 +29,8 @@ mod automation;
 mod baseline;
 mod connection;
 mod current_user;
+#[cfg(test)]
+mod current_user_refresh_tests;
 mod enrichment;
 mod fanout;
 mod feed;

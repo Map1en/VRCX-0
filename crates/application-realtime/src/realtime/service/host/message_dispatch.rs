@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use vrcx_0_application_core::PrintCleanupTrigger;
 use vrcx_0_core::realtime::RealtimeWsMessagePayload;
 
@@ -34,6 +36,10 @@ impl RealtimeMessageSink for RealtimeHostRuntimeMessageSink {
                 self.runtime
                     .current_transport(generation, session_generation, session)
             {
+                let runtime = Arc::clone(&self.runtime);
+                self.runtime.deps.tasks.spawn(async move {
+                    runtime.refresh_current_user_after_connect(generation).await;
+                });
                 let _ = self
                     .runtime
                     .transport_lifecycle_tx
