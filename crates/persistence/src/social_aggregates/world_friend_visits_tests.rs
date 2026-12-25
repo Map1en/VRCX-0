@@ -232,8 +232,36 @@ fn world_recent_friend_counts_batches_worlds_and_matches_instance_suffixes() {
 }
 
 #[test]
-fn world_friend_visits_searches_online_rows_by_location_index() {
-    let (_dir, db) = setup("friend-visits-online-index");
+fn world_friend_visits_falls_back_to_the_recorded_name_of_a_nameless_friend() {
+    let (_dir, db) = setup("friend-visits-nameless-friend");
+    add_friend(&db, "usr_alice", " ");
+    insert_gps(&db, "2026-08-01T10:00:00Z", "usr_alice", "wrld_alpha:1");
+
+    let output = get_world_friend_visits(&db, &OwnerId::new(OWNER_USER_ID), "wrld_alpha").unwrap();
+
+    assert_eq!(output.friends[0].display_name, "Stale Name");
+}
+
+#[test]
+fn world_friend_visits_names_a_nameless_friend_seen_only_coming_online() {
+    let (_dir, db) = setup("friend-visits-nameless-online-friend");
+    add_friend(&db, "usr_alice", "");
+    insert_online_offline(
+        &db,
+        "2026-08-01T10:00:00Z",
+        "usr_alice",
+        "Online",
+        "wrld_alpha:1",
+    );
+
+    let output = get_world_friend_visits(&db, &OwnerId::new(OWNER_USER_ID), "wrld_alpha").unwrap();
+
+    assert_eq!(output.friends[0].display_name, "Stale Name");
+}
+
+#[test]
+fn world_friend_visits_reads_visit_rows_from_covering_indexes() {
+    let (_dir, db) = setup("friend-visits-covering-index");
 
     let plan = db
         .execute(
@@ -244,18 +272,55 @@ fn world_friend_visits_searches_online_rows_by_location_index() {
             &world_friend_visits_params("wrld_alpha"),
         )
         .unwrap();
-    let online_offline_steps = plan
+    let details = plan
         .iter()
         .filter_map(|row| row.last().and_then(|value| value.as_str()))
-        .filter(|detail| detail.contains("_feed_online_offline"))
         .collect::<Vec<_>>();
 
-    assert!(!online_offline_steps.is_empty());
-    assert!(
-        online_offline_steps
+    for index in [
+        "_feed_gps_location_user_created_idx",
+        "_feed_online_offline_online_location_user_created_idx",
+    ] {
+        let covered = details
             .iter()
-            .all(|detail| detail.starts_with("SEARCH")
-                && detail.contains("_feed_online_offline_online_location_idx")),
-        "{online_offline_steps:?}"
+            .filter(|detail| {
+                detail.starts_with("SEARCH")
+                    && detail.contains("USING COVERING INDEX")
+                    && detail.contains(index)
+            })
+            .count();
+        assert_eq!(covered, 2, "{index}: {details:?}");
+    }
+}
+
+#[test]
+fn location_only_indexes_are_replaced_on_existing_databases() {
+    let (_dir, db) = test_db("friend-visits-index-upgrade");
+    for sql in [
+        format!("CREATE TABLE {USER_PREFIX}_feed_gps (id INTEGER PRIMARY KEY, created_at TEXT, user_id TEXT, location TEXT)"),
+        format!("CREATE INDEX {USER_PREFIX}_feed_gps_location_idx ON {USER_PREFIX}_feed_gps (location)"),
+        format!("CREATE TABLE {USER_PREFIX}_feed_online_offline (id INTEGER PRIMARY KEY, created_at TEXT, user_id TEXT, type TEXT, location TEXT)"),
+        format!("CREATE INDEX {USER_PREFIX}_feed_online_offline_online_location_idx ON {USER_PREFIX}_feed_online_offline (location) WHERE type = 'Online'"),
+    ] {
+        db.execute_non_query(&sql, &Default::default()).unwrap();
+    }
+
+    ensure_realtime_tables(&db, USER_PREFIX).unwrap();
+
+    let indexes = db
+        .execute(
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE '%location%idx' AND name LIKE 'usrself%' ORDER BY name",
+            &Default::default(),
+        )
+        .unwrap()
+        .into_iter()
+        .map(|row| crate::common::row_string(&row, 0))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        indexes,
+        vec![
+            format!("{USER_PREFIX}_feed_gps_location_user_created_idx"),
+            format!("{USER_PREFIX}_feed_online_offline_online_location_user_created_idx"),
+        ]
     );
 }

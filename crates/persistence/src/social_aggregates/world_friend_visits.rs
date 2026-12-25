@@ -61,17 +61,25 @@ pub(super) fn world_friend_visits_sql(user_prefix: &str) -> String {
     format!(
         "SELECT
              visits.user_id,
-             COALESCE(NULLIF(trim(friends.display_name), ''), visits.display_name),
+             COALESCE(
+                 NULLIF(trim(friends.display_name), ''),
+                 (SELECT NULLIF(trim(display_name), '') FROM {user_prefix}_feed_gps
+                  WHERE user_id = visits.user_id
+                  ORDER BY created_at DESC LIMIT 1),
+                 (SELECT display_name FROM {user_prefix}_feed_online_offline
+                  WHERE user_id = visits.user_id
+                  ORDER BY created_at DESC LIMIT 1)
+             ),
              COUNT(*),
              MAX(visits.created_at),
              COUNT(*) OVER ()
          FROM (
-             SELECT user_id, display_name, created_at
+             SELECT user_id, created_at
              FROM {user_prefix}_feed_gps
              WHERE location = @world_id
                 OR (location >= @location_start AND location < @location_end)
              UNION ALL
-             SELECT user_id, display_name, created_at
+             SELECT user_id, created_at
              FROM {user_prefix}_feed_online_offline
              WHERE (type = 'Online' AND location = @world_id)
                 OR (type = 'Online' AND location >= @location_start AND location < @location_end)
