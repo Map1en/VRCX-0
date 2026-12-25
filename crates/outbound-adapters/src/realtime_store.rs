@@ -52,6 +52,19 @@ impl RealtimeStore for PersistenceRealtimeStore {
         )?)
     }
 
+    fn update_feed_world_name(
+        &self,
+        owner: &OwnerId,
+        user_id: &str,
+        created_at: &str,
+        location: &str,
+        world_name: &str,
+    ) -> crate::Result<()> {
+        Ok(vrcx_0_persistence::feed::feed_world_name_update(
+            &self.db, owner, user_id, created_at, location, world_name,
+        )?)
+    }
+
     fn favorite_list(
         &self,
         owner: Option<&OwnerId>,

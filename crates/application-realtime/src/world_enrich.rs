@@ -27,6 +27,8 @@ impl PendingWorldNameResolution {
 pub(crate) struct PendingEntryCorrection {
     pub(crate) stream: RealtimeEntryCorrectionStream,
     pub(crate) id: String,
+    pub(crate) user_id: String,
+    pub(crate) created_at: String,
     pub(crate) location: String,
     pub(crate) group_name: String,
 }
@@ -78,6 +80,8 @@ fn feed_pending_entry_correction(entry: &FeedLiveEntry) -> PendingEntryCorrectio
     PendingEntryCorrection {
         stream: RealtimeEntryCorrectionStream::Feed,
         id: entry.correction_id(),
+        user_id: entry.user_id().to_string(),
+        created_at: entry.created_at().to_string(),
         location: entry.location().to_string(),
         group_name: entry.group_name().to_string(),
     }
@@ -162,6 +166,8 @@ fn notification_pending_entry_correction(
     (!id.trim().is_empty()).then(|| PendingEntryCorrection {
         stream: RealtimeEntryCorrectionStream::Notification,
         id,
+        user_id: String::new(),
+        created_at: String::new(),
         location: first_non_empty_owned([
             object_str(object, "location"),
             nested_object_str(object, &["details", "location"]),

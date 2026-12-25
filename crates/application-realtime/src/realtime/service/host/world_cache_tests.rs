@@ -91,6 +91,8 @@ fn failed_world_name_warm_drains_pending_corrections_without_emit() -> Result<()
             vec![PendingEntryCorrection {
                 stream: RealtimeEntryCorrectionStream::Feed,
                 id: "GPS:2026-06-21T00:00:00.000Z:usr_location:wrld_fail:123:".into(),
+                user_id: "usr_location".into(),
+                created_at: "2026-06-21T00:00:00.000Z".into(),
                 location: "wrld_fail:123".into(),
                 group_name: String::new(),
             }],
@@ -138,6 +140,8 @@ fn resolved_feed_world_name_patches_the_rust_cache_and_emits_feed_projection() -
             vec![PendingEntryCorrection {
                 stream: RealtimeEntryCorrectionStream::Feed,
                 id: "GPS:2026-06-21T00:00:00.000Z:usr_location:wrld_pending:123:".into(),
+                user_id: "usr_location".into(),
+                created_at: "2026-06-21T00:00:00.000Z".into(),
                 location: "wrld_pending:123".into(),
                 group_name: String::new(),
             }],
@@ -161,5 +165,45 @@ fn resolved_feed_world_name_patches_the_rust_cache_and_emits_feed_projection() -
     assert!(events
         .iter()
         .all(|event| event.name != "realtimeEntryCorrection"));
+    Ok(())
+}
+
+#[test]
+fn resolved_feed_world_name_is_written_back_unless_feed_persistence_is_disabled() -> Result<()> {
+    for (disabled, expected) in [(false, "Resolved World"), (true, "wrld_pending")] {
+        let (_dir, runtime, _active_session) =
+            runtime_with_active_session("world-warm-feed-write-back")?;
+        let mut entries = vec![gps_world_entry("wrld_pending")];
+        let pending = runtime
+            .runtime()
+            .enrich_projection_world_names(&mut entries)
+            .remove(0);
+        write_realtime_batch(
+            runtime.runtime().deps.store.as_ref(),
+            &OwnerId::new("usr_self"),
+            &RealtimePersistenceBatch {
+                feed_entries: entries,
+                ..Default::default()
+            },
+        )?;
+        runtime.runtime().feed.set_persistence_disabled(disabled);
+        runtime
+            .runtime()
+            .state
+            .lock()
+            .unwrap()
+            .world_enrichment
+            .pending_corrections
+            .insert(pending.world_id, vec![pending.entry.unwrap()]);
+
+        runtime
+            .runtime()
+            .resolve_pending_world_corrections("wrld_pending", Some("Resolved World"));
+
+        let rows = runtime
+            .store()
+            .feed_rows(feed_lookup_input("usr_self".into()))?;
+        assert_eq!(rows[0].world_name.as_deref(), Some(expected));
+    }
     Ok(())
 }

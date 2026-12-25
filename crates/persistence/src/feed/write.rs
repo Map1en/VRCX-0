@@ -9,6 +9,7 @@ use crate::realtime::{ensure_realtime_tables, normalize_user_table_prefix};
 use crate::Error;
 use vrcx_0_contracts::feed_live::FeedLiveEntry;
 use vrcx_0_contracts::profile_bio::RecordedProfileBio;
+use vrcx_0_core::location::world_id_from_location;
 
 pub fn feed_avatar_purge(
     db: &DatabaseService,
@@ -27,6 +28,38 @@ pub fn feed_avatar_purge(
         &delete_all_sql(&format!("{user_prefix}_feed_avatar")),
         &Default::default(),
     )
+}
+
+pub fn feed_world_name_update(
+    db: &DatabaseService,
+    owner_user_id: &OwnerId,
+    user_id: &str,
+    created_at: &str,
+    location: &str,
+    world_name: &str,
+) -> Result<(), Error> {
+    let user_prefix = normalize_user_table_prefix(owner_user_id.as_str())?;
+    ensure_realtime_tables(db, &user_prefix)?;
+    let params = ParamsBuilder::new()
+        .set("user_id", user_id)
+        .set("created_at", created_at)
+        .set("location", location)
+        .set("world_id", world_id_from_location(location))
+        .set("world_name", world_name)
+        .build();
+    db.write_transaction(|tx| {
+        for table in ["feed_gps", "feed_online_offline"] {
+            tx.execute_non_query(
+                &format!(
+                    "UPDATE {user_prefix}_{table} SET world_name = @world_name
+                     WHERE user_id = @user_id AND created_at = @created_at AND location = @location
+                       AND COALESCE(world_name, '') IN ('', @world_id)"
+                ),
+                &params,
+            )?;
+        }
+        Ok(())
+    })
 }
 
 pub(crate) fn feed_avatar_delete_before_sql(user_prefix: &str) -> String {

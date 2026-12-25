@@ -12,6 +12,7 @@ use vrcx_0_contracts::feed_live::FeedLiveEntry;
 use crate::realtime::{
     RealtimeEntryCorrectionFields, RealtimeFeedPatch, RealtimeFeedProjection, RealtimeFeedUpsert,
 };
+use crate::world_enrich::PendingEntryCorrection;
 
 use super::RealtimeHostRuntime;
 use vrcx_0_core::OwnerId;
@@ -273,6 +274,24 @@ impl RealtimeHostRuntime {
     pub(super) fn emit_feed_patch(&self, id: String, fields: RealtimeEntryCorrectionFields) {
         self.feed
             .emit_patch(|| self.active_feed_scope(), id, fields);
+    }
+
+    pub(super) fn persist_feed_world_name(&self, entry: &PendingEntryCorrection, world_name: &str) {
+        if self.feed.persistence_disabled() {
+            return;
+        }
+        let Some((_, owner)) = self.active_feed_scope() else {
+            return;
+        };
+        if let Err(error) = self.deps.store.update_feed_world_name(
+            &owner,
+            &entry.user_id,
+            &entry.created_at,
+            &entry.location,
+            world_name,
+        ) {
+            tracing::warn!("Realtime feed world name persistence failed: {error}");
+        }
     }
 
     pub fn query_feed_latest(&self, query: FeedLatestQueryInput) -> Result<FeedReadModelOutput> {

@@ -120,6 +120,7 @@ impl RealtimeHostRuntime {
             display_location: (!display_location.is_empty()).then_some(display_location),
         };
         if entry.stream == crate::realtime::RealtimeEntryCorrectionStream::Feed {
+            self.persist_feed_world_name(&entry, world_name);
             self.emit_feed_patch(entry.id, fields);
             return;
         }

@@ -1032,3 +1032,99 @@ fn deep_cursor_page_costs_the_same_as_the_first_page_on_the_baseline_fixture(
     assert!(deep_page_elapsed < std::time::Duration::from_millis(20));
     Ok(())
 }
+
+#[test]
+fn resolved_world_name_replaces_only_the_matching_row_stored_with_a_world_id(
+) -> Result<(), crate::Error> {
+    let dir = TestDir::new("world-name-write-back");
+    let db = DatabaseService::new(&dir.path.join("VRCX-0.sqlite3"))?;
+    let owner = OwnerId::new("usr_self");
+    let created_at = "2026-12-25T10:00:00.000Z";
+    let online = FeedLiveEntry::Online {
+        created_at: created_at.into(),
+        user_id: "usr_online".into(),
+        display_name: "Online".into(),
+        location: "wrld_a:1".into(),
+        world_name: "wrld_a".into(),
+        group_name: String::new(),
+        time: None,
+        world_id: None,
+        display_location: None,
+        owner_user_id: String::new(),
+    };
+    write_realtime_batch(
+        &db,
+        &owner,
+        &RealtimePersistenceBatch {
+            feed_entries: vec![
+                gps_world_entry(created_at, "usr_friend", "Friend", "wrld_a:1", "wrld_a"),
+                gps_world_entry(
+                    "2026-12-25T09:00:00.000Z",
+                    "usr_friend",
+                    "Friend",
+                    "wrld_a:1",
+                    "wrld_a",
+                ),
+                gps_world_entry(
+                    created_at,
+                    "usr_named",
+                    "Named",
+                    "wrld_a:1",
+                    "Recorded Name",
+                ),
+                online,
+            ],
+            ..Default::default()
+        },
+    )?;
+
+    for user_id in ["usr_friend", "usr_named", "usr_online"] {
+        crate::feed::feed_world_name_update(
+            &db,
+            &owner,
+            user_id,
+            created_at,
+            "wrld_a:1",
+            "Resolved World",
+        )?;
+    }
+
+    let names = feed_rows_query(
+        &db,
+        FeedRowsQueryInput {
+            user_id: "usr_self".into(),
+            mode: FeedQueryMode::Lookup,
+            search: String::new(),
+            filters: Vec::new(),
+            vip_list: Vec::new(),
+            scoped_user_ids: Vec::new(),
+            excluded_user_ids: Vec::new(),
+            location_hidden_user_ids: Vec::new(),
+            max_entries: 10,
+            date_from: String::new(),
+            date_to: String::new(),
+            cursor: None,
+        },
+    )?
+    .into_iter()
+    .map(|row| {
+        (
+            row.user_id.unwrap_or_default(),
+            row.created_at.unwrap_or_default(),
+            row.world_name.unwrap_or_default(),
+        )
+    })
+    .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(
+        names,
+        [
+            ("usr_friend", created_at, "Resolved World"),
+            ("usr_friend", "2026-12-25T09:00:00.000Z", "wrld_a"),
+            ("usr_named", created_at, "Recorded Name"),
+            ("usr_online", created_at, "Resolved World"),
+        ]
+        .map(|(user, at, name)| (user.to_string(), at.to_string(), name.to_string()))
+        .into()
+    );
+    Ok(())
+}
