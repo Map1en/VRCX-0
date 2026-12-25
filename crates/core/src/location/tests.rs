@@ -112,6 +112,42 @@ fn access_types_are_derived_from_segments() {
 }
 
 #[test]
+fn every_access_type_text_maps_to_its_own_variant() {
+    for (tag, text, access) in [
+        ("wrld_a:1", "public", Some(AccessType::Public)),
+        (
+            "wrld_a:1~hidden(usr_o)",
+            "friends+",
+            Some(AccessType::FriendsPlus),
+        ),
+        (
+            "wrld_a:1~friends(usr_o)",
+            "friends",
+            Some(AccessType::Friends),
+        ),
+        (
+            "wrld_a:1~private(usr_o)~canRequestInvite",
+            "invite+",
+            Some(AccessType::InvitePlus),
+        ),
+        (
+            "wrld_a:1~private(usr_o)",
+            "invite",
+            Some(AccessType::Invite),
+        ),
+        ("wrld_a:1~group(grp_a)", "group", Some(AccessType::Group)),
+        ("wrld_a", "", None),
+        ("private", "", None),
+        ("traveling", "", None),
+        ("offline", "", None),
+    ] {
+        let parsed = parse_location(tag);
+        assert_eq!(parsed.access_type, text, "{tag}");
+        assert_eq!(parsed.access(), access, "{tag}");
+    }
+}
+
+#[test]
 fn group_access_type_drives_name_and_normalization() {
     let plus = parse_location("wrld_a:1~group(grp_a)~groupAccessType(plus)");
     assert_eq!(plus.group_id.as_deref(), Some("grp_a"));

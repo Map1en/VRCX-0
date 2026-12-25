@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use serde_json::Value;
 use vrcx_0_core::text::first_non_empty_owned;
 use vrcx_0_core::{
-    location::{is_concrete_instance, parse_location, GroupAccessType, ParsedLocation},
+    location::{is_concrete_instance, parse_location, AccessType, GroupAccessType, ParsedLocation},
     presence::PresenceKind,
     vrchat_endpoints::VRCHAT_API_DEFAULT_ENDPOINT,
 };
@@ -192,7 +192,7 @@ fn build_vrc_launch_url(location: &str, short_name: &str) -> String {
 
 fn should_use_provided_launch_token(parsed: &ParsedLocation, short_name: &str) -> bool {
     !short_name.is_empty()
-        && parsed.access_type != "public"
+        && parsed.access() != Some(AccessType::Public)
         && !matches!(
             parsed.group_access_type.as_ref(),
             Some(GroupAccessType::Public)
@@ -244,13 +244,17 @@ pub(super) fn check_can_invite(
     if !is_concrete_open_instance(location, parsed, closed_locations) {
         return false;
     }
-    if parsed.access_type == "public"
-        || parsed.access_type == "group"
-        || parsed.user_id.as_deref() == Some(current_user_id)
+    if matches!(
+        parsed.access(),
+        Some(AccessType::Public | AccessType::Group)
+    ) || parsed.user_id.as_deref() == Some(current_user_id)
     {
         return true;
     }
-    if parsed.access_type == "invite" || parsed.access_type == "friends" {
+    if matches!(
+        parsed.access(),
+        Some(AccessType::Invite | AccessType::Friends)
+    ) {
         return false;
     }
     last_location == location
@@ -269,10 +273,13 @@ fn check_can_invite_self(
     if parsed.user_id.as_deref() == Some(current_user_id) {
         return true;
     }
-    if parsed.access_type == "invite" || parsed.access_type == "invite+" {
+    if matches!(
+        parsed.access(),
+        Some(AccessType::Invite | AccessType::InvitePlus)
+    ) {
         return false;
     }
-    if parsed.access_type == "friends" {
+    if parsed.access() == Some(AccessType::Friends) {
         let Some(user_id) = parsed.user_id.as_deref() else {
             return false;
         };

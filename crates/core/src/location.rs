@@ -44,6 +44,38 @@ open_string_enum! {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AccessType {
+    Public,
+    FriendsPlus,
+    Friends,
+    InvitePlus,
+    Invite,
+    Group,
+}
+
+impl AccessType {
+    const ALL: [Self; 6] = [
+        Self::Public,
+        Self::FriendsPlus,
+        Self::Friends,
+        Self::InvitePlus,
+        Self::Invite,
+        Self::Group,
+    ];
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Public => "public",
+            Self::FriendsPlus => "friends+",
+            Self::Friends => "friends",
+            Self::InvitePlus => "invite+",
+            Self::Invite => "invite",
+            Self::Group => "group",
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize, PartialEq, Eq, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ParsedLocation {
@@ -75,6 +107,12 @@ pub struct ParsedLocation {
 }
 
 impl ParsedLocation {
+    pub fn access(&self) -> Option<AccessType> {
+        AccessType::ALL
+            .into_iter()
+            .find(|access| access.as_str() == self.access_type)
+    }
+
     pub fn instance_key(&self) -> String {
         if self.world_id.is_empty() || self.instance_id.is_empty() {
             String::new()
@@ -162,15 +200,15 @@ pub fn parse_location(tag: &str) -> ParsedLocation {
     parsed.age_gate = instance.age_gate();
     let (access_type, user_id) = match instance.kind() {
         InstanceKind::Private { .. } if parsed.can_request_invite => {
-            ("invite+", parsed.private_id.clone())
+            (AccessType::InvitePlus, parsed.private_id.clone())
         }
-        InstanceKind::Private { .. } => ("invite", parsed.private_id.clone()),
-        InstanceKind::Friends { .. } => ("friends", parsed.friends_id.clone()),
-        InstanceKind::Hidden { .. } => ("friends+", parsed.hidden_id.clone()),
-        InstanceKind::Group { .. } => ("group", None),
-        _ => ("public", None),
+        InstanceKind::Private { .. } => (AccessType::Invite, parsed.private_id.clone()),
+        InstanceKind::Friends { .. } => (AccessType::Friends, parsed.friends_id.clone()),
+        InstanceKind::Hidden { .. } => (AccessType::FriendsPlus, parsed.hidden_id.clone()),
+        InstanceKind::Group { .. } => (AccessType::Group, None),
+        _ => (AccessType::Public, None),
     };
-    parsed.access_type = access_type.into();
+    parsed.access_type = access_type.as_str().into();
     parsed.user_id = user_id;
     parsed.access_type_name = match parsed.group_access_type.as_ref() {
         Some(GroupAccessType::Public) => "groupPublic".into(),
@@ -226,7 +264,7 @@ pub fn world_id_from_location(tag: &str) -> String {
 }
 
 pub fn normalize_instance_type(parsed: &ParsedLocation) -> String {
-    if parsed.access_type != "group" {
+    if parsed.access() != Some(AccessType::Group) {
         return parsed.access_type.clone();
     }
     match parsed.group_access_type.as_ref() {

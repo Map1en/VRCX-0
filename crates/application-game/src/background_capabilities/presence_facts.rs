@@ -3,7 +3,8 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use vrcx_0_core::location::{
-    is_concrete_instance, is_real_instance, normalize_instance_type, parse_location, ParsedLocation,
+    is_concrete_instance, is_real_instance, normalize_instance_type, parse_location, AccessType,
+    ParsedLocation,
 };
 
 use crate::{FavoriteFriendGroupLookup, NowPlayingSnapshot, PlayerState, Result, RuntimeSnapshot};
@@ -238,16 +239,19 @@ fn check_can_invite(location: &str, parsed: &ParsedLocation, current_user_id: &s
     if !is_concrete_instance(location) {
         return false;
     }
-    if parsed.access_type == "public" || parsed.access_type == "group" {
+    if matches!(
+        parsed.access(),
+        Some(AccessType::Public | AccessType::Group)
+    ) {
         return true;
     }
     if parsed.user_id.as_deref() == Some(current_user_id) {
         return true;
     }
-    if parsed.access_type == "invite" || parsed.access_type == "friends" {
-        return false;
-    }
-    true
+    !matches!(
+        parsed.access(),
+        Some(AccessType::Invite | AccessType::Friends)
+    )
 }
 
 #[cfg(test)]

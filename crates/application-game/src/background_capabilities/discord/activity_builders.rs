@@ -1,6 +1,6 @@
 use serde_json::{json, Map, Value};
 use vrcx_0_core::friends::UserStatus;
-use vrcx_0_core::location::{launch_url, GroupAccessType, ParsedLocation};
+use vrcx_0_core::location::{launch_url, AccessType, GroupAccessType, ParsedLocation};
 
 use super::super::presence_facts::BackgroundPresenceFacts;
 use super::super::shared::{non_empty, string_field};
@@ -88,12 +88,13 @@ pub(super) fn build_discord_activity(
         labels,
     );
     let mut hide_private = config.discord_hide_invite
-        && (parsed.access_type == "invite"
-            || parsed.access_type == "invite+"
-            || matches!(
-                parsed.group_access_type.as_ref(),
-                Some(GroupAccessType::Members)
-            ));
+        && (matches!(
+            parsed.access(),
+            Some(AccessType::Invite | AccessType::InvitePlus)
+        ) || matches!(
+            parsed.group_access_type.as_ref(),
+            Some(GroupAccessType::Members)
+        ));
     if status_info.hide_private {
         hide_private = true;
     }
@@ -138,7 +139,7 @@ pub(super) fn build_discord_activity(
         party_max_size = 0;
     }
     let mut button_text = "Join".to_string();
-    let mut button_url = if parsed.access_type == "public" {
+    let mut button_url = if parsed.access() == Some(AccessType::Public) {
         launch_url(parsed)
     } else {
         String::new()
@@ -316,13 +317,13 @@ pub(super) fn build_access_name(
     labels: &DiscordPresenceLabels,
 ) -> String {
     let suffix = format!("#{}{}", parsed.instance_name, platform);
-    match parsed.access_type.as_str() {
-        "public" => format!("{} {suffix}", labels.access_public),
-        "invite+" => format!("{} {suffix}", labels.access_invite_plus),
-        "invite" => format!("{} {suffix}", labels.access_invite),
-        "friends" => format!("{} {suffix}", labels.access_friends),
-        "friends+" => format!("{} {suffix}", labels.access_friends_plus),
-        "group" => {
+    match parsed.access() {
+        Some(AccessType::Public) => format!("{} {suffix}", labels.access_public),
+        Some(AccessType::InvitePlus) => format!("{} {suffix}", labels.access_invite_plus),
+        Some(AccessType::Invite) => format!("{} {suffix}", labels.access_invite),
+        Some(AccessType::Friends) => format!("{} {suffix}", labels.access_friends),
+        Some(AccessType::FriendsPlus) => format!("{} {suffix}", labels.access_friends_plus),
+        Some(AccessType::Group) => {
             let group_access = match parsed.group_access_type.as_ref() {
                 Some(GroupAccessType::Public) => labels.group_access_public.as_str(),
                 Some(GroupAccessType::Plus) => labels.group_access_plus.as_str(),
@@ -340,7 +341,7 @@ pub(super) fn build_access_name(
             };
             format!("{}{group_suffix} {suffix}", labels.access_group)
         }
-        _ => String::new(),
+        None => String::new(),
     }
 }
 
