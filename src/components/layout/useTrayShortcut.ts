@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
@@ -16,6 +16,20 @@ export function useTrayShortcut(): void {
     const ready = useSessionStore((state) => state.sessionPhase === 'ready');
     const navigate = useNavigate();
     const { t } = useTranslation();
+    const showStartupFailure = useEffectEvent(() => {
+        toast.add({
+            id: 'tray-shortcut-unavailable',
+            type: 'error',
+            title: t('shortcuts.tray.startup_failed'),
+            actionProps: {
+                children: t('app_menu.settings'),
+                onClick: () =>
+                    runAfterRestoringNormalWindow(() =>
+                        navigate('/settings?tab=system')
+                    )
+            }
+        });
+    });
 
     useEffect(() => {
         if (platform !== 'windows') return;
@@ -24,18 +38,7 @@ export function useTrayShortcut(): void {
             .then(async () => {
                 if (disposed || !ready) return;
                 if (await commands.appTakeTrayShortcutStartupFailure()) {
-                    toast.add({
-                        id: 'tray-shortcut-unavailable',
-                        type: 'error',
-                        title: t('shortcuts.tray.startup_failed'),
-                        actionProps: {
-                            children: t('app_menu.settings'),
-                            onClick: () =>
-                                runAfterRestoringNormalWindow(() =>
-                                    navigate('/settings?tab=system')
-                                )
-                        }
-                    });
+                    showStartupFailure();
                 }
             })
             .catch((error: unknown) => {
@@ -47,5 +50,5 @@ export function useTrayShortcut(): void {
         return () => {
             disposed = true;
         };
-    }, [platform, ready, navigate, t]);
+    }, [platform, ready]);
 }
