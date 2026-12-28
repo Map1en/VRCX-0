@@ -221,6 +221,7 @@ mod platform {
     }
 
     pub(super) fn attach(platform_webview: tauri::webview::PlatformWebview, app: tauri::AppHandle) {
+        let mut render_recoveries = VecDeque::new();
         let handler = ProcessFailedEventHandler::create(Box::new(move |webview, args| {
             let Some(args) = args else {
                 return Ok(());
@@ -231,6 +232,17 @@ mod platform {
             unsafe { args.ProcessFailedKind(&mut kind)? };
             match kind {
                 COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED => {
+                    if !super::recovery_budget::try_spend(&mut render_recoveries, Instant::now()) {
+                        let details = FailureDetails::read(&args, &app);
+                        tracing::error!(
+                            reason = failure_reason(&args).map(|reason| reason.0),
+                            exit_code = details.exit_code_hex(),
+                            module = details.module,
+                            page = details.page,
+                            "webview render process keeps exiting; stopped reloading"
+                        );
+                        return Ok(());
+                    }
                     match failure_reason(&args) {
                         Some(
                             reason @ (COREWEBVIEW2_PROCESS_FAILED_REASON_TERMINATED
