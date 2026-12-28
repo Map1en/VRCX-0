@@ -164,7 +164,7 @@ fn temperature(adapter: u32) -> Option<f32> {
         PrivateDriverDataSize: size_of::<D3DKMT_ADAPTER_PERFDATA>() as u32,
     };
     let ok = unsafe { D3DKMTQueryAdapterInfo(&mut query) }.is_ok();
-    (ok && perf.Temperature > 0).then(|| perf.Temperature as f32 / 10.0)
+    (ok && perf.Temperature > 0).then_some(perf.Temperature as f32 / 10.0)
 }
 
 fn counter_values(counter: PDH_HCOUNTER) -> Vec<(String, f64)> {

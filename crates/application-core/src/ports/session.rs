@@ -139,90 +139,6 @@ impl BackgroundCapabilitySession {
     }
 }
 
-#[cfg(test)]
-mod background_capability_session_tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn identity_is_independent_of_the_current_user_snapshot() {
-        let first = BackgroundCapabilitySession {
-            auth_scope_generation: 7,
-            current_user_id: "usr_owner".into(),
-            endpoint: "https://api.example.test/api/1".into(),
-            websocket: "wss://pipeline.example.test".into(),
-            current_user_snapshot: json!({"large": [1, 2, 3]}).into(),
-        };
-        let second = BackgroundCapabilitySession {
-            current_user_snapshot: json!({"different": true}).into(),
-            ..first.clone()
-        };
-
-        assert_eq!(first.identity(), second.identity());
-    }
-
-    #[test]
-    fn identity_matches_only_the_active_auth_scope_generation() {
-        let identity = BackgroundCapabilitySessionIdentity {
-            auth_scope_generation: 3,
-            current_user_id: "usr_owner".into(),
-            endpoint: "https://api.example.test/api/1/".into(),
-            websocket: "wss://pipeline.example.test".into(),
-        };
-        let auth_scope = crate::RuntimeAuthScopeSnapshot {
-            current_user_id: "usr_owner".into(),
-            endpoint: "https://api.example.test/api/1".into(),
-            generation: 3,
-            active: true,
-        };
-
-        assert!(identity.matches_auth_scope(&auth_scope));
-        assert!(
-            !identity.matches_auth_scope(&crate::RuntimeAuthScopeSnapshot {
-                generation: 4,
-                ..auth_scope.clone()
-            })
-        );
-        assert!(
-            !identity.matches_auth_scope(&crate::RuntimeAuthScopeSnapshot {
-                active: false,
-                ..auth_scope
-            })
-        );
-    }
-
-    #[test]
-    fn cloning_a_capability_session_shares_the_current_user_snapshot() {
-        let first = BackgroundCapabilitySession {
-            current_user_snapshot: json!({"large": [1, 2, 3]}).into(),
-            ..BackgroundCapabilitySession::default()
-        };
-        let second = first.clone();
-
-        assert!(first
-            .current_user_snapshot
-            .shares_storage_with(&second.current_user_snapshot));
-    }
-
-    #[test]
-    fn current_user_snapshot_preserves_raw_json_while_exposing_typed_facts() {
-        let snapshot = CurrentUserSnapshot::from_value(json!({
-            "id": "usr_owner",
-            "displayName": "Owner",
-            "location": "wrld_test:1",
-            "unknownFutureField": { "nested": true }
-        }));
-
-        assert_eq!(snapshot.id(), "usr_owner");
-        assert_eq!(snapshot.display_name(), "Owner");
-        assert_eq!(snapshot.raw_location(), "wrld_test:1");
-        assert_eq!(
-            serde_json::to_value(&snapshot).unwrap()["unknownFutureField"]["nested"],
-            true
-        );
-    }
-}
-
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HostSessionSnapshot {
     pub is_game_running: bool,
@@ -374,5 +290,89 @@ impl GameProcessEventSink for SessionHostRuntime {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod background_capability_session_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn identity_is_independent_of_the_current_user_snapshot() {
+        let first = BackgroundCapabilitySession {
+            auth_scope_generation: 7,
+            current_user_id: "usr_owner".into(),
+            endpoint: "https://api.example.test/api/1".into(),
+            websocket: "wss://pipeline.example.test".into(),
+            current_user_snapshot: json!({"large": [1, 2, 3]}).into(),
+        };
+        let second = BackgroundCapabilitySession {
+            current_user_snapshot: json!({"different": true}).into(),
+            ..first.clone()
+        };
+
+        assert_eq!(first.identity(), second.identity());
+    }
+
+    #[test]
+    fn identity_matches_only_the_active_auth_scope_generation() {
+        let identity = BackgroundCapabilitySessionIdentity {
+            auth_scope_generation: 3,
+            current_user_id: "usr_owner".into(),
+            endpoint: "https://api.example.test/api/1/".into(),
+            websocket: "wss://pipeline.example.test".into(),
+        };
+        let auth_scope = crate::RuntimeAuthScopeSnapshot {
+            current_user_id: "usr_owner".into(),
+            endpoint: "https://api.example.test/api/1".into(),
+            generation: 3,
+            active: true,
+        };
+
+        assert!(identity.matches_auth_scope(&auth_scope));
+        assert!(
+            !identity.matches_auth_scope(&crate::RuntimeAuthScopeSnapshot {
+                generation: 4,
+                ..auth_scope.clone()
+            })
+        );
+        assert!(
+            !identity.matches_auth_scope(&crate::RuntimeAuthScopeSnapshot {
+                active: false,
+                ..auth_scope
+            })
+        );
+    }
+
+    #[test]
+    fn cloning_a_capability_session_shares_the_current_user_snapshot() {
+        let first = BackgroundCapabilitySession {
+            current_user_snapshot: json!({"large": [1, 2, 3]}).into(),
+            ..BackgroundCapabilitySession::default()
+        };
+        let second = first.clone();
+
+        assert!(first
+            .current_user_snapshot
+            .shares_storage_with(&second.current_user_snapshot));
+    }
+
+    #[test]
+    fn current_user_snapshot_preserves_raw_json_while_exposing_typed_facts() {
+        let snapshot = CurrentUserSnapshot::from_value(json!({
+            "id": "usr_owner",
+            "displayName": "Owner",
+            "location": "wrld_test:1",
+            "unknownFutureField": { "nested": true }
+        }));
+
+        assert_eq!(snapshot.id(), "usr_owner");
+        assert_eq!(snapshot.display_name(), "Owner");
+        assert_eq!(snapshot.raw_location(), "wrld_test:1");
+        assert_eq!(
+            serde_json::to_value(&snapshot).unwrap()["unknownFutureField"]["nested"],
+            true
+        );
     }
 }

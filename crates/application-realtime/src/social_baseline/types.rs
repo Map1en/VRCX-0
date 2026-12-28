@@ -57,36 +57,6 @@ impl FavoriteBaselineSnapshot {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::*;
-
-    #[test]
-    fn favorite_baseline_serializes_only_frontend_owned_fields() {
-        let snapshot = FavoriteBaselineSnapshot {
-            remote_favorites_by_id: BTreeMap::from([(
-                "fav_record".into(),
-                RawJson::from(json!({
-                    "id": "fav_record",
-                    "favoriteId": "wrld_target",
-                })),
-            )]),
-            local_world_favorites: BTreeMap::from([("Worlds".into(), vec!["wrld_local".into()])]),
-            ..Default::default()
-        };
-
-        let serialized = snapshot.to_value();
-
-        assert_eq!(
-            serialized["remoteFavoritesById"]["fav_record"]["favoriteId"],
-            "wrld_target"
-        );
-        assert!(serialized.get("localWorldFavorites").is_none());
-    }
-}
-
 #[derive(Debug, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SocialFavoritesBaselineInput {
@@ -139,4 +109,34 @@ pub struct SocialFriendRosterBaselineOutput {
     pub detail: String,
     pub snapshot: Option<FriendRosterSnapshot>,
     pub friend_log_changed: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn favorite_baseline_serializes_only_frontend_owned_fields() {
+        let snapshot = FavoriteBaselineSnapshot {
+            remote_favorites_by_id: BTreeMap::from([(
+                "fav_record".into(),
+                RawJson::from(json!({
+                    "id": "fav_record",
+                    "favoriteId": "wrld_target",
+                })),
+            )]),
+            local_world_favorites: BTreeMap::from([("Worlds".into(), vec!["wrld_local".into()])]),
+            ..Default::default()
+        };
+
+        let serialized = snapshot.to_value();
+
+        assert_eq!(
+            serialized["remoteFavoritesById"]["fav_record"]["favoriteId"],
+            "wrld_target"
+        );
+        assert!(serialized.get("localWorldFavorites").is_none());
+    }
 }
