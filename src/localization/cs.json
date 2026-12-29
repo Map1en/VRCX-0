@@ -2301,8 +2301,8 @@
                 "action_all_done": "Vše vyřízeno",
                 "action_all_done_description": "Momentálně nic nečeká na vaši odpověď.",
                 "group": {
-                    "from_actor": "Od {name}: {count}",
-                    "from_people": "{name} a další: {count}",
+                    "people": "{name} a další",
+                    "count": "{count}",
                     "expand": "Zobrazit vše",
                     "collapse": "Zobrazit méně"
                 }

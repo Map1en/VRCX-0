@@ -2278,8 +2278,8 @@
                 "action_all_done": "All caught up",
                 "action_all_done_description": "Nothing needs your response right now.",
                 "group": {
-                    "from_actor": "{count} from {name}",
-                    "from_people": "{name} and others ({count})",
+                    "people": "{name} and others",
+                    "count": "{count}",
                     "expand": "Show all",
                     "collapse": "Show less"
                 }

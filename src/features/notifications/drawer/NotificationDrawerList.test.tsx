@@ -132,7 +132,7 @@ describe('NotificationDrawerList', () => {
 
         expect(screen.getByText('(2)')).toBeTruthy();
         expect(
-            screen.getByText('view.notification.feed.group.from_actor')
+            screen.getByText('view.notification.feed.group.count')
         ).toBeTruthy();
         expect(screen.queryByText('reply not_reply_1')).toBeNull();
 

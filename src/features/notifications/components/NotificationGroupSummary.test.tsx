@@ -39,7 +39,7 @@ describe('NotificationGroupSummary', () => {
         );
 
         expect(
-            screen.getByText('view.notification.feed.group.from_people')
+            screen.getByText('view.notification.feed.group.people')
         ).toBeTruthy();
         expect(container.querySelectorAll('[data-slot="avatar"]')).toHaveLength(
             3
@@ -59,9 +59,7 @@ describe('NotificationGroupSummary', () => {
             />
         );
 
-        expect(
-            screen.getByText('view.notification.feed.group.from_actor')
-        ).toBeTruthy();
+        expect(screen.getByText('usr_a')).toBeTruthy();
         expect(screen.getByRole('button', { expanded: true })).toBeTruthy();
     });
 });

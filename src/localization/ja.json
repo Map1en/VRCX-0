@@ -2265,8 +2265,8 @@
                 "action_all_done": "すべて対応済み",
                 "action_all_done_description": "今対応が必要な通知はありません。",
                 "group": {
-                    "from_actor": "{name} から {count} 件",
-                    "from_people": "{name} ほか {count} 件",
+                    "people": "{name} ほか",
+                    "count": "{count} 件",
                     "expand": "すべて表示",
                     "collapse": "折りたたむ"
                 }

@@ -2299,8 +2299,8 @@
                 "action_all_done": "Всё обработано",
                 "action_all_done_description": "Сейчас ничто не требует вашего ответа.",
                 "group": {
-                    "from_actor": "От {name}: {count}",
-                    "from_people": "{name} и другие: {count}",
+                    "people": "{name} и другие",
+                    "count": "{count}",
                     "expand": "Показать все",
                     "collapse": "Свернуть"
                 }

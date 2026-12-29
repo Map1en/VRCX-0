@@ -2275,8 +2275,8 @@
                 "action_all_done": "Alles erledigt",
                 "action_all_done_description": "Gerade wartet nichts auf deine Antwort.",
                 "group": {
-                    "from_actor": "{count} von {name}",
-                    "from_people": "{name} und weitere ({count})",
+                    "people": "{name} und weitere",
+                    "count": "{count}",
                     "expand": "Alle anzeigen",
                     "collapse": "Weniger anzeigen"
                 }

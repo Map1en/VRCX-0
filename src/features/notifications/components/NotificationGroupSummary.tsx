@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { formatClock } from '@/lib/dateTime';
 import { useMinuteNowMs } from '@/lib/useMinuteNowMs';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/ui/shadcn/badge';
 
 import { getNotificationRelativeTime } from '../drawer/notificationDrawerRowUtils';
 import type { NotificationRow } from '../notificationPageTypes';
@@ -99,12 +100,10 @@ export function NotificationGroupSummary({
     const newest = views[0];
     const firstActor = actors[0]?.actor;
     const name = firstActor?.name || t('view.notification.feed.unknown_sender');
-    const title = t(
+    const title =
         actors.length > 1
-            ? 'view.notification.feed.group.from_people'
-            : 'view.notification.feed.group.from_actor',
-        { name, count: rows.length }
-    );
+            ? t('view.notification.feed.group.people', { name })
+            : name;
     const typeLabel = t(newest.typeLabelKey, {
         defaultValue: rows[0].type || 'unknown'
     });
@@ -152,7 +151,15 @@ export function NotificationGroupSummary({
                             key={entry.key}
                             actor={entry.actor}
                             notification={entry.notification}
-                            className="ring-background size-9 ring-2"
+                            className={cn(
+                                'size-9',
+                                actors.length > 1 && [
+                                    'ring-2',
+                                    variant === 'page'
+                                        ? 'ring-background'
+                                        : 'ring-popover'
+                                ]
+                            )}
                         />
                     ))}
                 </span>
@@ -162,12 +169,14 @@ export function NotificationGroupSummary({
                     <span className="min-w-0 truncate text-sm font-medium">
                         {title}
                     </span>
-                    <span className="text-muted-foreground/60 shrink-0 text-xs">
-                        {typeLabel}
-                    </span>
+                    <Badge className="bg-foreground/10 text-foreground tabular-nums">
+                        {t('view.notification.feed.group.count', {
+                            count: rows.length
+                        })}
+                    </Badge>
                 </span>
-                <span className="text-muted-foreground/60 text-xs tabular-nums">
-                    {timeLabel}
+                <span className="text-muted-foreground/60 truncate text-xs tabular-nums">
+                    {timeLabel} · {typeLabel}
                 </span>
             </span>
             <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">

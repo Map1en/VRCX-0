@@ -2272,8 +2272,8 @@
                 "action_all_done": "已全部處理",
                 "action_all_done_description": "目前沒有需要你處理的通知。",
                 "group": {
-                    "from_actor": "來自 {name} 的 {count} 則",
-                    "from_people": "{name} 等 {count} 則",
+                    "people": "{name} 等",
+                    "count": "{count} 則",
                     "expand": "展開全部",
                     "collapse": "收合"
                 }

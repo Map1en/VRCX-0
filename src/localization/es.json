@@ -2278,8 +2278,8 @@
                 "action_all_done": "Todo al día",
                 "action_all_done_description": "Ahora mismo nada necesita tu respuesta.",
                 "group": {
-                    "from_actor": "{count} de {name}",
-                    "from_people": "{name} y otros ({count})",
+                    "people": "{name} y otros",
+                    "count": "{count}",
                     "expand": "Ver todo",
                     "collapse": "Ver menos"
                 }
