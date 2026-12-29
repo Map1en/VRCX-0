@@ -13,7 +13,10 @@ describe('translation cache records', () => {
         { detectedSourceLang: 'ja', text: 'Hello, world!\n'.repeat(80) },
         { detectedSourceLang: 'ko', text: '风吹过海面。\n'.repeat(60) }
     ])('round-trips text from $detectedSourceLang', async (entry) => {
-        const { stamp } = await translationCacheKey('account/user', 'variant');
+        const { stamp } = await translationCacheKey(
+            ['api', 'account', 'user'],
+            'variant'
+        );
         const record = await encodeTranslation(stamp, entry);
         const content = (entry.detectedSourceLang ?? '') + '\0' + entry.text;
         const raw = Math.min(
@@ -22,13 +25,25 @@ describe('translation cache records', () => {
         );
         expect(record.byteLength).toBeLessThanOrEqual(stamp.length + 1 + raw);
         if (raw > 500) expect(record.byteLength).toBeLessThan(raw / 2);
-        await expect(decodeTranslation(stamp, record)).resolves.toEqual(entry);
+        await expect(decodeTranslation(stamp, record)).resolves.toEqual({
+            ...entry,
+            showOriginal: false
+        });
     });
 
     it('replaces an entity in place and rejects outdated content', async () => {
-        const original = await translationCacheKey('account/user', 'first');
-        const changed = await translationCacheKey('account/user', 'second');
-        const other = await translationCacheKey('another/user', 'first');
+        const original = await translationCacheKey(
+            ['api', 'account', 'user'],
+            'first'
+        );
+        const changed = await translationCacheKey(
+            ['api', 'account', 'user'],
+            'second'
+        );
+        const other = await translationCacheKey(
+            ['api', 'another', 'user'],
+            'first'
+        );
         expect(new Uint8Array(original.key)).toEqual(
             new Uint8Array(changed.key)
         );

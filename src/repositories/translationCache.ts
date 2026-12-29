@@ -5,6 +5,7 @@ const encoder = new TextEncoder();
 const STAMP_BYTES = 12;
 const UTF16 = 1;
 const DEFLATED = 2;
+const SHOW_ORIGINAL = 4;
 
 let database: Promise<IDBDatabase> | undefined;
 
@@ -34,14 +35,23 @@ function openCache() {
     return database;
 }
 
-export async function translationCacheKey(slot: string, content: string) {
-    const [key, stamp] = await Promise.all(
-        [slot, content].map((value) =>
-            crypto.subtle.digest('SHA-256', encoder.encode(value))
-        )
+type Slot = [endpoint: string, owner: string, entityId: string];
+
+async function slotKey(slot: Slot) {
+    const hash = await crypto.subtle.digest(
+        'SHA-256',
+        encoder.encode(JSON.stringify(slot))
     );
+    return hash.slice(0, 16);
+}
+
+export async function translationCacheKey(slot: Slot, content: string) {
+    const [key, stamp] = await Promise.all([
+        slotKey(slot),
+        crypto.subtle.digest('SHA-256', encoder.encode(content))
+    ]);
     return {
-        key: key.slice(0, 16),
+        key,
         stamp: new Uint8Array(stamp, 0, STAMP_BYTES)
     };
 }
@@ -91,7 +101,7 @@ export async function decodeTranslation(
     const bytes = new Uint8Array(record);
     if (stamp.some((value, index) => bytes[index] !== value)) return null;
     const flags = bytes[STAMP_BYTES];
-    if (flags > (UTF16 | DEFLATED)) return null;
+    if (flags > (UTF16 | DEFLATED | SHOW_ORIGINAL)) return null;
     let data = record.slice(STAMP_BYTES + 1);
     if (flags & DEFLATED) {
         const stream = new Blob([data])
@@ -104,35 +114,75 @@ export async function decodeTranslation(
     const separator = content.indexOf('\0');
     if (separator < 0 || separator === content.length - 1) return null;
     return {
+        showOriginal: Boolean(flags & SHOW_ORIGINAL),
         detectedSourceLang: content.slice(0, separator) || null,
         text: content.slice(separator + 1)
     };
 }
 
-export async function readTranslation({ key, stamp }: TranslationCacheKey) {
+async function updateCache(action: (store: IDBObjectStore) => void) {
     const db = await openCache();
-    const record = await new Promise<ArrayBuffer | undefined>(
-        (resolve, reject) => {
-            const request = db.transaction(STORE).objectStore(STORE).get(key);
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        }
-    );
+    return new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction(STORE, 'readwrite');
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error);
+        action(transaction.objectStore(STORE));
+    });
+}
+
+export async function readTranslation({ key, stamp }: TranslationCacheKey) {
+    let record: ArrayBuffer | undefined;
+    await updateCache((store) => {
+        const request = store.get(key);
+        request.onsuccess = () => {
+            if (!request.result) return;
+            const bytes = new Uint8Array(request.result);
+            if (stamp.some((value, index) => bytes[index] !== value)) {
+                store.delete(key);
+            } else {
+                record = request.result;
+            }
+        };
+    });
     return record && decodeTranslation(stamp, record);
+}
+
+export async function deleteTranslations(
+    endpoint: string,
+    owner: string,
+    ids: string[]
+) {
+    if (!owner || !ids.length || typeof indexedDB === 'undefined') return;
+    const keys = await Promise.all(
+        ids.map((id) => slotKey([endpoint, owner, id]))
+    );
+    await updateCache((store) => {
+        for (const key of keys) store.delete(key);
+    });
 }
 
 export async function writeTranslation(
     { key, stamp }: TranslationCacheKey,
     entry: TranslationDetailedResult
 ) {
-    const [db, record] = await Promise.all([
-        openCache(),
-        encodeTranslation(stamp, entry)
-    ]);
-    return new Promise<void>((resolve, reject) => {
-        const transaction = db.transaction(STORE, 'readwrite');
-        transaction.oncomplete = () => resolve();
-        transaction.onabort = () => reject(transaction.error);
-        transaction.objectStore(STORE).put(record, key);
+    const record = await encodeTranslation(stamp, entry);
+    return updateCache((store) => store.put(record, key));
+}
+
+export async function setTranslationShowOriginal(
+    { key, stamp }: TranslationCacheKey,
+    showOriginal: boolean
+) {
+    return updateCache((store) => {
+        const request = store.get(key);
+        request.onsuccess = () => {
+            if (!request.result) return;
+            const bytes = new Uint8Array(request.result);
+            if (stamp.some((value, index) => bytes[index] !== value)) return;
+            const flags = bytes[STAMP_BYTES];
+            if (Boolean(flags & SHOW_ORIGINAL) === showOriginal) return;
+            bytes[STAMP_BYTES] = flags ^ SHOW_ORIGINAL;
+            store.put(bytes.buffer, key);
+        };
     });
 }

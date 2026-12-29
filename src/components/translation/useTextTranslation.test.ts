@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     getTranslationConfig: vi.fn(),
     translationCacheKey: vi.fn(),
     readTranslation: vi.fn(),
+    setTranslationShowOriginal: vi.fn(),
     writeTranslation: vi.fn(),
     translateTextDetailed: vi.fn()
 }));
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/repositories/translationCache', () => ({
     translationCacheKey: mocks.translationCacheKey,
     readTranslation: mocks.readTranslation,
+    setTranslationShowOriginal: mocks.setTranslationShowOriginal,
     writeTranslation: mocks.writeTranslation
 }));
 
@@ -226,6 +228,7 @@ describe('saved descriptions', () => {
             stamp: 'version'
         });
         mocks.readTranslation.mockResolvedValue(null);
+        mocks.setTranslationShowOriginal.mockResolvedValue(undefined);
         mocks.writeTranslation.mockResolvedValue(undefined);
         mocks.translateTextDetailed.mockResolvedValue(entry);
     });
@@ -251,8 +254,67 @@ describe('saved descriptions', () => {
         expect(result.current.targetLang).toBe('zh-CN');
         act(() => result.current.showOriginal());
         expect(result.current.visibleText).toBe(bio.source);
+        await waitFor(() =>
+            expect(mocks.setTranslationShowOriginal).toHaveBeenCalledWith(
+                { key: 'user', stamp: 'version' },
+                true
+            )
+        );
+    });
+
+    it.each(['friend', 'nonFriend', 'world'] as const)(
+        'restores the original for %s and reuses the translation when selected again',
+        async (scope) => {
+            usePreferencesStore.setState({
+                translationPersistNonFriends: true,
+                translationPersistWorlds: true
+            });
+            mocks.readTranslation.mockResolvedValue({
+                ...entry,
+                showOriginal: true
+            });
+            const { result } = renderHook(() =>
+                useTextTranslation({ ...bio, scope })
+            );
+            await waitFor(() =>
+                expect(result.current.status).toBe('translated')
+            );
+            expect(result.current.visibleText).toBe(bio.source);
+            expect(result.current.isTranslated).toBe(false);
+            await act(() => result.current.translate());
+            expect(result.current.visibleText).toBe(entry.text);
+            expect(mocks.translateTextDetailed).not.toHaveBeenCalled();
+            expect(mocks.writeTranslation).not.toHaveBeenCalled();
+            expect(mocks.setTranslationShowOriginal).toHaveBeenCalledWith(
+                { key: 'user', stamp: 'version' },
+                false
+            );
+        }
+    );
+
+    it('remembers the last choice if the first write finishes after closing the dialog', async () => {
+        const pending = Promise.withResolvers<void>();
+        mocks.writeTranslation.mockReturnValueOnce(pending.promise);
+        const { result, unmount } = renderHook(() => useTextTranslation(bio));
+        act(() => {
+            void result.current.translate();
+        });
+        await waitFor(() =>
+            expect(result.current.visibleText).toBe(entry.text)
+        );
+        act(() => result.current.showOriginal());
         await act(() => result.current.translate());
-        expect(mocks.translateTextDetailed).toHaveBeenCalledTimes(1);
+        act(() => result.current.showOriginal());
+        unmount();
+        expect(mocks.setTranslationShowOriginal).not.toHaveBeenCalled();
+        pending.resolve();
+        await waitFor(() =>
+            expect(
+                mocks.setTranslationShowOriginal.mock.calls.map(
+                    ([, original]) => original
+                )
+            ).toEqual([true, false, true])
+        );
     });
 
     it.each(['nonFriend', 'world'] as const)(

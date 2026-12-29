@@ -2,6 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import userProfileRepository from '@/repositories/userProfileRepository';
 import { enrichEntityDialogHistory } from '@/services/dialogService';
+import {
+    discardDescriptionTranslations,
+    discardUnfriendedTranslations
+} from '@/services/translationService';
 import { mergeCurrentUserPresenceFields } from '@/shared/utils/currentUserPresence';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
 
@@ -219,6 +223,14 @@ export function useUserDialogProfileResource({
             .then(([nextProfile, friendStatus]) => {
                 if (!active) {
                     return;
+                }
+                if (
+                    typeof nextProfile.bio === 'string' &&
+                    !nextProfile.bio.trim()
+                ) {
+                    void discardDescriptionTranslations([normalizedUserId]);
+                } else if (friendStatus?.isFriend === false) {
+                    void discardUnfriendedTranslations([normalizedUserId]);
                 }
                 const remoteProfile = {
                     ...stripSyntheticSnapshotDefaults(nextProfile, {}),

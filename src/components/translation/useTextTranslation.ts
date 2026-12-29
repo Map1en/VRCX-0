@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import {
     readTranslation,
+    setTranslationShowOriginal,
     type TranslationCacheKey,
     translationCacheKey,
     writeTranslation
@@ -145,7 +146,7 @@ export function useTextTranslation({
         setErrorKind(null);
         const current = generation.current;
         if (
-            canTranslate &&
+            settings?.enabled &&
             settings?.persist &&
             owner &&
             entityId &&
@@ -158,16 +159,17 @@ export function useTextTranslation({
                         ? await getDefaultTranslationModel()
                         : null;
                 const key = await translationCacheKey(
-                    JSON.stringify([endpoint, owner, entityId]),
+                    [endpoint ?? '', owner, entityId],
                     JSON.stringify([source, settings, model])
                 );
+                if (current !== generation.current) return null;
                 const saved = await readTranslation(key).catch((error) => {
                     console.warn('Failed to read a cached translation:', error);
                     return null;
                 });
-                if (saved && current === generation.current) {
+                if (canTranslate && saved && current === generation.current) {
                     cache.set(cacheKey, saved);
-                    setMode('translation');
+                    setMode(saved.showOriginal ? 'original' : 'translation');
                     setStatus('translated');
                 }
                 return key;
@@ -217,6 +219,24 @@ export function useTextTranslation({
     const detectedLang = isTranslated ? cachedEntry!.detectedSourceLang : null;
     const isStale = !cachedEntry && cache.size > 0;
 
+    const selectMode = useCallback((next: TranslationViewMode) => {
+        setMode(next);
+        // Preserve click order even when the initial cache write is still pending.
+        if (restore.current) {
+            restore.current = restore.current.then(async (key) => {
+                if (key) {
+                    await setTranslationShowOriginal(
+                        key,
+                        next === 'original'
+                    ).catch((error) => {
+                        console.warn('Failed to save translation view:', error);
+                    });
+                }
+                return key;
+            });
+        }
+    }, []);
+
     const runTranslation = useCallback(
         async (force = false) => {
             if (!canTranslate) {
@@ -229,7 +249,7 @@ export function useTextTranslation({
                 const key = restore.current && (await restore.current);
                 if (current !== generation.current) return;
                 if (!force && cache.has(cacheKey)) {
-                    setMode('translation');
+                    selectMode('translation');
                     setStatus('translated');
                     return;
                 }
@@ -247,9 +267,16 @@ export function useTextTranslation({
                 setMode('translation');
                 setStatus('translated');
                 if (key) {
-                    await writeTranslation(key, result).catch((error) => {
-                        console.warn('Failed to cache a translation:', error);
-                    });
+                    restore.current = writeTranslation(key, result)
+                        .then(() => key)
+                        .catch((error) => {
+                            console.warn(
+                                'Failed to cache a translation:',
+                                error
+                            );
+                            return null;
+                        });
+                    await restore.current;
                 }
             } catch (error) {
                 if (current !== generation.current) return;
@@ -257,7 +284,7 @@ export function useTextTranslation({
                 setStatus('error');
             }
         },
-        [cache, cacheKey, canTranslate, settings, source]
+        [cache, cacheKey, canTranslate, settings, source, selectMode]
     );
 
     const translate = useCallback(async () => {
@@ -265,13 +292,13 @@ export function useTextTranslation({
             return;
         }
         if (cache.has(cacheKey)) {
-            setMode('translation');
+            selectMode('translation');
             setStatus('translated');
             setErrorKind(null);
             return;
         }
         await runTranslation();
-    }, [cache, cacheKey, canTranslate, runTranslation, status]);
+    }, [cache, cacheKey, canTranslate, runTranslation, selectMode, status]);
 
     const retranslate = useCallback(async () => {
         if (!canTranslate || status === 'loading') {
@@ -282,18 +309,12 @@ export function useTextTranslation({
     }, [cache, cacheKey, canTranslate, runTranslation, status]);
 
     const showOriginal = useCallback(() => {
-        setMode('original');
-    }, []);
+        selectMode('original');
+    }, [selectMode]);
 
     const showTranslation = useCallback(() => {
-        if (cache.has(cacheKey)) {
-            setMode('translation');
-            setStatus('translated');
-            setErrorKind(null);
-            return;
-        }
-        void runTranslation();
-    }, [cache, cacheKey, runTranslation]);
+        void translate();
+    }, [translate]);
 
     return {
         status,

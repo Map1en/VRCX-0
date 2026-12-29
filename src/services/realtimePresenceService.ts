@@ -25,6 +25,7 @@ import {
     notifyShellMenu,
     removeShellMenuNotify
 } from './shellNotificationDotService';
+import { discardUnfriendedTranslations } from './translationService';
 import {
     expireVrcNotifications,
     markVrcNotificationsSeen,
@@ -188,6 +189,7 @@ function handleRealtimeFriendProjection(
         for (const userId of removalIds) {
             useFriendRosterStore.getState().removeFriend(userId);
         }
+        void discardUnfriendedTranslations(removalIds);
     }
 
     const patchEntries = payload.patches.map((patchEntry) => {
