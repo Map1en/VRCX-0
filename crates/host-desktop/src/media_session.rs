@@ -594,6 +594,7 @@ mod linux_impl {
     const MPRIS_PLAYER_IFACE: &str = "org.mpris.MediaPlayer2.Player";
     const PLAYERCTLD_BUS: &str = "org.mpris.MediaPlayer2.playerctld";
     const MICROS_PER_SECOND: i64 = 1_000_000;
+    const MAX_DURATION_MICROS: i64 = 7 * 24 * 60 * 60 * MICROS_PER_SECOND;
 
     #[derive(Default)]
     pub(super) struct Session {
@@ -736,30 +737,46 @@ mod linux_impl {
             }
         };
 
-        let Some(status) = all.get("PlaybackStatus").and_then(value_as_string) else {
-            return PlayerQuery::Idle;
-        };
-        if status != "Playing" {
+        if !is_playing_status(&all) {
             return PlayerQuery::Idle;
         }
 
-        let Some(metadata) = all.get("Metadata").and_then(value_as_dict) else {
-            return PlayerQuery::Idle;
-        };
-
-        let position_us = match all.get("Position").and_then(value_as_i64) {
-            Some(pos) => Some(pos),
-            None => match props.get(iface, "Position") {
+        let position_fallback_us = if all.get("Position").and_then(value_as_i64).is_some() {
+            None
+        } else {
+            match props.get(iface, "Position") {
                 Ok(value) => value_as_i64(&value),
                 Err(error) if is_timeout_error(&error) => return PlayerQuery::TimedOut,
                 Err(_) => None,
-            },
+            }
         };
 
-        match parse_mpris_metadata(&metadata, position_us) {
+        match parse_mpris_player(&all, position_fallback_us) {
             Some(info) => PlayerQuery::Playing(info),
             None => PlayerQuery::Idle,
         }
+    }
+
+    fn is_playing_status(properties: &HashMap<String, OwnedValue>) -> bool {
+        properties
+            .get("PlaybackStatus")
+            .and_then(value_as_string)
+            .is_some_and(|status| status == "Playing")
+    }
+
+    pub(super) fn parse_mpris_player(
+        properties: &HashMap<String, OwnedValue>,
+        position_fallback_us: Option<i64>,
+    ) -> Option<MediaSessionInfo> {
+        if !is_playing_status(properties) {
+            return None;
+        }
+        let metadata = properties.get("Metadata").and_then(value_as_dict)?;
+        let position_us = properties
+            .get("Position")
+            .and_then(value_as_i64)
+            .or(position_fallback_us);
+        parse_mpris_metadata(&metadata, position_us)
     }
 
     fn is_timeout_error(error: &zbus::fdo::Error) -> bool {
@@ -807,7 +824,7 @@ mod linux_impl {
         let duration_seconds = metadata
             .get("mpris:length")
             .and_then(value_as_i64)
-            .filter(|&us| us > 0)
+            .filter(|&us| us > 0 && us <= MAX_DURATION_MICROS)
             .map(|us| (us / MICROS_PER_SECOND) as u64);
 
         let position_seconds = position_us.map(|us| {
@@ -898,7 +915,9 @@ mod linux_tests {
 
     use zbus::zvariant::OwnedValue;
 
-    use super::linux_impl::{interpolate_position, order_candidate_buses, parse_mpris_metadata};
+    use super::linux_impl::{
+        interpolate_position, order_candidate_buses, parse_mpris_metadata, parse_mpris_player,
+    };
     use super::MediaSessionInfo;
 
     #[test]
@@ -995,5 +1014,50 @@ mod linux_tests {
             interpolate_position(info, Duration::from_secs(5)).position_seconds,
             Some(100)
         );
+    }
+
+    #[test]
+    fn ignores_live_stream_sentinel_duration() {
+        let mut metadata = HashMap::new();
+        metadata.insert(
+            "xesam:title".to_string(),
+            OwnedValue::from(zbus::zvariant::Str::from("Live Stream")),
+        );
+        metadata.insert("mpris:length".to_string(), OwnedValue::from(i64::MAX));
+
+        let info = parse_mpris_metadata(&metadata, Some(42_000_000)).unwrap();
+        assert_eq!(info.title, "Live Stream");
+        assert_eq!(info.duration_seconds, None);
+        assert_eq!(info.position_seconds, Some(42));
+    }
+
+    #[test]
+    fn ignores_paused_and_stopped_players() {
+        let mut metadata = HashMap::new();
+        metadata.insert(
+            "xesam:title".to_string(),
+            OwnedValue::from(zbus::zvariant::Str::from("Idol")),
+        );
+        let metadata_value = OwnedValue::try_from(zbus::zvariant::Value::from(metadata)).unwrap();
+
+        for status in ["Paused", "Stopped"] {
+            let mut props = HashMap::new();
+            props.insert(
+                "PlaybackStatus".to_string(),
+                OwnedValue::from(zbus::zvariant::Str::from(status)),
+            );
+            props.insert("Metadata".to_string(), metadata_value.try_clone().unwrap());
+            assert_eq!(parse_mpris_player(&props, None), None);
+        }
+
+        let mut playing_props = HashMap::new();
+        playing_props.insert(
+            "PlaybackStatus".to_string(),
+            OwnedValue::from(zbus::zvariant::Str::from("Playing")),
+        );
+        playing_props.insert("Metadata".to_string(), metadata_value);
+        let info = parse_mpris_player(&playing_props, Some(15_000_000)).unwrap();
+        assert_eq!(info.title, "Idol");
+        assert_eq!(info.position_seconds, Some(15));
     }
 }
