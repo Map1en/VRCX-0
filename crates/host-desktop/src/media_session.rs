@@ -13,6 +13,8 @@ pub struct MediaSessionReader {
     session: Option<windows_impl::Session>,
     #[cfg(target_os = "macos")]
     session: macos_impl::Session,
+    #[cfg(target_os = "linux")]
+    session: linux_impl::Session,
 }
 
 impl MediaSessionReader {
@@ -35,7 +37,12 @@ impl MediaSessionReader {
         self.session.read()
     }
 
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(target_os = "linux")]
+    pub fn read(&mut self) -> Option<MediaSessionInfo> {
+        self.session.read()
+    }
+
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     pub fn read(&mut self) -> Option<MediaSessionInfo> {
         None
     }
@@ -563,5 +570,494 @@ mod macos_tests {
         let timed_out = run_command_with_timeout("/bin/sleep", &["5"], Duration::from_millis(100));
         assert_eq!(timed_out, CommandOutcome::TimedOut);
         assert!(started.elapsed() < Duration::from_secs(1));
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod linux_impl {
+    use std::collections::{HashMap, HashSet};
+    use std::time::{Duration, Instant};
+
+    use zbus::blocking::connection::Builder;
+    use zbus::blocking::fdo::{DBusProxy, PropertiesProxy};
+    use zbus::blocking::Connection;
+    use zbus::names::{BusName, InterfaceName};
+    use zbus::zvariant::{OwnedValue, Value};
+
+    use super::MediaSessionInfo;
+
+    const POLL_INTERVAL: Duration = Duration::from_secs(2);
+    const DBUS_METHOD_TIMEOUT: Duration = Duration::from_millis(1000);
+    const TIMEOUT_BACKOFF: Duration = Duration::from_secs(15);
+    const MPRIS_PREFIX: &str = "org.mpris.MediaPlayer2.";
+    const MPRIS_PATH: &str = "/org/mpris/MediaPlayer2";
+    const MPRIS_PLAYER_IFACE: &str = "org.mpris.MediaPlayer2.Player";
+    const PLAYERCTLD_BUS: &str = "org.mpris.MediaPlayer2.playerctld";
+    const MICROS_PER_SECOND: i64 = 1_000_000;
+    const MAX_DURATION_MICROS: i64 = 7 * 24 * 60 * 60 * MICROS_PER_SECOND;
+
+    #[derive(Default)]
+    pub(super) struct Session {
+        connection: Option<Connection>,
+        last_active_bus: Option<String>,
+        timed_out_until: HashMap<String, Instant>,
+        cached: Option<(Instant, Option<MediaSessionInfo>)>,
+    }
+
+    enum PlayerQuery {
+        Playing(MediaSessionInfo),
+        Idle,
+        TimedOut,
+    }
+
+    impl Session {
+        pub(super) fn read(&mut self) -> Option<MediaSessionInfo> {
+            if let Some((sampled_at, cached_info)) = &self.cached {
+                let elapsed = sampled_at.elapsed();
+                if elapsed < POLL_INTERVAL {
+                    return cached_info
+                        .clone()
+                        .map(|info| interpolate_position(info, elapsed));
+                }
+            }
+
+            let sampled = match self.poll_players() {
+                Ok(info) => info,
+                Err(error) => {
+                    tracing::debug!(error = %error, "Linux MPRIS session poll failed");
+                    self.connection = None;
+                    None
+                }
+            };
+            self.cached = Some((Instant::now(), sampled.clone()));
+            sampled
+        }
+
+        fn ensure_connection(&mut self) -> zbus::Result<Connection> {
+            if let Some(connection) = &self.connection {
+                return Ok(connection.clone());
+            }
+            let connection = Builder::session()?
+                .method_timeout(DBUS_METHOD_TIMEOUT)
+                .build()?;
+            self.connection = Some(connection.clone());
+            Ok(connection)
+        }
+
+        fn poll_players(&mut self) -> zbus::Result<Option<MediaSessionInfo>> {
+            let connection = self.ensure_connection()?;
+            let dbus = DBusProxy::new(&connection)?;
+            let raw_names: Vec<String> = dbus
+                .list_names()?
+                .into_iter()
+                .map(|name| name.to_string())
+                .collect();
+
+            let candidates = order_candidate_buses(&raw_names, self.last_active_bus.as_deref());
+            let active_set: HashSet<&str> = candidates.iter().map(String::as_str).collect();
+            self.timed_out_until
+                .retain(|bus, _| active_set.contains(bus.as_str()));
+
+            let now = Instant::now();
+            for bus_name in candidates {
+                if self
+                    .timed_out_until
+                    .get(&bus_name)
+                    .is_some_and(|until| now < *until)
+                {
+                    continue;
+                }
+                match query_player(&connection, &bus_name) {
+                    PlayerQuery::Playing(info) => {
+                        self.timed_out_until.remove(&bus_name);
+                        self.last_active_bus = Some(bus_name);
+                        return Ok(Some(info));
+                    }
+                    PlayerQuery::Idle => {
+                        self.timed_out_until.remove(&bus_name);
+                    }
+                    PlayerQuery::TimedOut => {
+                        tracing::debug!(
+                            bus = %bus_name,
+                            "Linux MPRIS player query timed out; treating player as idle"
+                        );
+                        self.timed_out_until
+                            .insert(bus_name, Instant::now() + TIMEOUT_BACKOFF);
+                    }
+                }
+            }
+
+            Ok(None)
+        }
+    }
+
+    pub(super) fn order_candidate_buses(
+        raw_names: &[String],
+        last_active_bus: Option<&str>,
+    ) -> Vec<String> {
+        let mut buses: Vec<String> = raw_names
+            .iter()
+            .filter(|name| name.starts_with(MPRIS_PREFIX) && name.as_str() != PLAYERCTLD_BUS)
+            .cloned()
+            .collect();
+        buses.sort();
+        buses.dedup();
+        if let Some(preferred) = last_active_bus {
+            if let Some(pos) = buses.iter().position(|name| name == preferred) {
+                let item = buses.remove(pos);
+                buses.insert(0, item);
+            }
+        }
+        buses
+    }
+
+    fn query_player(connection: &Connection, bus_name: &str) -> PlayerQuery {
+        let Ok(dest) = BusName::try_from(bus_name) else {
+            return PlayerQuery::Idle;
+        };
+        let iface = InterfaceName::from_static_str_unchecked(MPRIS_PLAYER_IFACE);
+        let Ok(builder) = PropertiesProxy::builder(connection).destination(dest) else {
+            return PlayerQuery::Idle;
+        };
+        let Ok(builder) = builder.path(MPRIS_PATH) else {
+            return PlayerQuery::Idle;
+        };
+        let Ok(props) = builder.build() else {
+            return PlayerQuery::Idle;
+        };
+
+        let all = match props.get_all(iface.clone()) {
+            Ok(all) => all,
+            Err(error) => {
+                return if is_timeout_error(&error) {
+                    PlayerQuery::TimedOut
+                } else {
+                    PlayerQuery::Idle
+                };
+            }
+        };
+
+        if !is_playing_status(&all) {
+            return PlayerQuery::Idle;
+        }
+
+        let position_fallback_us = if all.get("Position").and_then(value_as_i64).is_some() {
+            None
+        } else {
+            match props.get(iface, "Position") {
+                Ok(value) => value_as_i64(&value),
+                Err(error) if is_timeout_error(&error) => return PlayerQuery::TimedOut,
+                Err(_) => None,
+            }
+        };
+
+        match parse_mpris_player(&all, position_fallback_us) {
+            Some(info) => PlayerQuery::Playing(info),
+            None => PlayerQuery::Idle,
+        }
+    }
+
+    fn is_playing_status(properties: &HashMap<String, OwnedValue>) -> bool {
+        properties
+            .get("PlaybackStatus")
+            .and_then(value_as_string)
+            .is_some_and(|status| status == "Playing")
+    }
+
+    pub(super) fn parse_mpris_player(
+        properties: &HashMap<String, OwnedValue>,
+        position_fallback_us: Option<i64>,
+    ) -> Option<MediaSessionInfo> {
+        if !is_playing_status(properties) {
+            return None;
+        }
+        let metadata = properties.get("Metadata").and_then(value_as_dict)?;
+        let position_us = properties
+            .get("Position")
+            .and_then(value_as_i64)
+            .or(position_fallback_us);
+        parse_mpris_metadata(&metadata, position_us)
+    }
+
+    fn is_timeout_error(error: &zbus::fdo::Error) -> bool {
+        match error {
+            zbus::fdo::Error::TimedOut(_) | zbus::fdo::Error::NoReply(_) => true,
+            zbus::fdo::Error::ZBus(zbus::Error::InputOutput(io_err)) => {
+                io_err.kind() == std::io::ErrorKind::TimedOut
+            }
+            zbus::fdo::Error::ZBus(zbus::Error::MethodError(name, _, _)) => {
+                name.as_str().ends_with("NoReply") || name.as_str().ends_with("TimedOut")
+            }
+            _ => false,
+        }
+    }
+
+    pub(super) fn parse_mpris_metadata(
+        metadata: &HashMap<String, OwnedValue>,
+        position_us: Option<i64>,
+    ) -> Option<MediaSessionInfo> {
+        let title = metadata
+            .get("xesam:title")
+            .and_then(value_as_string)
+            .map(|s| s.trim().to_string())?;
+        if title.is_empty() {
+            return None;
+        }
+
+        let artist = metadata
+            .get("xesam:artist")
+            .and_then(value_as_artist_list)
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                metadata
+                    .get("xesam:albumArtist")
+                    .and_then(value_as_artist_list)
+            })
+            .unwrap_or_default();
+
+        let album = metadata
+            .get("xesam:album")
+            .and_then(value_as_string)
+            .map(|s| s.trim().to_string())
+            .unwrap_or_default();
+
+        let duration_seconds = metadata
+            .get("mpris:length")
+            .and_then(value_as_i64)
+            .filter(|&us| us > 0 && us <= MAX_DURATION_MICROS)
+            .map(|us| (us / MICROS_PER_SECOND) as u64);
+
+        let position_seconds = position_us.map(|us| {
+            let secs = (us.max(0) / MICROS_PER_SECOND) as u64;
+            match duration_seconds {
+                Some(duration) => secs.min(duration),
+                None => secs,
+            }
+        });
+
+        Some(MediaSessionInfo {
+            title,
+            artist,
+            album,
+            position_seconds,
+            duration_seconds,
+        })
+    }
+
+    fn value_as_string(val: &OwnedValue) -> Option<String> {
+        match unwrap_value(val) {
+            Value::Str(s) => Some(s.as_str().to_string()),
+            _ => None,
+        }
+    }
+
+    fn value_as_artist_list(val: &OwnedValue) -> Option<String> {
+        match unwrap_value(val) {
+            Value::Array(arr) => {
+                let artists: Vec<&str> = arr
+                    .iter()
+                    .filter_map(|item| match item {
+                        Value::Str(s) => {
+                            let trimmed = s.as_str().trim();
+                            (!trimmed.is_empty()).then_some(trimmed)
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                Some(artists.join(", "))
+            }
+            Value::Str(s) => Some(s.as_str().trim().to_string()),
+            _ => None,
+        }
+    }
+
+    fn value_as_i64(val: &OwnedValue) -> Option<i64> {
+        match unwrap_value(val) {
+            Value::I64(n) => Some(*n),
+            Value::U64(n) => i64::try_from(*n).ok(),
+            Value::I32(n) => Some(i64::from(*n)),
+            Value::U32(n) => Some(i64::from(*n)),
+            _ => None,
+        }
+    }
+
+    fn value_as_dict(val: &OwnedValue) -> Option<HashMap<String, OwnedValue>> {
+        HashMap::<String, OwnedValue>::try_from(val.try_clone().ok()?).ok()
+    }
+
+    fn unwrap_value<'a>(val: &'a OwnedValue) -> &'a Value<'a> {
+        let mut current: &Value<'_> = val;
+        while let Value::Value(inner) = current {
+            current = inner.as_ref();
+        }
+        current
+    }
+
+    pub(super) fn interpolate_position(
+        mut info: MediaSessionInfo,
+        elapsed: Duration,
+    ) -> MediaSessionInfo {
+        if let Some(position) = info.position_seconds {
+            let advanced = position.saturating_add(elapsed.as_secs());
+            info.position_seconds = Some(match info.duration_seconds {
+                Some(duration) => advanced.min(duration),
+                None => advanced,
+            });
+        }
+        info
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod linux_tests {
+    use std::collections::HashMap;
+    use std::time::Duration;
+
+    use zbus::zvariant::OwnedValue;
+
+    use super::linux_impl::{
+        interpolate_position, order_candidate_buses, parse_mpris_metadata, parse_mpris_player,
+    };
+    use super::MediaSessionInfo;
+
+    #[test]
+    fn parses_standard_mpris_metadata() {
+        let mut metadata = HashMap::new();
+        metadata.insert(
+            "xesam:title".to_string(),
+            OwnedValue::from(zbus::zvariant::Str::from("Idol")),
+        );
+        metadata.insert(
+            "xesam:artist".to_string(),
+            OwnedValue::try_from(zbus::zvariant::Value::from(vec!["YOASOBI", "Guest"])).unwrap(),
+        );
+        metadata.insert(
+            "xesam:album".to_string(),
+            OwnedValue::from(zbus::zvariant::Str::from("THE BOOK 3")),
+        );
+        metadata.insert(
+            "mpris:length".to_string(),
+            OwnedValue::from(213_000_000_i64),
+        );
+
+        let info = parse_mpris_metadata(&metadata, Some(106_500_000)).unwrap();
+        assert_eq!(
+            info,
+            MediaSessionInfo {
+                title: "Idol".into(),
+                artist: "YOASOBI, Guest".into(),
+                album: "THE BOOK 3".into(),
+                position_seconds: Some(106),
+                duration_seconds: Some(213),
+            }
+        );
+    }
+
+    #[test]
+    fn falls_back_to_string_artist_and_album_artist_and_ignores_empty_title() {
+        let mut metadata = HashMap::new();
+        metadata.insert(
+            "xesam:title".to_string(),
+            OwnedValue::from(zbus::zvariant::Str::from("   ")),
+        );
+        assert_eq!(parse_mpris_metadata(&metadata, None), None);
+
+        metadata.insert(
+            "xesam:title".to_string(),
+            OwnedValue::from(zbus::zvariant::Str::from("Track")),
+        );
+        metadata.insert(
+            "xesam:albumArtist".to_string(),
+            OwnedValue::from(zbus::zvariant::Str::from("Album Artist")),
+        );
+        metadata.insert(
+            "mpris:length".to_string(),
+            OwnedValue::from(100_000_000_u64),
+        );
+
+        let info = parse_mpris_metadata(&metadata, Some(150_000_000)).unwrap();
+        assert_eq!(info.artist, "Album Artist");
+        assert_eq!(info.position_seconds, Some(100));
+        assert_eq!(info.duration_seconds, Some(100));
+    }
+
+    #[test]
+    fn orders_candidate_buses_with_last_active_first_and_skips_playerctld() {
+        let names = vec![
+            "org.freedesktop.DBus".to_string(),
+            "org.mpris.MediaPlayer2.playerctld".to_string(),
+            "org.mpris.MediaPlayer2.vlc".to_string(),
+            "org.mpris.MediaPlayer2.chromium.instance3743".to_string(),
+            "org.mpris.MediaPlayer2.spotify".to_string(),
+        ];
+
+        assert_eq!(
+            order_candidate_buses(&names, Some("org.mpris.MediaPlayer2.spotify")),
+            vec![
+                "org.mpris.MediaPlayer2.spotify",
+                "org.mpris.MediaPlayer2.chromium.instance3743",
+                "org.mpris.MediaPlayer2.vlc",
+            ]
+        );
+    }
+
+    #[test]
+    fn clamps_interpolated_position() {
+        let info = MediaSessionInfo {
+            title: "Song".into(),
+            artist: String::new(),
+            album: String::new(),
+            position_seconds: Some(98),
+            duration_seconds: Some(100),
+        };
+        assert_eq!(
+            interpolate_position(info, Duration::from_secs(5)).position_seconds,
+            Some(100)
+        );
+    }
+
+    #[test]
+    fn ignores_live_stream_sentinel_duration() {
+        let mut metadata = HashMap::new();
+        metadata.insert(
+            "xesam:title".to_string(),
+            OwnedValue::from(zbus::zvariant::Str::from("Live Stream")),
+        );
+        metadata.insert("mpris:length".to_string(), OwnedValue::from(i64::MAX));
+
+        let info = parse_mpris_metadata(&metadata, Some(42_000_000)).unwrap();
+        assert_eq!(info.title, "Live Stream");
+        assert_eq!(info.duration_seconds, None);
+        assert_eq!(info.position_seconds, Some(42));
+    }
+
+    #[test]
+    fn ignores_paused_and_stopped_players() {
+        let mut metadata = HashMap::new();
+        metadata.insert(
+            "xesam:title".to_string(),
+            OwnedValue::from(zbus::zvariant::Str::from("Idol")),
+        );
+        let metadata_value = OwnedValue::try_from(zbus::zvariant::Value::from(metadata)).unwrap();
+
+        for status in ["Paused", "Stopped"] {
+            let mut props = HashMap::new();
+            props.insert(
+                "PlaybackStatus".to_string(),
+                OwnedValue::from(zbus::zvariant::Str::from(status)),
+            );
+            props.insert("Metadata".to_string(), metadata_value.try_clone().unwrap());
+            assert_eq!(parse_mpris_player(&props, None), None);
+        }
+
+        let mut playing_props = HashMap::new();
+        playing_props.insert(
+            "PlaybackStatus".to_string(),
+            OwnedValue::from(zbus::zvariant::Str::from("Playing")),
+        );
+        playing_props.insert("Metadata".to_string(), metadata_value);
+        let info = parse_mpris_player(&playing_props, Some(15_000_000)).unwrap();
+        assert_eq!(info.title, "Idol");
+        assert_eq!(info.position_seconds, Some(15));
     }
 }
