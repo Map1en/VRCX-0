@@ -48,6 +48,27 @@ impl MediaSessionReader {
     }
 }
 
+#[cfg(any(target_os = "macos", target_os = "linux", test))]
+mod polling {
+    use std::time::Duration;
+
+    use super::MediaSessionInfo;
+
+    pub(super) fn interpolate_position(
+        mut info: MediaSessionInfo,
+        elapsed: Duration,
+    ) -> MediaSessionInfo {
+        if let Some(position) = info.position_seconds {
+            let advanced = position.saturating_add(elapsed.as_secs());
+            info.position_seconds = Some(match info.duration_seconds {
+                Some(duration) => advanced.min(duration),
+                None => advanced,
+            });
+        }
+        info
+    }
+}
+
 #[cfg(windows)]
 mod windows_impl {
     use std::time::{SystemTime, UNIX_EPOCH};
@@ -165,6 +186,7 @@ mod macos_impl {
 
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
+    use super::polling::interpolate_position;
     use super::MediaSessionInfo;
 
     const POLL_INTERVAL: Duration = Duration::from_secs(2);
@@ -463,20 +485,6 @@ mod macos_impl {
         let value = normalized.parse::<f64>().ok()?;
         value.is_finite().then_some(value)
     }
-
-    pub(super) fn interpolate_position(
-        mut info: MediaSessionInfo,
-        elapsed: Duration,
-    ) -> MediaSessionInfo {
-        if let Some(position) = info.position_seconds {
-            let advanced = position.saturating_add(elapsed.as_secs());
-            info.position_seconds = Some(match info.duration_seconds {
-                Some(duration) => advanced.min(duration),
-                None => advanced,
-            });
-        }
-        info
-    }
 }
 
 #[cfg(all(test, target_os = "macos"))]
@@ -484,8 +492,7 @@ mod macos_tests {
     use std::time::Duration;
 
     use super::macos_impl::{
-        interpolate_position, is_automation_denied, parse_media_output, run_command_with_timeout,
-        CommandOutcome,
+        is_automation_denied, parse_media_output, run_command_with_timeout, CommandOutcome,
     };
     use super::MediaSessionInfo;
 
@@ -534,18 +541,7 @@ mod macos_tests {
     }
 
     #[test]
-    fn clamps_interpolated_position_and_detects_automation_denial() {
-        let info = MediaSessionInfo {
-            title: "Song".into(),
-            artist: String::new(),
-            album: String::new(),
-            position_seconds: Some(98),
-            duration_seconds: Some(100),
-        };
-        assert_eq!(
-            interpolate_position(info, Duration::from_secs(5)).position_seconds,
-            Some(100)
-        );
+    fn detects_automation_denial() {
         assert!(is_automation_denied(
             "execution error: Not authorized to send Apple events to Music. (-1743)"
         ));
@@ -584,6 +580,7 @@ mod linux_impl {
     use zbus::names::{BusName, InterfaceName};
     use zbus::zvariant::{OwnedValue, Value};
 
+    use super::polling::interpolate_position;
     use super::MediaSessionInfo;
 
     const POLL_INTERVAL: Duration = Duration::from_secs(2);
@@ -892,32 +889,15 @@ mod linux_impl {
         }
         current
     }
-
-    pub(super) fn interpolate_position(
-        mut info: MediaSessionInfo,
-        elapsed: Duration,
-    ) -> MediaSessionInfo {
-        if let Some(position) = info.position_seconds {
-            let advanced = position.saturating_add(elapsed.as_secs());
-            info.position_seconds = Some(match info.duration_seconds {
-                Some(duration) => advanced.min(duration),
-                None => advanced,
-            });
-        }
-        info
-    }
 }
 
 #[cfg(all(test, target_os = "linux"))]
 mod linux_tests {
     use std::collections::HashMap;
-    use std::time::Duration;
 
     use zbus::zvariant::OwnedValue;
 
-    use super::linux_impl::{
-        interpolate_position, order_candidate_buses, parse_mpris_metadata, parse_mpris_player,
-    };
+    use super::linux_impl::{order_candidate_buses, parse_mpris_metadata, parse_mpris_player};
     use super::MediaSessionInfo;
 
     #[test]
@@ -1002,21 +982,6 @@ mod linux_tests {
     }
 
     #[test]
-    fn clamps_interpolated_position() {
-        let info = MediaSessionInfo {
-            title: "Song".into(),
-            artist: String::new(),
-            album: String::new(),
-            position_seconds: Some(98),
-            duration_seconds: Some(100),
-        };
-        assert_eq!(
-            interpolate_position(info, Duration::from_secs(5)).position_seconds,
-            Some(100)
-        );
-    }
-
-    #[test]
     fn ignores_live_stream_sentinel_duration() {
         let mut metadata = HashMap::new();
         metadata.insert(
@@ -1059,5 +1024,31 @@ mod linux_tests {
         let info = parse_mpris_player(&playing_props, Some(15_000_000)).unwrap();
         assert_eq!(info.title, "Idol");
         assert_eq!(info.position_seconds, Some(15));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::polling::interpolate_position;
+    use super::MediaSessionInfo;
+
+    fn song(position: u64) -> MediaSessionInfo {
+        MediaSessionInfo {
+            title: "Song".into(),
+            position_seconds: Some(position),
+            duration_seconds: Some(100),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn position_advances_with_elapsed_time_and_stops_at_the_end() {
+        let position = |start, elapsed| {
+            interpolate_position(song(start), Duration::from_millis(elapsed)).position_seconds
+        };
+        assert_eq!(position(10, 1_900), Some(11));
+        assert_eq!(position(98, 5_000), Some(100));
     }
 }
