@@ -991,8 +991,8 @@ export function InstanceHistoryPage({
                         >
                             <ResizablePanel
                                 id="instance-history-list"
-                                defaultSize={34}
-                                minSize={28}
+                                defaultSize="34%"
+                                minSize="28%"
                                 className="min-h-0 min-w-0 pr-2"
                             >
                                 <InstanceHistoryList
@@ -1002,8 +1002,8 @@ export function InstanceHistoryPage({
                             <ResizableHandle withHandle />
                             <ResizablePanel
                                 id="instance-history-details"
-                                defaultSize={66}
-                                minSize={40}
+                                defaultSize="66%"
+                                minSize="40%"
                                 className="min-h-0 min-w-0 pl-2"
                             >
                                 <PreviousInstanceDetailsPanel
