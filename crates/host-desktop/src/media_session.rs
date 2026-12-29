@@ -57,9 +57,63 @@ fn first_non_blank(candidates: impl IntoIterator<Item = String>) -> String {
 
 #[cfg(any(target_os = "macos", target_os = "linux", test))]
 mod polling {
-    use std::time::Duration;
+    use std::collections::HashMap;
+    use std::hash::Hash;
+    use std::time::{Duration, Instant};
 
     use super::MediaSessionInfo;
+
+    pub(super) const TIMEOUT_BACKOFF: Duration = Duration::from_secs(15);
+
+    pub(super) struct PlayerTimeouts<K> {
+        last_playing: Option<(K, Instant, MediaSessionInfo)>,
+        timed_out_until: HashMap<K, Instant>,
+    }
+
+    impl<K> Default for PlayerTimeouts<K> {
+        fn default() -> Self {
+            Self {
+                last_playing: None,
+                timed_out_until: HashMap::new(),
+            }
+        }
+    }
+
+    impl<K: Eq + Hash> PlayerTimeouts<K> {
+        pub(super) fn is_backed_off(&self, player: &K, now: Instant) -> bool {
+            self.timed_out_until
+                .get(player)
+                .is_some_and(|until| now < *until)
+        }
+
+        pub(super) fn playing(&mut self, player: K, info: MediaSessionInfo, now: Instant) {
+            self.timed_out_until.remove(&player);
+            self.last_playing = Some((player, now, info));
+        }
+
+        pub(super) fn idle(&mut self, player: &K) {
+            self.timed_out_until.remove(player);
+            self.last_playing.take_if(|(last, ..)| last == player);
+        }
+
+        pub(super) fn timed_out(&mut self, player: K, now: Instant) -> Option<MediaSessionInfo> {
+            let reusable = self
+                .last_playing
+                .take_if(|(last, ..)| *last == player)
+                .map(|(_, sampled_at, info)| (now.saturating_duration_since(sampled_at), info))
+                .filter(|(elapsed, _)| *elapsed < TIMEOUT_BACKOFF)
+                .map(|(elapsed, info)| interpolate_position(info, elapsed));
+            if reusable.is_none() {
+                self.timed_out_until.insert(player, now + TIMEOUT_BACKOFF);
+            }
+            reusable
+        }
+
+        pub(super) fn retain_present(&mut self, is_present: impl Fn(&K) -> bool) {
+            self.timed_out_until.retain(|player, _| is_present(player));
+            self.last_playing.take_if(|(last, ..)| !is_present(last));
+        }
+    }
 
     pub(super) fn interpolate_position(
         mut info: MediaSessionInfo,
@@ -188,20 +242,19 @@ mod windows_impl {
 
 #[cfg(target_os = "macos")]
 mod macos_impl {
-    use std::collections::{HashMap, HashSet};
+    use std::collections::HashSet;
     use std::io::Read;
     use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
-    use super::polling::interpolate_position;
+    use super::polling::{interpolate_position, PlayerTimeouts};
     use super::{first_non_blank, MediaSessionInfo};
 
     const POLL_INTERVAL: Duration = Duration::from_secs(2);
     const OSASCRIPT_TIMEOUT: Duration = Duration::from_millis(1500);
     const OSASCRIPT_POLL_STEP: Duration = Duration::from_millis(20);
-    const TIMEOUT_BACKOFF: Duration = Duration::from_secs(15);
     const FIELD_SEPARATOR: char = '\x1f';
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -254,7 +307,7 @@ mod macos_impl {
     pub(super) struct Session {
         system: Option<System>,
         denied_players: HashSet<Player>,
-        timed_out_until: HashMap<Player, Instant>,
+        timeouts: PlayerTimeouts<Player>,
         cached: Option<(Instant, Option<MediaSessionInfo>)>,
     }
 
@@ -277,39 +330,36 @@ mod macos_impl {
         fn poll_running_players(&mut self) -> Option<MediaSessionInfo> {
             let now = Instant::now();
             let running = self.running_players();
+            self.timeouts
+                .retain_present(|player| running.contains(player));
             for player in running {
                 if self.denied_players.contains(&player) {
                     continue;
                 }
-                if self
-                    .timed_out_until
-                    .get(&player)
-                    .is_some_and(|until| now < *until)
-                {
+                if self.timeouts.is_backed_off(&player, now) {
                     continue;
                 }
                 match query_player(player) {
                     PlayerQuery::Playing(info) => {
-                        self.timed_out_until.remove(&player);
+                        self.timeouts.playing(player, info.clone(), Instant::now());
                         return Some(info);
                     }
-                    PlayerQuery::Idle => {
-                        self.timed_out_until.remove(&player);
-                    }
+                    PlayerQuery::Idle => self.timeouts.idle(&player),
                     PlayerQuery::TimedOut => {
+                        if let Some(info) = self.timeouts.timed_out(player, Instant::now()) {
+                            return Some(info);
+                        }
                         tracing::debug!(
                             player = player.process_name(),
                             "osascript media query timed out; treating player as idle"
                         );
-                        self.timed_out_until
-                            .insert(player, Instant::now() + TIMEOUT_BACKOFF);
                     }
                     PlayerQuery::AutomationDenied => {
                         tracing::debug!(
                             player = player.process_name(),
                             "macOS Automation permission denied for media player"
                         );
-                        self.timed_out_until.remove(&player);
+                        self.timeouts.idle(&player);
                         self.denied_players.insert(player);
                     }
                 }
@@ -604,7 +654,7 @@ mod macos_tests {
 
 #[cfg(target_os = "linux")]
 mod linux_impl {
-    use std::collections::{HashMap, HashSet};
+    use std::collections::HashMap;
     use std::time::{Duration, Instant};
 
     use zbus::blocking::connection::Builder;
@@ -613,12 +663,11 @@ mod linux_impl {
     use zbus::names::{BusName, InterfaceName};
     use zbus::zvariant::{OwnedValue, Value};
 
-    use super::polling::interpolate_position;
+    use super::polling::{interpolate_position, PlayerTimeouts};
     use super::{first_non_blank, MediaSessionInfo};
 
     const POLL_INTERVAL: Duration = Duration::from_secs(2);
     const DBUS_METHOD_TIMEOUT: Duration = Duration::from_millis(1000);
-    const TIMEOUT_BACKOFF: Duration = Duration::from_secs(15);
     const MPRIS_PREFIX: &str = "org.mpris.MediaPlayer2.";
     const MPRIS_PATH: &str = "/org/mpris/MediaPlayer2";
     const MPRIS_PLAYER_IFACE: &str = "org.mpris.MediaPlayer2.Player";
@@ -630,7 +679,7 @@ mod linux_impl {
     pub(super) struct Session {
         connection: Option<Connection>,
         last_active_bus: Option<String>,
-        timed_out_until: HashMap<String, Instant>,
+        timeouts: PlayerTimeouts<String>,
         cached: Option<(Instant, Option<MediaSessionInfo>)>,
     }
 
@@ -684,35 +733,31 @@ mod linux_impl {
                 .collect();
 
             let candidates = order_candidate_buses(&raw_names, self.last_active_bus.as_deref());
-            let active_set: HashSet<&str> = candidates.iter().map(String::as_str).collect();
-            self.timed_out_until
-                .retain(|bus, _| active_set.contains(bus.as_str()));
+            self.timeouts.retain_present(|bus| candidates.contains(bus));
 
             let now = Instant::now();
             for bus_name in candidates {
-                if self
-                    .timed_out_until
-                    .get(&bus_name)
-                    .is_some_and(|until| now < *until)
-                {
+                if self.timeouts.is_backed_off(&bus_name, now) {
                     continue;
                 }
                 match query_player(&connection, &bus_name) {
                     PlayerQuery::Playing(info) => {
-                        self.timed_out_until.remove(&bus_name);
-                        self.last_active_bus = Some(bus_name);
+                        self.last_active_bus = Some(bus_name.clone());
+                        self.timeouts
+                            .playing(bus_name, info.clone(), Instant::now());
                         return Ok(Some(info));
                     }
-                    PlayerQuery::Idle => {
-                        self.timed_out_until.remove(&bus_name);
-                    }
+                    PlayerQuery::Idle => self.timeouts.idle(&bus_name),
                     PlayerQuery::TimedOut => {
+                        if let Some(info) =
+                            self.timeouts.timed_out(bus_name.clone(), Instant::now())
+                        {
+                            return Ok(Some(info));
+                        }
                         tracing::debug!(
                             bus = %bus_name,
                             "Linux MPRIS player query timed out; treating player as idle"
                         );
-                        self.timed_out_until
-                            .insert(bus_name, Instant::now() + TIMEOUT_BACKOFF);
                     }
                 }
             }
@@ -1075,9 +1120,9 @@ mod linux_tests {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
-    use super::polling::interpolate_position;
+    use super::polling::{interpolate_position, PlayerTimeouts, TIMEOUT_BACKOFF};
     use super::{first_non_blank, MediaSessionInfo};
 
     fn song(position: u64) -> MediaSessionInfo {
@@ -1096,6 +1141,64 @@ mod tests {
         };
         assert_eq!(position(10, 1_900), Some(11));
         assert_eq!(position(98, 5_000), Some(100));
+    }
+
+    #[test]
+    fn current_song_survives_one_timeout_but_not_two_in_a_row() {
+        let start = Instant::now();
+        let mut timeouts = PlayerTimeouts::default();
+        timeouts.playing("spotify", song(10), start);
+
+        let first = start + Duration::from_secs(3);
+        assert_eq!(timeouts.timed_out("spotify", first), Some(song(13)));
+        assert!(!timeouts.is_backed_off(&"spotify", first));
+
+        let second = first + Duration::from_secs(3);
+        assert_eq!(timeouts.timed_out("spotify", second), None);
+        assert!(timeouts.is_backed_off(&"spotify", second));
+        assert!(!timeouts.is_backed_off(&"spotify", second + TIMEOUT_BACKOFF));
+    }
+
+    #[test]
+    fn a_reply_between_timeouts_keeps_the_song_visible() {
+        let start = Instant::now();
+        let mut timeouts = PlayerTimeouts::default();
+        for round in 0..3 {
+            let now = start + Duration::from_secs(round * 6);
+            timeouts.playing("spotify", song(10), now);
+            let timed_out_at = now + Duration::from_secs(3);
+            assert_eq!(timeouts.timed_out("spotify", timed_out_at), Some(song(13)));
+        }
+    }
+
+    #[test]
+    fn timeout_does_not_bring_back_a_song_that_is_no_longer_current() {
+        let now = Instant::now();
+
+        let mut paused = PlayerTimeouts::default();
+        paused.playing("spotify", song(10), now);
+        paused.idle(&"spotify");
+        assert_eq!(paused.timed_out("spotify", now), None);
+
+        let mut other_player = PlayerTimeouts::default();
+        other_player.playing("spotify", song(10), now);
+        assert_eq!(other_player.timed_out("vlc", now), None);
+        assert!(other_player.is_backed_off(&"vlc", now));
+        assert_eq!(other_player.timed_out("spotify", now), Some(song(10)));
+
+        let mut restarted = PlayerTimeouts::default();
+        restarted.playing("spotify", song(10), now);
+        restarted.retain_present(|player| *player == "spotify");
+        assert_eq!(restarted.timed_out("spotify", now), Some(song(10)));
+        restarted.playing("spotify", song(10), now);
+        restarted.retain_present(|_| false);
+        assert_eq!(restarted.timed_out("spotify", now), None);
+        restarted.retain_present(|_| false);
+        assert!(!restarted.is_backed_off(&"spotify", now));
+
+        let mut stale = PlayerTimeouts::default();
+        stale.playing("spotify", song(10), now);
+        assert_eq!(stale.timed_out("spotify", now + TIMEOUT_BACKOFF), None);
     }
 
     #[test]
