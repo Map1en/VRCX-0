@@ -74,6 +74,9 @@ libc = "0.2"
 tokio ={ workspace = true, features = ["net"] }
 tokio-tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5", features = ["blocking-api"] }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSEvent", "NSWindow", "NSResponder", "NSScreen", "NSGraphics"] }
 objc2 = { version = "0.6", default-features = false, features = ["std"] }
