@@ -760,6 +760,7 @@ export function WorldDialogOverviewSection({
                 <TranslatableText
                     source={world.description}
                     entityId={world.id || ''}
+                    scope="world"
                     density="icon"
                 >
                     {({ action, meta, error, text }) => (

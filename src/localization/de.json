@@ -3904,6 +3904,11 @@
                         "header": "Inhaltsübersetzung",
                         "enable": "Aktivieren",
                         "translation_api_key": "Anbieterkonfiguration",
+                        "persistence": "Übersetzungen speichern",
+                        "persistence_description": "Übersetzungen auf diesem Gerät speichern und nach dem Neustart der App wiederverwenden.",
+                        "persist_friends": "Bios von Freunden",
+                        "persist_non_friends": "Bios von Nichtfreunden",
+                        "persist_worlds": "Weltbeschreibungen",
                         "enable_tooltip": "Übersetzt Nutzer-Bios und Weltbeschreibungen auf Anfrage."
                     },
                     "screenshot_helper": {

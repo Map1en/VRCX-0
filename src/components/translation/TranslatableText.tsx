@@ -6,7 +6,10 @@ import { getLanguageName } from '@/localization/index';
 import { TranslationAction } from './TranslationAction';
 import { TranslationMeta } from './TranslationMeta';
 import { translationErrorI18nKey } from './types';
-import { useTextTranslation } from './useTextTranslation';
+import {
+    useTextTranslation,
+    type TranslationScope
+} from './useTextTranslation';
 
 interface TranslatableTextRender {
     action: ReactNode;
@@ -19,6 +22,7 @@ interface TranslatableTextRender {
 interface TranslatableTextProps {
     source: string;
     entityId: string;
+    scope?: TranslationScope;
     density: 'icon' | 'button';
     children: (render: TranslatableTextRender) => ReactNode;
 }
@@ -26,6 +30,7 @@ interface TranslatableTextProps {
 export function TranslatableText({
     source,
     entityId,
+    scope,
     density,
     children
 }: TranslatableTextProps) {
@@ -40,7 +45,7 @@ export function TranslatableText({
         errorKind,
         translate,
         showOriginal
-    } = useTextTranslation({ source, entityId });
+    } = useTextTranslation({ source, entityId, scope });
     const targetLangLabel = targetLang ? getLanguageName(targetLang) : '';
 
     return children({

@@ -38,6 +38,10 @@ export type SettingsIntegrationPrefs = {
     youtubeAPI: boolean;
     youtubeAPIKey: string;
     translationAPI: boolean;
+    translationPersistence: boolean;
+    translationPersistFriends: boolean;
+    translationPersistNonFriends: boolean;
+    translationPersistWorlds: boolean;
     bioLanguage: string;
     translationAPIType: TranslationApiType;
     translationAPIKey: string;
@@ -108,6 +112,10 @@ export function useSettingsIntegrations({ commit }: SettingsIntegrationsDeps) {
         useShallow((state) => ({
             youtubeAPI: state.youtubeAPI,
             translationAPI: state.translationAPI,
+            translationPersistence: state.translationPersistence,
+            translationPersistFriends: state.translationPersistFriends,
+            translationPersistNonFriends: state.translationPersistNonFriends,
+            translationPersistWorlds: state.translationPersistWorlds,
             bioLanguage: state.bioLanguage,
             translationAPIType: state.translationAPIType,
             translationEndpointId: state.translationEndpointId,

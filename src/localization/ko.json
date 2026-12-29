@@ -3836,6 +3836,11 @@
                         "header": "콘텐츠 번역",
                         "enable": "활성화",
                         "translation_api_key": "제공업체 설정",
+                        "persistence": "번역 저장",
+                        "persistence_description": "이 기기에 번역을 저장해 앱을 다시 시작한 후에도 사용합니다.",
+                        "persist_friends": "친구의 자기소개",
+                        "persist_non_friends": "친구가 아닌 사용자의 자기소개",
+                        "persist_worlds": "월드 설명",
                         "enable_tooltip": "요청 시 사용자 자기소개와 월드 설명을 번역합니다."
                     },
                     "screenshot_helper": {

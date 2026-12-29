@@ -1,11 +1,23 @@
 // @vitest-environment jsdom
 
-import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { usePreferencesStore } from '@/state/preferencesStore';
+import { useRuntimeStore } from '@/state/runtimeStore';
 
 const mocks = vi.hoisted(() => ({
     getTranslationConfig: vi.fn(),
+    translationCacheKey: vi.fn(),
+    readTranslation: vi.fn(),
+    writeTranslation: vi.fn(),
     translateTextDetailed: vi.fn()
+}));
+
+vi.mock('@/repositories/translationCache', () => ({
+    translationCacheKey: mocks.translationCacheKey,
+    readTranslation: mocks.readTranslation,
+    writeTranslation: mocks.writeTranslation
 }));
 
 vi.mock('@/services/translationService', () => ({
@@ -14,6 +26,8 @@ vi.mock('@/services/translationService', () => ({
 }));
 
 import { useTextTranslation } from './useTextTranslation';
+
+afterEach(cleanup);
 
 describe('useTextTranslation', () => {
     beforeEach(() => {
@@ -185,5 +199,127 @@ describe('useTextTranslation', () => {
         expect(result.current.status).toBe('idle');
         expect(result.current.isTranslated).toBe(false);
         expect(result.current.visibleText).toBe('Bonjour');
+    });
+});
+
+describe('saved descriptions', () => {
+    const initialPrefs = usePreferencesStore.getState();
+    const initialRuntime = useRuntimeStore.getState();
+    const bio = {
+        source: 'Hello',
+        entityId: 'usr_other',
+        scope: 'friend'
+    } as const;
+    const entry = { text: '你好', detectedSourceLang: 'en' };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        useRuntimeStore
+            .getState()
+            .setAuthBootstrap({ currentUserId: 'usr_me' });
+        usePreferencesStore.setState({
+            translationAPI: true,
+            bioLanguage: 'zh-CN'
+        });
+        mocks.translationCacheKey.mockResolvedValue({
+            key: 'user',
+            stamp: 'version'
+        });
+        mocks.readTranslation.mockResolvedValue(null);
+        mocks.writeTranslation.mockResolvedValue(undefined);
+        mocks.translateTextDetailed.mockResolvedValue(entry);
+    });
+
+    afterEach(() => {
+        usePreferencesStore.setState(initialPrefs);
+        useRuntimeStore.setState(initialRuntime);
+    });
+
+    it('saves a friend on demand and restores it without another translation', async () => {
+        const first = renderHook(() => useTextTranslation(bio));
+        await act(() => first.result.current.translate());
+        expect(mocks.writeTranslation).toHaveBeenCalledWith(
+            expect.anything(),
+            entry
+        );
+        first.unmount();
+        mocks.readTranslation.mockResolvedValue(entry);
+        const { result } = renderHook(() => useTextTranslation(bio));
+        await waitFor(() =>
+            expect(result.current.visibleText).toBe(entry.text)
+        );
+        expect(result.current.targetLang).toBe('zh-CN');
+        act(() => result.current.showOriginal());
+        expect(result.current.visibleText).toBe(bio.source);
+        await act(() => result.current.translate());
+        expect(mocks.translateTextDetailed).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['nonFriend', 'world'] as const)(
+        'only persists %s after opting in',
+        async (scope) => {
+            const { result } = renderHook(() =>
+                useTextTranslation({ ...bio, scope })
+            );
+            await act(() => result.current.translate());
+            expect(result.current.visibleText).toBe(entry.text);
+            expect(mocks.readTranslation).not.toHaveBeenCalled();
+            expect(mocks.writeTranslation).not.toHaveBeenCalled();
+            act(() =>
+                usePreferencesStore.setState(
+                    scope === 'world'
+                        ? { translationPersistWorlds: true }
+                        : { translationPersistNonFriends: true }
+                )
+            );
+            await act(() => result.current.translate());
+            expect(mocks.writeTranslation).toHaveBeenCalledTimes(1);
+        }
+    );
+
+    it('honors both parent switches and the friend preference', async () => {
+        usePreferencesStore.setState({ translationAPI: false });
+        const { result } = renderHook(() => useTextTranslation(bio));
+        expect(result.current.canTranslate).toBe(false);
+        act(() =>
+            usePreferencesStore.setState({
+                translationAPI: true,
+                translationPersistence: false
+            })
+        );
+        await act(() => result.current.translate());
+        act(() =>
+            usePreferencesStore.setState({
+                translationPersistence: true,
+                translationPersistFriends: false
+            })
+        );
+        await act(() => result.current.translate());
+        expect(mocks.translationCacheKey).not.toHaveBeenCalled();
+        expect(result.current.visibleText).toBe(entry.text);
+    });
+
+    it('ignores a late lookup after changing the description or language', async () => {
+        const late = Promise.withResolvers<typeof entry>();
+        mocks.readTranslation.mockReturnValueOnce(late.promise);
+        const { result, rerender } = renderHook(
+            (source: string) => useTextTranslation({ ...bio, source }),
+            { initialProps: String(bio.source) }
+        );
+        await waitFor(() =>
+            expect(mocks.readTranslation).toHaveBeenCalledOnce()
+        );
+        rerender('New description');
+        act(() => usePreferencesStore.setState({ bioLanguage: 'de' }));
+        await act(async () => {
+            late.resolve(entry);
+        });
+        expect(result.current.visibleText).toBe('New description');
+        expect(result.current.targetLang).toBe('de');
+        const versions = mocks.translationCacheKey.mock.calls.map(
+            ([, version]) => version
+        );
+        expect(new Set(versions).size).toBe(3);
+        expect(mocks.translateTextDetailed).not.toHaveBeenCalled();
     });
 });

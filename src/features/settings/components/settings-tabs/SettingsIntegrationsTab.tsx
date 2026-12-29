@@ -30,6 +30,7 @@ export function SettingsIntegrationsTab() {
         onDiscordShowImagesChange,
         onDiscordWorldNameAsStatusChange,
         onTranslationApiEnabledChange,
+        onTranslationPersistenceChange,
         onOpenTranslationApiDialog,
         onYoutubeApiEnabledChange,
         onOpenYoutubeApiDialog,
@@ -318,6 +319,76 @@ export function SettingsIntegrationsTab() {
                     >
                         {t('common.actions.configure')}
                     </Button>
+                </Field>
+                <Field
+                    settingId="integrations.translation.persistence"
+                    label={t(
+                        'view.settings.advanced.advanced.translation_api.persistence'
+                    )}
+                    description={t(
+                        'view.settings.advanced.advanced.translation_api.persistence_description'
+                    )}
+                >
+                    <Switch
+                        checked={integrationPrefs.translationPersistence}
+                        onCheckedChange={(checked) =>
+                            onTranslationPersistenceChange(
+                                'translationPersistence',
+                                checked
+                            )
+                        }
+                    />
+                </Field>
+                <Field
+                    settingId="integrations.translation.persist-friends"
+                    label={t(
+                        'view.settings.advanced.advanced.translation_api.persist_friends'
+                    )}
+                    contentClassName="ps-4"
+                >
+                    <Switch
+                        checked={integrationPrefs.translationPersistFriends}
+                        onCheckedChange={(checked) =>
+                            onTranslationPersistenceChange(
+                                'translationPersistFriends',
+                                checked
+                            )
+                        }
+                    />
+                </Field>
+                <Field
+                    settingId="integrations.translation.persist-non-friends"
+                    label={t(
+                        'view.settings.advanced.advanced.translation_api.persist_non_friends'
+                    )}
+                    contentClassName="ps-4"
+                >
+                    <Switch
+                        checked={integrationPrefs.translationPersistNonFriends}
+                        onCheckedChange={(checked) =>
+                            onTranslationPersistenceChange(
+                                'translationPersistNonFriends',
+                                checked
+                            )
+                        }
+                    />
+                </Field>
+                <Field
+                    settingId="integrations.translation.persist-worlds"
+                    label={t(
+                        'view.settings.advanced.advanced.translation_api.persist_worlds'
+                    )}
+                    contentClassName="ps-4"
+                >
+                    <Switch
+                        checked={integrationPrefs.translationPersistWorlds}
+                        onCheckedChange={(checked) =>
+                            onTranslationPersistenceChange(
+                                'translationPersistWorlds',
+                                checked
+                            )
+                        }
+                    />
                 </Field>
             </SettingsCard>
 

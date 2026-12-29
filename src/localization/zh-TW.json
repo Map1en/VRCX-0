@@ -3902,6 +3902,11 @@
                         "header": "內容翻譯",
                         "enable": "啟用",
                         "translation_api_key": "服務提供者設定",
+                        "persistence": "儲存翻譯",
+                        "persistence_description": "將譯文儲存在此裝置上，重新啟動後仍可使用。",
+                        "persist_friends": "好友的自我介紹",
+                        "persist_non_friends": "非好友的自我介紹",
+                        "persist_worlds": "世界簡介",
                         "enable_tooltip": "按需翻譯用戶自我介紹和世界簡介。"
                     },
                     "screenshot_helper": {

@@ -3328,6 +3328,11 @@
                         "header": "Traduction du contenu",
                         "enable": "Activer",
                         "translation_api_key": "Configuration du fournisseur",
+                        "persistence": "Enregistrer les traductions",
+                        "persistence_description": "Conserver les traductions sur cet appareil pour les réutiliser après le redémarrage de l’application.",
+                        "persist_friends": "Biographies des amis",
+                        "persist_non_friends": "Biographies des autres joueurs",
+                        "persist_worlds": "Descriptions des mondes",
                         "enable_tooltip": "Traduire la biographie des utilisateurs et les descriptions des mondes sur demande."
                     },
                     "screenshot_helper": {

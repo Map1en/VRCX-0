@@ -34,6 +34,11 @@ export type TranslationDetailedResult = {
     detectedSourceLang: string | null;
 };
 
+export async function getDefaultTranslationModel() {
+    const { lastSelection } = await commands.appAssistantRuntimeStatus();
+    return [lastSelection.endpointId, lastSelection.model];
+}
+
 export async function translateTextDetailed(
     text: string,
     targetLanguage: string = '',

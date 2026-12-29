@@ -3910,6 +3910,11 @@
                         "header": "Content Translation",
                         "enable": "Enable",
                         "translation_api_key": "Provider Configuration",
+                        "persistence": "Save translations",
+                        "persistence_description": "Store translations on this device to reuse them after restarting the app.",
+                        "persist_friends": "Friends’ bios",
+                        "persist_non_friends": "Non-friends’ bios",
+                        "persist_worlds": "World descriptions",
                         "enable_tooltip": "Translate user bios and world descriptions on demand."
                     },
                     "screenshot_helper": {

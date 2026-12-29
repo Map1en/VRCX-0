@@ -1289,6 +1289,36 @@ defineCard(
             key: 'api-key',
             labelKey:
                 'view.settings.advanced.advanced.translation_api.translation_api_key'
+        },
+        {
+            key: 'persistence',
+            labelKey:
+                'view.settings.advanced.advanced.translation_api.persistence',
+            descriptionKey:
+                'view.settings.advanced.advanced.translation_api.persistence_description',
+            dependsOn: 'enabled',
+            prefKey: 'translationPersistence'
+        },
+        {
+            key: 'persist-friends',
+            labelKey:
+                'view.settings.advanced.advanced.translation_api.persist_friends',
+            dependsOn: 'persistence',
+            prefKey: 'translationPersistFriends'
+        },
+        {
+            key: 'persist-non-friends',
+            labelKey:
+                'view.settings.advanced.advanced.translation_api.persist_non_friends',
+            dependsOn: 'persistence',
+            prefKey: 'translationPersistNonFriends'
+        },
+        {
+            key: 'persist-worlds',
+            labelKey:
+                'view.settings.advanced.advanced.translation_api.persist_worlds',
+            dependsOn: 'persistence',
+            prefKey: 'translationPersistWorlds'
         }
     ]
 );

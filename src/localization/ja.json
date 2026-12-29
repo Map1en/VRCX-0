@@ -3895,6 +3895,11 @@
                         "header": "コンテンツの翻訳",
                         "enable": "有効化する",
                         "translation_api_key": "プロバイダー設定",
+                        "persistence": "翻訳結果を保存",
+                        "persistence_description": "翻訳結果をこの端末に保存し、アプリの再起動後も再利用します。",
+                        "persist_friends": "フレンドの自己紹介",
+                        "persist_non_friends": "フレンド以外のユーザーの自己紹介",
+                        "persist_worlds": "ワールドの説明",
                         "enable_tooltip": "ユーザーの自己紹介やワールドの説明を翻訳します。"
                     },
                     "screenshot_helper": {
