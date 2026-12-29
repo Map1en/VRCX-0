@@ -3893,7 +3893,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "오래된 아바타 데이터 자동 정리",
                         "auto_cleanup_description": "시작 시 일주일에 한 번 확인됩니다.",
-                        "auto_cleanup_off": "끄기",
+                        "auto_cleanup_off": "계속 보관",
                         "auto_cleanup_30": "30일",
                         "auto_cleanup_90": "90일",
                         "auto_cleanup_180": "6개월",

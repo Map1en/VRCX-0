@@ -3961,7 +3961,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "Limpeza Automática de Dados de Avatar com Mais de",
                         "auto_cleanup_description": "Verificado uma vez por semana na inicialização",
-                        "auto_cleanup_off": "Desativado",
+                        "auto_cleanup_off": "Para sempre",
                         "auto_cleanup_30": "30 dias",
                         "auto_cleanup_90": "90 dias",
                         "auto_cleanup_180": "6 meses",

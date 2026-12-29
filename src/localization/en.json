@@ -3967,7 +3967,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "Auto-Cleanup Avatar Data Older Than",
                         "auto_cleanup_description": "Checked once per week on startup",
-                        "auto_cleanup_off": "Off",
+                        "auto_cleanup_off": "Forever",
                         "auto_cleanup_30": "30 days",
                         "auto_cleanup_90": "90 days",
                         "auto_cleanup_180": "6 months",

@@ -3987,7 +3987,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "Данные аватара старше, чем данные аватара",
                         "auto_cleanup_description": "Проверяется один раз в неделю при запуске",
-                        "auto_cleanup_off": "Выключить",
+                        "auto_cleanup_off": "Всегда",
                         "auto_cleanup_30": "30 дней",
                         "auto_cleanup_90": "90 дней",
                         "auto_cleanup_180": "6 месяцев",

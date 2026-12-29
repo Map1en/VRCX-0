@@ -3959,7 +3959,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "自動清除超過指定時間的角色資料",
                         "auto_cleanup_description": "每週啟動時檢查一次",
-                        "auto_cleanup_off": "關閉",
+                        "auto_cleanup_off": "永久保留",
                         "auto_cleanup_30": "30 天",
                         "auto_cleanup_90": "90 天",
                         "auto_cleanup_180": "6 個月",

@@ -3961,7 +3961,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "Avatar-Daten automatisch bereinigen, älter als",
                         "auto_cleanup_description": "Wird einmal pro Woche beim Start geprüft",
-                        "auto_cleanup_off": "Aus",
+                        "auto_cleanup_off": "Unbegrenzt",
                         "auto_cleanup_30": "30 Tage",
                         "auto_cleanup_90": "90 Tage",
                         "auto_cleanup_180": "6 Monate",

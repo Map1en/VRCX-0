@@ -3988,7 +3988,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "Automaticky vyčistit data avatarů starší než",
                         "auto_cleanup_description": "Kontrolováno jednou týdně při spuštění",
-                        "auto_cleanup_off": "Vypnuto",
+                        "auto_cleanup_off": "Navždy",
                         "auto_cleanup_30": "30 dní",
                         "auto_cleanup_90": "90 dní",
                         "auto_cleanup_180": "6 měsíců",

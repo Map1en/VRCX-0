@@ -3952,7 +3952,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "古いアバターデータを自動削除",
                         "auto_cleanup_description": "週に一回、起動時にチェックされます。",
-                        "auto_cleanup_off": "オフ",
+                        "auto_cleanup_off": "無期限",
                         "auto_cleanup_30": "30日",
                         "auto_cleanup_90": "90日",
                         "auto_cleanup_180": "6か月",
