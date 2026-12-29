@@ -48,6 +48,13 @@ impl MediaSessionReader {
     }
 }
 
+fn first_non_blank(candidates: impl IntoIterator<Item = String>) -> String {
+    candidates
+        .into_iter()
+        .find(|candidate| !candidate.trim().is_empty())
+        .unwrap_or_default()
+}
+
 #[cfg(any(target_os = "macos", target_os = "linux", test))]
 mod polling {
     use std::time::Duration;
@@ -81,7 +88,7 @@ mod windows_impl {
         CoDecrementMTAUsage, CoIncrementMTAUsage, CO_MTA_USAGE_COOKIE,
     };
 
-    use super::MediaSessionInfo;
+    use super::{first_non_blank, MediaSessionInfo};
 
     const TICKS_PER_SECOND: i64 = 10_000_000;
     const UNIX_EPOCH_AS_FILETIME_SECONDS: i64 = 11_644_473_600;
@@ -131,10 +138,12 @@ mod windows_impl {
         if title.trim().is_empty() {
             return Ok(None);
         }
-        let artist = properties
-            .Artist()
-            .map(|artist| artist.to_string_lossy())
-            .unwrap_or_default();
+        let artist = first_non_blank(
+            [properties.Artist(), properties.AlbumArtist()]
+                .into_iter()
+                .flatten()
+                .map(|artist| artist.to_string_lossy()),
+        );
         let album = properties
             .AlbumTitle()
             .map(|album| album.to_string_lossy())
@@ -187,7 +196,7 @@ mod macos_impl {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
     use super::polling::interpolate_position;
-    use super::MediaSessionInfo;
+    use super::{first_non_blank, MediaSessionInfo};
 
     const POLL_INTERVAL: Duration = Duration::from_secs(2);
     const OSASCRIPT_TIMEOUT: Duration = Duration::from_millis(1500);
@@ -222,7 +231,12 @@ mod macos_impl {
                 Self::Music | Self::Spotify => concat!(
                     "if player state is not playing then return \"stopped\"\n",
                     "set t to current track\n",
-                    "return \"playing\" & sep & (name of t as text) & sep & (artist of t as text) & sep & (album of t as text) & sep & (player position as text) & sep & (duration of t as text)\n",
+                    "set albumArtistName to \"\"\n",
+                    "try\n",
+                    "set albumArtistName to album artist of t\n",
+                    "if albumArtistName is missing value then set albumArtistName to \"\"\n",
+                    "end try\n",
+                    "return \"playing\" & sep & (name of t as text) & sep & (artist of t as text) & sep & (album of t as text) & sep & (player position as text) & sep & (duration of t as text) & sep & (albumArtistName as text)\n",
                 ),
                 Self::Vlc => concat!(
                     "if not playing then return \"stopped\"\n",
@@ -451,7 +465,7 @@ mod macos_impl {
         if title.is_empty() {
             return None;
         }
-        let artist = parts.next().unwrap_or_default().trim().to_string();
+        let artist = parts.next().unwrap_or_default();
         let album = parts.next().unwrap_or_default().trim().to_string();
         let raw_position = parse_seconds(parts.next().unwrap_or_default());
         let raw_duration = parse_seconds(parts.next().unwrap_or_default()).map(|value| {
@@ -471,6 +485,8 @@ mod macos_impl {
                 None => secs,
             }
         });
+        let album_artist = parts.next().unwrap_or_default();
+        let artist = first_non_blank([artist, album_artist].map(|name| name.trim().to_string()));
         Some(MediaSessionInfo {
             title,
             artist,
@@ -541,6 +557,23 @@ mod macos_tests {
     }
 
     #[test]
+    fn uses_album_artist_when_artist_is_blank() {
+        let info = parse_media_output(
+            "playing\x1fSong\x1f \x1fAlbum\x1f1\x1f10\x1fAlbum Artist\n",
+            false,
+        )
+        .unwrap();
+        assert_eq!(info.artist, "Album Artist");
+
+        let info = parse_media_output(
+            "playing\x1fSong\x1fArtist\x1fAlbum\x1f1\x1f10\x1fAlbum Artist\n",
+            false,
+        )
+        .unwrap();
+        assert_eq!(info.artist, "Artist");
+    }
+
+    #[test]
     fn detects_automation_denial() {
         assert!(is_automation_denied(
             "execution error: Not authorized to send Apple events to Music. (-1743)"
@@ -581,7 +614,7 @@ mod linux_impl {
     use zbus::zvariant::{OwnedValue, Value};
 
     use super::polling::interpolate_position;
-    use super::MediaSessionInfo;
+    use super::{first_non_blank, MediaSessionInfo};
 
     const POLL_INTERVAL: Duration = Duration::from_secs(2);
     const DBUS_METHOD_TIMEOUT: Duration = Duration::from_millis(1000);
@@ -801,16 +834,11 @@ mod linux_impl {
             return None;
         }
 
-        let artist = metadata
-            .get("xesam:artist")
-            .and_then(value_as_artist_list)
-            .filter(|s| !s.is_empty())
-            .or_else(|| {
-                metadata
-                    .get("xesam:albumArtist")
-                    .and_then(value_as_artist_list)
-            })
-            .unwrap_or_default();
+        let artist = first_non_blank(
+            ["xesam:artist", "xesam:albumArtist"]
+                .into_iter()
+                .filter_map(|key| metadata.get(key).and_then(value_as_artist_list)),
+        );
 
         let album = metadata
             .get("xesam:album")
@@ -982,6 +1010,24 @@ mod linux_tests {
     }
 
     #[test]
+    fn uses_album_artist_when_artist_is_blank() {
+        let mut metadata = HashMap::new();
+        for (key, value) in [
+            ("xesam:title", "Track"),
+            ("xesam:artist", " "),
+            ("xesam:albumArtist", "Album Artist"),
+        ] {
+            metadata.insert(
+                key.to_string(),
+                OwnedValue::from(zbus::zvariant::Str::from(value)),
+            );
+        }
+
+        let info = parse_mpris_metadata(&metadata, None).unwrap();
+        assert_eq!(info.artist, "Album Artist");
+    }
+
+    #[test]
     fn ignores_live_stream_sentinel_duration() {
         let mut metadata = HashMap::new();
         metadata.insert(
@@ -1032,7 +1078,7 @@ mod tests {
     use std::time::Duration;
 
     use super::polling::interpolate_position;
-    use super::MediaSessionInfo;
+    use super::{first_non_blank, MediaSessionInfo};
 
     fn song(position: u64) -> MediaSessionInfo {
         MediaSessionInfo {
@@ -1050,5 +1096,13 @@ mod tests {
         };
         assert_eq!(position(10, 1_900), Some(11));
         assert_eq!(position(98, 5_000), Some(100));
+    }
+
+    #[test]
+    fn blank_names_fall_through_to_the_next_candidate() {
+        let pick = |names: [&str; 2]| first_non_blank(names.map(String::from));
+        assert_eq!(pick(["Artist", "Album Artist"]), "Artist");
+        assert_eq!(pick([" ", "Album Artist"]), "Album Artist");
+        assert_eq!(pick(["", ""]), "");
     }
 }
