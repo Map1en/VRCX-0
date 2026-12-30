@@ -66,16 +66,13 @@ function activity(
     };
 }
 
-function renderDrawer(
-    unseen: NotificationRow[],
-    recent: NotificationRow[] = []
-) {
+function drawer(unseen: NotificationRow[], recent: NotificationRow[] = []) {
     const categories: NotificationCategories = {
         friend: { unseen, recent },
         group: { unseen: [], recent: [] },
         other: { unseen: [], recent: [] }
     };
-    render(
+    return (
         <NotificationDrawerList
             categories={categories}
             canInviteFromCurrentLocation={false}
@@ -83,6 +80,13 @@ function renderDrawer(
             onNavigateToTable={vi.fn()}
         />
     );
+}
+
+function renderDrawer(
+    unseen: NotificationRow[],
+    recent: NotificationRow[] = []
+) {
+    return render(drawer(unseen, recent));
 }
 
 describe('NotificationDrawerList', () => {
@@ -186,6 +190,71 @@ describe('NotificationDrawerList', () => {
         expect(second.getAttribute('aria-expanded')).toBe('false');
         expect(screen.getByText('reply not_reply_1')).toBeTruthy();
         expect(screen.queryByText('reply not_reply_3')).toBeNull();
+    });
+
+    it.each([
+        ['unseen', (rows: NotificationRow[]) => drawer(rows)],
+        ['seen', (rows: NotificationRow[]) => drawer([], rows)]
+    ])(
+        'keeps a collapsed %s group collapsed while its rows disappear one by one',
+        (_label, drawerOf) => {
+            const first = activity('not_reply_1', 3);
+            const second = activity('not_reply_2', 2);
+            const view = render(drawerOf([first, second]));
+
+            view.rerender(drawerOf([second]));
+            expect(
+                screen.getByRole('button', { expanded: false })
+            ).toBeTruthy();
+            expect(screen.queryByText('reply not_reply_2')).toBeNull();
+
+            view.rerender(drawerOf([]));
+            expect(
+                screen.queryByRole('button', { expanded: false })
+            ).toBeNull();
+        }
+    );
+
+    it('keeps rows in their expanded group when they are marked read', () => {
+        const first = activity('not_reply_1', 5);
+        const message = activity('not_message', 4, 'message', '');
+        const second = activity('not_reply_2', 3);
+        const view = renderDrawer([first, message, second]);
+        const [summary] = screen.getAllByRole('button', { expanded: false });
+        fireEvent.click(summary);
+
+        view.rerender(drawer([message, second], [{ ...first, seen: true }]));
+        expect(summary.isConnected).toBe(true);
+        expect(summary.getAttribute('aria-expanded')).toBe('true');
+        expect(screen.getByText('reply not_reply_1')).toBeTruthy();
+
+        fireEvent.click(summary);
+        expect(screen.queryByText('reply not_reply_1')).toBeNull();
+        expect(screen.queryByText('reply not_reply_2')).toBeNull();
+        expect(screen.getByText('reply not_message')).toBeTruthy();
+    });
+
+    it('adds newly arrived seen rows to the expanded group below them', () => {
+        const rows = [1, 2, 3, 4, 5, 6].map((minute) =>
+            activity(`not_reply_${minute}`, minute)
+        );
+        const view = renderDrawer([], rows.slice(0, 2));
+        const summary = screen.getByRole('button', { expanded: false });
+        fireEvent.click(summary);
+
+        for (const count of [3, 4, 5, 6]) {
+            view.rerender(drawer([], rows.slice(0, count)));
+        }
+
+        expect(summary.isConnected).toBe(true);
+        expect(summary.getAttribute('aria-expanded')).toBe('true');
+        expect(screen.getByText('reply not_reply_6')).toBeTruthy();
+
+        fireEvent.click(summary);
+        expect(screen.queryByText(/^reply /)).toBeNull();
+        expect(
+            screen.getAllByText('view.notification.feed.group.count')
+        ).toHaveLength(1);
     });
 
     it('re-renders only the changed row when the drawer re-renders with new handlers and rows', () => {

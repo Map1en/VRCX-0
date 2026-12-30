@@ -1,5 +1,5 @@
 import { ChevronRightIcon } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useStableCommands } from '@/lib/useStableCommands';
@@ -70,6 +70,37 @@ export function NotificationDrawerList({
         }
         return groupDrawerEntries(entries);
     }, [categories]);
+    const [foldedRunKeys, setFoldedRunKeys] = useState<
+        ReadonlyMap<string, string>
+    >(() => new Map());
+    const folds = useMemo(() => {
+        const foldBucket = (bucket: NotificationLifecycleBucket) =>
+            foldNotifications(
+                groups[bucket],
+                (entry) => entry.notification,
+                (entry) => entry.isUnseen,
+                foldedRunKeys
+            );
+        return {
+            action: foldBucket('action'),
+            activity: foldBucket('activity'),
+            system: foldBucket('system')
+        };
+    }, [groups, foldedRunKeys]);
+    const newlyFolded = Object.values(folds)
+        .flat()
+        .flatMap((fold) =>
+            fold.kind === 'group'
+                ? fold.items.flatMap(({ notification: { id } }) =>
+                      id && !foldedRunKeys.has(id)
+                          ? [[id, fold.runKey] as const]
+                          : []
+                  )
+                : []
+        );
+    if (newlyFolded.length > 0) {
+        setFoldedRunKeys(new Map([...foldedRunKeys, ...newlyFolded]));
+    }
     const { expanded, toggle } = useExpandedNotificationGroups();
     const hasAny = NOTIFICATION_LIFECYCLE_ORDER.some(
         (bucket: NotificationLifecycleBucket) => groups[bucket].length > 0
@@ -111,11 +142,7 @@ export function NotificationDrawerList({
                                         </span>
                                         <span>({items.length})</span>
                                     </div>
-                                    {foldNotifications(
-                                        items,
-                                        (entry) => entry.notification,
-                                        (entry) => entry.isUnseen
-                                    ).map((fold) => {
+                                    {folds[bucket].map((fold) => {
                                         if (fold.kind === 'single') {
                                             return renderRow(bucket, fold.item);
                                         }

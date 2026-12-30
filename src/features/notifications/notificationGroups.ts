@@ -6,7 +6,12 @@ export type NotificationFold<T> =
     | { kind: 'single'; item: T }
     | { kind: 'group'; key: string; runKey: string; items: T[] };
 
-type NotificationRun<T> = { key: string; gathered: boolean; items: T[] };
+type NotificationRun<T> = {
+    key: string;
+    runKey: string;
+    pinned: boolean;
+    items: T[];
+};
 
 function notificationGroupKey(notification: NotificationRow): string {
     return typeof notification.groupKey === 'string'
@@ -17,38 +22,60 @@ function notificationGroupKey(notification: NotificationRow): string {
 export function foldNotifications<T>(
     items: readonly T[],
     rowOf: (item: T) => NotificationRow,
-    gathersAcrossGaps: (item: T) => boolean = () => false
+    gathersAcrossGaps: (item: T) => boolean = () => false,
+    foldedRunKeys: ReadonlyMap<string, string> = new Map()
 ): NotificationFold<T>[] {
     const runs: NotificationRun<T>[] = [];
-    const gatheredRuns = new Map<string, NotificationRun<T>>();
+    const runsByKey = new Map<string, NotificationRun<T>>();
     for (const item of items) {
-        const key = notificationGroupKey(rowOf(item));
-        const gathered = key !== '' && gathersAcrossGaps(item);
-        const gatheredRun = gathered ? gatheredRuns.get(key) : undefined;
-        if (gatheredRun) {
-            gatheredRun.items.push(item);
-            continue;
-        }
+        const row = rowOf(item);
+        const id = String(row.id ?? '');
+        const key = notificationGroupKey(row);
+        const gatheredRunKey = `${key}:gathered`;
+        const assignedRunKey = key
+            ? (foldedRunKeys.get(id) ??
+              (gathersAcrossGaps(item) ? gatheredRunKey : undefined))
+            : undefined;
         const current = runs.at(-1);
-        if (key && !gathered && current?.key === key && !current.gathered) {
-            current.items.push(item);
+        const adjacentRun =
+            key && current?.key === key && current.runKey !== gatheredRunKey
+                ? current
+                : undefined;
+        const existingRun = assignedRunKey
+            ? runsByKey.get(assignedRunKey)
+            : adjacentRun;
+        if (existingRun) {
+            existingRun.items.push(item);
             continue;
         }
-        const run = { key, gathered, items: [item] };
-        runs.push(run);
-        if (gathered) {
-            gatheredRuns.set(key, run);
+        if (
+            assignedRunKey &&
+            assignedRunKey !== gatheredRunKey &&
+            adjacentRun &&
+            !adjacentRun.pinned
+        ) {
+            adjacentRun.runKey = assignedRunKey;
+            adjacentRun.pinned = true;
+            adjacentRun.items.push(item);
+            runsByKey.set(assignedRunKey, adjacentRun);
+            continue;
         }
+        const runKey = assignedRunKey ?? `${key}:${id}`;
+        const run = {
+            key,
+            runKey,
+            pinned: assignedRunKey !== undefined,
+            items: [item]
+        };
+        runs.push(run);
+        runsByKey.set(runKey, run);
     }
-    return runs.map((run) =>
-        run.key && run.items.length > 1
-            ? {
-                  kind: 'group',
-                  key: run.key,
-                  runKey: `${run.key}:${String(rowOf(run.items[0]).id ?? '')}`,
-                  items: run.items
-              }
-            : { kind: 'single', item: run.items[0] }
+    return runs.map(({ key, runKey, items: runItems }) =>
+        key &&
+        (runItems.length > 1 ||
+            foldedRunKeys.has(String(rowOf(runItems[0]).id ?? '')))
+            ? { kind: 'group', key, runKey, items: runItems }
+            : { kind: 'single', item: runItems[0] }
     );
 }
 
