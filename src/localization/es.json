@@ -6391,6 +6391,7 @@
             "drag": "Arrastra y suelta una captura de pantalla aquí",
             "browse": "Examinar",
             "copy_image": "Copiar imagen",
+            "save_image_as": "Guardar imagen como…",
             "open_folder": "Mostrar en la carpeta",
             "delete_metadata": "Eliminar metadatos",
             "delete_file": "Eliminar captura",

@@ -65,6 +65,7 @@ function renderView(
             isDeleteRunning={false}
             onToggleSearchSort={() => undefined}
             onOpenResultPath={() => undefined}
+            renderContextMenu={() => null}
             onDeleteSelection={() => undefined}
             onExportSelection={() => undefined}
             {...overrides}

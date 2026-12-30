@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -20,6 +20,7 @@ import type {
     ScreenshotExternalDirectory,
     ScreenshotLibraryImage
 } from '@/platform/tauri/bindings';
+import { ContextMenu, ContextMenuTrigger } from '@/ui/shadcn/context-menu';
 
 import { screenshotExternalDirectoryForPath } from '../screenshotExternalDirectories';
 import {
@@ -77,33 +78,35 @@ const SelectableScreenshotTile = memo(function SelectableScreenshotTile({
 }) {
     const { t } = useTranslation();
     return (
-        <ScreenshotThumbnailCard
-            compact={compact}
-            fadeIn={false}
-            external={external}
-            item={item}
-            onOpen={onOpen}
-            title={title}
-            selectable
-            selected={selected}
-            selectionActive={selectionActive}
-            selectLabel={`${t('common.actions.select')} ${item.fileName}`}
-            onToggleSelect={(checked, shift) =>
-                onToggleSelect(item.path, checked, shift)
-            }
-            favorite={favorite}
-            favoriteLabel={t(
-                favorite
-                    ? 'dialog.screenshot_metadata.unfavorite'
-                    : 'dialog.screenshot_metadata.favorite'
-            )}
-            onToggleFavorite={
-                onToggleFavorite
-                    ? (nextFavorite) =>
-                          onToggleFavorite(item.path, nextFavorite)
-                    : undefined
-            }
-        />
+        <div className="contents" data-screenshot-path={item.path}>
+            <ScreenshotThumbnailCard
+                compact={compact}
+                fadeIn={false}
+                external={external}
+                item={item}
+                onOpen={onOpen}
+                title={title}
+                selectable
+                selected={selected}
+                selectionActive={selectionActive}
+                selectLabel={`${t('common.actions.select')} ${item.fileName}`}
+                onToggleSelect={(checked, shift) =>
+                    onToggleSelect(item.path, checked, shift)
+                }
+                favorite={favorite}
+                favoriteLabel={t(
+                    favorite
+                        ? 'dialog.screenshot_metadata.unfavorite'
+                        : 'dialog.screenshot_metadata.favorite'
+                )}
+                onToggleFavorite={
+                    onToggleFavorite
+                        ? (nextFavorite) =>
+                              onToggleFavorite(item.path, nextFavorite)
+                        : undefined
+                }
+            />
+        </div>
     );
 });
 
@@ -122,6 +125,7 @@ export function ScreenshotSelectableImageGrid({
     onScrollPositionChange,
     favoritePaths,
     onToggleFavorite,
+    renderContextMenu,
     sectionOf
 }: {
     externalDirectories?: readonly ScreenshotExternalDirectory[];
@@ -138,6 +142,7 @@ export function ScreenshotSelectableImageGrid({
     onScrollPositionChange?: (scrollTop: number) => void;
     favoritePaths?: ReadonlySet<string>;
     onToggleFavorite?: (path: string, favorite: boolean) => void;
+    renderContextMenu: (image: ScreenshotLibraryImage) => ReactNode;
     sectionOf?: (item: ScreenshotLibraryImage) => {
         key: string;
         label: string;
@@ -177,6 +182,9 @@ export function ScreenshotSelectableImageGrid({
         [visibleRows]
     );
     const titleMap = useScreenshotThumbnailTitleMap(visibleItems);
+    const [menuImage, setMenuImage] = useState<ScreenshotLibraryImage | null>(
+        null
+    );
     const tileCommands = useStableCommands({
         onOpen,
         onToggleSelect,
@@ -186,73 +194,101 @@ export function ScreenshotSelectableImageGrid({
     return (
         <div className="flex min-h-0 flex-1">
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-                <div
-                    ref={viewportRef}
-                    tabIndex={-1}
-                    className={cn(
-                        'min-h-0 flex-1 overflow-auto p-0.5 pr-1 outline-none',
-                        showScrubber && '[scrollbar-width:none]'
-                    )}
-                    onScroll={(event) =>
-                        onScrollPositionChange?.(event.currentTarget.scrollTop)
-                    }
-                >
-                    <div className="relative" style={{ height: totalHeight }}>
-                        {visibleRows.map((row) =>
-                            row.section ? (
-                                <ScreenshotGridSectionHeader
-                                    key={row.key}
-                                    section={row.section}
-                                    className="absolute right-0 left-0"
-                                    top={row.top}
-                                />
-                            ) : (
-                                <div
-                                    key={row.key}
-                                    className="absolute right-0 left-0 grid"
-                                    style={{
-                                        top: row.top,
-                                        gridTemplateColumns: `repeat(${gridColumnCount}, minmax(${gridMinWidth}px, 1fr))`,
-                                        gap: gridGap
-                                    }}
-                                >
-                                    {row.items.map(
-                                        (item: ScreenshotLibraryImage) => (
-                                            <SelectableScreenshotTile
-                                                key={item.path}
-                                                external={Boolean(
-                                                    screenshotExternalDirectoryForPath(
-                                                        item.path,
-                                                        externalDirectories
-                                                    )
-                                                )}
-                                                compact={compactCard}
-                                                item={item}
-                                                title={titleMap.get(item.path)}
-                                                selected={selectedKeysSet.has(
-                                                    item.path
-                                                )}
-                                                selectionActive={hasSelection}
-                                                favorite={
-                                                    favoritePaths?.has(
-                                                        item.path
-                                                    ) === true
-                                                }
-                                                onOpen={tileCommands.onOpen}
-                                                onToggleSelect={
-                                                    tileCommands.onToggleSelect
-                                                }
-                                                onToggleFavorite={
-                                                    tileCommands.onToggleFavorite
-                                                }
-                                            />
-                                        )
-                                    )}
-                                </div>
-                            )
+                <ContextMenu>
+                    <ContextMenuTrigger
+                        ref={viewportRef}
+                        tabIndex={-1}
+                        className={cn(
+                            'min-h-0 flex-1 overflow-auto p-0.5 pr-1 outline-none',
+                            showScrubber && '[scrollbar-width:none]'
                         )}
-                    </div>
-                </div>
+                        onScroll={(event) =>
+                            onScrollPositionChange?.(
+                                event.currentTarget.scrollTop
+                            )
+                        }
+                        onContextMenu={(event) => {
+                            const path =
+                                event.target instanceof Element
+                                    ? event.target.closest<HTMLElement>(
+                                          '[data-screenshot-path]'
+                                      )?.dataset.screenshotPath
+                                    : undefined;
+                            const image = visibleItems.find(
+                                (item) => item.path === path
+                            );
+                            if (!image) {
+                                event.preventBaseUIHandler();
+                                return;
+                            }
+                            setMenuImage(image);
+                        }}
+                    >
+                        <div
+                            className="relative"
+                            style={{ height: totalHeight }}
+                        >
+                            {visibleRows.map((row) =>
+                                row.section ? (
+                                    <ScreenshotGridSectionHeader
+                                        key={row.key}
+                                        section={row.section}
+                                        className="absolute right-0 left-0"
+                                        top={row.top}
+                                    />
+                                ) : (
+                                    <div
+                                        key={row.key}
+                                        className="absolute right-0 left-0 grid"
+                                        style={{
+                                            top: row.top,
+                                            gridTemplateColumns: `repeat(${gridColumnCount}, minmax(${gridMinWidth}px, 1fr))`,
+                                            gap: gridGap
+                                        }}
+                                    >
+                                        {row.items.map(
+                                            (item: ScreenshotLibraryImage) => (
+                                                <SelectableScreenshotTile
+                                                    key={item.path}
+                                                    external={Boolean(
+                                                        screenshotExternalDirectoryForPath(
+                                                            item.path,
+                                                            externalDirectories
+                                                        )
+                                                    )}
+                                                    compact={compactCard}
+                                                    item={item}
+                                                    title={titleMap.get(
+                                                        item.path
+                                                    )}
+                                                    selected={selectedKeysSet.has(
+                                                        item.path
+                                                    )}
+                                                    selectionActive={
+                                                        hasSelection
+                                                    }
+                                                    favorite={
+                                                        favoritePaths?.has(
+                                                            item.path
+                                                        ) === true
+                                                    }
+                                                    onOpen={tileCommands.onOpen}
+                                                    onToggleSelect={
+                                                        tileCommands.onToggleSelect
+                                                    }
+                                                    onToggleFavorite={
+                                                        tileCommands.onToggleFavorite
+                                                    }
+                                                />
+                                            )
+                                        )}
+                                    </div>
+                                )
+                            )}
+                        </div>
+                    </ContextMenuTrigger>
+                    {menuImage ? renderContextMenu(menuImage) : null}
+                </ContextMenu>
                 {stickySection ? (
                     <ScreenshotGridSectionHeader
                         section={stickySection}

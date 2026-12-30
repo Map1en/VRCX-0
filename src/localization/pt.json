@@ -6343,6 +6343,7 @@
             "drag": "Arraste e solte uma captura de tela aqui",
             "browse": "Procurar",
             "copy_image": "Copiar Imagem",
+            "save_image_as": "Salvar Imagem Como…",
             "open_folder": "Abrir Pasta",
             "delete_metadata": "Excluir Metadados",
             "delete_file": "Excluir Captura de Tela",

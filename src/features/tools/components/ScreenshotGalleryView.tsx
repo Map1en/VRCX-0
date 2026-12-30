@@ -11,7 +11,15 @@ import {
     UsersIcon,
     type LucideIcon
 } from 'lucide-react';
-import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    Fragment,
+    memo,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDefaultLayout } from 'react-resizable-panels';
 
@@ -455,6 +463,7 @@ function ScreenshotGalleryGrid({
     onOpen,
     onToggleSelect,
     onScrollPositionChange,
+    renderContextMenu,
     sectionOf
 }: {
     externalDirectories: readonly ScreenshotExternalDirectory[] | undefined;
@@ -472,6 +481,7 @@ function ScreenshotGalleryGrid({
     onOpen: (path: string) => void;
     onToggleSelect: (path: string, checked: boolean, shift: boolean) => void;
     onScrollPositionChange: (folder: string, scrollTop: number) => void;
+    renderContextMenu: (image: ScreenshotLibraryImage) => ReactNode;
     sectionOf?: (item: ScreenshotLibraryImage) => {
         key: string;
         label: string;
@@ -539,6 +549,7 @@ function ScreenshotGalleryGrid({
             }}
             favoritePaths={favorites.paths}
             onToggleFavorite={favorites.onToggle}
+            renderContextMenu={renderContextMenu}
             sectionOf={sectionOf}
         />
     );
@@ -638,6 +649,7 @@ export function ScreenshotGalleryView({
     scanStatus,
     selectedFolder,
     onOpenImage,
+    renderContextMenu,
     onRefresh,
     onSelectFolder,
     onDeleteSelection,
@@ -662,6 +674,7 @@ export function ScreenshotGalleryView({
     scanStatus: ScreenshotLibraryScanStatus | null;
     selectedFolder: string;
     onOpenImage: (path: string) => void;
+    renderContextMenu: (image: ScreenshotLibraryImage) => ReactNode;
     onRefresh: () => void;
     onSelectFolder: (folder: string) => void;
     onDeleteSelection: (paths: string[]) => void;
@@ -1015,6 +1028,7 @@ export function ScreenshotGalleryView({
                                 selection.selectItem(path, checked, { shift })
                             }
                             onScrollPositionChange={onScrollPositionChange}
+                            renderContextMenu={renderContextMenu}
                             sectionOf={
                                 isTimelineFolder ? timelineSectionOf : undefined
                             }

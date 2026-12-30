@@ -6405,6 +6405,7 @@
             "drag": "画像をここにドラッグ",
             "browse": "参照",
             "copy_image": "画像をコピー",
+            "save_image_as": "名前を付けて画像を保存…",
             "open_folder": "フォルダで表示",
             "delete_metadata": "メタデータを削除",
             "delete_file": "スクリーンショットを削除",

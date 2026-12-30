@@ -6347,6 +6347,7 @@
             "drag": "스크린샷을 여기에 놓아주세요",
             "browse": "찾아보기",
             "copy_image": "이미지 복사",
+            "save_image_as": "이미지를 다른 이름으로 저장…",
             "open_folder": "폴더 열기",
             "delete_metadata": "메타데이터 삭제",
             "delete_file": "스크린샷 삭제",

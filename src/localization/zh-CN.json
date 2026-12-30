@@ -6435,6 +6435,7 @@
             "drag": "拖放图片到这里",
             "browse": "选择文件",
             "copy_image": "复制图片",
+            "save_image_as": "图片另存为…",
             "open_folder": "在文件夹中显示",
             "delete_metadata": "删除当前图片的元数据",
             "delete_file": "删除截图",

@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import type { ScreenshotLibraryImage } from '@/platform/tauri/bindings';
 import { HintTooltip } from '@/ui/hint-tooltip';
 import { Button } from '@/ui/shadcn/button';
+import { ContextMenu, ContextMenuTrigger } from '@/ui/shadcn/context-menu';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -77,6 +78,7 @@ function ToolbarIconButton({
 }
 
 function ScreenshotDetailStage({
+    contextMenu,
     imageUrl,
     placeholderUrl,
     alt,
@@ -86,6 +88,7 @@ function ScreenshotDetailStage({
     onNavigatePrev,
     onNavigateNext
 }: {
+    contextMenu: ReactNode;
     imageUrl: string;
     placeholderUrl: string;
     alt: string;
@@ -156,62 +159,66 @@ function ScreenshotDetailStage({
     }
 
     return (
-        <div
-            ref={viewerRef}
-            className="group/stage relative min-h-0 flex-1 overflow-hidden"
-            onWheel={shownSrc ? handleWheel : undefined}
-        >
-            <div className="absolute inset-0 flex items-center justify-center p-3">
-                {content}
-            </div>
-            {[
-                {
-                    side: 'prev',
-                    label: t('message.image.previous'),
-                    disabled: !canNavigatePrev,
-                    onClick: onNavigatePrev,
-                    icon: ChevronLeftIcon
-                },
-                {
-                    side: 'next',
-                    label: t('message.image.next'),
-                    disabled: !canNavigateNext,
-                    onClick: onNavigateNext,
-                    icon: ChevronRightIcon
-                }
-            ].map(({ side, label, disabled, onClick, icon: Icon }) => (
-                <Button
-                    key={side}
-                    type="button"
-                    variant="secondary"
-                    size="icon-lg"
-                    aria-label={label}
-                    disabled={disabled}
-                    className={cn(
-                        'bg-background/70 absolute top-1/2 -translate-y-1/2 rounded-full opacity-0 shadow-sm backdrop-blur transition-opacity group-hover/stage:opacity-100 focus-visible:opacity-100 disabled:invisible',
-                        side === 'prev' ? 'left-3' : 'right-3'
-                    )}
-                    onClick={onClick}
-                >
-                    <Icon />
-                </Button>
-            ))}
-            {scale !== 1 ? (
-                <Button
-                    type="button"
-                    variant="secondary"
-                    size="xs"
-                    className="bg-background/70 absolute bottom-3 left-1/2 -translate-x-1/2 tabular-nums shadow-sm backdrop-blur"
-                    onClick={resetTransform}
-                >
-                    {Math.round(scale * 100)}%
-                </Button>
-            ) : null}
-        </div>
+        <ContextMenu disabled={!contextMenu}>
+            <ContextMenuTrigger
+                ref={viewerRef}
+                className="group/stage relative min-h-0 flex-1 overflow-hidden"
+                onWheel={shownSrc ? handleWheel : undefined}
+            >
+                <div className="absolute inset-0 flex items-center justify-center p-3">
+                    {content}
+                </div>
+                {[
+                    {
+                        side: 'prev',
+                        label: t('message.image.previous'),
+                        disabled: !canNavigatePrev,
+                        onClick: onNavigatePrev,
+                        icon: ChevronLeftIcon
+                    },
+                    {
+                        side: 'next',
+                        label: t('message.image.next'),
+                        disabled: !canNavigateNext,
+                        onClick: onNavigateNext,
+                        icon: ChevronRightIcon
+                    }
+                ].map(({ side, label, disabled, onClick, icon: Icon }) => (
+                    <Button
+                        key={side}
+                        type="button"
+                        variant="secondary"
+                        size="icon-lg"
+                        aria-label={label}
+                        disabled={disabled}
+                        className={cn(
+                            'bg-background/70 absolute top-1/2 -translate-y-1/2 rounded-full opacity-0 shadow-sm backdrop-blur transition-opacity group-hover/stage:opacity-100 focus-visible:opacity-100 disabled:invisible',
+                            side === 'prev' ? 'left-3' : 'right-3'
+                        )}
+                        onClick={onClick}
+                    >
+                        <Icon />
+                    </Button>
+                ))}
+                {scale !== 1 ? (
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        size="xs"
+                        className="bg-background/70 absolute bottom-3 left-1/2 -translate-x-1/2 tabular-nums shadow-sm backdrop-blur"
+                        onClick={resetTransform}
+                    >
+                        {Math.round(scale * 100)}%
+                    </Button>
+                ) : null}
+            </ContextMenuTrigger>
+            {contextMenu}
+        </ContextMenu>
     );
 }
 
 export function ScreenshotDetailViewer({
+    contextMenu,
     readOnly,
     offline,
     metadata,
@@ -244,6 +251,7 @@ export function ScreenshotDetailViewer({
     onDeleteMetadata,
     onDeleteFile
 }: {
+    contextMenu: ReactNode;
     readOnly: boolean;
     offline: boolean;
     metadata: NormalizedScreenshotMetadata | null;
@@ -443,6 +451,7 @@ export function ScreenshotDetailViewer({
                         </div>
                     ) : null}
                     <ScreenshotDetailStage
+                        contextMenu={contextMenu}
                         imageUrl={imageUrl}
                         placeholderUrl={placeholderUrl}
                         alt={metadata?.fileName || 'Screenshot preview'}

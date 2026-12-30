@@ -1,5 +1,5 @@
 import { ChevronUpIcon, SendIcon, Settings2Icon, StarIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useScreenshotShareStore } from '@/state/screenshotShareStore';
@@ -17,11 +17,9 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/shadcn/tooltip';
 
 import { ScreenshotShareDialog } from './ScreenshotShareDialog';
-import {
-    loadScreenshotShareTargets,
-    shareScreenshots
-} from './screenshotShareService';
+import { shareScreenshots } from './screenshotShareService';
 import { ScreenshotShareTargetsDialog } from './ScreenshotShareTargetsDialog';
+import { useScreenshotShareTargets } from './useScreenshotShareTargets';
 
 export function ScreenshotShareMenu({
     paths,
@@ -31,8 +29,7 @@ export function ScreenshotShareMenu({
     disabled: boolean;
 }) {
     const { t } = useTranslation();
-    const targets = useScreenshotShareStore((state) => state.targets);
-    const loaded = useScreenshotShareStore((state) => state.loaded);
+    const targets = useScreenshotShareTargets();
     const sending = useScreenshotShareStore((state) => state.sending);
     const [manageOpen, setManageOpen] = useState(false);
     const [dialog, setDialog] = useState<{
@@ -42,14 +39,6 @@ export function ScreenshotShareMenu({
     const quickTargets = targets.filter(
         (target) => target.quick && !target.invalid
     );
-
-    useEffect(() => {
-        if (!loaded) {
-            loadScreenshotShareTargets().catch((error: unknown) => {
-                console.warn('Screenshot share targets unavailable:', error);
-            });
-        }
-    }, [loaded]);
 
     async function sendQuick() {
         if (!targets.length) {

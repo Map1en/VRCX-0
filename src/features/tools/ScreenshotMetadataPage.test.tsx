@@ -7,6 +7,7 @@ import {
     screen,
     waitFor
 } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -14,6 +15,7 @@ import {
     commands,
     type ScreenshotLibraryImage
 } from '@/platform/tauri/bindings';
+import { ContextMenu, ContextMenuTrigger } from '@/ui/shadcn/context-menu';
 
 import { ScreenshotMetadataPage } from './ScreenshotMetadataPage';
 import { SCREENSHOT_FAVORITES_FOLDER } from './screenshotMetadataValues';
@@ -55,7 +57,9 @@ vi.mock('@/platform/tauri/bindings', async (importOriginal) => {
             appGetScreenshotExternalDirectories: vi.fn(),
             appGetScreenshotPeople: vi.fn().mockResolvedValue([]),
             appGetScreenshotWorlds: vi.fn().mockResolvedValue([]),
+            appGetFileBase64: vi.fn(),
             appQueryScreenshots: vi.fn(),
+            appSaveImageFile: vi.fn(),
             appRemoveScreenshotExternalDirectory: vi.fn()
         }
     };
@@ -71,13 +75,23 @@ vi.mock('./useScreenshotGalleryController', () => ({
 
 vi.mock('./components/ScreenshotGalleryView', () => ({
     ScreenshotGalleryView: ({
-        images
+        images,
+        renderContextMenu
     }: {
         images: ScreenshotLibraryImage[];
+        renderContextMenu: (image: ScreenshotLibraryImage) => ReactNode;
     }) => (
-        <output aria-label="Favorites">
-            {images.map((image) => image.fileName).join(', ')}
-        </output>
+        <>
+            <output aria-label="Favorites">
+                {images.map((image) => image.fileName).join(', ')}
+            </output>
+            {images.map((image) => (
+                <ContextMenu key={image.path}>
+                    <ContextMenuTrigger data-testid={image.path} />
+                    {renderContextMenu(image)}
+                </ContextMenu>
+            ))}
+        </>
     )
 }));
 
@@ -113,12 +127,11 @@ vi.mock('./components/ScreenshotMetadataSections', () => ({
 
 afterEach(cleanup);
 
-it('refreshes active search and favorites when an external folder is removed while idle', async () => {
-    const folder = '/photos/archive';
-    const photo: ScreenshotLibraryImage = {
-        path: folder + '/photo.png',
-        folderPath: folder,
-        fileName: 'photo.png',
+function libraryImage(folderPath: string, fileName: string) {
+    return {
+        path: `${folderPath}/${fileName}`,
+        folderPath,
+        fileName,
         sizeBytes: 1,
         modifiedAt: 0,
         createdAt: null,
@@ -130,7 +143,58 @@ it('refreshes active search and favorites when an external folder is removed whi
         capturedAtMs: 1,
         metadata: null,
         error: null
-    };
+    } satisfies ScreenshotLibraryImage;
+}
+
+it('saves the right-clicked image and offers delete only outside external folders', async () => {
+    const own = libraryImage('/photos/main', 'own.png');
+    const archived = libraryImage('/photos/archive', 'archived.png');
+    vi.mocked(commands.appGetScreenshotExternalDirectories).mockResolvedValue([
+        { path: '/photos/archive', online: true, overlapsPrimary: false }
+    ]);
+    vi.mocked(commands.appGetFavoriteScreenshots).mockResolvedValue({
+        images: [own, archived],
+        paths: [own.path, archived.path],
+        missingCount: 0
+    });
+    vi.mocked(commands.appGetFileBase64).mockResolvedValue('aW1hZ2U=');
+    vi.mocked(commands.appSaveImageFile).mockResolvedValue('/saved/own.png');
+    const copy = 'dialog.screenshot_metadata';
+
+    render(
+        <MemoryRouter>
+            <ScreenshotMetadataPage />
+        </MemoryRouter>
+    );
+
+    fireEvent.contextMenu(await screen.findByTestId(own.path));
+    expect(
+        await screen.findByRole('menuitem', { name: `${copy}.delete_file` })
+    ).toBeTruthy();
+    fireEvent.click(
+        screen.getByRole('menuitem', { name: `${copy}.save_image_as` })
+    );
+    await waitFor(() =>
+        expect(commands.appSaveImageFile).toHaveBeenCalledWith(
+            'own.png',
+            'aW1hZ2U='
+        )
+    );
+    expect(commands.appGetFileBase64).toHaveBeenCalledWith(own.path);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
+    fireEvent.contextMenu(screen.getByTestId(archived.path));
+    expect(
+        await screen.findByRole('menuitem', { name: `${copy}.save_image_as` })
+    ).toBeTruthy();
+    expect(
+        screen.queryByRole('menuitem', { name: `${copy}.delete_file` })
+    ).toBeNull();
+});
+
+it('refreshes active search and favorites when an external folder is removed while idle', async () => {
+    const folder = '/photos/archive';
+    const photo = libraryImage(folder, 'photo.png');
     let removed = false;
     vi.mocked(commands.appRemoveScreenshotExternalDirectory).mockImplementation(
         async () => {

@@ -6455,6 +6455,7 @@
             "drag": "Drag and drop a screenshot here",
             "browse": "Browse",
             "copy_image": "Copy Image",
+            "save_image_as": "Save Image As…",
             "open_folder": "Show in Folder",
             "delete_metadata": "Delete Metadata",
             "delete_file": "Delete Screenshot",

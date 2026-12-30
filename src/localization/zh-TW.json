@@ -6426,6 +6426,7 @@
             "drag": "將螢幕截圖拖曳到這裡",
             "browse": "瀏覽",
             "copy_image": "複製圖片",
+            "save_image_as": "另存圖片…",
             "open_folder": "開啟資料夾",
             "delete_metadata": "刪除附加資料",
             "delete_file": "刪除螢幕截圖",

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DEFAULT_SCREENSHOT_GRID_DENSITY } from '@/components/media/screenshotGridPreferences';
@@ -35,6 +35,7 @@ export function ScreenshotSearchResultsView({
     isDeleteRunning,
     onToggleSearchSort,
     onOpenResultPath,
+    renderContextMenu,
     onDeleteSelection,
     onExportSelection
 }: {
@@ -50,6 +51,7 @@ export function ScreenshotSearchResultsView({
     isDeleteRunning: boolean;
     onToggleSearchSort: (key: string) => void;
     onOpenResultPath: (path: string) => void;
+    renderContextMenu: (image: ScreenshotLibraryImage) => ReactNode;
     onDeleteSelection: (paths: string[]) => void;
     onExportSelection: (paths: string[], groupByFolder: boolean) => void;
 }) {
@@ -118,6 +120,7 @@ export function ScreenshotSearchResultsView({
                 hasSelection={selection.hasSelection}
                 selectedKeysSet={selection.selectedKeysSet}
                 onOpen={onOpenResultPath}
+                renderContextMenu={renderContextMenu}
                 onToggleSelect={(path, checked, shift) =>
                     selection.selectItem(path, checked, { shift })
                 }

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ScreenshotLibraryImage } from '@/platform/tauri/bindings';
+import { ContextMenuContent, ContextMenuItem } from '@/ui/shadcn/context-menu';
 
 const mocks = vi.hoisted(() => ({
     renderedPaths: [] as string[],
@@ -49,7 +50,7 @@ vi.mock('@/components/media/ScreenshotThumbnailCard', () => ({
     }) => {
         mocks.renderedPaths.push(item.path);
         mocks.toggleSelectByPath.set(item.path, onToggleSelect);
-        return null;
+        return <span>{item.path}</span>;
     }
 }));
 
@@ -95,6 +96,11 @@ function renderGrid(
             selectedKeysSet={selected}
             onOpen={() => {}}
             onToggleSelect={onToggleSelect}
+            renderContextMenu={(item) => (
+                <ContextMenuContent>
+                    <ContextMenuItem>{`Copy ${item.path}`}</ContextMenuItem>
+                </ContextMenuContent>
+            )}
         />
     );
 }
@@ -126,5 +132,25 @@ describe('ScreenshotSelectableImageGrid', () => {
         mocks.toggleSelectByPath.get('c.png')?.(true, true);
 
         expect(latestToggle).toHaveBeenCalledWith('c.png', true, true);
+    });
+
+    it('opens the menu of the right-clicked image without re-rendering tiles', async () => {
+        render(renderGrid(new Set()));
+        mocks.renderedPaths.length = 0;
+
+        fireEvent.contextMenu(screen.getByText('b.png'));
+
+        expect(
+            await screen.findByRole('menuitem', { name: 'Copy b.png' })
+        ).toBeTruthy();
+        expect(mocks.renderedPaths).toEqual([]);
+    });
+
+    it('opens no menu when the right click lands between images', () => {
+        const view = render(renderGrid(new Set()));
+
+        fireEvent.contextMenu(view.container.querySelector('.grid')!);
+
+        expect(screen.queryByRole('menu')).toBeNull();
     });
 });

@@ -6338,6 +6338,7 @@
             "drag": "Screenshot hierher ziehen",
             "browse": "Durchsuchen",
             "copy_image": "Bild kopieren",
+            "save_image_as": "Bild speichern unter…",
             "open_folder": "Im Explorer anzeigen",
             "delete_metadata": "Metadaten löschen",
             "delete_file": "Screenshot löschen",
