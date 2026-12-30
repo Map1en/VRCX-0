@@ -97,7 +97,6 @@ pub fn default_image_extension(file_name: &str) -> &str {
         "jpeg" => "jpeg",
         "gif" => "gif",
         "webp" => "webp",
-        "bmp" => "bmp",
         _ => "png",
     }
 }
@@ -234,7 +233,6 @@ mod tests {
         assert_eq!(super::default_image_extension("photo.Jpeg"), "jpeg");
         assert_eq!(super::default_image_extension("anim.GIF"), "gif");
         assert_eq!(super::default_image_extension("modern.WebP"), "webp");
-        assert_eq!(super::default_image_extension("legacy.BMP"), "bmp");
     }
 
     #[test]

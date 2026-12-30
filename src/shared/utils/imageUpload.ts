@@ -18,8 +18,7 @@ const IMAGE_TYPE_BY_EXTENSION: Record<string, string> = {
     jpg: 'image/jpeg',
     jpeg: 'image/jpeg',
     webp: 'image/webp',
-    gif: 'image/gif',
-    bmp: 'image/bmp'
+    gif: 'image/gif'
 };
 
 const UPLOAD_TIMEOUT_MS = 30_000;
@@ -28,8 +27,7 @@ const SAFE_RASTER_IMAGE_TYPES = new Set([
     'image/png',
     'image/jpeg',
     'image/webp',
-    'image/gif',
-    'image/bmp'
+    'image/gif'
 ]);
 
 export function withUploadTimeout<T>(promise: Promise<T>): Promise<T> {

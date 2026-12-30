@@ -7,8 +7,6 @@ pub fn sniff_image_mime(bytes: &[u8]) -> Option<&'static str> {
         Some("image/gif")
     } else if bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP" {
         Some("image/webp")
-    } else if bytes.starts_with(b"BM") {
-        Some("image/bmp")
     } else if bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*") {
         Some("image/tiff")
     } else if bytes.starts_with(&[0, 0, 1, 0]) {
@@ -42,7 +40,6 @@ mod tests {
             sniff_image_mime(b"RIFF\0\0\0\0WEBPVP8 "),
             Some("image/webp")
         );
-        assert_eq!(sniff_image_mime(b"BM\0\0"), Some("image/bmp"));
         assert_eq!(sniff_image_mime(b"II*\0"), Some("image/tiff"));
         assert_eq!(sniff_image_mime(b"MM\0*"), Some("image/tiff"));
         assert_eq!(sniff_image_mime(&[0, 0, 1, 0, 1, 0]), Some("image/x-icon"));

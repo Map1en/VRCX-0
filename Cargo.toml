@@ -85,7 +85,6 @@ compact_str = { version = "0.10", features = ["serde"] }
 dirs = "7"
 image = { version = "0.25", default-features = false, features = [
     "rayon",
-    "bmp",
     "gif",
     "jpeg",
     "png",

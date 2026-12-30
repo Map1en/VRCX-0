@@ -35,18 +35,14 @@ fn write_png(path: &Path, width: u32, height: u32) {
         .unwrap();
 }
 
-fn write_bmp_header(path: &Path, width: i32, height: i32) {
-    let mut bytes = Vec::with_capacity(54);
-    bytes.extend_from_slice(b"BM");
-    bytes.extend_from_slice(&54_u32.to_le_bytes());
-    bytes.extend_from_slice(&[0; 4]);
-    bytes.extend_from_slice(&54_u32.to_le_bytes());
-    bytes.extend_from_slice(&40_u32.to_le_bytes());
+fn write_gif_header(path: &Path, width: u16, height: u16) {
+    let mut bytes = Vec::with_capacity(23);
+    bytes.extend_from_slice(b"GIF89a");
     bytes.extend_from_slice(&width.to_le_bytes());
     bytes.extend_from_slice(&height.to_le_bytes());
-    bytes.extend_from_slice(&1_u16.to_le_bytes());
-    bytes.extend_from_slice(&24_u16.to_le_bytes());
-    bytes.extend_from_slice(&[0; 24]);
+    bytes.extend_from_slice(&[0; 3]);
+    bytes.push(b',');
+    bytes.extend_from_slice(&[0; 9]);
     std::fs::write(path, bytes).unwrap();
 }
 
@@ -108,8 +104,12 @@ fn thumbnail_validation_rejects_byte_pixel_and_decode_limits() {
     );
     assert!(validate_screenshot_thumbnail_source(&valid, THUMBNAIL_MAX_SOURCE_BYTES + 1).is_err());
 
-    let oversized = dir.path.join("oversized.bmp");
-    write_bmp_header(&oversized, 10_001, 10_000);
+    let oversized = dir.path.join("oversized.gif");
+    write_gif_header(&oversized, 10_001, 10_000);
+    assert_eq!(
+        image::image_dimensions(&oversized).unwrap(),
+        (10_001, 10_000)
+    );
     assert!(validate_screenshot_thumbnail_source(
         &oversized,
         std::fs::metadata(&oversized).unwrap().len() as i64

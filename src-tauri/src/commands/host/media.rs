@@ -28,7 +28,7 @@ pub async fn app__save_image_file(
             .dialog()
             .file()
             .set_file_name(&file_name)
-            .add_filter("Image Files", &["png", "jpg", "jpeg", "gif", "webp", "bmp"]),
+            .add_filter("Image Files", &["png", "jpg", "jpeg", "gif", "webp"]),
     )
     .await;
 

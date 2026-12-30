@@ -105,7 +105,6 @@ fn image_mime_type(path: &Path) -> Option<&'static str> {
     match ext.as_str() {
         "png" => Some("image/png"),
         "jpg" | "jpeg" => Some("image/jpeg"),
-        "bmp" => Some("image/bmp"),
         "gif" => Some("image/gif"),
         "webp" => Some("image/webp"),
         _ => None,

@@ -76,7 +76,6 @@ pub fn screenshot_image_content_type(path: &Path) -> Option<&'static str> {
         "jpg" | "jpeg" => Some("image/jpeg"),
         "webp" => Some("image/webp"),
         "gif" => Some("image/gif"),
-        "bmp" => Some("image/bmp"),
         _ => None,
     }
 }
