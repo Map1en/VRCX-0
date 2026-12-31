@@ -142,6 +142,8 @@ one basic record after each update, so active installs can be counted. If
 you're not comfortable with that, this software may not be the right fit for
 you.
 
+For details, see the [Privacy Policy](https://vrcx-0.dev/privacy/).
+
 ## FAQ
 
 <details>
