@@ -83,7 +83,7 @@ export function SettingsTabContent({
             ref={scrollRef}
             value={value}
             keepMounted={kept || undefined}
-            className="m-0 flex min-h-0 w-full max-w-[820px] min-w-0 flex-1 flex-col gap-7 overflow-x-hidden overflow-y-auto px-px pt-1 pb-4 data-hidden:hidden [&>[data-slot=card]]:shrink-0"
+            className="-mx-0.5 my-0 flex min-h-0 w-[calc(100%+4px)] max-w-[824px] min-w-0 flex-1 flex-col gap-7 overflow-x-hidden overflow-y-auto px-[3px] pt-1 pb-4 data-hidden:hidden [&>[data-slot=card]]:shrink-0"
         >
             {children}
         </TabsContent>

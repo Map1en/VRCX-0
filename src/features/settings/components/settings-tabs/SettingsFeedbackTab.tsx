@@ -6,31 +6,38 @@ import { SettingsCard } from '@/components/layout/SettingsCard';
 import { openExternalLink } from '@/services/entityMediaService';
 import { submitTelemetryFeedback } from '@/services/telemetry/telemetryEvent';
 import { toast } from '@/services/toastService';
+import {
+    MAX_FEEDBACK_CONTACT_LENGTH,
+    MAX_FEEDBACK_MESSAGE_LENGTH
+} from '@/shared/constants/feedback';
 import { links } from '@/shared/constants/link';
 import {
+    composeFeedbackContent,
     feedbackCooldownRemainingMs,
     useFeedbackDraftStore
 } from '@/state/feedbackDraftStore';
 import { Button } from '@/ui/shadcn/button';
+import { Input } from '@/ui/shadcn/input';
 import { Textarea } from '@/ui/shadcn/textarea';
 
 import { SettingsTabContent } from '../SettingsViewParts';
 
-const MAX_FEEDBACK_LENGTH = 2000;
-const COUNTER_VISIBLE_LENGTH = Math.round(MAX_FEEDBACK_LENGTH * 0.8);
+const COUNTER_VISIBLE_LENGTH = Math.round(MAX_FEEDBACK_MESSAGE_LENGTH * 0.8);
 
 const COMPOSER_CLASS =
-    '[&>[data-slot=card]]:transition-[box-shadow] [&>[data-slot=card]]:duration-150 [&:has(textarea:focus-visible)>[data-slot=card]]:ring-ring/50 [&:has(textarea:focus-visible)>[data-slot=card]]:ring-3';
+    '[&>[data-slot=card]]:transition-[box-shadow] [&>[data-slot=card]]:duration-150 [&:has(:is(textarea,input):focus-visible)>[data-slot=card]]:ring-ring/50 [&:has(:is(textarea,input):focus-visible)>[data-slot=card]]:ring-3';
 const STATUS_ANIMATION =
     'animate-in fade-in-0 slide-in-from-bottom-1 duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none';
 
 export function SettingsFeedbackTab() {
     const { t } = useTranslation();
     const draft = useFeedbackDraftStore((state) => state.draft);
+    const contact = useFeedbackDraftStore((state) => state.contact);
     const submitting = useFeedbackDraftStore((state) => state.submitting);
     const thanksVisible = useFeedbackDraftStore((state) => state.thanksVisible);
     const submittedAt = useFeedbackDraftStore((state) => state.submittedAt);
     const setDraft = useFeedbackDraftStore((state) => state.setDraft);
+    const setContact = useFeedbackDraftStore((state) => state.setContact);
     const setSubmitting = useFeedbackDraftStore((state) => state.setSubmitting);
     const markSubmitted = useFeedbackDraftStore((state) => state.markSubmitted);
     const [now, setNow] = useState(() => Date.now());
@@ -60,7 +67,9 @@ export function SettingsFeedbackTab() {
         }
         setSubmitting(true);
         try {
-            await submitTelemetryFeedback(draft);
+            await submitTelemetryFeedback(
+                composeFeedbackContent(draft, contact)
+            );
             markSubmitted(Date.now());
             setNow(Date.now());
         } catch {
@@ -98,7 +107,7 @@ export function SettingsFeedbackTab() {
         if (draft.length >= COUNTER_VISIBLE_LENGTH) {
             return (
                 <span className="text-muted-foreground text-xs tabular-nums">
-                    {draft.length}/{MAX_FEEDBACK_LENGTH}
+                    {draft.length}/{MAX_FEEDBACK_MESSAGE_LENGTH}
                 </span>
             );
         }
@@ -114,24 +123,35 @@ export function SettingsFeedbackTab() {
                     title={t('view.settings.feedback.title')}
                     description={
                         <>
-                            {t('view.settings.feedback.description')}
-                            <span className="text-muted-foreground/70 mt-0.5 block text-xs">
-                                {t('view.settings.feedback.privacy_note')}
-                            </span>
+                            {t('view.settings.feedback.description')}{' '}
+                            {t('view.settings.feedback.privacy_note')}
                         </>
                     }
                     bodyClassName="flex flex-col gap-2"
                 >
                     <Textarea
                         value={draft}
-                        maxLength={MAX_FEEDBACK_LENGTH}
+                        maxLength={MAX_FEEDBACK_MESSAGE_LENGTH}
                         disabled={submitting}
                         placeholder={t('view.settings.feedback.placeholder')}
-                        className="min-h-32 resize-y rounded-none border-0 bg-transparent p-0 focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
+                        className="min-h-32 resize-none rounded-none border-0 bg-transparent p-0 focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
                         onChange={(event) => setDraft(event.target.value)}
                     />
-                    <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">{renderStatus()}</div>
+                    <div className="border-stroke-subtle -mx-4 flex items-center gap-3 border-t px-4 pt-2.5">
+                        <Input
+                            value={contact}
+                            maxLength={MAX_FEEDBACK_CONTACT_LENGTH}
+                            disabled={submitting}
+                            aria-label={t(
+                                'view.settings.feedback.contact_placeholder'
+                            )}
+                            placeholder={t(
+                                'view.settings.feedback.contact_placeholder'
+                            )}
+                            className="flex-1 rounded-none border-0 bg-transparent px-0 focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
+                            onChange={(event) => setContact(event.target.value)}
+                        />
+                        {renderStatus()}
                         <Button
                             type="button"
                             size="sm"
