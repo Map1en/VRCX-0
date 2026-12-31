@@ -4802,6 +4802,16 @@ export const commands = {
             { items },
             options
         ),
+    appExportScreenshotImage: (
+        path: string,
+        format: ScreenshotImageExport,
+        options?: InvokeOptions
+    ) =>
+        __TAURI_INVOKE<string | null>(
+            'app__export_screenshot_image',
+            { path, format },
+            options
+        ),
     appGetScreenshotShareHistory: (options?: InvokeOptions) =>
         __TAURI_INVOKE<ScreenshotShareRecord[]>(
             'app__get_screenshot_share_history',
@@ -10118,6 +10128,13 @@ export type ScreenshotFolderTree = {
     rootPath: string;
     folders: ScreenshotFolderInfo[];
 };
+
+export type ScreenshotImageExport =
+    | 'png'
+    | 'jpeg'
+    | 'jpeg3840'
+    | 'jpeg2560'
+    | 'jpeg1920';
 
 export type ScreenshotLibraryImage = {
     path: string;

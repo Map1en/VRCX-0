@@ -2,8 +2,10 @@ import {
     CopyIcon,
     DownloadIcon,
     EyeIcon,
+    FileOutputIcon,
     FolderOpenIcon,
     ImageIcon,
+    LinkIcon,
     MaximizeIcon,
     SendIcon,
     Settings2Icon,
@@ -14,6 +16,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
+import type { ScreenshotImageExport } from '@/platform/tauri/bindings';
 import { useScreenshotShareStore } from '@/state/screenshotShareStore';
 import {
     ContextMenuContent,
@@ -27,6 +30,7 @@ import {
 } from '@/ui/shadcn/context-menu';
 
 import { useScreenshotShareTargets } from '../screenshot-share/useScreenshotShareTargets';
+import { screenshotImageExports } from '../screenshotImageExport';
 
 function ScreenshotShareSubmenu({
     onShare,
@@ -79,7 +83,39 @@ function ScreenshotShareSubmenu({
     );
 }
 
+function ScreenshotExportSubmenu({
+    longEdge,
+    onExport
+}: {
+    longEdge: number;
+    onExport: (format: ScreenshotImageExport) => void;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <ContextMenuSub>
+            <ContextMenuSubTrigger>
+                <FileOutputIcon />
+                {t('dialog.screenshot_metadata.export_image.title')}
+            </ContextMenuSubTrigger>
+            <ContextMenuSubContent className="w-max max-w-80">
+                {screenshotImageExports(longEdge).map((option) => (
+                    <ContextMenuItem
+                        key={option.format}
+                        disabled={option.disabled}
+                        onClick={() => onExport(option.format)}
+                    >
+                        <ImageIcon />
+                        {t(option.labelKey, { size: option.size })}
+                    </ContextMenuItem>
+                ))}
+            </ContextMenuSubContent>
+        </ContextMenuSub>
+    );
+}
+
 export function ScreenshotContextMenuContent({
+    longEdge,
     readOnly,
     isFavorite,
     canUpload,
@@ -88,7 +124,9 @@ export function ScreenshotContextMenuContent({
     onOpenFullscreen,
     onToggleFavorite,
     onCopyImage,
+    onCopyPath,
     onSaveImage,
+    onExportImage,
     onOpenPrint,
     onOpenFolder,
     onUpload,
@@ -97,6 +135,7 @@ export function ScreenshotContextMenuContent({
     onDeleteMetadata,
     onDeleteFile
 }: {
+    longEdge: number;
     readOnly: boolean;
     isFavorite: boolean;
     canUpload: boolean;
@@ -105,7 +144,9 @@ export function ScreenshotContextMenuContent({
     onOpenFullscreen?: () => void;
     onToggleFavorite: () => void;
     onCopyImage: () => void;
+    onCopyPath: () => void;
     onSaveImage: () => void;
+    onExportImage: (format: ScreenshotImageExport) => void;
     onOpenPrint: () => void;
     onOpenFolder: () => void;
     onUpload: () => void;
@@ -154,13 +195,13 @@ export function ScreenshotContextMenuContent({
                     <DownloadIcon />
                     {t('dialog.screenshot_metadata.save_image_as')}
                 </ContextMenuItem>
+                <ScreenshotExportSubmenu
+                    longEdge={longEdge}
+                    onExport={onExportImage}
+                />
                 <ContextMenuItem onClick={onOpenPrint}>
                     <ImageIcon />
                     {t('view.tools.screenshot_print.menu')}
-                </ContextMenuItem>
-                <ContextMenuItem onClick={onOpenFolder}>
-                    <FolderOpenIcon />
-                    {t('dialog.screenshot_metadata.open_folder')}
                 </ContextMenuItem>
             </ContextMenuGroup>
             <ContextMenuSeparator />
@@ -172,6 +213,17 @@ export function ScreenshotContextMenuContent({
                 <ContextMenuItem disabled={!canUpload} onClick={onUpload}>
                     <UploadIcon />
                     {t('dialog.screenshot_metadata.upload')}
+                </ContextMenuItem>
+            </ContextMenuGroup>
+            <ContextMenuSeparator />
+            <ContextMenuGroup>
+                <ContextMenuItem onClick={onOpenFolder}>
+                    <FolderOpenIcon />
+                    {t('dialog.screenshot_metadata.open_folder')}
+                </ContextMenuItem>
+                <ContextMenuItem onClick={onCopyPath}>
+                    <LinkIcon />
+                    {t('dialog.screenshot_metadata.copy_path')}
                 </ContextMenuItem>
             </ContextMenuGroup>
             {readOnly ? null : (

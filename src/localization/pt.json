@@ -6344,6 +6344,14 @@
             "browse": "Procurar",
             "copy_image": "Copiar Imagem",
             "save_image_as": "Salvar Imagem Como…",
+            "save_and_export": "Salvar ou Exportar",
+            "copy_path": "Copiar Caminho do Arquivo",
+            "export_image": {
+                "title": "Exportar sem Metadados",
+                "original_png": "Tamanho Original (PNG)",
+                "original_jpeg": "Tamanho Original (JPG)",
+                "long_edge": "Lado Maior de {size} px (JPG)"
+            },
             "open_folder": "Abrir Pasta",
             "delete_metadata": "Excluir Metadados",
             "delete_file": "Excluir Captura de Tela",

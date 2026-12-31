@@ -200,6 +200,34 @@ pub enum ScreenshotShareCompression {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+pub enum ScreenshotImageExport {
+    Png,
+    Jpeg,
+    Jpeg3840,
+    Jpeg2560,
+    Jpeg1920,
+}
+
+impl ScreenshotImageExport {
+    pub fn long_edge(self) -> Option<u32> {
+        match self {
+            Self::Png | Self::Jpeg => None,
+            Self::Jpeg3840 => Some(3840),
+            Self::Jpeg2560 => Some(2560),
+            Self::Jpeg1920 => Some(1920),
+        }
+    }
+
+    pub fn extension(self) -> &'static str {
+        match self {
+            Self::Png => "png",
+            Self::Jpeg | Self::Jpeg3840 | Self::Jpeg2560 | Self::Jpeg1920 => "jpg",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
 pub struct ScreenshotShareFields {
     pub world: bool,
     pub time: bool,

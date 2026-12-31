@@ -119,6 +119,43 @@ fn jpeg_steps_down_the_long_edge_until_it_fits() {
 }
 
 #[test]
+fn exports_drop_metadata_and_only_shrink_to_the_chosen_long_edge() {
+    let (file, plain) = tagged_file("export", &noisy(2400, 1200));
+    let source = std::fs::read(&file.0).unwrap();
+    assert!(has_secret(&source));
+    assert_eq!(
+        encode_screenshot_export(source.clone(), ScreenshotImageExport::Png).unwrap(),
+        plain
+    );
+    for (format, expected) in [
+        (ScreenshotImageExport::Jpeg, (2400, 1200)),
+        (ScreenshotImageExport::Jpeg2560, (2400, 1200)),
+        (ScreenshotImageExport::Jpeg1920, (1920, 960)),
+    ] {
+        let exported = encode_screenshot_export(source.clone(), format).unwrap();
+        assert_eq!(
+            image::guess_format(&exported).unwrap(),
+            image::ImageFormat::Jpeg
+        );
+        assert_eq!(dimensions(&exported), expected);
+        assert!(!has_secret(&exported));
+    }
+}
+
+#[test]
+fn exports_keep_photos_upright_after_dropping_their_orientation_tag() {
+    let jpeg = encode_jpeg(&noisy(64, 32).to_rgb8()).unwrap();
+    let mut rotated = jpeg[..2].to_vec();
+    rotated.extend_from_slice(b"\xFF\xE1\x00\x22Exif\0\0II*\0\x08\0\0\0\x01\0");
+    rotated.extend_from_slice(b"\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0");
+    rotated.extend_from_slice(&jpeg[2..]);
+    for format in [ScreenshotImageExport::Png, ScreenshotImageExport::Jpeg] {
+        let exported = encode_screenshot_export(rotated.clone(), format).unwrap();
+        assert_eq!(dimensions(&exported), (32, 64));
+    }
+}
+
+#[test]
 fn transparent_pixels_flatten_onto_black() {
     let image = DynamicImage::ImageRgba8(image::RgbaImage::from_fn(2, 1, |x, _| {
         if x == 0 {

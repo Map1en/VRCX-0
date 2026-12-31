@@ -6392,6 +6392,14 @@
             "browse": "Examinar",
             "copy_image": "Copiar imagen",
             "save_image_as": "Guardar imagen como…",
+            "save_and_export": "Guardar o exportar",
+            "copy_path": "Copiar ruta del archivo",
+            "export_image": {
+                "title": "Exportar sin metadatos",
+                "original_png": "Tamaño original (PNG)",
+                "original_jpeg": "Tamaño original (JPG)",
+                "long_edge": "Lado largo de {size} px (JPG)"
+            },
             "open_folder": "Mostrar en la carpeta",
             "delete_metadata": "Eliminar metadatos",
             "delete_file": "Eliminar captura",

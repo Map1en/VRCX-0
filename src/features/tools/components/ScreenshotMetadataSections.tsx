@@ -28,6 +28,7 @@ import type {
     ScreenshotFacet,
     ScreenshotPeopleMatch
 } from '@/platform/tauri/bindings';
+import { openWorldDialog } from '@/services/dialogService';
 import { HintTooltip } from '@/ui/hint-tooltip';
 import { Button } from '@/ui/shadcn/button';
 import { Table, TableBody, TableHeader } from '@/ui/shadcn/table';
@@ -301,7 +302,27 @@ export function ScreenshotMetadataResultsTable({
                             }
                         >
                             <DataTableCell>{row.dateLabel}</DataTableCell>
-                            <DataTableCell>{row.world}</DataTableCell>
+                            <DataTableCell>
+                                {row.worldId ? (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        className="text-foreground/85 hover:text-foreground h-auto max-w-full justify-start p-0 hover:bg-transparent"
+                                        onClick={() =>
+                                            openWorldDialog({
+                                                worldId: row.worldId,
+                                                title: row.world
+                                            })
+                                        }
+                                    >
+                                        <span className="truncate">
+                                            {row.world}
+                                        </span>
+                                    </Button>
+                                ) : (
+                                    row.world
+                                )}
+                            </DataTableCell>
                             {showMatch ? (
                                 <DataTableCell>{row.match}</DataTableCell>
                             ) : null}

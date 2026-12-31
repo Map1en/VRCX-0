@@ -6456,6 +6456,14 @@
             "browse": "Browse",
             "copy_image": "Copy Image",
             "save_image_as": "Save Image As…",
+            "save_and_export": "Save or Export",
+            "copy_path": "Copy File Path",
+            "export_image": {
+                "title": "Export Without Metadata",
+                "original_png": "Original Size (PNG)",
+                "original_jpeg": "Original Size (JPG)",
+                "long_edge": "Long Edge {size} px (JPG)"
+            },
             "open_folder": "Show in Folder",
             "delete_metadata": "Delete Metadata",
             "delete_file": "Delete Screenshot",

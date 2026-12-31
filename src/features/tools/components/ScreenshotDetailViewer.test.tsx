@@ -53,6 +53,8 @@ function renderViewer(contextMenu: ReactNode) {
             onToggleDetails={noop}
             onToggleFavorite={noop}
             onCopyImage={noop}
+            onSaveImage={noop}
+            onExportImage={noop}
             onOpenPrint={noop}
             onOpenFolder={noop}
             onOpenFullscreen={noop}

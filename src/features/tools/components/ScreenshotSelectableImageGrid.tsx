@@ -82,6 +82,7 @@ const SelectableScreenshotTile = memo(function SelectableScreenshotTile({
             <ScreenshotThumbnailCard
                 compact={compact}
                 fadeIn={false}
+                linkWorld
                 external={external}
                 item={item}
                 onOpen={onOpen}

@@ -12,6 +12,7 @@ import { TileShell } from '@/components/tile/TileShell';
 import { formatScreenshotDateTime } from '@/lib/dateTime';
 import { cn } from '@/lib/utils';
 import type { ScreenshotLibraryImage } from '@/platform/tauri/bindings';
+import { openWorldDialog } from '@/services/dialogService';
 import {
     TILE_FAVORITE_TOGGLE,
     TILE_SELECT_BOX,
@@ -134,6 +135,7 @@ export function ScreenshotThumbnailCard({
     title = '',
     worldNameHint = '',
     hideWorldTitle = false,
+    linkWorld = false,
     selectable = false,
     selected = false,
     selectionActive = false,
@@ -151,6 +153,7 @@ export function ScreenshotThumbnailCard({
     title?: string;
     worldNameHint?: string;
     hideWorldTitle?: boolean;
+    linkWorld?: boolean;
     selectable?: boolean;
     selected?: boolean;
     selectionActive?: boolean;
@@ -178,6 +181,10 @@ export function ScreenshotThumbnailCard({
     const cardHeight = compact ? 'h-[156px]' : 'h-[178px]';
     const mediaHeight = compact ? 'h-[94px]' : 'h-[118px]';
     const isSelectionActive = selectable && selectionActive;
+    const linkedWorldId =
+        linkWorld && worldTitle && !isSelectionActive
+            ? parseLocation(resolveThumbnailLocation(item)).worldId
+            : '';
 
     return (
         <div className="group/tile relative min-w-0">
@@ -262,7 +269,10 @@ export function ScreenshotThumbnailCard({
                     <div className="flex min-h-0 flex-1 flex-col gap-1 p-2">
                         {worldTitle ? (
                             <div
-                                className="truncate text-sm font-medium"
+                                className={cn(
+                                    'truncate text-sm font-medium',
+                                    linkedWorldId && 'invisible'
+                                )}
                                 title={item.fileName}
                             >
                                 {worldTitle}
@@ -283,6 +293,25 @@ export function ScreenshotThumbnailCard({
                     </div>
                 )}
             </TileShell>
+            {linkedWorldId ? (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    className={cn(
+                        'text-foreground/85 hover:text-foreground absolute left-[9px] h-5 max-w-[calc(100%-18px)] justify-start rounded-sm p-0 text-sm hover:bg-transparent',
+                        compact ? 'top-[109px]' : 'top-[133px]'
+                    )}
+                    title={item.fileName}
+                    onClick={() =>
+                        openWorldDialog({
+                            worldId: linkedWorldId,
+                            title: worldTitle
+                        })
+                    }
+                >
+                    <span className="truncate">{worldTitle}</span>
+                </Button>
+            ) : null}
             {selectable ? (
                 <span
                     role="presentation"

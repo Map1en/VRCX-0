@@ -6406,6 +6406,14 @@
             "browse": "参照",
             "copy_image": "画像をコピー",
             "save_image_as": "名前を付けて画像を保存…",
+            "save_and_export": "保存・エクスポート",
+            "copy_path": "ファイルのパスをコピー",
+            "export_image": {
+                "title": "メタデータなしでエクスポート",
+                "original_png": "元のサイズ（PNG）",
+                "original_jpeg": "元のサイズ（JPG）",
+                "long_edge": "長辺 {size}px（JPG）"
+            },
             "open_folder": "フォルダで表示",
             "delete_metadata": "メタデータを削除",
             "delete_file": "スクリーンショットを削除",

@@ -6436,6 +6436,14 @@
             "browse": "选择文件",
             "copy_image": "复制图片",
             "save_image_as": "图片另存为…",
+            "save_and_export": "保存与导出",
+            "copy_path": "复制文件路径",
+            "export_image": {
+                "title": "导出（不含元数据）",
+                "original_png": "原始尺寸（PNG）",
+                "original_jpeg": "原始尺寸（JPG）",
+                "long_edge": "长边 {size} px（JPG）"
+            },
             "open_folder": "在文件夹中显示",
             "delete_metadata": "删除当前图片的元数据",
             "delete_file": "删除截图",

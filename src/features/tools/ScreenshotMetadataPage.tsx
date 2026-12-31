@@ -33,10 +33,12 @@ import {
     commands,
     type ScreenshotExternalDirectory,
     type ScreenshotFacet,
+    type ScreenshotImageExport,
     type ScreenshotLibraryImage
 } from '@/platform/tauri/bindings';
 import mediaFileRepository from '@/repositories/mediaFileRepository';
 import vrchatMediaRepository from '@/repositories/vrchatMediaRepository';
+import { copyTextToClipboard } from '@/services/clipboardService';
 import { openFolderAndSelectItem } from '@/services/shellIntegrationService';
 import { toast } from '@/services/toastService';
 import { withUploadTimeout } from '@/shared/utils/imageUpload';
@@ -67,6 +69,10 @@ import {
     activeScreenshotExternalDirectories,
     screenshotExternalDirectoryForPath
 } from './screenshotExternalDirectories';
+import {
+    exportScreenshotImage,
+    screenshotLongEdge
+} from './screenshotImageExport';
 import {
     EMPTY_SCREENSHOT_SEARCH,
     hasScreenshotSearch,
@@ -992,13 +998,17 @@ export function ScreenshotMetadataPage() {
         }
     });
 
-    function screenshotMenuProps({
-        path,
-        fileName,
-        sizeBytes
-    }: Pick<ScreenshotLibraryImage, 'path' | 'fileName' | 'sizeBytes'>) {
+    function screenshotMenuProps(
+        {
+            path,
+            fileName,
+            sizeBytes
+        }: Pick<ScreenshotLibraryImage, 'path' | 'fileName' | 'sizeBytes'>,
+        longEdge: number
+    ) {
         const isFavorite = favoritePaths.has(path);
         return {
+            longEdge,
             readOnly: Boolean(
                 screenshotExternalDirectoryForPath(
                     path,
@@ -1015,8 +1025,17 @@ export function ScreenshotMetadataPage() {
             onCopyImage: () => {
                 void copyImage(path);
             },
+            onCopyPath: () => {
+                void copyTextToClipboard(path, {
+                    successMessage: t('common.actions.copied'),
+                    errorMessage: t('common.error.action_failed')
+                });
+            },
             onSaveImage: () => {
                 void saveImage(path, fileName);
+            },
+            onExportImage: (format: ScreenshotImageExport) => {
+                void exportScreenshotImage(path, format, t);
             },
             onOpenPrint: () => setPrintPaths([path]),
             onOpenFolder: () => {
@@ -1157,7 +1176,13 @@ export function ScreenshotMetadataPage() {
                         onOpenResultPath={openSearchResultPath}
                         renderContextMenu={(image) => (
                             <ScreenshotContextMenuContent
-                                {...screenshotMenuProps(image)}
+                                {...screenshotMenuProps(
+                                    image,
+                                    Math.max(
+                                        image.width ?? 0,
+                                        image.height ?? 0
+                                    )
+                                )}
                                 onOpenDetails={() =>
                                     openSearchResultPath(image.path)
                                 }
@@ -1197,7 +1222,10 @@ export function ScreenshotMetadataPage() {
                     onOpenImage={openGalleryImage}
                     renderContextMenu={(image) => (
                         <ScreenshotContextMenuContent
-                            {...screenshotMenuProps(image)}
+                            {...screenshotMenuProps(
+                                image,
+                                Math.max(image.width ?? 0, image.height ?? 0)
+                            )}
                             onOpenDetails={() => openGalleryImage(image.path)}
                             onDeleteFile={() => {
                                 void deleteScreenshots([image.path]);
@@ -1242,11 +1270,14 @@ export function ScreenshotMetadataPage() {
                     contextMenu={
                         metadata?.filePath && !isMetadataLoading ? (
                             <ScreenshotContextMenuContent
-                                {...screenshotMenuProps({
-                                    path: metadata.filePath,
-                                    fileName: metadata.fileName,
-                                    sizeBytes: metadata.fileSizeBytes
-                                })}
+                                {...screenshotMenuProps(
+                                    {
+                                        path: metadata.filePath,
+                                        fileName: metadata.fileName,
+                                        sizeBytes: metadata.fileSizeBytes
+                                    },
+                                    screenshotLongEdge(metadata.resolution)
+                                )}
                                 onOpenFullscreen={() =>
                                     setIsFullscreenOpen(true)
                                 }
@@ -1307,6 +1338,23 @@ export function ScreenshotMetadataPage() {
                     onToggleFavorite={toggleCurrentFavorite}
                     onCopyImage={() => {
                         void copyImage();
+                    }}
+                    onSaveImage={() => {
+                        if (metadata?.filePath) {
+                            void saveImage(
+                                metadata.filePath,
+                                metadata.fileName
+                            );
+                        }
+                    }}
+                    onExportImage={(format) => {
+                        if (metadata?.filePath) {
+                            void exportScreenshotImage(
+                                metadata.filePath,
+                                format,
+                                t
+                            );
+                        }
                     }}
                     onOpenPrint={() => {
                         if (metadata?.filePath) {

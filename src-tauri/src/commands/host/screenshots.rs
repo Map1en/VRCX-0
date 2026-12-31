@@ -11,11 +11,11 @@ use crate::state::AppState;
 use vrcx_0_core::screenshots::{
     FavoriteScreenshots, ScreenshotExportProgress, ScreenshotExportStatus,
     ScreenshotExternalDirectory, ScreenshotExternalDirectoryChange, ScreenshotFacet,
-    ScreenshotFilter, ScreenshotFolderTree, ScreenshotLibraryImage, ScreenshotLibraryScanStatus,
-    ScreenshotPrintInput, ScreenshotQueryResult, ScreenshotShareFacts, ScreenshotShareMessage,
-    ScreenshotShareProgress, ScreenshotShareRecord, ScreenshotShareSendResult,
-    ScreenshotShareTarget, ScreenshotShareTargetInput, ScreenshotTimeWindow,
-    ScreenshotWindowImages,
+    ScreenshotFilter, ScreenshotFolderTree, ScreenshotImageExport, ScreenshotLibraryImage,
+    ScreenshotLibraryScanStatus, ScreenshotPrintInput, ScreenshotQueryResult, ScreenshotShareFacts,
+    ScreenshotShareMessage, ScreenshotShareProgress, ScreenshotShareRecord,
+    ScreenshotShareSendResult, ScreenshotShareTarget, ScreenshotShareTargetInput,
+    ScreenshotTimeWindow, ScreenshotWindowImages,
 };
 
 use vrcx_0_host_desktop::host_capabilities::{require_host_capability, HostCapability};
@@ -681,6 +681,45 @@ pub async fn app__copy_screenshot_print(
         screenshots.copy_print(&input)
     })
     .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn app__export_screenshot_image(
+    app_handle: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+    format: ScreenshotImageExport,
+) -> Result<Option<String>, AppError> {
+    use tauri_plugin_dialog::DialogExt;
+
+    require_host_capability(HostCapability::ScreenshotCache)?;
+    let screenshots = state.runtime_host().screenshots().clone();
+    let extension = format.extension();
+    let Some(selected) = super::dialog::save_file(
+        app_handle
+            .dialog()
+            .file()
+            .set_file_name(screenshots.export_image_name(&path, format))
+            .add_filter(extension.to_uppercase(), &[extension]),
+    )
+    .await
+    else {
+        return Ok(None);
+    };
+    let mut target = selected
+        .into_path()
+        .map_err(|e| AppError::Custom(e.to_string()))?;
+    if target.extension().is_none() {
+        target.set_extension(extension);
+    }
+    state.runtime_host().register_host_file_access(&target);
+    let saved = target.to_string_lossy().into_owned();
+    run_blocking("export screenshot image", move || {
+        screenshots.export_image(&path, format, &target)
+    })
+    .await?;
+    Ok(Some(saved))
 }
 
 #[tauri::command]

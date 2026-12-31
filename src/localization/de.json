@@ -6339,6 +6339,14 @@
             "browse": "Durchsuchen",
             "copy_image": "Bild kopieren",
             "save_image_as": "Bild speichern unter…",
+            "save_and_export": "Speichern oder exportieren",
+            "copy_path": "Dateipfad kopieren",
+            "export_image": {
+                "title": "Ohne Metadaten exportieren",
+                "original_png": "Originalgröße (PNG)",
+                "original_jpeg": "Originalgröße (JPG)",
+                "long_edge": "Lange Seite {size} px (JPG)"
+            },
             "open_folder": "Im Explorer anzeigen",
             "delete_metadata": "Metadaten löschen",
             "delete_file": "Screenshot löschen",

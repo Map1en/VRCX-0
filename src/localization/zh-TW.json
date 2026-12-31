@@ -6427,6 +6427,14 @@
             "browse": "瀏覽",
             "copy_image": "複製圖片",
             "save_image_as": "另存圖片…",
+            "save_and_export": "儲存與匯出",
+            "copy_path": "複製檔案路徑",
+            "export_image": {
+                "title": "匯出（不含附加資料）",
+                "original_png": "原始尺寸（PNG）",
+                "original_jpeg": "原始尺寸（JPG）",
+                "long_edge": "長邊 {size} px（JPG）"
+            },
             "open_folder": "開啟資料夾",
             "delete_metadata": "刪除附加資料",
             "delete_file": "刪除螢幕截圖",

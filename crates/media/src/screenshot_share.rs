@@ -1,7 +1,7 @@
 use fast_image_resize::{FilterType, ResizeAlg, ResizeOptions, Resizer};
-use image::{DynamicImage, RgbImage};
+use image::{DynamicImage, ImageDecoder, ImageReader, ImageResult, RgbImage};
 use jpeg_encoder::{ColorType, Encoder, SamplingFactor};
-use vrcx_0_core::screenshots::ScreenshotShareCompression;
+use vrcx_0_core::screenshots::{ScreenshotImageExport, ScreenshotShareCompression};
 
 use crate::error::Error;
 
@@ -51,6 +51,23 @@ pub fn encode_screenshot_share(
     })
 }
 
+pub fn encode_screenshot_export(
+    source: Vec<u8>,
+    format: ScreenshotImageExport,
+) -> Result<Vec<u8>, Error> {
+    if format == ScreenshotImageExport::Png {
+        let shared = encode_screenshot_share(source, ScreenshotShareCompression::Original, false)?;
+        return Ok(shared.data);
+    }
+    let image = flatten_on_black(decode(&source)?);
+    match format.long_edge() {
+        Some(edge) if image.width().max(image.height()) > edge => {
+            encode_jpeg(&resize_long_edge(&image, edge)?)
+        }
+        _ => encode_jpeg(&image),
+    }
+}
+
 fn flatten_on_black(image: DynamicImage) -> RgbImage {
     if !image.color().has_alpha() {
         return image.to_rgb8();
@@ -64,8 +81,16 @@ fn flatten_on_black(image: DynamicImage) -> RgbImage {
 }
 
 fn decode(bytes: &[u8]) -> Result<DynamicImage, Error> {
-    image::load_from_memory(bytes)
-        .map_err(|error| Error::Custom(format!("decode screenshot: {error}")))
+    let upright = || -> ImageResult<DynamicImage> {
+        let mut decoder = ImageReader::new(std::io::Cursor::new(bytes))
+            .with_guessed_format()?
+            .into_decoder()?;
+        let orientation = decoder.orientation()?;
+        let mut image = DynamicImage::from_decoder(decoder)?;
+        image.apply_orientation(orientation);
+        Ok(image)
+    };
+    upright().map_err(|error| Error::Custom(format!("decode screenshot: {error}")))
 }
 
 fn split_png_metadata(bytes: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {

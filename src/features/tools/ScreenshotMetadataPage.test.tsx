@@ -57,6 +57,7 @@ vi.mock('@/platform/tauri/bindings', async (importOriginal) => {
             appGetScreenshotExternalDirectories: vi.fn(),
             appGetScreenshotPeople: vi.fn().mockResolvedValue([]),
             appGetScreenshotWorlds: vi.fn().mockResolvedValue([]),
+            appExportScreenshotImage: vi.fn(),
             appGetFileBase64: vi.fn(),
             appQueryScreenshots: vi.fn(),
             appSaveImageFile: vi.fn(),
@@ -190,6 +191,41 @@ it('saves the right-clicked image and offers delete only outside external folder
     expect(
         screen.queryByRole('menuitem', { name: `${copy}.delete_file` })
     ).toBeNull();
+});
+
+it('exports the right-clicked image in the chosen format', async () => {
+    const own = libraryImage('/photos/main', 'own.png');
+    vi.mocked(commands.appGetScreenshotExternalDirectories).mockResolvedValue(
+        []
+    );
+    vi.mocked(commands.appGetFavoriteScreenshots).mockResolvedValue({
+        images: [own],
+        paths: [own.path],
+        missingCount: 0
+    });
+    vi.mocked(commands.appExportScreenshotImage).mockResolvedValue(null);
+    const copy = 'dialog.screenshot_metadata.export_image';
+
+    render(
+        <MemoryRouter>
+            <ScreenshotMetadataPage />
+        </MemoryRouter>
+    );
+
+    fireEvent.contextMenu(await screen.findByTestId(own.path));
+    fireEvent.click(
+        await screen.findByRole('menuitem', { name: `${copy}.title` })
+    );
+    fireEvent.click(
+        await screen.findByRole('menuitem', { name: `${copy}.original_jpeg` })
+    );
+
+    await waitFor(() =>
+        expect(commands.appExportScreenshotImage).toHaveBeenCalledWith(
+            own.path,
+            'jpeg'
+        )
+    );
 });
 
 it('refreshes active search and favorites when an external folder is removed while idle', async () => {

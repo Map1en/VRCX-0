@@ -12,11 +12,12 @@ use vrcx_0_core::screenshots::{
 use vrcx_0_core::screenshots::{
     FavoriteScreenshots, ScreenshotExportProgress, ScreenshotExportStatus,
     ScreenshotExternalDirectory, ScreenshotExternalDirectoryChange, ScreenshotFacet,
-    ScreenshotFilter, ScreenshotPrintInput, ScreenshotQueryResult, ScreenshotShareFacts,
-    ScreenshotShareMessage, ScreenshotShareProgress, ScreenshotShareRecord,
+    ScreenshotFilter, ScreenshotImageExport, ScreenshotPrintInput, ScreenshotQueryResult,
+    ScreenshotShareFacts, ScreenshotShareMessage, ScreenshotShareProgress, ScreenshotShareRecord,
     ScreenshotShareSendResult, ScreenshotShareTarget, ScreenshotShareTargetInput,
 };
 use vrcx_0_media::screenshot_print::compose_screenshot_print;
+use vrcx_0_media::screenshot_share::encode_screenshot_export;
 use vrcx_0_outbound_adapters::screenshots::{
     self as screenshot, path_starts_with, print_file_stem, LocalScreenshotFavoriteStore,
     LocalScreenshotLibraryAdapter, ScreenshotDirectories, ScreenshotExportOutcome,
@@ -190,6 +191,30 @@ impl DesktopScreenshotRuntime {
             saved.push(target);
         }
         Ok(saved)
+    }
+
+    pub fn export_image_name(&self, source: &str, format: ScreenshotImageExport) -> String {
+        let stem = Path::new(source)
+            .file_stem()
+            .map_or_else(|| "screenshot".into(), |stem| stem.to_string_lossy());
+        let suffix = format
+            .long_edge()
+            .map_or_else(|| "export".to_owned(), |edge| edge.to_string());
+        format!("{stem}_{suffix}.{}", format.extension())
+    }
+
+    pub fn export_image(
+        &self,
+        source: &str,
+        format: ScreenshotImageExport,
+        target: &Path,
+    ) -> Result<()> {
+        self.ensure_read_allowed(source)?;
+        self.host_file_access
+            .ensure_write_allowed(target, &self.paths)?;
+        let image = encode_screenshot_export(std::fs::read(source)?, format)?;
+        std::fs::write(target, image)?;
+        Ok(())
     }
 
     pub fn share_progress(&self) -> ScreenshotShareProgress {

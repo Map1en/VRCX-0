@@ -6385,6 +6385,14 @@
             "browse": "Procházet",
             "copy_image": "Kopírovat obrázek",
             "save_image_as": "Uložit obrázek jako…",
+            "save_and_export": "Uložit nebo exportovat",
+            "copy_path": "Kopírovat cestu k souboru",
+            "export_image": {
+                "title": "Exportovat bez metadat",
+                "original_png": "Původní velikost (PNG)",
+                "original_jpeg": "Původní velikost (JPG)",
+                "long_edge": "Delší strana {size} px (JPG)"
+            },
             "open_folder": "Open Folder",
             "delete_metadata": "Smazat metadata",
             "delete_file": "Smazat snímek obrazovky",

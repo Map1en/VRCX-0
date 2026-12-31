@@ -125,6 +125,7 @@ export function libraryImageSearchRow(
         dateTime,
         dateLabel: formatScreenshotDateTime(dateTime, locale),
         world: image.worldName || '—',
+        worldId: (image.worldName && image.worldId) || '',
         author: image.metadata?.author.displayName || '—',
         playerCount: players.length,
         resolution:
@@ -147,6 +148,7 @@ export type ScreenshotSearchRow = Record<string, unknown> & {
     playerCount: number;
     dateLabel?: string;
     world: string;
+    worldId?: string;
     author?: string;
     resolution?: string;
     match?: string;
