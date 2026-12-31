@@ -1,4 +1,5 @@
 import {
+    startTransition,
     useCallback,
     useEffect,
     useLayoutEffect,
@@ -297,10 +298,12 @@ export function useVirtualSidebarRows<T extends VirtualSidebarRow>(
                 frameId = 0;
                 const nextTop = element.scrollTop;
                 const nextHeight = element.clientHeight || 0;
-                setViewport((prev) =>
-                    prev.scrollTop === nextTop && prev.height === nextHeight
-                        ? prev
-                        : { scrollTop: nextTop, height: nextHeight }
+                startTransition(() =>
+                    setViewport((prev) =>
+                        prev.scrollTop === nextTop && prev.height === nextHeight
+                            ? prev
+                            : { scrollTop: nextTop, height: nextHeight }
+                    )
                 );
             });
         };

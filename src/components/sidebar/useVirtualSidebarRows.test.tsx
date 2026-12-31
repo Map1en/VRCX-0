@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { useLayoutEffect } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { Avatar, AvatarFallback, AvatarImage } from '@/ui/shadcn/avatar';
 
 import { useVirtualSidebarRows } from './useVirtualSidebarRows';
 
@@ -171,5 +175,68 @@ describe('useVirtualSidebarRows scroll anchoring', () => {
         });
 
         expect(viewport.scrollTop).toBe(0);
+    });
+});
+
+const SCROLL_STEPS = 120;
+const SCROLL_ROWS = Array.from({ length: 500 }, (_, index) => ({
+    key: String(index)
+}));
+
+describe('useVirtualSidebarRows continuous scrolling', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('survives sustained scrolling through rows with avatars', async () => {
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+        vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
+            queueMicrotask(callback);
+            return 1;
+        });
+        const container = document.createElement('div');
+        const errors: unknown[] = [];
+        let steps = 0;
+        let firstVisibleIndex = 0;
+
+        function ScrollingList() {
+            const list = useVirtualSidebarRows(SCROLL_ROWS, () => 40);
+            firstVisibleIndex = list.firstVisibleIndex;
+
+            useLayoutEffect(() => {
+                const viewport = container.firstElementChild;
+                if (viewport && steps < SCROLL_STEPS) {
+                    steps += 1;
+                    viewport.scrollTop = steps * 120;
+                    viewport.dispatchEvent(new Event('scroll'));
+                }
+            }, [list.scrollTop]);
+
+            return (
+                <div ref={list.viewportRef}>
+                    {list.virtualItems.map(({ key }) => (
+                        <Avatar key={key}>
+                            <AvatarImage
+                                src={`https://example.invalid/${key}.png`}
+                            />
+                            <AvatarFallback>{key}</AvatarFallback>
+                        </Avatar>
+                    ))}
+                </div>
+            );
+        }
+
+        const root = createRoot(container, {
+            onUncaughtError: (error) => errors.push(error)
+        });
+        root.render(<ScrollingList />);
+        try {
+            await vi.waitFor(() => {
+                expect(errors).toEqual([]);
+                expect(firstVisibleIndex).toBe(SCROLL_STEPS * 3);
+            });
+        } finally {
+            root.unmount();
+        }
     });
 });
