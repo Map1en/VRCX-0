@@ -179,6 +179,7 @@ describe('useVirtualSidebarRows scroll anchoring', () => {
 });
 
 const SCROLL_STEPS = 120;
+const SCROLL_STEP_PX = 120;
 const SCROLL_ROWS = Array.from({ length: 500 }, (_, index) => ({
     key: String(index)
 }));
@@ -186,9 +187,17 @@ const SCROLL_ROWS = Array.from({ length: 500 }, (_, index) => ({
 describe('useVirtualSidebarRows continuous scrolling', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
+        vi.restoreAllMocks();
     });
 
-    it('survives sustained scrolling through rows with avatars', async () => {
+    it.each([
+        { name: 'rows with avatars', measured: false },
+        { name: 'rows taller than their estimate', measured: true }
+    ])('survives sustained scrolling through $name', async ({ measured }) => {
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(
+            47
+        );
+        vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(80);
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
         vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
             queueMicrotask(callback);
@@ -197,17 +206,17 @@ describe('useVirtualSidebarRows continuous scrolling', () => {
         const container = document.createElement('div');
         const errors: unknown[] = [];
         let steps = 0;
-        let firstVisibleIndex = 0;
+        let scrollTop = 0;
 
         function ScrollingList() {
             const list = useVirtualSidebarRows(SCROLL_ROWS, () => 40);
-            firstVisibleIndex = list.firstVisibleIndex;
+            scrollTop = list.scrollTop;
 
             useLayoutEffect(() => {
                 const viewport = container.firstElementChild;
                 if (viewport && steps < SCROLL_STEPS) {
                     steps += 1;
-                    viewport.scrollTop = steps * 120;
+                    viewport.scrollTop = steps * SCROLL_STEP_PX;
                     viewport.dispatchEvent(new Event('scroll'));
                 }
             }, [list.scrollTop]);
@@ -215,7 +224,10 @@ describe('useVirtualSidebarRows continuous scrolling', () => {
             return (
                 <div ref={list.viewportRef}>
                     {list.virtualItems.map(({ key }) => (
-                        <Avatar key={key}>
+                        <Avatar
+                            key={key}
+                            ref={measured ? list.getRowRef(key) : undefined}
+                        >
                             <AvatarImage
                                 src={`https://example.invalid/${key}.png`}
                             />
@@ -233,7 +245,7 @@ describe('useVirtualSidebarRows continuous scrolling', () => {
         try {
             await vi.waitFor(() => {
                 expect(errors).toEqual([]);
-                expect(firstVisibleIndex).toBe(SCROLL_STEPS * 3);
+                expect(scrollTop).toBe(SCROLL_STEPS * SCROLL_STEP_PX);
             });
         } finally {
             root.unmount();

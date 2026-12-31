@@ -92,6 +92,22 @@ export function useVirtualSidebarRows<T extends VirtualSidebarRow>(
         scrollTop: 0,
         height: 0
     });
+    const hasViewportHeightRef = useRef(false);
+    const syncViewport = useCallback((element: HTMLDivElement) => {
+        const { scrollTop, clientHeight: height } = element;
+        const update = () =>
+            setViewport((prev) =>
+                prev.scrollTop === scrollTop && prev.height === height
+                    ? prev
+                    : { scrollTop, height }
+            );
+        if (hasViewportHeightRef.current) {
+            startTransition(update);
+        } else {
+            hasViewportHeightRef.current = height > 0;
+            update();
+        }
+    }, []);
     const overscan =
         typeof options.overscan === 'number' &&
         Number.isFinite(options.overscan)
@@ -296,15 +312,7 @@ export function useVirtualSidebarRows<T extends VirtualSidebarRow>(
             }
             frameId = requestAnimationFrame(() => {
                 frameId = 0;
-                const nextTop = element.scrollTop;
-                const nextHeight = element.clientHeight || 0;
-                startTransition(() =>
-                    setViewport((prev) =>
-                        prev.scrollTop === nextTop && prev.height === nextHeight
-                            ? prev
-                            : { scrollTop: nextTop, height: nextHeight }
-                    )
-                );
+                syncViewport(element);
             });
         };
 
@@ -330,21 +338,14 @@ export function useVirtualSidebarRows<T extends VirtualSidebarRow>(
                 window.removeEventListener('resize', updateViewport);
             }
         };
-    }, [viewportElement]);
+    }, [syncViewport, viewportElement]);
 
     useEffect(() => {
         const element = viewportElementRef.current;
-        if (!element) {
-            return;
+        if (element) {
+            syncViewport(element);
         }
-        const nextTop = element.scrollTop;
-        const nextHeight = element.clientHeight || 0;
-        setViewport((prev) =>
-            prev.scrollTop === nextTop && prev.height === nextHeight
-                ? prev
-                : { scrollTop: nextTop, height: nextHeight }
-        );
-    }, [rows.length, rowMetrics.totalSize]);
+    }, [rows.length, rowMetrics.totalSize, syncViewport]);
 
     const visibleWindow = useMemo(() => {
         if (!rows.length) {
