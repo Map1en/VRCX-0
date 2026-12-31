@@ -1055,6 +1055,12 @@ fn ipc_commands_that_take_paths_declare_where_the_path_is_checked() {
             "image_root",
         ),
         (
+            "app__export_screenshot_image",
+            DESKTOP_SCREENSHOTS,
+            "export_image",
+            "ensure_read_allowed",
+        ),
+        (
             "app__export_screenshots_zip",
             DESKTOP_SCREENSHOTS,
             "plan_export",
