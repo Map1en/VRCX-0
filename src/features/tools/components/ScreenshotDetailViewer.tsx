@@ -88,6 +88,15 @@ function ToolbarIconButton({
     );
 }
 
+function ToolbarDivider() {
+    return (
+        <Separator
+            orientation="vertical"
+            className="mx-1 h-5 data-vertical:self-center"
+        />
+    );
+}
+
 function ScreenshotDetailStage({
     contextMenu,
     imageUrl,
@@ -317,10 +326,7 @@ export function ScreenshotDetailViewer({
                     <ArrowLeftIcon data-icon="inline-start" />
                     {backLabel}
                 </Button>
-                <Separator
-                    orientation="vertical"
-                    className="mx-1 h-5 data-vertical:self-center"
-                />
+                <ToolbarDivider />
                 <div className="flex min-w-0 flex-1 items-baseline gap-2 px-1">
                     <span
                         className="truncate text-sm font-medium"
@@ -348,9 +354,28 @@ export function ScreenshotDetailViewer({
                     disabled={!canNavigateNext}
                     onClick={onNavigateNext}
                 />
-                <Separator
-                    orientation="vertical"
-                    className="mx-1 h-5 data-vertical:self-center"
+                <ToolbarDivider />
+                <ToolbarIconButton
+                    label={t('dialog.screenshot_metadata.fullscreen')}
+                    shortcut="Space"
+                    icon={MaximizeIcon}
+                    disabled={!imageUrl}
+                    onClick={onOpenFullscreen}
+                />
+                <ToolbarIconButton
+                    label={t(
+                        isDetailsVisible
+                            ? 'dialog.screenshot_metadata.hide_details'
+                            : 'dialog.screenshot_metadata.show_details'
+                    )}
+                    shortcut="I"
+                    icon={
+                        isDetailsVisible
+                            ? PanelRightCloseIcon
+                            : PanelRightOpenIcon
+                    }
+                    aria-pressed={isDetailsVisible}
+                    onClick={onToggleDetails}
                 />
                 <ToolbarIconButton
                     label={favoriteLabel}
@@ -363,6 +388,7 @@ export function ScreenshotDetailViewer({
                     disabled={!hasFile}
                     onClick={onToggleFavorite}
                 />
+                <ToolbarDivider />
                 <ToolbarIconButton
                     label={t('dialog.screenshot_metadata.copy_image')}
                     shortcut={['Mod', 'C']}
@@ -420,33 +446,12 @@ export function ScreenshotDetailViewer({
                     disabled={!hasFile}
                     onClick={onOpenPrint}
                 />
+                <ToolbarDivider />
                 <ToolbarIconButton
                     label={t('dialog.screenshot_metadata.open_folder')}
                     icon={FolderOpenIcon}
                     disabled={!hasFile}
                     onClick={onOpenFolder}
-                />
-                <ToolbarIconButton
-                    label={t('dialog.screenshot_metadata.fullscreen')}
-                    shortcut="Space"
-                    icon={MaximizeIcon}
-                    disabled={!imageUrl}
-                    onClick={onOpenFullscreen}
-                />
-                <ToolbarIconButton
-                    label={t(
-                        isDetailsVisible
-                            ? 'dialog.screenshot_metadata.hide_details'
-                            : 'dialog.screenshot_metadata.show_details'
-                    )}
-                    shortcut="I"
-                    icon={
-                        isDetailsVisible
-                            ? PanelRightCloseIcon
-                            : PanelRightOpenIcon
-                    }
-                    aria-pressed={isDetailsVisible}
-                    onClick={onToggleDetails}
                 />
                 <DropdownMenu>
                     <HintTooltip label={t('common.actions.more_actions')}>
@@ -475,28 +480,34 @@ export function ScreenshotDetailViewer({
                         </DropdownMenuItem>
                         {!readOnly &&
                         /\.png$/i.test(metadata?.filePath || '') ? (
-                            <DropdownMenuItem
-                                variant="destructive"
-                                disabled={isDeletingMetadata}
-                                onClick={onDeleteMetadata}
-                            >
-                                <Trash2Icon />
-                                {t(
-                                    'dialog.screenshot_metadata.delete_metadata'
-                                )}
-                            </DropdownMenuItem>
+                            <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    variant="destructive"
+                                    disabled={isDeletingMetadata}
+                                    onClick={onDeleteMetadata}
+                                >
+                                    <Trash2Icon />
+                                    {t(
+                                        'dialog.screenshot_metadata.delete_metadata'
+                                    )}
+                                </DropdownMenuItem>
+                            </>
                         ) : null}
                     </DropdownMenuContent>
                 </DropdownMenu>
                 {readOnly ? null : (
-                    <ToolbarIconButton
-                        label={t('dialog.screenshot_metadata.delete_file')}
-                        shortcut="Delete"
-                        icon={Trash2Icon}
-                        className="text-destructive hover:text-destructive"
-                        disabled={!hasFile || isDeletingFile}
-                        onClick={onDeleteFile}
-                    />
+                    <>
+                        <ToolbarDivider />
+                        <ToolbarIconButton
+                            label={t('dialog.screenshot_metadata.delete_file')}
+                            shortcut="Delete"
+                            icon={Trash2Icon}
+                            className="text-destructive hover:text-destructive"
+                            disabled={!hasFile || isDeletingFile}
+                            onClick={onDeleteFile}
+                        />
+                    </>
                 )}
             </div>
 
