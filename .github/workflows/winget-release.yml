@@ -9,6 +9,10 @@ on:
                 description: Stable release tag to submit, e.g. v2.36.0
                 required: true
                 type: string
+            dry_run:
+                description: Generate the manifests without opening a pull request
+                type: boolean
+                default: false
 
 permissions:
     contents: read
@@ -31,10 +35,59 @@ jobs:
                       echo "configured=true" >> "$GITHUB_OUTPUT"
                   fi
 
-            - uses: vedantmgoyal9/winget-releaser@v2
+            - name: Install komac
               if: steps.token.outputs.configured == 'true'
-              with:
-                  identifier: Map1en.VRCX-0
-                  installers-regex: '^VRCX-0_.*_windows_x86_64_setup\.exe$'
-                  release-tag: ${{ inputs.tag || github.event.release.tag_name }}
-                  token: ${{ secrets.WINGET_TOKEN }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  KOMAC_VERSION: 2.17.2
+                  KOMAC_SHA256: b03b020eec98acfb0b53e284a6e21815b884be33de6785b97e7a120f0e748966
+              run: |
+                  archive="komac-$KOMAC_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+                  gh release download "v$KOMAC_VERSION" --repo russellbanks/Komac --pattern "$archive" --dir "$RUNNER_TEMP"
+                  echo "$KOMAC_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
+                  mkdir "$RUNNER_TEMP/komac"
+                  tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/komac"
+                  echo "$RUNNER_TEMP/komac" >> "$GITHUB_PATH"
+
+            - name: Generate manifests
+              if: steps.token.outputs.configured == 'true'
+              env:
+                  GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+                  RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+              run: |
+                  version="${RELEASE_TAG#v}"
+                  komac update Map1en.VRCX-0 \
+                      --version "$version" \
+                      --urls "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/VRCX-0_${version}_windows_x86_64_setup.exe" \
+                      --output "$RUNNER_TEMP/winget" \
+                      --exit
+
+            - name: Keep English release notes only
+              if: steps.token.outputs.configured == 'true'
+              env:
+                  RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+              run: |
+                  manifest="$(find "$RUNNER_TEMP/winget" -name 'Map1en.VRCX-0.locale.en-US.yaml')"
+                  awk -v first="  $RELEASE_TAG" '
+                      /^ReleaseNotes:/ { notes = 1; print; next }
+                      notes && /^[^ ]/ { notes = 0 }
+                      !notes { print; next }
+                      $0 == first && !found { found = 1; keep = 1 }
+                      $0 == "  简体中文" { keep = 0 }
+                      keep { print }
+                      END { exit !found }
+                  ' "$manifest" > "$RUNNER_TEMP/locale.yaml" || {
+                      echo "::error::English release notes not found in the generated manifest."
+                      exit 1
+                  }
+                  mv "$RUNNER_TEMP/locale.yaml" "$manifest"
+                  cat "$manifest"
+
+            - name: Submit
+              if: steps.token.outputs.configured == 'true' && !inputs.dry_run
+              env:
+                  GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+              run: |
+                  komac sync-fork
+                  komac submit "$RUNNER_TEMP/winget" --yes
+                  komac cleanup --only-merged
