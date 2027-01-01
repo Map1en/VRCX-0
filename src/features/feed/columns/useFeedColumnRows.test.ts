@@ -203,4 +203,39 @@ describe('feed column rows', () => {
 
         expect(result.current.rows).toEqual([{ userId: 'usr_fresh' }]);
     });
+
+    it('can load older rows after the column changes while a page is loading', async () => {
+        mocks.queryFeedLatest.mockResolvedValue({
+            rows: [{ userId: 'usr_latest' }],
+            maxSequence: 0,
+            persistedCursor: {
+                createdAt: '2026-08-10T00:00:00Z',
+                sourceRank: 50,
+                rowId: 42
+            },
+            persistedHasMore: true
+        });
+        const stalePage = createDeferred<FeedRow[]>();
+        mocks.queryFeedPage
+            .mockReturnValueOnce(stalePage.promise)
+            .mockResolvedValueOnce([{ userId: 'usr_older' }]);
+        const { result, rerender } = renderHook(
+            (column: FeedColumnConfig) => useFeedColumnRows(column),
+            { initialProps: createColumn('first') }
+        );
+        await flush();
+        act(() => result.current.loadOlder());
+
+        rerender(createColumn('second'));
+        stalePage.resolve([{ userId: 'usr_stale' }]);
+        await flush();
+        expect(result.current.loadingOlder).toBe(false);
+
+        act(() => result.current.loadOlder());
+        await flush();
+        expect(result.current.rows.map((row) => row.userId)).toEqual([
+            'usr_latest',
+            'usr_older'
+        ]);
+    });
 });

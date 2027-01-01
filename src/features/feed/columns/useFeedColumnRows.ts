@@ -152,6 +152,7 @@ export function useFeedColumnRows(column: FeedColumnConfig) {
         liveSequenceRef.current = 0;
         setRows([]);
         setHasMore(true);
+        setLoadingOlder(false);
 
         if (!normalizeId(currentUserId) || !favoritesReady) {
             setLoadStatus('idle');
