@@ -9,18 +9,24 @@ import { useSessionStore } from '@/state/sessionStore';
 import { resetSearchPageState } from './searchPageStore';
 import { useSearchResults } from './useSearchResults';
 
-const { getGroups, toastAdd } = vi.hoisted(() => ({
+const { getGroups, getUsers, getWorlds, toastAdd } = vi.hoisted(() => ({
     getGroups: vi.fn(),
+    getUsers: vi.fn(),
+    getWorlds: vi.fn(),
     toastAdd: vi.fn()
 }));
 vi.mock('@/repositories/vrchatSearchRepository', () => ({
-    default: { getGroups }
+    default: { getGroups, getUsers, getWorlds }
 }));
 vi.mock('@/repositories/avatarSearchProviderRepository', () => ({
     default: {}
 }));
-vi.mock('@/repositories/userProfileRepository', () => ({ default: {} }));
-vi.mock('@/repositories/worldProfileRepository', () => ({ default: {} }));
+vi.mock('@/repositories/userProfileRepository', () => ({
+    default: { normalize: (user: unknown) => user }
+}));
+vi.mock('@/repositories/worldProfileRepository', () => ({
+    default: { normalize: (world: unknown) => world }
+}));
 vi.mock('@/services/toastService', () => ({ toast: { add: toastAdd } }));
 
 const options = {
@@ -83,6 +89,37 @@ describe('search page session', () => {
         });
         unmount();
     });
+
+    it.each(['user', 'world', 'group'] as const)(
+        'stays on the shown page and retries the next one when a %s page fails',
+        async (activeTab) => {
+            const search = {
+                user: getUsers,
+                world: getWorlds,
+                group: getGroups
+            }[activeTab];
+            search
+                .mockResolvedValueOnce({ json: [{ id: 'first_page' }] })
+                .mockRejectedValueOnce(new Error('rate limited'))
+                .mockResolvedValueOnce({ json: [{ id: 'second_page' }] });
+            const pageSize = options.pageSizes[activeTab];
+            const { result, unmount } = renderHook(() =>
+                useSearchResults({ ...options, activeTab })
+            );
+            await act(async () => result.current.handleSearch());
+
+            await act(async () => result.current.pagination.onNext());
+            expect(toastAdd).toHaveBeenCalledOnce();
+            expect(result.current.pagination.page).toBe(1);
+
+            await act(async () => result.current.pagination.onNext());
+            expect(search.mock.lastCall?.[0]).toMatchObject({
+                offset: pageSize
+            });
+            expect(result.current.pagination.page).toBe(2);
+            unmount();
+        }
+    );
 
     it('finishes an in-flight search while the page is unmounted', async () => {
         const response = Promise.withResolvers<{ json: { id: string }[] }>();

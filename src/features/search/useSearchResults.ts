@@ -86,6 +86,7 @@ export function useSearchResults({
             const searchSequence = useSearchPageStore.getState().searchSequence;
             const sequence = searchSequence.user + 1;
             searchSequence.user = sequence;
+            const previousRequest = useSearchPageStore.getState().userRequest;
             setIsUserLoading(true);
             setUserRequest(nextRequest);
 
@@ -103,6 +104,7 @@ export function useSearchResults({
                 );
             } catch (error) {
                 if (searchSequence.user === sequence) {
+                    setUserRequest(previousRequest);
                     toast.add({
                         type: 'error',
                         title:
@@ -125,6 +127,7 @@ export function useSearchResults({
             const searchSequence = useSearchPageStore.getState().searchSequence;
             const sequence = searchSequence.world + 1;
             searchSequence.world = sequence;
+            const previousRequest = useSearchPageStore.getState().worldRequest;
             setIsWorldLoading(true);
             setWorldRequest(nextRequest);
 
@@ -143,6 +146,7 @@ export function useSearchResults({
                 );
             } catch (error) {
                 if (searchSequence.world === sequence) {
+                    setWorldRequest(previousRequest);
                     toast.add({
                         type: 'error',
                         title:
@@ -165,6 +169,7 @@ export function useSearchResults({
             const searchSequence = useSearchPageStore.getState().searchSequence;
             const sequence = searchSequence.group + 1;
             searchSequence.group = sequence;
+            const previousRequest = useSearchPageStore.getState().groupRequest;
             setIsGroupLoading(true);
             setGroupRequest(nextRequest);
 
@@ -178,6 +183,7 @@ export function useSearchResults({
                 setGroupResults(dedupeById(response.json));
             } catch (error) {
                 if (searchSequence.group === sequence) {
+                    setGroupRequest(previousRequest);
                     toast.add({
                         type: 'error',
                         title:
