@@ -58,6 +58,22 @@ describe('gameLogRepository', () => {
         );
     });
 
+    it.each([
+        ['America/Nuuk', '2026-03-28', '2026-03-29T00:59:59.999Z'],
+        ['America/Santiago', '2026-04-04', '2026-04-05T03:59:59.999Z']
+    ])(
+        'ends date-only session filters at the next local midnight in %s on %s',
+        async (timeZone, dateTo, expected) => {
+            vi.stubEnv('TZ', timeZone);
+
+            await gameLogRepository.queryLatestSessions({ dateTo });
+
+            expect(commandMocks.sessionsQuery).toHaveBeenCalledWith(
+                expect.objectContaining({ dateTo: expected })
+            );
+        }
+    );
+
     it('caps lookup rows without exceeding the configured table size', async () => {
         configMocks.getInt.mockImplementation(async (key: string) =>
             key === 'maxTableSize_v2' ? 500 : 50000

@@ -132,9 +132,7 @@ export function parseLocalDate(dateKey: string): Date {
 }
 
 function endOfLocalDay(date: Date): Date {
-    const end = new Date(date);
-    end.setHours(23, 59, 59, 999);
-    return end;
+    return new Date(new Date(date).setHours(24, 0, 0, 0) - 1);
 }
 
 export function localDateRange(

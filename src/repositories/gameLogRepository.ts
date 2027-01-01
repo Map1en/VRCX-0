@@ -108,7 +108,7 @@ function normalizeDateBoundary(value: string, boundary: 'start' | 'end') {
             return '';
         }
         if (boundary === 'end') {
-            date.setHours(23, 59, 59, 999);
+            date.setTime(date.setHours(24, 0, 0, 0) - 1);
         } else {
             date.setHours(0, 0, 0, 0);
         }

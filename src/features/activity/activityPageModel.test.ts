@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type {
     ActivityPageAccessSlice,
@@ -70,6 +70,10 @@ function pageView(overrides: Partial<ActivityPageView>): ActivityPageView {
 }
 
 describe('activityPageModel', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
     it('falls back to 30 days for unknown or dropped ranges', () => {
         expect(normalizeActivityRange(null)).toBe('30');
         expect(normalizeActivityRange('7')).toBe('30');
@@ -237,6 +241,20 @@ describe('activityPageModel', () => {
         expect(range.from).toEqual(new Date(2025, 0, 6));
         expect(range.to).toEqual(new Date(2025, 0, 12, 23, 59, 59, 999));
     });
+
+    it.each([
+        ['America/Nuuk', '2026-03-28', '2026-03-29T00:59:59.999Z'],
+        ['America/Santiago', '2026-04-04', '2026-04-05T03:59:59.999Z']
+    ])(
+        'ends the range at the next local midnight in %s on %s',
+        (timeZone, endDate, expected) => {
+            vi.stubEnv('TZ', timeZone);
+
+            expect(localDateRange(endDate, endDate).to.toISOString()).toBe(
+                expected
+            );
+        }
+    );
 
     it('describes the change from the previous period without judging it', () => {
         expect(periodDirection(120, 60)).toBe('more');
