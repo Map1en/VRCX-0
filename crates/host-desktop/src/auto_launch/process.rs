@@ -402,7 +402,7 @@ pub(super) fn refresh_runs(inner: &mut Inner) {
     });
 }
 
-fn refresh_run_tracking(run: &mut AppLauncherRun) {
+pub(super) fn refresh_run_tracking(run: &mut AppLauncherRun) {
     if run.root_pid.is_none() && run.tracked_pids.is_empty() {
         return;
     }
@@ -413,17 +413,16 @@ fn refresh_run_tracking(run: &mut AppLauncherRun) {
     let mut sys = System::new().expect("sysinfo supports this platform");
     sys.refresh_processes(ProcessesToUpdate::All, true);
 
-    let mut pids: HashSet<u32> = run.tracked_pids.iter().copied().collect();
-    if let Some(root_pid) = run.root_pid {
-        pids.insert(root_pid);
-    }
-    let snapshot: Vec<u32> = pids.iter().copied().collect();
+    let snapshot = tracked_stop_pids(run);
+    let mut pids: HashSet<u32> = snapshot.iter().copied().collect();
     for pid in snapshot {
         for child in find_child_pids_recursive(&sys, pid) {
             pids.insert(child);
         }
     }
     pids.retain(|pid| sys.process(Pid::from_u32(*pid)).is_some());
+    // The system can give the PID of an exited process to an unrelated one.
+    run.root_exited |= run.root_pid.is_some_and(|pid| !pids.contains(&pid));
     let mut sorted: Vec<u32> = pids.into_iter().collect();
     sorted.sort_unstable();
     run.tracked_pids = sorted;
@@ -450,7 +449,7 @@ pub(super) fn stop_close_by_vrcx_session(inner: &mut Inner) {
 pub(super) fn stop_tracked_run(run: &mut AppLauncherRun) {
     refresh_run_tracking(run);
     let pids = tracked_stop_pids(run);
-    if pids.is_empty() {
+    if run.root_pid.is_none() && pids.is_empty() {
         run.status = AppLauncherRunStatus::Stopped;
         run.finished_at = Some(now_timestamp());
         return;
@@ -530,7 +529,7 @@ pub(super) fn finish_stop_attempt(run: &mut AppLauncherRun, failed_pids: &[u32])
 
 pub(super) fn tracked_stop_pids(run: &AppLauncherRun) -> Vec<u32> {
     let mut pids: HashSet<u32> = run.tracked_pids.iter().copied().collect();
-    if let Some(root_pid) = run.root_pid {
+    if let Some(root_pid) = run.root_pid.filter(|_| !run.root_exited) {
         pids.insert(root_pid);
     }
     let mut pids: Vec<u32> = pids.into_iter().collect();
