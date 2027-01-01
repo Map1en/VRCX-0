@@ -2,8 +2,59 @@ use std::time::Duration;
 
 use chrono::Utc;
 use serde_json::json;
+use vrcx_0_application_core::{ConfigStore, MemoryConfigStore};
 
 use super::*;
+
+struct TestRemote {
+    online: bool,
+}
+
+impl BackgroundImageRemote for TestRemote {
+    fn provider_image(
+        &self,
+        _provider_id: BackgroundImageProviderId,
+    ) -> BackgroundImageRemoteFuture<'_, protocol::BackgroundImageProviderImage> {
+        let online = self.online;
+        Box::pin(async move {
+            if !online {
+                return Err(Error::Custom("provider offline".into()));
+            }
+            Ok(protocol::BackgroundImageProviderImage {
+                image_url: "https://example.com/daily.jpg".into(),
+                title: String::new(),
+                author: String::new(),
+                license: String::new(),
+                source: String::new(),
+            })
+        })
+    }
+}
+
+struct TestFileResolver {
+    files: Vec<String>,
+}
+
+impl BackgroundImageFileResolver for TestFileResolver {
+    fn resolve_files(&self, _source: &BackgroundImageCustomSource) -> Result<Vec<String>> {
+        Ok(self.files.clone())
+    }
+}
+
+fn test_service(
+    config: &MemoryConfigStore,
+    online: bool,
+    files: &[&str],
+) -> BackgroundImageService {
+    BackgroundImageService::new(
+        Arc::new(config.clone()),
+        Arc::new(TestRemote { online }),
+        RuntimeEventBus::new(),
+        Arc::new(TestFileResolver {
+            files: files.iter().map(|file| file.to_string()).collect(),
+        }),
+    )
+}
 
 fn files_custom_source(paths: &[&str]) -> BackgroundImageCustomSource {
     BackgroundImageCustomSource {
@@ -147,4 +198,45 @@ fn automatic_refresh_cannot_overwrite_a_user_operation() {
     assert!(!projection_update_is_current(2, 2, 5, Some(4)));
     assert!(projection_update_is_current(2, 2, 4, Some(4)));
     assert!(projection_update_is_current(2, 2, 5, None));
+}
+
+#[tokio::test]
+async fn custom_background_returns_after_a_start_without_its_folder() {
+    let config = MemoryConfigStore::default();
+    test_service(&config, false, &["E:/Pictures/a.png"])
+        .configure(BackgroundImageConfigureInput::SetCustomFolder {
+            folder_path: "E:/Pictures".into(),
+        })
+        .await
+        .unwrap();
+
+    let missing = test_service(&config, false, &[])
+        .initialize()
+        .await
+        .unwrap();
+    assert!(!missing.enabled);
+
+    let restored = test_service(&config, false, &["E:/Pictures/a.png"])
+        .initialize()
+        .await
+        .unwrap();
+    assert!(restored.enabled);
+    assert_eq!(restored.mode, BackgroundImageMode::Custom);
+}
+
+#[tokio::test]
+async fn daily_background_returns_after_a_start_without_network() {
+    let config = MemoryConfigStore::default();
+    config.set_bool(KEY_ENABLED, true).unwrap();
+    config.set_string(KEY_MODE, "daily").unwrap();
+
+    let offline = test_service(&config, false, &[])
+        .initialize()
+        .await
+        .unwrap();
+    assert!(!offline.enabled);
+
+    let online = test_service(&config, true, &[]).initialize().await.unwrap();
+    assert!(online.enabled);
+    assert_eq!(online.mode, BackgroundImageMode::Daily);
 }
