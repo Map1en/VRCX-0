@@ -88,7 +88,7 @@ pub struct GameLogIngestOutput {
     pub batch: GameLogWriteBatch,
     pub input_count: usize,
     pub runtime_persisted_mirrors: Vec<Vec<String>>,
-    pub destination_started_at: Vec<String>,
+    pub session_ended_at: Vec<String>,
     pub instance_roster_changed: bool,
     pub departed_user_ids: Vec<String>,
     pub replayed_departed_user_ids: Vec<String>,
@@ -116,8 +116,7 @@ impl GameLogIngestOutput {
         self.input_count += next.input_count;
         self.runtime_persisted_mirrors
             .append(&mut next.runtime_persisted_mirrors);
-        self.destination_started_at
-            .append(&mut next.destination_started_at);
+        self.session_ended_at.append(&mut next.session_ended_at);
         self.instance_roster_changed |= next.instance_roster_changed;
         self.departed_user_ids.append(&mut next.departed_user_ids);
         self.replayed_departed_user_ids
@@ -212,7 +211,7 @@ impl GameLogIngestEngine {
                     self.state.current_location_started_at = event.created_at.clone();
                     self.state.current_location_started_at_ms =
                         parse_event_time_ms(&event.created_at);
-                    output.destination_started_at.push(event.created_at.clone());
+                    output.session_ended_at.push(event.created_at.clone());
                     output.instance_roster_changed = true;
                 }
                 GameLogEventKind::PlayerJoined {
@@ -387,6 +386,7 @@ impl GameLogIngestEngine {
             output.projection = Some(self.state.projection(&event.changed_at, "game-started"));
         } else if event.process.game_changed && !event.process.is_game_running {
             self.finalize_location_session(&mut output.batch, &event.changed_at);
+            output.session_ended_at.push(event.changed_at.clone());
             self.state.current_location.clear();
             self.state.current_world_name.clear();
             self.state.current_destination.clear();

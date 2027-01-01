@@ -1414,6 +1414,44 @@ fn suppresses_leave_overlay_notifications_right_after_destination() -> Result<()
 }
 
 #[test]
+fn suppresses_leave_overlay_notifications_when_the_game_stops() -> Result<()> {
+    let (_dir, store, processor) = test_processor("runtime-gamelog-stop-leave-suppress")?;
+
+    processor.handle_jobs(vec![
+        GameLogWorkerJob::Event(event(
+            "2026-05-14T08:20:00.000Z",
+            GameLogEventKind::Location {
+                location: "wrld_last:123".into(),
+                world_name: "Last World".into(),
+            },
+        )),
+        GameLogWorkerJob::Event(event(
+            "2026-05-14T08:20:40.000Z",
+            GameLogEventKind::PlayerJoined {
+                display_name: "Remaining Player".into(),
+                user_id: "usr_remaining".into(),
+            },
+        )),
+        GameLogWorkerJob::Process(GameLogProcessEvent {
+            process: GameProcessEvent {
+                is_game_running: false,
+                is_steamvr_running: false,
+                game_changed: true,
+            },
+            changed_at: "2026-05-14T08:45:00.000Z".into(),
+        }),
+    ])?;
+
+    let join_leave = store.join_leave(&OwnerId::new(""));
+    assert_eq!(join_leave.len(), 2);
+    assert_eq!(join_leave[1].event_type, "OnPlayerLeft");
+    let entries = test_overlay().snapshot().entries;
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].kind.key(), "OnPlayerJoined");
+    Ok(())
+}
+
+#[test]
 fn suppresses_current_user_join_leave_overlay_notifications() -> Result<()> {
     let (_dir, store, processor) = test_processor("runtime-gamelog-current-user-suppress")?;
     processor
