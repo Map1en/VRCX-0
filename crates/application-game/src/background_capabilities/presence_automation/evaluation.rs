@@ -11,11 +11,12 @@ use super::super::shared::string_field;
 pub(super) struct PresenceRuleEvaluation {
     pub(super) patch: Map<String, Value>,
     pub(super) matched_rules: Vec<MatchedPresenceRule>,
+    pub(super) restoring_rule_ids: HashSet<String>,
 }
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct MatchedPresenceRule {
-    id: String,
+    pub(super) id: String,
     pub(super) domain: String,
     pub(super) restore_previous_state: bool,
     pub(super) owned_fields: Vec<String>,
@@ -36,6 +37,11 @@ pub(super) fn evaluate_presence_rules(
         }
     });
 
+    let restoring_rule_ids = sorted_rules
+        .iter()
+        .filter(|rule| restores_previous_state(rule))
+        .map(|rule| rule_id(rule))
+        .collect();
     let now = Local::now();
     let mut patch = Map::new();
     let mut field_owners = HashSet::new();
@@ -58,10 +64,7 @@ pub(super) fn evaluate_presence_rules(
         matched_rules.push(MatchedPresenceRule {
             id: rule_id(rule),
             domain: domain.clone(),
-            restore_previous_state: rule
-                .get("restorePreviousState")
-                .and_then(Value::as_bool)
-                .unwrap_or(true),
+            restore_previous_state: restores_previous_state(rule),
             owned_fields,
             occurrence: array_field(rule, "conditions")
                 .into_iter()
@@ -81,7 +84,14 @@ pub(super) fn evaluate_presence_rules(
     PresenceRuleEvaluation {
         patch,
         matched_rules,
+        restoring_rule_ids,
     }
+}
+
+fn restores_previous_state(rule: &Value) -> bool {
+    rule.get("restorePreviousState")
+        .and_then(Value::as_bool)
+        .unwrap_or(true)
 }
 
 fn rule_matches(rule: &Value, facts: &BackgroundPresenceFacts, now: DateTime<Local>) -> bool {

@@ -6,12 +6,13 @@ use serde_json::{Map, Value};
 use vrcx_0_core::json::{text_of, JsonExt};
 
 use super::super::presence_facts::BackgroundPresenceFacts;
-use super::evaluation::PresenceRuleEvaluation;
+use super::evaluation::{MatchedPresenceRule, PresenceRuleEvaluation};
 use super::{BackgroundPresenceAutomationState, PresenceAutomationOutcome};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub(super) struct TimeRestoreSnapshot {
+    pub(super) rule_id: String,
     pub(super) previous_value: String,
     pub(super) automated_value: String,
 }
@@ -50,25 +51,19 @@ pub(super) fn build_patch_with_time_restore(
 ) -> PatchWithTimeRestore {
     let mut patch = evaluation.patch.clone();
     let mut pending_snapshot_completions = Vec::new();
-    let time_owned_fields: HashMap<String, (bool, &str)> = evaluation
+    let time_owned_fields: HashMap<String, &MatchedPresenceRule> = evaluation
         .matched_rules
         .iter()
         .filter(|rule| rule.domain == "time")
         .flat_map(|rule| {
             rule.owned_fields
                 .iter()
-                .map(|field| {
-                    (
-                        field.clone(),
-                        (rule.restore_previous_state, rule.occurrence.as_str()),
-                    )
-                })
-                .collect::<Vec<_>>()
+                .map(move |field| (field.clone(), rule))
         })
         .collect();
 
-    for (field, (restore_previous_state, _)) in &time_owned_fields {
-        if !restore_previous_state {
+    for (field, rule) in &time_owned_fields {
+        if !rule.restore_previous_state {
             pending_snapshot_completions.push(field.clone());
             continue;
         }
@@ -76,13 +71,20 @@ pub(super) fn build_patch_with_time_restore(
         state
             .time_restore_snapshots
             .entry(field.clone())
-            .and_modify(|snapshot| snapshot.automated_value = automated_value.clone())
+            .and_modify(|snapshot| {
+                snapshot.rule_id.clone_from(&rule.id);
+                snapshot.automated_value.clone_from(&automated_value);
+            })
             .or_insert_with(|| TimeRestoreSnapshot {
+                rule_id: rule.id.clone(),
                 previous_value: facts.current_user.as_value().text_field(field),
                 automated_value,
             });
     }
 
+    state
+        .time_restore_snapshots
+        .retain(|_, snapshot| evaluation.restoring_rule_ids.contains(&snapshot.rule_id));
     for (field, snapshot) in state.time_restore_snapshots.clone() {
         if time_owned_fields.contains_key(&field) {
             continue;
@@ -99,14 +101,14 @@ pub(super) fn build_patch_with_time_restore(
         .time_holds
         .retain(|field, _| time_owned_fields.contains_key(field));
     let mut time_holds = Vec::new();
-    for (field, (_, occurrence)) in &time_owned_fields {
+    for (field, rule) in &time_owned_fields {
         let value = patch.text_field(field);
         if let Some(hold) = state.time_holds.get_mut(field) {
             if hold.value == value
-                && (hold.occurrence == *occurrence
+                && (hold.occurrence == rule.occurrence
                     || now_ms - hold.held_at_ms <= TIME_HOLD_CONTINUITY_MS)
             {
-                hold.occurrence = (*occurrence).to_string();
+                hold.occurrence.clone_from(&rule.occurrence);
                 hold.held_at_ms = now_ms;
                 patch.remove(field);
                 continue;
@@ -115,7 +117,7 @@ pub(super) fn build_patch_with_time_restore(
         let already_current = facts.current_user.as_value().text_field(field) == value;
         let hold = TimeHold {
             value,
-            occurrence: (*occurrence).to_string(),
+            occurrence: rule.occurrence.clone(),
             held_at_ms: now_ms,
         };
         if already_current {
