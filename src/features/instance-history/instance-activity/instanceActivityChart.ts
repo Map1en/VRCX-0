@@ -1,7 +1,7 @@
 import { format } from 'echarts/core';
 
 import { formatClock, timeToText } from '@/lib/dateTime';
-import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/shared/constants/time';
+import { HOUR_MS, MINUTE_MS } from '@/shared/constants/time';
 
 import { getLocalDayBounds } from './instanceActivityRows';
 import type {
@@ -48,11 +48,12 @@ type ChartDataItem =
 
 function getActivityAxisWindow(
     rows: InstanceActivityChartRow[],
-    dayStartMs: number
+    dayStartMs: number,
+    dayEndMs: number
 ) {
     const fullDay = {
         originMs: dayStartMs,
-        spanMs: DAY_MS,
+        spanMs: dayEndMs - dayStartMs,
         interval: THREE_HOURS_MS
     };
     if (!rows.length) {
@@ -73,7 +74,6 @@ function getActivityAxisWindow(
     if (!Number.isFinite(first) || !Number.isFinite(last) || last <= first) {
         return fullDay;
     }
-    const dayEndMs = dayStartMs + DAY_MS;
     let origin = Math.floor((first - AXIS_PADDING_MS) / HOUR_MS) * HOUR_MS;
     let end = Math.ceil((last + AXIS_PADDING_MS) / HOUR_MS) * HOUR_MS;
     origin = Math.max(origin, dayStartMs);
@@ -118,8 +118,8 @@ export function buildChartOption({
     palette: { mark: string; ink: string };
     t: TranslateKey;
 }) {
-    const { startMs } = getLocalDayBounds(selectedDate);
-    const axis = getActivityAxisWindow(rows, startMs);
+    const { startMs, endMs } = getLocalDayBounds(selectedDate);
+    const axis = getActivityAxisWindow(rows, startMs, endMs + 1);
 
     return {
         animationDuration: 250,
