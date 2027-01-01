@@ -141,6 +141,7 @@ interface FavoriteImportWatcher {
 let favoriteImportWatcher: FavoriteImportWatcher | null = null;
 let pendingFavoriteImportStatus: FavoriteImportStatus | null = null;
 let favoriteImportStatusEventRevision = 0;
+let earlyTerminalStatus: FavoriteImportStatus | null = null;
 
 function dismissFavoriteImportStatus(status: FavoriteImportStatus): void {
     if (!status.runId || isBackendActive(status)) {
@@ -169,6 +170,7 @@ export function handleFavoriteImportStatusEvent(
         pendingFavoriteImportStatus =
             status.runId && isBackendActive(status) ? status : null;
         if (status.runId && !isBackendActive(status)) {
+            earlyTerminalStatus = status;
             dismissFavoriteImportStatus(status);
         }
         return;
@@ -258,6 +260,11 @@ function waitForFavoriteImport(
 ): Promise<FavoriteImportStatus> {
     return new Promise<FavoriteImportStatus>((resolve) => {
         pendingFavoriteImportStatus = null;
+        const status =
+            earlyTerminalStatus?.runId === initialStatus.runId
+                ? earlyTerminalStatus
+                : initialStatus;
+        earlyTerminalStatus = null;
         favoriteImportWatcher = {
             runId: initialStatus.runId,
             sessionId,
@@ -265,7 +272,7 @@ function waitForFavoriteImport(
             appliedItems: 0,
             resolve
         };
-        handleFavoriteImportStatusEvent(initialStatus);
+        handleFavoriteImportStatusEvent(status);
     });
 }
 

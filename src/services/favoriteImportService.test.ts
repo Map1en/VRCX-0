@@ -147,6 +147,40 @@ describe('favoriteImportService typed worker adapter', () => {
         });
     });
 
+    it('finishes an import whose result arrives before the start call returns', async () => {
+        const { useFavoriteImportStore } =
+            await import('@/state/favoriteImportStore');
+        const { handleFavoriteImportStatusEvent, processFavoriteImportList } =
+            await import('./favoriteImportService');
+        mocks.favoriteImportStart.mockImplementation(
+            async (input: FavoriteImportStartInput) => {
+                const completed = completedStatus(input);
+                handleFavoriteImportStatusEvent(completed);
+                return {
+                    ...completed,
+                    status: 'running',
+                    processed: 0,
+                    succeeded: 0,
+                    items: [],
+                    finishedAt: null
+                };
+            }
+        );
+        useFavoriteImportStore.getState().openDialog({
+            type: 'avatar',
+            input: AVATAR_ID
+        });
+
+        void processFavoriteImportList();
+
+        await vi.waitFor(() => {
+            expect(useFavoriteImportStore.getState()).toMatchObject({
+                loading: false,
+                rows: [{ id: AVATAR_ID, name: 'Avatar' }]
+            });
+        });
+    });
+
     it('clears page-owned state on close and dismisses a terminal backend result', async () => {
         const { useFavoriteImportStore } =
             await import('@/state/favoriteImportStore');
