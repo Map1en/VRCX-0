@@ -435,7 +435,7 @@ pub fn checked_vrc_image(xml_string: &str) -> Option<ScreenshotMetadata> {
 
 fn read_xmp(xml_string: &str, strict: bool) -> Option<ScreenshotMetadata> {
     let idx = xml_string.find("<x:xmpmeta")?;
-    let xml = &xml_string[idx..];
+    let xml = &xml_string[idx..].replace('&', "\0");
 
     let mut creator_tool: Option<String> = None;
     let mut author_name: Option<String> = None;
@@ -463,7 +463,11 @@ fn read_xmp(xml_string: &str, strict: bool) -> Option<ScreenshotMetadata> {
                 let text = e
                     .decode()
                     .ok()
-                    .and_then(|text| unescape(&text).ok().map(|text| text.into_owned()))
+                    .and_then(|text| {
+                        unescape(&text.replace('\0', "&"))
+                            .ok()
+                            .map(|text| text.into_owned())
+                    })
                     .unwrap_or_default();
                 if text.trim().is_empty() {
                     continue;
