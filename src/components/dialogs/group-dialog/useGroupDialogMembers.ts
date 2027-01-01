@@ -154,6 +154,7 @@ export function useGroupDialogMembers({
     }, [active, endpoint, groupId, staffRoleKey]);
 
     useEffect(() => {
+        setSearchError('');
         if (!active || !groupId || !isSearching) {
             searchRequestRef.current += 1;
             setSearchRows([]);
