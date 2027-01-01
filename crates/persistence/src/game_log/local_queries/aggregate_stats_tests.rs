@@ -183,6 +183,38 @@ fn user_stats_match_names_only_on_rows_without_a_user_id() -> Result<(), crate::
 }
 
 #[test]
+fn all_user_stats_keep_the_latest_last_seen_after_importing_an_older_log(
+) -> Result<(), crate::Error> {
+    let test_db = test_db("local-query-last-seen-import")?;
+    for created_at in ["2026-05-14T08:00:00.000Z", "2025-05-14T08:00:00.000Z"] {
+        write_batch(
+            &test_db.db,
+            &OwnerId::new("usr_test"),
+            &GameLogWriteBatch {
+                join_leave: vec![GameLogJoinLeaveEntry {
+                    created_at: created_at.into(),
+                    event_type: "OnPlayerLeft".into(),
+                    display_name: "Friend".into(),
+                    location: "wrld_alpha:1".into(),
+                    user_id: "usr_friend".into(),
+                    world_name: "Alpha World".into(),
+                    time: 60_000,
+                }],
+                ..Default::default()
+            },
+        )?;
+    }
+
+    let stats = rows(query(
+        &test_db.db,
+        "allUserStats",
+        json!({ "userIds": ["usr_friend"], "displayNames": [] }),
+    )?);
+    assert_eq!(row_texts(&stats, "lastSeen"), ["2026-05-14T08:00:00.000Z"]);
+    Ok(())
+}
+
+#[test]
 fn aggregate_and_lookup_queries_cover_group_world_player_and_dates() -> Result<(), crate::Error> {
     let test_db = test_db("local-query-aggregates")?;
     seed_fixture(&test_db.db)?;

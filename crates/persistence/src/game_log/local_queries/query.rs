@@ -714,12 +714,11 @@ pub fn game_log_query(
                 db.execute(
                     &format!(
                         "SELECT
-                                g.created_at,
+                                MAX(g.created_at) AS lastSeen,
                                 g.user_id,
                                 SUM(g.time) AS timeSpent,
                                 COUNT(DISTINCT g.location) AS joinCount,
-                                g.display_name,
-                                MAX(g.id) AS max_id
+                                g.display_name
                             FROM
                                 gamelog_join_leave g
                             WHERE
