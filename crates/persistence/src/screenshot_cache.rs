@@ -16,7 +16,7 @@ use crate::{Error, Result};
 const TAKEN_BY: &str = "(CASE WHEN json_valid(metadata_json)
     THEN COALESCE(json_extract(metadata_json, '$.author.id'), '') ELSE '' END)";
 
-pub const SCREENSHOT_LIBRARY_INDEX_VERSION: i64 = 3;
+pub const SCREENSHOT_LIBRARY_INDEX_VERSION: i64 = 2;
 
 #[derive(Clone, Debug)]
 pub struct ScreenshotLibraryEntry {
