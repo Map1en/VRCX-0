@@ -216,6 +216,7 @@ export function VRChatConfigDialog({
     const [cacheSize, setCacheSize] = useState('');
     const [cacheSizeBytes, setCacheSizeBytes] = useState(0);
     const [loading, setLoading] = useState(false);
+    const [configLoaded, setConfigLoaded] = useState(false);
 
     async function refreshCacheSize() {
         const cacheBytes = await commands
@@ -242,6 +243,7 @@ export function VRChatConfigDialog({
         const requestId = loadRequestRef.current + 1;
         loadRequestRef.current = requestId;
         setLoading(true);
+        setConfigLoaded(false);
         try {
             const [configJson] = await Promise.all([
                 readVrchatConfigFileSafe(),
@@ -255,6 +257,7 @@ export function VRChatConfigDialog({
                 picture_output_split_by_date: true,
                 ...parsed
             });
+            setConfigLoaded(true);
         } catch (error) {
             if (requestId !== loadRequestRef.current) {
                 return;
@@ -802,7 +805,7 @@ export function VRChatConfigDialog({
                     </Button>
                     <Button
                         type="button"
-                        disabled={loading}
+                        disabled={loading || !configLoaded}
                         onClick={() => {
                             handleSave();
                         }}
