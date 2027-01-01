@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use vrcx_0_application_activity::notification::NotificationRemoteFuture;
 use vrcx_0_application_activity::{
@@ -21,8 +22,8 @@ use crate::config::{
     HmdNotificationPosition, HmdNotificationStyle, HMD_NOTIFICATIONS_ENABLED_CONFIG_KEY,
     HMD_NOTIFICATION_AVATARS_CONFIG_KEY, HMD_NOTIFICATION_OPACITY_CONFIG_KEY,
     HMD_NOTIFICATION_POSITION_CONFIG_KEY, HMD_NOTIFICATION_START_MODE_CONFIG_KEY,
-    HMD_NOTIFICATION_STYLE_CONFIG_KEY, HMD_NOTIFICATION_TRACKER_DISCONNECT_CONFIG_KEY,
-    VR_OVERLAY_HIDE_PRIVATE_WORLDS_CONFIG_KEY,
+    HMD_NOTIFICATION_STYLE_CONFIG_KEY, HMD_NOTIFICATION_TIMEOUT_CONFIG_KEY,
+    HMD_NOTIFICATION_TRACKER_DISCONNECT_CONFIG_KEY, VR_OVERLAY_HIDE_PRIVATE_WORLDS_CONFIG_KEY,
 };
 use crate::tracker_watch::TrackerDisconnect;
 use crate::VrOverlayRuntimeServices;
@@ -382,5 +383,63 @@ fn tracker_disconnect_toasts_follow_their_own_switch_and_the_hmd_switch() {
         .unwrap();
     runtime.reconcile_current();
     runtime.deliver_tracker_disconnect_toast(disconnect);
+    assert_eq!(queued(), 0);
+}
+
+#[test]
+fn the_startup_notice_waits_for_a_quiet_moment_and_shows_once_per_steamvr_session() {
+    let (config, runtime) = test_runtime();
+    config
+        .set_bool(HMD_NOTIFICATIONS_ENABLED_CONFIG_KEY, true)
+        .unwrap();
+    config
+        .set_string(HMD_NOTIFICATION_START_MODE_CONFIG_KEY, "steamvr")
+        .unwrap();
+    config
+        .set_string(HMD_NOTIFICATION_TIMEOUT_CONFIG_KEY, "30000")
+        .unwrap();
+    let services = Arc::clone(runtime.services.as_ref().unwrap());
+    let runtime = VrOverlayRuntime::new_with_frame_producer_factory(
+        true,
+        Some(Arc::clone(&services)),
+        load_runtime_config(services.as_ref()),
+        Box::new(|| Box::<StaticWristFrameProducer>::default()),
+    );
+    runtime.update_process_status(false, true);
+    let start = Instant::now();
+    let advance = |seconds| {
+        runtime.advance_startup_notice(true, start + Duration::from_secs(seconds));
+    };
+    let queued = || runtime.hmd_toasts.lock().unwrap().len();
+
+    advance(0);
+    runtime.deliver_tracker_disconnect_toast(TrackerDisconnect {
+        count: 1,
+        battery_percent: None,
+    });
+    advance(5);
+    assert_eq!(queued(), 1);
+
+    runtime.clear_hmd_notifications();
+    advance(6);
+    assert_eq!(queued(), 1);
+
+    runtime.clear_hmd_notifications();
+    advance(60);
+    assert_eq!(queued(), 0);
+
+    runtime.update_process_status(false, false);
+    runtime.update_process_status(false, true);
+    advance(100);
+    advance(105);
+    assert_eq!(queued(), 1);
+
+    runtime.update_process_status(false, false);
+    config
+        .set_bool(HMD_NOTIFICATIONS_ENABLED_CONFIG_KEY, false)
+        .unwrap();
+    runtime.update_process_status(false, true);
+    advance(200);
+    advance(205);
     assert_eq!(queued(), 0);
 }

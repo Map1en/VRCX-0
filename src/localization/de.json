@@ -7461,6 +7461,7 @@
         }
     },
     "notifications": {
+        "startup_notice": "Benachrichtigungen erscheinen hier",
         "group_instance_opened": "Hat eine neue Instanz erstellt",
         "group_instance_opened_location": "Hat die neue Instanz {location} erstellt",
         "group_instances_opened": "Hat {count} neue Instanzen erstellt",

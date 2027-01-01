@@ -7528,6 +7528,7 @@
         }
     },
     "notifications": {
+        "startup_notice": "通知はここに表示されます",
         "has_joined": "参加",
         "has_left": "退出",
         "joined_with_others": "ほか {count} 人が参加",

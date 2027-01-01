@@ -7578,6 +7578,7 @@
         }
     },
     "notifications": {
+        "startup_notice": "Notifications will show up here",
         "has_joined": "Joined",
         "has_left": "Left",
         "joined_with_others": "Joined with {count} others",

@@ -7470,6 +7470,7 @@
         }
     },
     "notifications": {
+        "startup_notice": "알림이 여기에 표시됩니다",
         "has_joined": "입장",
         "has_left": "퇴장",
         "joined_with_others": "외 {count}명 입장",

@@ -121,6 +121,32 @@ impl VrOverlayRuntime {
         }
     }
 
+    pub(crate) fn advance_startup_notice(&self, headset_ready: bool, now: Instant) {
+        let config = self.current_runtime_config();
+        let is_shown = self.startup_notice.lock().is_ok_and(|notice| notice.shown);
+        if is_shown
+            || self.is_test_mode()
+            || !self.is_hmd_surface_active(config)
+            || !self.hmd_notifications_allowed()
+        {
+            return;
+        }
+        let is_due = self
+            .startup_notice
+            .lock()
+            .is_ok_and(|mut notice| notice.is_due(headset_ready, now));
+        if !is_due || self.hmd_toast_refresh_hint(now).is_some() {
+            return;
+        }
+        let timeout = Duration::from_millis(config.hmd.timeout_ms);
+        if self.enqueue_hmd_toast(startup_notice_entry(), now, timeout) {
+            if let Ok(mut notice) = self.startup_notice.lock() {
+                notice.shown = true;
+            }
+            self.reconcile_current();
+        }
+    }
+
     fn enqueue_hmd_toast(&self, entry: ActivityEntry, now: Instant, timeout: Duration) -> bool {
         let Ok(mut queue) = self.hmd_toasts.lock() else {
             return false;
@@ -381,6 +407,25 @@ fn tracker_disconnect_entry(disconnect: TrackerDisconnect) -> ActivityEntry {
         content: ActivityContent {
             title: ActivityText::message(OverlayMessage::notifications_tracker_title()),
             body: ActivityText::message(body),
+            ..ActivityContent::default()
+        },
+        actor_relation: ActivityActorRelation::None,
+    }
+}
+
+fn startup_notice_entry() -> ActivityEntry {
+    let created_at = Utc::now().to_rfc3339();
+    ActivityEntry {
+        sequence: 0,
+        source_id: format!("vrcx-0-startup-notice:{created_at}"),
+        kind: ActivityKind::Event,
+        category: ActivityCategory::CurrentInstance,
+        created_at,
+        actor_user_id: String::new(),
+        actor_display_name: String::new(),
+        content: ActivityContent {
+            title: ActivityText::literal("VRCX-0"),
+            body: ActivityText::message(OverlayMessage::notifications_startup_notice()),
             ..ActivityContent::default()
         },
         actor_relation: ActivityActorRelation::None,

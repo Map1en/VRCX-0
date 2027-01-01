@@ -8,6 +8,7 @@ mod manager;
 mod runtime;
 mod service;
 mod services;
+mod startup_notice;
 pub mod surfaces;
 mod test_preview;
 mod tracker_watch;

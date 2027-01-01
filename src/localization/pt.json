@@ -7466,6 +7466,7 @@
         }
     },
     "notifications": {
+        "startup_notice": "As notificações vão aparecer aqui",
         "group_instance_opened": "Criou uma nova instância",
         "group_instance_opened_location": "Criou a nova instância {location}",
         "group_instances_opened": "Criou {count} novas instâncias",

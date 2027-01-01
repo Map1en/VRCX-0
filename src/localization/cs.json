@@ -7507,6 +7507,7 @@
         }
     },
     "notifications": {
+        "startup_notice": "Oznámení se budou zobrazovat tady",
         "group_instance_opened": "Vytvořena nová instance",
         "group_instance_opened_location": "Vytvořena nová instance {location}",
         "group_instances_opened": "Vytvořeny nové instance ({count})",

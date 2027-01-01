@@ -7558,6 +7558,7 @@
         }
     },
     "notifications": {
+        "startup_notice": "通知会显示在这里",
         "has_joined": "加入房间",
         "has_left": "离开房间",
         "joined_with_others": "加入房间（另有 {count} 人）",

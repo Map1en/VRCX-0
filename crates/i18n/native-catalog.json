@@ -245,6 +245,10 @@
                     "source": "notifications.video_play_title"
                 },
                 {
+                    "key": "notifications.startup_notice",
+                    "source": "notifications.startup_notice"
+                },
+                {
                     "key": "notifications.tracker_title",
                     "source": "notifications.tracker_title"
                 },

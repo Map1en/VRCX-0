@@ -20,6 +20,7 @@ use super::{
     eligibility::{VrOverlayEligibility, WristOverlayStartMode},
     manager::VrOverlayManager,
     service::HostVrOverlayService,
+    startup_notice::StartupNotice,
     surfaces::hmd_toast::HmdToastState,
     tracker_watch::{TrackerDisconnect, TrackerWatch},
 };
@@ -126,6 +127,7 @@ pub struct VrOverlayRuntime {
     refresh_wake: Arc<RefreshWake>,
     devices: Mutex<Vec<VrDeviceSnapshot>>,
     tracker_watch: Mutex<TrackerWatch>,
+    pub(crate) startup_notice: Mutex<StartupNotice>,
     pub(crate) hmd_toasts: Mutex<VecDeque<HmdToastState>>,
     pub(crate) avatar_bitmap_cache: Arc<AvatarBitmapCache>,
     pub(crate) manager: Mutex<VrOverlayManager<HostVrOverlayService>>,
@@ -240,6 +242,7 @@ impl VrOverlayRuntime {
             refresh_wake: Arc::new(RefreshWake::new()),
             devices: Mutex::new(Vec::new()),
             tracker_watch: Mutex::new(TrackerWatch::default()),
+            startup_notice: Mutex::new(StartupNotice::default()),
             hmd_toasts: Mutex::new(VecDeque::new()),
             avatar_bitmap_cache: Arc::new(AvatarBitmapCache::new()),
             frame_producer_factory,
@@ -302,6 +305,9 @@ impl VrOverlayRuntime {
                     }
                 }
                 runtime.report_hmd_afk();
+                if runtime.is_running() {
+                    runtime.advance_startup_notice(runtime.is_headset_ready(), Instant::now());
+                }
             }
             runtime.clear_refresh_thread_id();
         });
@@ -434,6 +440,11 @@ impl VrOverlayRuntime {
         }
         self.steamvr_running
             .store(steamvr_running, Ordering::Release);
+        if !steamvr_running {
+            if let Ok(mut notice) = self.startup_notice.lock() {
+                *notice = StartupNotice::default();
+            }
+        }
         self.reconcile(true, false);
     }
 
@@ -465,6 +476,14 @@ impl VrOverlayRuntime {
         if self.hmd_afk.swap(is_hmd_afk, Ordering::AcqRel) != is_hmd_afk {
             services.set_hmd_afk(is_hmd_afk);
         }
+    }
+
+    fn is_headset_ready(&self) -> bool {
+        self.manager.lock().is_ok_and(|manager| {
+            manager
+                .hmd_user_present()
+                .unwrap_or_else(|| manager.active_backend() == Some("openxr"))
+        })
     }
 
     fn config_generation_advanced(&self) -> bool {

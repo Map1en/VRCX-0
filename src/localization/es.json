@@ -7514,6 +7514,7 @@
         }
     },
     "notifications": {
+        "startup_notice": "Las notificaciones aparecerán aquí",
         "group_instance_opened": "Ha creado una nueva instancia",
         "group_instance_opened_location": "Ha creado la nueva instancia {location}",
         "group_instances_opened": "Ha creado {count} instancias nuevas",

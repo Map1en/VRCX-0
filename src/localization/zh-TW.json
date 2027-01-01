@@ -7549,6 +7549,7 @@
         }
     },
     "notifications": {
+        "startup_notice": "通知會顯示在這裡",
         "has_joined": "加入房間",
         "has_left": "離開房間",
         "joined_with_others": "加入房間（另有 {count} 人）",

@@ -7502,6 +7502,7 @@
         }
     },
     "notifications": {
+        "startup_notice": "Уведомления будут появляться здесь",
         "group_instance_opened": "Создан новый инстанс",
         "group_instance_opened_location": "Создан новый инстанс {location}",
         "group_instances_opened": "Созданы новые инстансы ({count})",
