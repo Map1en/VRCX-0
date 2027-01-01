@@ -190,6 +190,31 @@ describe('userDialogTabService', () => {
         ]);
     });
 
+    it('passes a refetch on to the group and world repositories', async () => {
+        const getUserGroups = vi.fn(async () => []);
+        const getAllWorldsByUser = vi.fn(async () => []);
+        const fakeRepositories = repositories({
+            groupProfileRepository: { getUserGroups },
+            worldProfileRepository: { getAllWorldsByUser }
+        });
+
+        for (const tab of ['groups', 'worlds'] as const) {
+            await loadUserDialogTabData({
+                tab,
+                userId: 'usr_target',
+                refetch: true,
+                repositories: fakeRepositories
+            });
+        }
+
+        expect(getUserGroups).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ userId: 'usr_target', force: true })
+        );
+        expect(getAllWorldsByUser).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ userId: 'usr_target', force: true })
+        );
+    });
+
     it('loads current-user avatars through the My Avatars repository', async () => {
         let request = null;
         const fakeRepositories = repositories({
