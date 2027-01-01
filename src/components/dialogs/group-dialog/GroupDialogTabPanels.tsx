@@ -2,6 +2,7 @@ import { ChevronRightIcon, EyeIcon, ImageIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { CopyTextContextMenu } from '@/components/CopyTextContextMenu';
 import { EconomyStoreListings } from '@/components/economy/EconomyStoreListings';
 import { FreezeWhenHidden } from '@/components/FreezeWhenHidden';
 import {
@@ -318,12 +319,14 @@ export function GroupDialogTabPanels({
                                     action={action}
                                 >
                                     {meta}
-                                    <ExpandableText
-                                        lines={4}
-                                        className="text-muted-foreground text-sm"
-                                    >
-                                        {text}
-                                    </ExpandableText>
+                                    <CopyTextContextMenu text={text}>
+                                        <ExpandableText
+                                            lines={4}
+                                            className="text-muted-foreground text-sm"
+                                        >
+                                            {text}
+                                        </ExpandableText>
+                                    </CopyTextContextMenu>
                                     {error}
                                 </GroupOverviewSection>
                             )}

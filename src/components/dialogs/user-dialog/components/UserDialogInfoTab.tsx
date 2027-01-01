@@ -10,6 +10,7 @@ import { memo, type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { shallow } from 'zustand/shallow';
 
+import { CopyTextContextMenu } from '@/components/CopyTextContextMenu';
 import { formatCredits } from '@/components/economy/economyDisplay';
 import { useEconomyBalance } from '@/components/economy/useEconomyBalance';
 import { AvatarInfoLine } from '@/components/feed/FeedAvatarInfoLine';
@@ -787,7 +788,9 @@ export function UserDialogBioPanel({
                 >
                     {meta}
                     <div className="min-w-0">
-                        <TextScroll className="min-w-0">{text}</TextScroll>
+                        <CopyTextContextMenu text={text}>
+                            <TextScroll className="min-w-0">{text}</TextScroll>
+                        </CopyTextContextMenu>
                         {error}
                     </div>
                 </InfoPanel>
