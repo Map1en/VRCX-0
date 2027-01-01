@@ -244,6 +244,48 @@ describe('ScreenshotGalleryView folder tree', () => {
             })
         ).toHaveLength(1);
     });
+
+    it('lists year groups and their months from oldest to newest', () => {
+        const monthFolder = (name: string, imageCount: number) => ({
+            path: `C:\\VRChat\\${name}`,
+            parentPath: 'C:\\VRChat',
+            name,
+            imageCount,
+            totalImageCount: imageCount,
+            latestModifiedAt: 1
+        });
+        render(
+            <GalleryHarness
+                folderTree={{
+                    rootPath: 'C:\\VRChat',
+                    folders: [
+                        folderTree.folders[0],
+                        monthFolder('2026-01', 30),
+                        monthFolder('2026-02', 3),
+                        monthFolder('2024-01', 10),
+                        monthFolder('2024-02', 1),
+                        monthFolder('2025-01', 20),
+                        monthFolder('2025-02', 2)
+                    ]
+                }}
+                images={[]}
+                selectedFolder="C:\VRChat\2024-01"
+                onDeleteSelection={() => undefined}
+            />
+        );
+
+        const yearKey = 'dialog.screenshot_metadata.year_group';
+        expect(
+            screen
+                .getAllByRole('button', { name: yearKey })
+                .map((button) => button.textContent)
+        ).toEqual([`${yearKey}11`, `${yearKey}22`, `${yearKey}33`]);
+        expect(
+            screen
+                .getAllByRole('button', { name: /^2024-/ })
+                .map((button) => button.textContent)
+        ).toEqual(['2024-0110', '2024-021']);
+    });
 });
 
 function galleryImage(

@@ -262,9 +262,6 @@ function groupChildrenByYear(
             passthrough.push(...months);
             continue;
         }
-        months.sort((left, right) =>
-            String(right.name || '').localeCompare(String(left.name || ''))
-        );
         groups.push({
             path: `${parent.path}::year:${year}`,
             parentPath: parent.path,
@@ -287,9 +284,6 @@ function groupChildrenByYear(
         return parent.children;
     }
 
-    groups.sort((left, right) =>
-        String(right.name || '').localeCompare(String(left.name || ''))
-    );
     passthrough.sort((left, right) =>
         String(left.name || '').localeCompare(String(right.name || ''))
     );
