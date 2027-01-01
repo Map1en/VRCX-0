@@ -10,7 +10,7 @@ pub use filesystem::{
     cleanup_manifest_size, cleanup_migrated_data, clear_data_dir_migration_staging,
     copy_frozen_database_to_staging, copy_frozen_database_to_staging_cancellable,
     data_dir_available_space, data_dir_migration_required_bytes, finalize_data_dir_migration,
-    install_staged_data_dir_database,
+    install_staged_data_dir_database, rollback_installed_data_dir_database,
 };
 pub use journal::{
     has_pending_data_dir_migration, migration_journal_path, read_data_dir_cleanup_pending,

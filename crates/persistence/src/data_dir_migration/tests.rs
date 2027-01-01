@@ -306,6 +306,61 @@ fn replacing_existing_profile_preserves_target_files() -> Result<()> {
     Ok(())
 }
 
+fn target_with_profile_and_staged_database(dir: &TestDir) -> Result<std::path::PathBuf> {
+    let target = dir.path.join("target");
+    let staging = target.join(DATA_DIR_MIGRATION_STAGING_DIRECTORY);
+    fs::create_dir_all(&staging)?;
+    fs::create_dir(target.join("ScreenshotThumbs"))?;
+    fs::write(target.join("VRCX-0.sqlite3"), b"old-database")?;
+    fs::write(target.join("VRCX-0.json"), b"old-config")?;
+    fs::write(target.join("ScreenshotThumbs").join("old.webp"), b"old")?;
+    fs::write(staging.join("VRCX-0.sqlite3"), b"new-database")?;
+    fs::write(staging.join("VRCX-0.sqlite3-wal"), b"new-wal")?;
+    Ok(target)
+}
+
+fn assert_target_profile_restored(target: &Path) -> Result<()> {
+    assert_eq!(fs::read(target.join("VRCX-0.sqlite3"))?, b"old-database");
+    assert_eq!(fs::read(target.join("VRCX-0.json"))?, b"old-config");
+    assert_eq!(
+        fs::read(target.join("ScreenshotThumbs").join("old.webp"))?,
+        b"old"
+    );
+    assert!(!target.join("VRCX-0.sqlite3-wal").exists());
+    for entry in fs::read_dir(target)? {
+        assert!(!entry?
+            .file_name()
+            .to_string_lossy()
+            .starts_with(DATA_DIR_MIGRATION_REPLACED_PREFIX));
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+#[test]
+fn target_profile_is_restored_when_one_of_its_files_is_in_use() -> Result<()> {
+    let dir = TestDir::new("replace-in-use");
+    let target = target_with_profile_and_staged_database(&dir)?;
+    let in_use = fs::File::open(target.join("ScreenshotThumbs").join("old.webp"))?;
+
+    assert!(install_staged_data_dir_database(&target, true).is_err());
+
+    drop(in_use);
+    assert_target_profile_restored(&target)
+}
+
+#[test]
+fn rolling_back_an_installed_database_restores_the_target_profile() -> Result<()> {
+    let dir = TestDir::new("replace-rollback");
+    let target = target_with_profile_and_staged_database(&dir)?;
+    let replaced = install_staged_data_dir_database(&target, true)?;
+    assert_eq!(fs::read(target.join("VRCX-0.sqlite3"))?, b"new-database");
+
+    rollback_installed_data_dir_database(&target, replaced.as_deref())?;
+
+    assert_target_profile_restored(&target)
+}
+
 #[test]
 fn finalize_is_idempotent_copies_best_effort_data_and_removes_only_pure_caches() -> Result<()> {
     let dir = TestDir::new("finalize");

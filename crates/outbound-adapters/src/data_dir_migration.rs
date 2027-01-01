@@ -16,10 +16,10 @@ use vrcx_0_persistence::data_dir_migration::{
     copy_frozen_database_to_staging_cancellable, dismiss_data_dir_cleanup,
     has_pending_data_dir_migration, install_staged_data_dir_database,
     read_data_dir_cleanup_pending, read_data_dir_cleanup_pendings,
-    remove_pending_data_dir_migration, take_data_dir_migration_result,
-    write_data_dir_cleanup_pending, write_pending_data_dir_migration, DataDirCleanupPending,
-    DataDirCleanupReport, DataDirMigrationResult, DataDirMigrationTargetState,
-    PendingDataDirMigration,
+    remove_pending_data_dir_migration, rollback_installed_data_dir_database,
+    take_data_dir_migration_result, write_data_dir_cleanup_pending,
+    write_pending_data_dir_migration, DataDirCleanupPending, DataDirCleanupReport,
+    DataDirMigrationResult, DataDirMigrationTargetState, PendingDataDirMigration,
 };
 use vrcx_0_persistence::profile_backup::has_pending_profile_restore;
 use vrcx_0_persistence::{DatabaseService, SqliteErrorCategory};
@@ -260,23 +260,17 @@ impl LocalDataDirMigrationPort {
             }
         };
         if self.inner.cancel_requested.load(Ordering::Acquire) {
-            return self.abort_after_freeze(
-                &target_dir,
-                DataDirMigrationErrorCode::CommitFailed,
-                true,
-            );
+            return self.abort_after_install(&target_dir, replaced_dir.as_deref(), true);
         }
         journal.mark_switched(
             &copied,
-            replaced_dir.map(|path| path.to_string_lossy().into_owned()),
+            replaced_dir
+                .as_ref()
+                .map(|path| path.to_string_lossy().into_owned()),
         );
         if let Err(error) = write_pending_data_dir_migration(&self.inner.control_dir, &journal) {
             tracing::warn!(error = %error, "failed to advance data directory migration journal");
-            return self.abort_after_freeze(
-                &target_dir,
-                DataDirMigrationErrorCode::CommitFailed,
-                false,
-            );
+            return self.abort_after_install(&target_dir, replaced_dir.as_deref(), false);
         }
 
         self.update_status(
@@ -455,6 +449,25 @@ impl LocalDataDirMigrationPort {
     fn cancel_before_freeze(&self, target_dir: &Path) -> DataDirMigrationActionOutcome {
         let _ = remove_pending_data_dir_migration(&self.inner.control_dir);
         self.cancelled(target_dir)
+    }
+
+    fn abort_after_install(
+        &self,
+        target_dir: &Path,
+        replaced_dir: Option<&Path>,
+        cancelled: bool,
+    ) -> DataDirMigrationActionOutcome {
+        // A journal that is still on disk may point the next start at the installed database.
+        let rollback = remove_pending_data_dir_migration(&self.inner.control_dir)
+            .and_then(|()| rollback_installed_data_dir_database(target_dir, replaced_dir));
+        if let Err(error) = rollback {
+            tracing::error!(error = %error, "failed to restore the migration target profile");
+        }
+        self.abort_after_freeze(
+            target_dir,
+            DataDirMigrationErrorCode::CommitFailed,
+            cancelled,
+        )
     }
 
     fn abort_after_freeze(

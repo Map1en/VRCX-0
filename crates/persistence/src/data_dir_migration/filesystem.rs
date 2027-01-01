@@ -179,21 +179,55 @@ pub fn install_staged_data_dir_database(
             target_db.display()
         )));
     }
-    fs::rename(&staged_db, &target_db)?;
-    let staged_wal = staging.join(format!("{PROFILE_DATABASE_FILE}-wal"));
-    if staged_wal.exists() {
-        fs::rename(
-            &staged_wal,
-            target_dir.join(format!("{PROFILE_DATABASE_FILE}-wal")),
-        )?;
-    }
-    sync_directory_durable(target_dir)?;
-    sync_directory_durable(&staging)?;
-    if fs::read_dir(&staging)?.next().transpose()?.is_none() {
-        fs::remove_dir(&staging)?;
-        sync_directory_durable(target_dir)?;
+    if let Err(error) = move_staged_database(&staging, target_dir) {
+        if let Err(rollback_error) =
+            rollback_installed_data_dir_database(target_dir, replaced_dir.as_deref())
+        {
+            tracing::error!(error = %rollback_error, "failed to restore the migration target profile");
+        }
+        return Err(error);
     }
     Ok(replaced_dir)
+}
+
+fn move_staged_database(staging: &Path, target_dir: &Path) -> Result<()> {
+    fs::rename(
+        staging.join(PROFILE_DATABASE_FILE),
+        target_dir.join(PROFILE_DATABASE_FILE),
+    )?;
+    let wal_file = format!("{PROFILE_DATABASE_FILE}-wal");
+    let staged_wal = staging.join(&wal_file);
+    if staged_wal.exists() {
+        fs::rename(&staged_wal, target_dir.join(&wal_file))?;
+    }
+    sync_directory_durable(target_dir)?;
+    sync_directory_durable(staging)?;
+    if fs::read_dir(staging)?.next().transpose()?.is_none() {
+        fs::remove_dir(staging)?;
+        sync_directory_durable(target_dir)?;
+    }
+    Ok(())
+}
+
+pub fn rollback_installed_data_dir_database(
+    target_dir: &Path,
+    replaced_dir: Option<&Path>,
+) -> Result<()> {
+    remove_known_path(&target_dir.join(PROFILE_DATABASE_FILE))?;
+    remove_known_path(&target_dir.join(format!("{PROFILE_DATABASE_FILE}-wal")))?;
+    if let Some(replaced_dir) = replaced_dir {
+        restore_replaced_directory(target_dir, replaced_dir)?;
+    }
+    sync_directory_durable(target_dir)
+}
+
+fn restore_replaced_directory(target_dir: &Path, replaced_dir: &Path) -> Result<()> {
+    for entry in fs::read_dir(replaced_dir)? {
+        let entry = entry?;
+        fs::rename(entry.path(), target_dir.join(entry.file_name()))?;
+    }
+    fs::remove_dir(replaced_dir)?;
+    sync_directory_durable(target_dir)
 }
 
 pub fn finalize_data_dir_migration(
@@ -386,7 +420,12 @@ fn move_existing_profile_to_replaced_directory(target_dir: &Path) -> Result<Opti
     }
     create_private_directory(&replaced_dir)?;
     for (source, name) in entries {
-        fs::rename(source, replaced_dir.join(name))?;
+        if let Err(error) = fs::rename(source, replaced_dir.join(name)) {
+            if let Err(restore_error) = restore_replaced_directory(target_dir, &replaced_dir) {
+                tracing::error!(error = %restore_error, "failed to restore the migration target profile");
+            }
+            return Err(error.into());
+        }
     }
     sync_directory_durable(&replaced_dir)?;
     sync_directory_durable(target_dir)?;
