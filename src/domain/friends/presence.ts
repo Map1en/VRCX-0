@@ -87,6 +87,19 @@ export function presenceOf(value: unknown): PresenceView | null {
         : null;
 }
 
+// VRChat reports everyone who is not a friend as offline, but still sends the status they chose.
+export function withoutMaskedPresence<T extends Record<string, unknown>>(
+    profile: T
+): T {
+    const status = userStatusFromValue(profile.status);
+    return profile.isFriend === false &&
+        presenceOf(profile)?.kind === 'offline' &&
+        status &&
+        status !== 'offline'
+        ? { ...profile, $presence: undefined }
+        : profile;
+}
+
 function hollowStatusDotClassName(status: string): string {
     switch (status) {
         case 'join me':

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { SOLID_USER_STATUS_DOT_CLASS_NAMES } from '@/shared/utils/friendStatus';
 import { useShellStore } from '@/state/shellStore';
 import { activePresence } from '@/test/presenceFixtures';
 
@@ -250,6 +251,36 @@ describe('userDialogViewData', () => {
         expect(summary.friendNumber).toBe(42);
         expect(summary.presenceActivityAt).toBe('2026-01-03T04:05:06');
         expect(summary.relationshipHistory).toEqual([]);
+    });
+
+    it('shows the chosen status of a non-friend that VRChat reports as offline', () => {
+        const summarize = (profile: Record<string, unknown>) =>
+            buildUserDialogProfileSummary({
+                profile: {
+                    id: 'usr_other',
+                    isFriend: false,
+                    $presence: { kind: 'offline', sinceMs: null },
+                    ...profile
+                },
+                userStats: {},
+                isCurrentUser: false,
+                vrchatConfigConstants: {},
+                currentUserSnapshot: null
+            });
+
+        const online = summarize({ status: 'ask me' });
+        expect(online.statusStateText).toBe('ask me');
+        expect(online.statusDotClassName).toBe(
+            SOLID_USER_STATUS_DOT_CLASS_NAMES['ask me']
+        );
+        for (const profile of [
+            { status: 'offline' },
+            { status: 'ask me', isFriend: true }
+        ]) {
+            expect(summarize(profile).statusDotClassName).toBe(
+                SOLID_USER_STATUS_DOT_CLASS_NAMES.offline
+            );
+        }
     });
 
     it('splits own, mutual and remaining groups with their limits', () => {

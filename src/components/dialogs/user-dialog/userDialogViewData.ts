@@ -1,4 +1,9 @@
-import { presenceOf, presenceOnlineForMs } from '@/domain/friends/presence';
+import {
+    presenceOf,
+    presenceOnlineForMs,
+    userStatusDotClassName,
+    withoutMaskedPresence
+} from '@/domain/friends/presence';
 import { normalizeUserRelationshipHistory } from '@/services/userDialogSessionCacheService';
 
 import { formatPreviousInstanceCount } from '../previous-instances-table/previousInstancesRows';
@@ -401,7 +406,11 @@ export function buildUserDialogProfileSummary({
                 : entry.displayName
         )
         .join('\n');
-    const statusStateText = resolveStatusStateText(profile);
+    const statusProfile = isCurrentUser
+        ? profile
+        : withoutMaskedPresence(profile);
+    const statusStateText = resolveStatusStateText(statusProfile);
+    const statusDotClassName = userStatusDotClassName(statusProfile);
     const userTimeSpent =
         Number(
             userStats.timeSpent ?? profile.timeSpent ?? profile.$timeSpent ?? 0
@@ -437,6 +446,7 @@ export function buildUserDialogProfileSummary({
     return {
         previousDisplayNames,
         previousDisplayNamesTitle,
+        statusDotClassName,
         statusStateText,
         userTimeSpent,
         userJoinCount,
