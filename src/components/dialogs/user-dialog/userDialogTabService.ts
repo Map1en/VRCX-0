@@ -60,6 +60,7 @@ export type UserDialogRepositories = {
         getUserGroups(input: {
             userId?: string;
             endpoint?: string;
+            force?: boolean;
         }): Promise<unknown[]>;
     };
     userProfileRepository: {
@@ -90,6 +91,7 @@ export type UserDialogRepositories = {
             sort?: WorldSearchSort;
             order?: QueryOrder;
             releaseStatus?: ReleaseStatusFilter;
+            force?: boolean;
         }): Promise<unknown[]>;
     };
 };
@@ -220,7 +222,8 @@ export async function loadUserDialogTabData({
     if (tab === 'groups') {
         const rows = await repositories.groupProfileRepository.getUserGroups({
             userId,
-            endpoint
+            endpoint,
+            force: refetch
         });
         return { rows: recordRows(rows), favoriteWorldGroups: [] };
     }
@@ -232,7 +235,8 @@ export async function loadUserDialogTabData({
                 endpoint,
                 sort: worldSort,
                 order: worldOrder,
-                releaseStatus: userId === currentUserId ? 'all' : 'public'
+                releaseStatus: userId === currentUserId ? 'all' : 'public',
+                force: refetch
             });
         return { rows: recordRows(rows), favoriteWorldGroups: [] };
     }

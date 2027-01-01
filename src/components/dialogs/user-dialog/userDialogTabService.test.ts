@@ -103,7 +103,7 @@ describe('userDialogTabService', () => {
     });
 
     it('requests mutual friends, groups, and worlds with the viewed user context', async () => {
-        const calls: Array<[string, Record<string, string>]> = [];
+        const calls: Array<[string, Record<string, string | boolean>]> = [];
         const fakeRepositories = repositories({
             userProfileRepository: {
                 getAllMutualFriends: async (params) => {
@@ -170,7 +170,11 @@ describe('userDialogTabService', () => {
             ],
             [
                 'groups',
-                { userId: 'usr_target', endpoint: 'https://api.example.test' }
+                {
+                    userId: 'usr_target',
+                    endpoint: 'https://api.example.test',
+                    force: false
+                }
             ],
             [
                 'worlds',
@@ -179,7 +183,8 @@ describe('userDialogTabService', () => {
                     endpoint: 'https://api.example.test',
                     sort: 'updated',
                     order: 'descending',
-                    releaseStatus: 'public'
+                    releaseStatus: 'public',
+                    force: false
                 }
             ]
         ]);
