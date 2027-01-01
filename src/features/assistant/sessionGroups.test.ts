@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SessionSummary } from '@/domain/assistant/types';
 
@@ -15,6 +15,26 @@ function session(id: string, updatedAt: Date, pinned = false): SessionSummary {
 }
 
 describe('groupSessions', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('uses local midnights across short and long days', () => {
+        vi.stubEnv('TZ', 'America/New_York');
+        const bucket = (now: string, updated: string) =>
+            groupSessions(
+                [session('chat', new Date(updated))],
+                new Date(now)
+            )[0].key;
+
+        expect(bucket('2026-03-09T12:00', '2026-03-07T23:30')).toBe('week');
+        expect(bucket('2026-11-02T12:00', '2026-11-01T00:30')).toBe(
+            'yesterday'
+        );
+        expect(bucket('2026-03-09T12:00', '2026-03-02T23:30')).toBe('older');
+        expect(bucket('2026-11-02T12:00', '2026-10-27T00:30')).toBe('week');
+    });
+
     it('puts pinned first, then buckets by local day, keeping list order', () => {
         const now = new Date(2026, 10, 3, 9, 0);
         const at = (days: number, hour = 12) =>
