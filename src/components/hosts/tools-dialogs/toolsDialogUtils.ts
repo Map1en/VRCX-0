@@ -131,7 +131,10 @@ export function normalizeExportMemo(value: unknown) {
 }
 
 export function truncateExportMemo(value: unknown) {
-    return normalizeExportMemo(value).slice(0, 256);
+    // A cut through an emoji leaves half a character that the backend rejects.
+    return normalizeExportMemo(value)
+        .slice(0, 256)
+        .replace(/[\uD800-\uDBFF]$/, '');
 }
 
 export function selectedDateKey(value?: Date | number | string | null) {
