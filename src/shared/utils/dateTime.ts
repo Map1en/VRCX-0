@@ -69,8 +69,8 @@ export function timestampMsFromValue(value: unknown) {
         return 0;
     }
     const numberValue = Number(value);
-    if (Number.isFinite(numberValue) && numberValue > 0) {
-        return numberValue;
+    if (Number.isFinite(numberValue)) {
+        return numberValue > 0 ? numberValue : 0;
     }
     const parsed = Date.parse(String(value));
     return Number.isFinite(parsed) ? parsed : 0;

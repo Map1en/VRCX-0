@@ -29,6 +29,16 @@ describe('FriendInstanceTimer', () => {
         vi.useRealTimers();
     });
 
+    it.each([0, '0', -1, '-1'])(
+        'shows no elapsed time for an unknown join timestamp (%s)',
+        (epoch) => {
+            const { container } = render(<FriendInstanceTimer epoch={epoch} />);
+            expect(container.querySelector('.tabular-nums')?.textContent).toBe(
+                '-'
+            );
+        }
+    );
+
     it.each(['default', 'short'] as const)(
         'counts up in 30-second buckets, then in whole minutes with %s format',
         async (format) => {
