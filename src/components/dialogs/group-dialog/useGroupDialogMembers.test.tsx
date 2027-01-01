@@ -154,6 +154,46 @@ describe('useGroupDialogMembers', () => {
         ]);
     });
 
+    it('clears a failed search error when the next search starts or the search is cleared', async () => {
+        mocks.getGroupMembers.mockResolvedValue(page(0, 100));
+        mocks.getGroupMembersSearch
+            .mockRejectedValueOnce(new Error('rate limited'))
+            .mockResolvedValueOnce([member(4242)])
+            .mockRejectedValueOnce(new Error('rate limited'));
+
+        const { result } = renderHook(() =>
+            useGroupDialogMembers({
+                endpoint: 'api',
+                groupId: 'grp_1',
+                active: true,
+                totalCount: 5000,
+                staffRoleIds: [],
+                seedRows: []
+            })
+        );
+        await waitFor(() => expect(result.current.model.status).toBe('ready'));
+        const search = async (query: string) => {
+            act(() => result.current.setQuery(query));
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(300);
+            });
+        };
+
+        await search('Map1');
+        expect(result.current.model.error).toBe('rate limited');
+
+        await search('Map1en');
+        expect(result.current.model.error).toBe('');
+        expect(result.current.model.rows.map((row) => row.userId)).toEqual([
+            'usr_4242'
+        ]);
+
+        await search('Snow');
+        expect(result.current.model.error).toBe('rate limited');
+        act(() => result.current.setQuery(''));
+        expect(result.current.model.error).toBe('');
+    });
+
     it('loads staff by management role alongside the first page and dedupes across roles', async () => {
         mocks.getGroupMembers.mockImplementation(
             async ({ roleId, offset }: { roleId?: string; offset: number }) => {
