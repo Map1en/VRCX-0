@@ -445,48 +445,63 @@ fn read_xmp(xml_string: &str, strict: bool) -> Option<ScreenshotMetadata> {
     let mut world_id: Option<String> = None;
     let mut world_display_name: Option<String> = None;
 
-    use quick_xml::escape::unescape;
+    use quick_xml::escape::resolve_predefined_entity;
     use quick_xml::events::Event;
     use quick_xml::Reader;
 
     let mut reader = Reader::from_str(xml);
     let mut current_tag = String::new();
+    let mut text = String::new();
     let mut buf = Vec::new();
 
     loop {
-        match reader.read_event_into(&mut buf) {
+        let finished = match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e)) => {
                 let name = String::from_utf8_lossy(e.local_name().as_ref()).into_owned();
                 current_tag = name;
+                text.clear();
+                continue;
             }
             Ok(Event::Text(ref e)) => {
-                let text = e
+                text.push_str(&e.decode().unwrap_or_default());
+                continue;
+            }
+            Ok(Event::GeneralRef(ref e)) => {
+                if let Ok(Some(character)) = e.resolve_char_ref() {
+                    text.push(character);
+                } else if let Some(character) = e
                     .decode()
                     .ok()
-                    .and_then(|text| unescape(&text).ok().map(|text| text.into_owned()))
-                    .unwrap_or_default();
-                if text.trim().is_empty() {
-                    continue;
+                    .and_then(|name| resolve_predefined_entity(&name))
+                {
+                    text.push_str(character);
                 }
-                match current_tag.as_str() {
-                    "CreatorTool" => creator_tool = Some(text),
-                    "Author" => author_name = Some(text),
-                    "DateTime" => date_time = Some(text),
-                    "li" if note.is_none() => {
-                        note = Some(text);
-                    }
-                    "WorldID" | "World" if world_id.is_none() => {
-                        world_id = Some(text);
-                    }
-                    "WorldDisplayName" => world_display_name = Some(text),
-                    "AuthorID" => author_id = Some(text),
-                    _ => {}
-                }
+                continue;
             }
-            Ok(Event::End(e)) if e.name().as_ref() == b"x:xmpmeta" => break,
+            Ok(Event::End(ref e)) => e.name().as_ref() == b"x:xmpmeta",
             Ok(Event::Eof) | Err(_) if strict => return None,
-            Ok(Event::Eof) | Err(_) => break,
-            _ => {}
+            Ok(Event::Eof) | Err(_) => true,
+            _ => continue,
+        };
+        let text = std::mem::take(&mut text);
+        if !text.trim().is_empty() {
+            match current_tag.as_str() {
+                "CreatorTool" => creator_tool = Some(text),
+                "Author" => author_name = Some(text),
+                "DateTime" => date_time = Some(text),
+                "li" if note.is_none() => {
+                    note = Some(text);
+                }
+                "WorldID" | "World" if world_id.is_none() => {
+                    world_id = Some(text);
+                }
+                "WorldDisplayName" => world_display_name = Some(text),
+                "AuthorID" => author_id = Some(text),
+                _ => {}
+            }
+        }
+        if finished {
+            break;
         }
         buf.clear();
     }

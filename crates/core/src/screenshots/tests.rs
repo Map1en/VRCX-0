@@ -55,6 +55,25 @@ fn parse_vrc_image_prefers_explicit_author_id_over_id_like_name() {
 }
 
 #[test]
+fn escaped_characters_in_image_metadata_are_kept() {
+    let metadata = checked_vrc_image(
+        r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
+<dc:title><rdf:Alt><rdf:li>Me &lt;3 you &amp; you</rdf:li></rdf:Alt></dc:title>
+<Author>Tom &amp; Jerry</Author>
+<WorldDisplayName>Rock &amp; Roll&#x2019;s &quot;Bar&quot;</WorldDisplayName>
+</x:xmpmeta>"#,
+    )
+    .unwrap();
+
+    assert_eq!(metadata.author.display_name.as_deref(), Some("Tom & Jerry"));
+    assert_eq!(
+        metadata.world.name.as_deref(),
+        Some("Rock & Roll\u{2019}s \"Bar\"")
+    );
+    assert_eq!(metadata.note.as_deref(), Some("Me <3 you & you"));
+}
+
+#[test]
 fn parse_vrc_image_handles_malformed_xml_without_panicking() {
     let metadata = parse_vrc_image(
         r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
