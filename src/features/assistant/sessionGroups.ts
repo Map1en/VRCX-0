@@ -7,7 +7,6 @@ export type SessionGroupKey =
     | 'week'
     | 'older';
 
-const DAY_MS = 86_400_000;
 const GROUP_ORDER: SessionGroupKey[] = [
     'pinned',
     'today',
@@ -16,7 +15,12 @@ const GROUP_ORDER: SessionGroupKey[] = [
     'older'
 ];
 
-function groupOf(session: SessionSummary, todayStart: number): SessionGroupKey {
+function groupOf(
+    session: SessionSummary,
+    todayStart: number,
+    yesterdayStart: number,
+    weekStart: number
+): SessionGroupKey {
     if (session.pinned) {
         return 'pinned';
     }
@@ -24,10 +28,10 @@ function groupOf(session: SessionSummary, todayStart: number): SessionGroupKey {
     if (updated >= todayStart) {
         return 'today';
     }
-    if (updated >= todayStart - DAY_MS) {
+    if (updated >= yesterdayStart) {
         return 'yesterday';
     }
-    if (updated >= todayStart - 6 * DAY_MS) {
+    if (updated >= weekStart) {
         return 'week';
     }
     return 'older';
@@ -37,14 +41,15 @@ export function groupSessions(
     sessions: readonly SessionSummary[],
     now: Date
 ): Array<{ key: SessionGroupKey; sessions: SessionSummary[] }> {
-    const todayStart = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate()
-    ).getTime();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const day = now.getDate();
+    const todayStart = new Date(year, month, day).getTime();
+    const yesterdayStart = new Date(year, month, day - 1).getTime();
+    const weekStart = new Date(year, month, day - 6).getTime();
     const grouped = new Map<SessionGroupKey, SessionSummary[]>();
     for (const session of sessions) {
-        const key = groupOf(session, todayStart);
+        const key = groupOf(session, todayStart, yesterdayStart, weekStart);
         grouped.set(key, [...(grouped.get(key) ?? []), session]);
     }
     return GROUP_ORDER.flatMap((key) => {
