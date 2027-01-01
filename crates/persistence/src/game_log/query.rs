@@ -24,7 +24,7 @@ fn latest_join_leave_lookup_sql() -> String {
         .and_where(Expr::col(ident(COL_DISPLAY_NAME)).eq(Expr::cust("@displayName")))
         .and_where(Expr::col(ident(COL_USER_ID)).ne(""))
         .and_where(owner_scope_expr())
-        .order_by(ident(COL_ID), Order::Desc)
+        .order_by(ident(COL_CREATED_AT), Order::Desc)
         .limit(1)
         .to_string(SqliteQueryBuilder)
 }

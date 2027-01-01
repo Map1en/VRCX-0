@@ -122,8 +122,8 @@ fn top_visited_worlds_counts_every_visit_under_the_latest_world_name() {
     db.execute_non_query(
         "INSERT INTO gamelog_location (created_at, location, world_id, world_name, time, group_name)
          VALUES
-         ('2026-06-01T20:00:00Z', 'wrld_a:1', 'wrld_a', 'Zeta Old Name', 600000, ''),
          ('2026-06-01T21:00:00Z', 'wrld_a:2', 'wrld_a', 'Alpha New Name', 1200000, ''),
+         ('2026-06-01T20:00:00Z', 'wrld_a:1', 'wrld_a', 'Zeta Old Name', 600000, ''),
          ('2026-06-01T22:00:00Z', 'wrld_b:1', 'wrld_b', 'Beta', 600000, '')",
         &Default::default(),
     )

@@ -10,7 +10,7 @@ pub fn lookup_game_log_world_name(db: &DatabaseService, world_id: &str) -> Resul
     }
     ensure_game_log_tables(db)?;
     let rows = db.execute(
-        "SELECT world_name FROM gamelog_location WHERE world_id = @world_id ORDER BY id DESC LIMIT 1",
+        "SELECT world_name FROM gamelog_location WHERE world_id = @world_id AND trim(world_name) <> '' ORDER BY created_at DESC LIMIT 1",
         &ParamsBuilder::new().set("world_id", world_id).build(),
     )?;
     Ok(rows

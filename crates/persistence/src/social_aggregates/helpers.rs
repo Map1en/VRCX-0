@@ -31,7 +31,7 @@ pub(crate) fn world_names_for_ids(
              SELECT
                  world_id,
                  world_name,
-                 ROW_NUMBER() OVER (PARTITION BY world_id ORDER BY id DESC) AS rn
+                 ROW_NUMBER() OVER (PARTITION BY world_id ORDER BY created_at DESC) AS rn
              FROM gamelog_location
              WHERE owner_id IN (0, @owner_id)
                AND world_id IN ({}) AND trim(world_name) <> ''
