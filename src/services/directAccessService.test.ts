@@ -277,6 +277,8 @@ describe('directAccessParse detect mode', () => {
             '   ',
             'hello world',
             'https://vrchat.com/home',
+            'https://vrc.group/?source=chat',
+            'https://vrc.group/VRCX.1234/extra',
             'https://open.vrcx-0.dev/world/wrld_invalid',
             `http://open.vrcx-0.dev/world/${WORLD_ID}`,
             `https://open.vrcx-0.dev.example.com/world/${WORLD_ID}`,
@@ -310,30 +312,33 @@ describe('directAccessParse detect mode', () => {
         });
     });
 
-    it('searches group short codes with their original casing', async () => {
-        const dialogService = await import('@/services/dialogService');
-        mocks.getGroupsStrictSearch.mockResolvedValue({
-            json: [
-                {
-                    id: 'grp_12345678-1234-1234-1234-1234567890ab',
-                    name: 'VRCX Group',
-                    shortCode: 'VRCX',
-                    discriminator: '1234'
-                }
-            ]
-        });
+    it.each(['', '/', '?source=chat', '/?source=chat#about'])(
+        'searches the original group code without URL suffix "%s"',
+        async (suffix) => {
+            const dialogService = await import('@/services/dialogService');
+            mocks.getGroupsStrictSearch.mockResolvedValue({
+                json: [
+                    {
+                        id: 'grp_12345678-1234-1234-1234-1234567890ab',
+                        name: 'VRCX Group',
+                        shortCode: 'VRCX',
+                        discriminator: '1234'
+                    }
+                ]
+            });
 
-        await expect(
-            directAccessParse('https://vrc.group/VRCX.1234')
-        ).resolves.toBe(true);
+            await expect(
+                directAccessParse(`https://vrc.group/VRCX.1234${suffix}`)
+            ).resolves.toBe(true);
 
-        expect(mocks.getGroupsStrictSearch).toHaveBeenCalledWith({
-            query: 'VRCX.1234'
-        });
-        expect(dialogService.openGroupDialog).toHaveBeenCalledWith(
-            expect.objectContaining({
-                groupId: 'grp_12345678-1234-1234-1234-1234567890ab'
-            })
-        );
-    });
+            expect(mocks.getGroupsStrictSearch).toHaveBeenCalledWith({
+                query: 'VRCX.1234'
+            });
+            expect(dialogService.openGroupDialog).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    groupId: 'grp_12345678-1234-1234-1234-1234567890ab'
+                })
+            );
+        }
+    );
 });
