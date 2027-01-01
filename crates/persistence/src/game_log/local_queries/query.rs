@@ -986,7 +986,7 @@ pub fn game_log_query(
         GameLogQuery::WorldNameByWorldId { world_id } => {
             let world_name = db
                 .execute(
-                    "SELECT world_name FROM gamelog_location WHERE owner_id IN (0, @owner_id) AND world_id = @world_id ORDER BY id DESC LIMIT 1",
+                    "SELECT world_name FROM gamelog_location WHERE owner_id IN (0, @owner_id) AND world_id = @world_id ORDER BY created_at DESC LIMIT 1",
                     &scoped_params(owner_id).set("world_id", world_id.trim()).build(),
                 )?
                 .first()
@@ -997,7 +997,7 @@ pub fn game_log_query(
         GameLogQuery::UserIdFromDisplayName { display_name } => {
             let user_id = db
                 .execute(
-                    "SELECT user_id FROM gamelog_join_leave WHERE owner_id IN (0, @owner_id) AND display_name = @display_name AND user_id != '' ORDER BY id DESC LIMIT 1",
+                    "SELECT user_id FROM gamelog_join_leave WHERE owner_id IN (0, @owner_id) AND display_name = @display_name AND user_id != '' ORDER BY created_at DESC LIMIT 1",
                     &scoped_params(owner_id).set("display_name", display_name.trim()).build(),
                 )?
                 .first()

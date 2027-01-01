@@ -151,6 +151,35 @@ fn top_visited_worlds_counts_every_visit_under_the_latest_world_name() {
 }
 
 #[test]
+fn top_visited_worlds_keep_the_latest_world_name_after_importing_an_older_log() {
+    let (_dir, db) = test_db("worlds-top-visited-import");
+    create_game_log_tables(&db);
+    db.execute_non_query(
+        "INSERT INTO gamelog_location (created_at, location, world_id, world_name, time, group_name)
+         VALUES
+         ('2026-06-01T20:00:00Z', 'wrld_a:2', 'wrld_a', 'New Name', 600000, ''),
+         ('2025-06-01T20:00:00Z', 'wrld_a:1', 'wrld_a', 'Old Name', 600000, '')",
+        &Default::default(),
+    )
+    .unwrap();
+
+    let rows = top_visited_worlds(
+        &db,
+        &OwnerId::new("usr_test"),
+        TopVisitedWorldsInput {
+            time_window: TimeWindow {
+                from: None,
+                to: None,
+            },
+            limit: 5,
+        },
+    )
+    .unwrap();
+
+    assert_eq!(rows[0].world_name, "New Name");
+}
+
+#[test]
 fn world_visit_history_totals_one_world_and_lists_recent_visits() {
     let (_dir, db) = test_db("world-visit-history");
     create_game_log_tables(&db);
