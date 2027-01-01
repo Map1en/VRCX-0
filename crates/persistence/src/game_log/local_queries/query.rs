@@ -986,7 +986,7 @@ pub fn game_log_query(
         GameLogQuery::WorldNameByWorldId { world_id } => {
             let world_name = db
                 .execute(
-                    "SELECT world_name FROM gamelog_location WHERE owner_id IN (0, @owner_id) AND world_id = @world_id ORDER BY created_at DESC LIMIT 1",
+                    "SELECT world_name FROM gamelog_location WHERE owner_id IN (0, @owner_id) AND world_id = @world_id AND trim(world_name) <> '' ORDER BY created_at DESC LIMIT 1",
                     &scoped_params(owner_id).set("world_id", world_id.trim()).build(),
                 )?
                 .first()

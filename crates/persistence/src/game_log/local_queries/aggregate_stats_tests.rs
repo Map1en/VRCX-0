@@ -220,6 +220,7 @@ fn name_lookups_keep_the_latest_visit_after_importing_an_older_log() -> Result<(
     let owner = OwnerId::new("usr_test");
     for (created_at, world_name, user_id) in [
         ("2026-05-14T08:00:00.000Z", "New Name", "usr_current"),
+        ("2026-05-15T08:00:00.000Z", "", "usr_current"),
         ("2025-05-14T08:00:00.000Z", "Old Name", "usr_former"),
     ] {
         write_batch(
