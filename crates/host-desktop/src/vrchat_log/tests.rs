@@ -75,7 +75,7 @@ fn reads_filtered_entries_with_stable_pagination_metadata() {
     let file_name = "output_log_2026-08-11.txt";
     dir.write(
         file_name,
-        "2026.08.11 12:00:01 Debug - [Behaviour] first needle\ncontinued detail\n2026.08.11 12:00:02 Warning - [Other] ignored\n2026.08.11 12:00:03 Error - [Behaviour] second needle",
+        "2026.08.11 12:00:01 Debug - [Behaviour] first needle\ncontinued detail\n2026.08.11 12:00:02 Warning - [Other] ignored\n2026.08.11 12:00:03 Error - [Behaviour] second needle\n",
     );
 
     let output = read_log_entries(
@@ -146,7 +146,7 @@ fn tail_level_counts_include_matches_outside_the_cursor_and_selected_levels() {
     let file_name = "output_log_2026-08-11.txt";
     let file_size = dir.write(
         file_name,
-        "2026.08.11 12:00:01 Debug - [Behaviour] needle\n2026.08.11 12:00:02 Error - [Behaviour] continued\nneedle detail\n2026.08.11 12:00:03 Debug - [Behaviour] needle\n2026.08.11 12:00:04 Error - [Behaviour] needle\n2026.08.11 12:00:05 Warning - [Other] needle",
+        "2026.08.11 12:00:01 Debug - [Behaviour] needle\n2026.08.11 12:00:02 Error - [Behaviour] continued\nneedle detail\n2026.08.11 12:00:03 Debug - [Behaviour] needle\n2026.08.11 12:00:04 Error - [Behaviour] needle\n2026.08.11 12:00:05 Warning - [Other] needle\n",
     );
 
     for (after_line_number, total_entries, last_line_number) in [(2, 2, 3), (3, 1, 5)] {
@@ -229,4 +229,39 @@ fn rejects_paths_and_non_log_file_names() {
         validate_log_file_name(" output_log_2026-08-11.txt ").unwrap(),
         "output_log_2026-08-11.txt"
     );
+}
+
+#[test]
+fn tail_waits_for_a_line_that_is_still_being_written() {
+    let dir = TestDir::new("partial-line");
+    let file_name = "output_log_2026-08-11.txt";
+    let first = "2026.08.11 12:00:00 Debug      -  [Behaviour] first\n";
+    let second = "2026.08.11 12:00:01 Debug      -  [Behaviour] second message\n";
+    let tail = |after_line_number| {
+        read_log_tail(
+            dir.path(),
+            VrchatLogTailReadInput {
+                file_name: Some(file_name.into()),
+                after_line_number: Some(after_line_number),
+                file_size: None,
+                limit: None,
+                query: None,
+                query_case_sensitive: None,
+                query_regex: None,
+                levels: None,
+                categories: None,
+            },
+        )
+        .unwrap()
+    };
+
+    dir.write(file_name, &format!("{first}{}", &second[..45]));
+    let partial = tail(0);
+    assert_eq!(partial.entries.len(), 1);
+    assert_eq!(partial.last_line_number, 1);
+
+    dir.write(file_name, &format!("{first}{second}"));
+    let complete = tail(partial.last_line_number);
+    assert_eq!(complete.entries.len(), 1);
+    assert!(complete.entries[0].message.ends_with("second message"));
 }

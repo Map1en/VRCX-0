@@ -5,7 +5,8 @@ use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 use vrcx_0_core::vrchat_log_reader::{
-    parse_log_document, LogEntry, LogEntryFilter, LogQuery, ParsedLogDocument, LOG_LEVELS,
+    parse_log_document, parse_log_entries, LogEntry, LogEntryFilter, LogQuery, ParsedLogDocument,
+    LOG_LEVELS,
 };
 use vrcx_0_platform::Error;
 
@@ -135,10 +136,12 @@ fn read_log_entries(
 ) -> Result<VrchatLogEntriesReadOutput, Error> {
     let file_name = validate_log_file_name(&input.file_name)?.to_string();
     let file_state = log_file_state(base_dir, &file_name)?;
+    let content = read_log_content(base_dir, &file_name)?;
+    let complete_lines = complete_log_lines(&content).lines().count();
     let ParsedLogDocument {
         entries,
         total_lines,
-    } = read_log_document(base_dir, &file_name)?;
+    } = parse_log_document(&file_name, &content);
     let filter = LogEntryFilter::from_parts(
         LogQuery {
             text: input.query,
@@ -171,7 +174,7 @@ fn read_log_entries(
         next_offset: (next_offset < total_entries).then_some(output_next_offset),
         total_entries: u32::try_from(total_entries).unwrap_or(u32::MAX),
         total_lines: u32::try_from(total_lines).unwrap_or(u32::MAX),
-        last_line_number: u32::try_from(total_lines).unwrap_or(u32::MAX),
+        last_line_number: u32::try_from(complete_lines).unwrap_or(u32::MAX),
         file_size: file_state.size,
         file_modified_at: file_state.modified_at,
         reset_required: false,
@@ -227,10 +230,8 @@ fn read_log_tail(
         });
     }
 
-    let ParsedLogDocument {
-        entries,
-        total_lines: _,
-    } = read_log_document(base_dir, &file_name)?;
+    let content = read_log_content(base_dir, &file_name)?;
+    let entries = parse_log_entries(&file_name, complete_log_lines(&content));
     let filter = LogEntryFilter::from_parts(
         LogQuery {
             text: input.query,
@@ -386,11 +387,14 @@ fn system_time_to_iso(time: SystemTime) -> String {
     timestamp.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
 
-fn read_log_document(base_dir: &Path, file_name: &str) -> Result<ParsedLogDocument, Error> {
+fn read_log_content(base_dir: &Path, file_name: &str) -> Result<String, Error> {
     let path = resolve_log_file_path(base_dir, file_name)?;
-    let bytes = fs::read(path)?;
-    let content = String::from_utf8_lossy(&bytes);
-    Ok(parse_log_document(file_name, &content))
+    Ok(String::from_utf8_lossy(&fs::read(path)?).into_owned())
+}
+
+// VRChat may still be writing the last line, so only lines that end with a newline are final.
+fn complete_log_lines(content: &str) -> &str {
+    &content[..content.rfind('\n').map_or(0, |index| index + 1)]
 }
 
 fn log_file_state(base_dir: &Path, file_name: &str) -> Result<LogFileState, Error> {
@@ -410,7 +414,8 @@ fn count_log_lines(base_dir: &Path, file_name: &str) -> Result<usize, Error> {
     let mut count = 0;
     loop {
         buffer.clear();
-        if reader.read_until(b'\n', &mut buffer)? == 0 {
+        reader.read_until(b'\n', &mut buffer)?;
+        if !buffer.ends_with(b"\n") {
             break;
         }
         count += 1;
