@@ -324,7 +324,15 @@ async fn transfer_item(
     use FavoriteTransferLocation::{Local, Remote};
     use FavoriteTransferMode::{Copy, Move};
     match (input.source.location, input.target.location, input.mode) {
-        (Remote, Remote, Move) => run_remote_to_remote_move(deps, input, item).await,
+        (Remote, Remote, Move) => {
+            let (source_type, source_group) = remote_index
+                .and_then(|index| index.by_object_id.get(&entity_id)?.split_once(':'))
+                .and_then(|(favorite_type, group)| {
+                    Some((VrchatFavoriteType::from_remote_type(favorite_type)?, group))
+                })
+                .unwrap_or_else(|| (remote_favorite_type(input), &input.source.group));
+            run_remote_to_remote_move(deps, input, item, source_type, source_group).await
+        }
         (Remote, Remote, Copy) => failed_outcome(
             key,
             entity_id,
@@ -350,6 +358,8 @@ pub(super) async fn run_remote_to_remote_move(
     deps: &FavoriteTransferDeps<'_>,
     input: &FavoriteTransferInput,
     item: &FavoriteTransferItem,
+    source_type: VrchatFavoriteType,
+    source_group: &str,
 ) -> FavoriteTransferItemOutcome {
     let key = item.key.clone();
     let entity_id = normalize_text(&item.entity_id);
@@ -379,8 +389,7 @@ pub(super) async fn run_remote_to_remote_move(
             true,
         ),
         Err(add_error) => {
-            let source_group = normalize_text(&input.source.group);
-            match add_remote_favorite_with_group(deps, input, item, &source_group).await {
+            match add_remote_favorite_with_group(deps, source_type, item, source_group).await {
                 Ok(favorite) => {
                     let mut result = success_item_result(
                         key,
@@ -667,16 +676,16 @@ async fn add_remote_favorite(
     input: &FavoriteTransferInput,
     item: &FavoriteTransferItem,
 ) -> Result<RawJson> {
-    add_remote_favorite_with_group(deps, input, item, &input.target.group).await
+    add_remote_favorite_with_group(deps, remote_favorite_type(input), item, &input.target.group)
+        .await
 }
 
 async fn add_remote_favorite_with_group(
     deps: &FavoriteTransferDeps<'_>,
-    input: &FavoriteTransferInput,
+    favorite_type: VrchatFavoriteType,
     item: &FavoriteTransferItem,
     group: &str,
 ) -> Result<RawJson> {
-    let favorite_type = remote_favorite_type(input);
     deps.mutation
         .wait_for_remote(FAVORITE_TRANSFER_REMOTE_INTERVAL)
         .await?;

@@ -222,6 +222,8 @@ pub(super) async fn move_remote_favorites(
                     entity_id: item.entity_id.clone(),
                     entity: None,
                 },
+                source.favorite_type,
+                &source.name,
             )
             .await;
             local_changed |= outcome.local_changed;
