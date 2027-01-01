@@ -205,3 +205,46 @@ fn sweep_keeps_latest_non_empty_cache_when_newer_directory_is_empty() {
     assert!(!empty_path.exists());
     assert!(removed.is_empty());
 }
+
+fn link_directory(target: &Path, link: &Path) {
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, link).unwrap();
+    #[cfg(windows)]
+    assert!(std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(link)
+        .arg(target)
+        .output()
+        .unwrap()
+        .status
+        .success());
+}
+
+#[test]
+fn delete_all_cache_empties_a_linked_cache_and_keeps_the_link() {
+    let dir = TestDir::new("asset-cache-delete-all-linked");
+    let target = dir.path.join("other-drive");
+    let link = dir.path.join("Cache-WindowsPlayer");
+    write_cache_entry(&target, "file_world", 1, "", 0, b"cache", false);
+    link_directory(&target, &link);
+
+    delete_all_cache_in(&link).unwrap();
+
+    assert_eq!(cache_size_in(&target), 0);
+    std::fs::write(target.join("probe"), b"").unwrap();
+    assert!(link.join("probe").exists());
+}
+
+#[test]
+fn delete_cache_root_removes_the_files_behind_a_linked_cache() {
+    let dir = TestDir::new("asset-cache-delete-root-linked");
+    let target = dir.path.join("other-drive");
+    let link = dir.path.join("Cache-WindowsPlayer");
+    write_cache_entry(&target, "file_world", 1, "", 0, b"cache", false);
+    link_directory(&target, &link);
+
+    delete_cache_root(&link).unwrap();
+
+    assert!(!link.exists());
+    assert_eq!(cache_size_in(&target), 0);
+}

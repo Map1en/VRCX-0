@@ -164,14 +164,27 @@ pub fn delete_all_cache() -> std::io::Result<()> {
 
 fn delete_all_cache_in(cache_path: &Path) -> std::io::Result<()> {
     if cache_path.exists() {
-        delete_cache_root(cache_path)?;
-        fs::create_dir_all(cache_path)?;
+        clear_cache_dir(cache_path)?;
+    }
+    Ok(())
+}
+
+fn clear_cache_dir(cache_path: &Path) -> std::io::Result<()> {
+    for entry in fs::read_dir(cache_path)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            fs::remove_dir_all(&path)?;
+        } else {
+            fs::remove_file(&path)?;
+        }
     }
     Ok(())
 }
 
 pub fn delete_cache_root(cache_path: &Path) -> std::io::Result<()> {
     if cache_path.exists() {
+        // remove_dir_all on a linked folder only removes the link, so empty it first.
+        clear_cache_dir(cache_path)?;
         fs::remove_dir_all(cache_path)?;
     }
     Ok(())
