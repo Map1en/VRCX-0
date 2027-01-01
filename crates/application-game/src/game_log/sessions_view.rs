@@ -534,12 +534,18 @@ fn search_sessions_by_batches(
     let mut seen_events: HashSet<(String, i64)> = HashSet::new();
     let mut sessions: Vec<(StreamKey, Option<SessionSegmentOut>)> = Vec::new();
     let mut matched: i64 = 0;
-    let mut before_id: Option<i64> = None;
+    let mut before: Option<(String, i64)> = None;
     let mut has_more = true;
     let mut accumulated_locations: i64 = 0;
 
     while has_more && matched < search.limit && accumulated_locations < search.search_limit {
-        let batch = store.session_location_segments(owner_user_id, before_id, fetch_count)?;
+        let batch = store.session_location_segments(
+            owner_user_id,
+            before
+                .as_ref()
+                .map(|(created_at, id)| (created_at.as_str(), *id)),
+            fetch_count,
+        )?;
         let has_extra_tail = batch.len() as i64 >= fetch_count;
         let effective = if has_extra_tail {
             &batch[..batch.len() - 1]
@@ -549,7 +555,7 @@ fn search_sessions_by_batches(
         let Some(last) = effective.last() else {
             break;
         };
-        before_id = Some(last.id);
+        before = Some((last.created_at.clone(), last.id));
         accumulated_locations += effective.len() as i64;
         has_more = has_extra_tail && accumulated_locations < search.search_limit;
 
@@ -686,7 +692,7 @@ pub fn game_log_sessions_query(
             load_session_events(store, owner_user_id, &location_inputs, &favorite_user_ids)?;
         let mut built = build_game_log_sessions(&location_inputs, &events);
         if input.live_head && has_filtering && locations.len() as i64 >= fetch_limit {
-            let oldest_id = locations.iter().map(|row| row.id).min();
+            let oldest_id = locations.last().map(|row| row.id);
             built.retain(|segment| segment.id != oldest_id);
         }
         let mut filtered = filter_sessions(built, &filters, &favorite_user_ids, &search);

@@ -61,10 +61,10 @@ pub fn previous_instance_event_rows_query(
              ),
              lagged_events AS (
                  SELECT *,
-                        LAG(id) OVER (ORDER BY id) AS previous_id,
-                        LAG(location) OVER (ORDER BY id) AS previous_location,
-                        LAG(created_at_ts) OVER (ORDER BY id) AS previous_created_at_ts,
-                        LAG(event_type) OVER (ORDER BY id) AS previous_event_type
+                        LAG(id) OVER (ORDER BY created_at, id) AS previous_id,
+                        LAG(location) OVER (ORDER BY created_at, id) AS previous_location,
+                        LAG(created_at_ts) OVER (ORDER BY created_at, id) AS previous_created_at_ts,
+                        LAG(event_type) OVER (ORDER BY created_at, id) AS previous_event_type
                  FROM scoped_events
              ),
              event_boundaries AS (
@@ -84,7 +84,7 @@ pub fn previous_instance_event_rows_query(
              grouped_events AS (
                  SELECT *,
                         SUM(group_start) OVER (
-                            ORDER BY id
+                            ORDER BY created_at, id
                             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
                         ) AS group_id
                  FROM event_boundaries
@@ -107,7 +107,7 @@ pub fn previous_instance_event_rows_query(
              FROM grouped_events
              WHERE @limit = 0
                 OR group_id IN (SELECT group_id FROM selected_groups)
-             ORDER BY id ASC",
+             ORDER BY created_at ASC, id ASC",
             clauses.join(" AND ")
         ),
         &params.build(),

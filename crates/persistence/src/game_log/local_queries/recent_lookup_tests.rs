@@ -123,6 +123,13 @@ fn lookup_rows_limits_results_after_preserving_per_table_candidates() -> Result<
 
     assert_eq!(result.len(), 1);
     assert_eq!(result[0]["data"], "newest-created-at");
+
+    let limited = rows(query(
+        &test_db.db,
+        "lookupRows",
+        json!({ "filters": ["Event"], "maxEntries": 1 }),
+    )?);
+    assert_eq!(row_texts(&limited, "data"), ["newest-created-at"]);
     Ok(())
 }
 

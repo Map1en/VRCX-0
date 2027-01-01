@@ -43,13 +43,13 @@ impl GameLogSessionQueries for PersistenceGameStateStore {
     fn session_location_segments(
         &self,
         owner: &OwnerId,
-        before_id: Option<i64>,
+        before: Option<(&str, i64)>,
         limit: i64,
     ) -> vrcx_0_application_core::Result<Vec<SessionLocationSegmentRow>> {
         Ok(game_log::get_session_location_segments(
             self.db.as_ref(),
             owner,
-            before_id,
+            before,
             limit,
         )?)
     }

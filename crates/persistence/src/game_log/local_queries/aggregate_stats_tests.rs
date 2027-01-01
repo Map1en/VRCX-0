@@ -456,3 +456,45 @@ fn activity_and_session_queries_cover_empty_and_cursor_edges() -> Result<(), cra
 
     Ok(())
 }
+
+#[test]
+fn previous_instances_stay_newest_first_after_importing_an_older_log() -> Result<(), crate::Error> {
+    let test_db = test_db("local-query-previous-instances-import")?;
+    let owner = OwnerId::new("usr_test");
+    for created_at in ["2026-05-14T08:00:00.000Z", "2025-05-14T08:00:00.000Z"] {
+        write_batch(
+            &test_db.db,
+            &owner,
+            &GameLogWriteBatch {
+                locations: vec![GameLogLocationEntry {
+                    created_at: created_at.into(),
+                    location: format!("wrld_alpha:{}~group(grp_alpha)", &created_at[..4]),
+                    world_id: "wrld_alpha".into(),
+                    world_name: "Alpha World".into(),
+                    time: 60_000,
+                    group_name: "Group Alpha".into(),
+                }],
+                ..Default::default()
+            },
+        )?;
+    }
+    let newest_first = ["2026-05-14T08:00:00.000Z", "2025-05-14T08:00:00.000Z"];
+
+    let world_rows = get_previous_instances_by_world_id(&test_db.db, &owner, "wrld_alpha")?;
+    assert_eq!(
+        world_rows
+            .iter()
+            .map(|row| row.created_at.as_str())
+            .collect::<Vec<_>>(),
+        newest_first
+    );
+    let group_rows = get_previous_instances_by_group_id(&test_db.db, &owner, "grp_alpha")?;
+    assert_eq!(
+        group_rows
+            .iter()
+            .map(|row| row.created_at.as_str())
+            .collect::<Vec<_>>(),
+        newest_first
+    );
+    Ok(())
+}
