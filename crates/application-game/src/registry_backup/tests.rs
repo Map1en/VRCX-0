@@ -226,7 +226,7 @@ fn maintenance_run_skips_creation_when_recent_auto_backup_exists() {
 }
 
 #[test]
-fn maintenance_run_prunes_expired_auto_backups_before_checking_recent_backup() {
+fn maintenance_run_replaces_expired_auto_backups_with_the_new_backup() {
     let dir = TestDir::new("prune");
     let db = dir.open_db();
     let now = Utc::now();
@@ -249,6 +249,38 @@ fn maintenance_run_prunes_expired_auto_backups_before_checking_recent_backup() {
     let backups = registry_backup_list(&db).unwrap();
     assert_eq!(backups.len(), 1);
     assert_ne!(backups[0].date, expired_date);
+}
+
+#[test]
+fn maintenance_run_keeps_expired_auto_backups_until_a_new_one_is_created() {
+    for (host, expected_outcome) in [
+        (
+            StubHost::without_registry_folder(),
+            RegistryBackupMaintenanceOutcome::RestorePromptDeferred,
+        ),
+        (
+            StubHost::with_registry(json!({})),
+            RegistryBackupMaintenanceOutcome::Idle,
+        ),
+    ] {
+        let dir = TestDir::new("keep-expired");
+        let db = dir.open_db();
+        let expired_date = iso_millis(Utc::now() - AUTO_BACKUP_RETENTION - Duration::days(1));
+        write_backups(&db, &[backup(AUTO_BACKUP_NAME, &expired_date)]).unwrap();
+
+        let result = registry_backup_maintenance_run(
+            &db,
+            &host,
+            RegistryBackupMaintenanceMode::Silent,
+            "test",
+        )
+        .unwrap();
+
+        assert_eq!(result.outcome, expected_outcome);
+        let backups = registry_backup_list(&db).unwrap();
+        assert_eq!(backups.len(), 1);
+        assert_eq!(backups[0].date, expired_date);
+    }
 }
 
 #[test]
@@ -324,9 +356,8 @@ fn prune_old_auto_backups_removes_only_expired_auto_backups() {
         backup(AUTO_BACKUP_NAME, &expired_date),
     ];
 
-    let pruned = prune_old_auto_backups(&mut backups, now);
+    prune_old_auto_backups(&mut backups, now);
 
-    assert!(pruned);
     assert_eq!(backups.len(), 1);
     assert_eq!(backups[0].date, fresh_date);
 }
@@ -337,9 +368,8 @@ fn prune_old_auto_backups_keeps_manual_backups_regardless_of_age() {
     let expired_date = iso_millis(now - AUTO_BACKUP_RETENTION - Duration::days(1));
     let mut backups = vec![backup(MANUAL_BACKUP_NAME, &expired_date)];
 
-    let pruned = prune_old_auto_backups(&mut backups, now);
+    prune_old_auto_backups(&mut backups, now);
 
-    assert!(!pruned);
     assert_eq!(backups.len(), 1);
 }
 
@@ -348,9 +378,8 @@ fn prune_old_auto_backups_removes_auto_backups_with_unparsable_dates() {
     let now = Utc::now();
     let mut backups = vec![backup(AUTO_BACKUP_NAME, "not-a-date")];
 
-    let pruned = prune_old_auto_backups(&mut backups, now);
+    prune_old_auto_backups(&mut backups, now);
 
-    assert!(pruned);
     assert!(backups.is_empty());
 }
 

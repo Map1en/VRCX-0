@@ -207,10 +207,6 @@ pub fn registry_backup_maintenance_run(
 
     let mut backups = read_backups(config)?;
     let now = Utc::now();
-    let pruned = prune_old_auto_backups(&mut backups, now);
-    if pruned {
-        write_backups(config, &backups)?;
-    }
 
     let has_registry_folder = host.has_registry_folder()?;
     if !has_registry_folder {
@@ -223,6 +219,7 @@ pub fn registry_backup_maintenance_run(
         return maintenance_result(RegistryBackupMaintenanceOutcome::Idle, detail);
     }
 
+    prune_old_auto_backups(&mut backups, now);
     match create_backup_with_backups(config, host, AUTO_BACKUP_NAME.into(), now, &mut backups) {
         Ok(CreateBackupOutcome::Created) => {
             config.set_string(CONFIG_LAST_BACKUP_DATE, &iso_millis(now))?;
@@ -307,11 +304,7 @@ fn create_backup_with_backups(
     Ok(CreateBackupOutcome::Created)
 }
 
-fn prune_old_auto_backups(
-    backups: &mut Vec<StoredRegistryBackup>,
-    now: chrono::DateTime<Utc>,
-) -> bool {
-    let before = backups.len();
+fn prune_old_auto_backups(backups: &mut Vec<StoredRegistryBackup>, now: chrono::DateTime<Utc>) {
     let cutoff = now - AUTO_BACKUP_RETENTION;
     backups.retain(|backup| {
         if backup.name != AUTO_BACKUP_NAME {
@@ -319,7 +312,6 @@ fn prune_old_auto_backups(
         }
         parse_backup_date(&backup.date).is_some_and(|date| date >= cutoff)
     });
-    backups.len() != before
 }
 
 fn recent_auto_backup_exists(config: &dyn ConfigStore, now: chrono::DateTime<Utc>) -> Result<bool> {
