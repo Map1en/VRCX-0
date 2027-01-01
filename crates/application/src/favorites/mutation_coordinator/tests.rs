@@ -8,10 +8,11 @@ use crate::favorites::test_support::{TestFavoriteRemote, TestFavoriteStore};
 use crate::favorites::{
     FavoriteBulkRemoveItem, FavoriteBulkRemoveSource, FavoriteRemoteListInput,
     FavoriteRemoteMoveInput, FavoriteRemoteMoveOutput, FavoriteRemoteMoveStatus, FavoriteStore,
-    FavoriteTransferInput, FavoriteTransferItem, FavoriteTransferLocation, FavoriteTransferMode,
-    FavoriteTransferSource, FavoriteTransferTarget,
+    FavoriteTransferInput, FavoriteTransferItem, FavoriteTransferItemStatus,
+    FavoriteTransferLocation, FavoriteTransferMode, FavoriteTransferSource, FavoriteTransferTarget,
 };
 use vrcx_0_application_core::MemoryWorldCachePort;
+use vrcx_0_contracts::VrchatFavoriteType;
 
 struct Harness {
     coordinator: FavoriteMutationCoordinator,
@@ -314,7 +315,7 @@ async fn remote_group_clear_rejects_scope_replaced_while_request_is_in_flight() 
         .clear_remote_group(
             "Remote favorite mutation",
             FavoriteRemoteGroupClearInput {
-                kind: vrcx_0_contracts::VrchatFavoriteType::World,
+                kind: VrchatFavoriteType::World,
                 group: "worlds1".into(),
             },
         )
@@ -584,6 +585,86 @@ async fn remote_move_into_a_vrc_plus_group_uses_its_favorite_type() {
     assert_eq!(
         remote.remote_writes(),
         vec!["delete wrld_a", "add vrcPlusWorld wrld_a vrcPlusWorlds1"]
+    );
+}
+
+#[tokio::test]
+async fn failed_remote_move_out_of_a_vrc_plus_group_restores_the_source_favorite_type() {
+    let remote = Arc::new(
+        world_move_fixture(vec![
+            json!({"type": "vrcPlusWorld", "favoriteId": "wrld_plus", "tags": ["vrcPlusWorlds1"]}),
+        ])
+        .rejecting_adds_of(VrchatFavoriteType::World),
+    );
+    let harness = harness_with_remote(Arc::clone(&remote));
+
+    let output = harness
+        .coordinator
+        .move_remote(world_move(&["wrld_plus"], "worlds1", false))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        remote.remote_writes(),
+        vec![
+            "delete wrld_plus",
+            "add world wrld_plus worlds1",
+            "add vrcPlusWorld wrld_plus vrcPlusWorlds1",
+        ]
+    );
+    assert_eq!(
+        statuses(&output),
+        vec![("wrld_plus", FavoriteRemoteMoveStatus::RestoredToSource)]
+    );
+}
+
+#[tokio::test]
+async fn failed_transfer_out_of_a_vrc_plus_group_restores_the_source_favorite_type() {
+    let remote = Arc::new(
+        world_move_fixture(vec![
+            json!({"type": "vrcPlusWorld", "favoriteId": "wrld_plus", "tags": ["vrcPlusWorlds1"]}),
+        ])
+        .rejecting_adds_of(VrchatFavoriteType::World),
+    );
+    let harness = harness_with_remote(Arc::clone(&remote));
+
+    let output = harness
+        .coordinator
+        .transfer_selection(FavoriteTransferSelectionInput {
+            batches: vec![FavoriteTransferInput {
+                kind: FavoriteEntityKind::World,
+                mode: FavoriteTransferMode::Move,
+                source: FavoriteTransferSource {
+                    location: FavoriteTransferLocation::Remote,
+                    group: "vrcPlusWorlds1".into(),
+                },
+                target: FavoriteTransferTarget {
+                    location: FavoriteTransferLocation::Remote,
+                    group: "worlds1".into(),
+                    favorite_type: Some(VrchatFavoriteType::World),
+                },
+                items: vec![FavoriteTransferItem {
+                    key: "wrld_plus".into(),
+                    entity_id: "wrld_plus".into(),
+                    entity: None,
+                }],
+            }],
+        })
+        .await
+        .unwrap();
+
+    assert_eq!(
+        remote.remote_writes(),
+        vec![
+            "delete wrld_plus",
+            "add world wrld_plus worlds1",
+            "add vrcPlusWorld wrld_plus vrcPlusWorlds1",
+        ]
+    );
+    assert_eq!(output.items.len(), 1);
+    assert_eq!(
+        output.items[0].status,
+        FavoriteTransferItemStatus::RestoredToSource
     );
 }
 

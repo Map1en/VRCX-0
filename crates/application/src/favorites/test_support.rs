@@ -5,7 +5,7 @@ use vrcx_0_application_core::{Error, Result, RuntimeAuthScope};
 use vrcx_0_contracts::vrchat_api::VrchatResponse;
 use vrcx_0_contracts::{
     social_aggregates::{FavoriteAction, FavoriteLocalInput, FavoriteOutput},
-    FavoriteRow, LocalFavoriteGroup,
+    FavoriteRow, LocalFavoriteGroup, VrchatFavoriteType,
 };
 use vrcx_0_core::{FavoriteEntityKind, OwnerId};
 
@@ -24,6 +24,7 @@ pub(super) struct TestFavoriteRemote {
     online_favorites: Option<String>,
     favorite_groups: Option<String>,
     remote_writes: Mutex<Vec<String>>,
+    rejected_add_type: Option<VrchatFavoriteType>,
 }
 
 impl TestFavoriteRemote {
@@ -68,6 +69,11 @@ impl TestFavoriteRemote {
     ) -> Self {
         self.favorite_worlds_by_tag =
             Self::with_favorite_worlds(rows_by_tag).favorite_worlds_by_tag;
+        self
+    }
+
+    pub(super) fn rejecting_adds_of(mut self, favorite_type: VrchatFavoriteType) -> Self {
+        self.rejected_add_type = Some(favorite_type);
         self
     }
 
@@ -233,6 +239,16 @@ impl FavoriteRemote for TestFavoriteRemote {
         Box::pin(async move {
             let kind = input.kind.as_str().to_string();
             let entity_id = input.entity_id;
+            if self.rejected_add_type == Some(input.kind) {
+                return Ok((
+                    kind,
+                    entity_id,
+                    VrchatResponse {
+                        status: 403,
+                        data: r#"{"error":{"message":"add rejected"}}"#.into(),
+                    },
+                ));
+            }
             let data = serde_json::json!({"id": "fvrt_test", "favoriteId": entity_id});
             Ok((kind, entity_id, response(&data.to_string())))
         })
