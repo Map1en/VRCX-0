@@ -16,13 +16,17 @@ function timestampMs(value: string): number {
 
 export function getLocalDayBounds(dayKey: string) {
     const start = parseLocalDayKey(dayKey);
-    const end = new Date(start);
-    end.setHours(23, 59, 59, 999);
+    const endMs =
+        new Date(
+            start.getFullYear(),
+            start.getMonth(),
+            start.getDate() + 1
+        ).getTime() - 1;
     return {
         start,
-        end,
+        end: new Date(endMs),
         startMs: start.getTime(),
-        endMs: end.getTime()
+        endMs
     };
 }
 
