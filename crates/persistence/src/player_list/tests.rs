@@ -171,16 +171,16 @@ fn world_summaries_prefer_cache_and_fall_back_to_latest_game_log_name() -> Resul
                     "Game Log Name",
                 ),
                 location(
-                    "2026-07-01T00:01:00Z",
-                    "fallback:1",
-                    "wrld_fallback",
-                    "Old Fallback",
-                ),
-                location(
                     "2026-07-01T00:02:00Z",
                     "fallback:2",
                     "wrld_fallback",
                     "Latest Fallback",
+                ),
+                location(
+                    "2026-07-01T00:01:00Z",
+                    "fallback:1",
+                    "wrld_fallback",
+                    "Old Fallback",
                 ),
                 location(
                     "2026-07-01T00:03:00Z",

@@ -27,6 +27,7 @@ pub use graph::{get_friend_circles, get_social_graph};
 pub use helpers::normalize_access_bucket;
 pub(crate) use helpers::{
     access_bucket_sql, current_friend_id_set, tz_offset_modifier, world_id_from_location_sql,
+    world_names_for_ids,
 };
 pub use invites::get_invite_history;
 pub use recall::recall_encounter;

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use serde_json::Value;
 use vrcx_0_contracts::player_list::InstanceActivityRowOutput;
@@ -8,6 +8,7 @@ use crate::database::schema::ensure_global_store_tables;
 use crate::database::DatabaseService;
 use crate::game_log::ensure_game_log_tables;
 use crate::ownership::{owner_id_for_filter, OwnerId};
+use crate::social_aggregates::world_names_for_ids;
 use crate::Error;
 
 use crate::worlds::{world_summary_from_row, WorldSummaryOutput};
@@ -97,15 +98,12 @@ pub fn world_summaries_get(
         .into_iter()
         .map(normalize_text)
         .filter(|value| !value.is_empty())
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
-        .collect::<Vec<_>>();
+        .collect::<BTreeSet<_>>();
     if world_ids.is_empty() {
         return Ok(HashMap::new());
     }
 
-    let owner_id = owner_id_for_filter(db, owner_user_id)?;
-    let mut params = ParamsBuilder::new().set("owner_id", owner_id);
+    let mut params = ParamsBuilder::new();
     let mut placeholders = Vec::with_capacity(world_ids.len());
     for (index, world_id) in world_ids.iter().enumerate() {
         let key = format!("world_id_{index}");
@@ -130,30 +128,7 @@ pub fn world_summaries_get(
         }
     }
 
-    for row in db.execute(
-        &format!(
-            "SELECT gl.world_id, gl.world_name
-             FROM gamelog_location gl
-             INNER JOIN (
-                 SELECT world_id, MAX(id) AS max_id
-                 FROM gamelog_location
-                 WHERE world_id IN ({in_clause})
-                   AND owner_id IN (0, @owner_id)
-                   AND world_name IS NOT NULL
-                   AND world_name != ''
-                 GROUP BY world_id
-             ) latest
-                 ON latest.world_id = gl.world_id
-                AND latest.max_id = gl.id
-             WHERE gl.owner_id IN (0, @owner_id)"
-        ),
-        &params,
-    )? {
-        let world_id = row_string(&row, 0);
-        let world_name = row_string(&row, 1);
-        if world_id.is_empty() || world_name.is_empty() {
-            continue;
-        }
+    for (world_id, world_name) in world_names_for_ids(db, owner_user_id, &world_ids)? {
         if summaries
             .get(&world_id)
             .is_some_and(|world| !world.name.is_empty())
