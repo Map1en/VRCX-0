@@ -148,3 +148,17 @@ fn future_location_accepts_61_minutes_but_rejects_later_entries() {
 
     assert_eq!(snapshot.location, "wrld_boundary:instance");
 }
+
+#[test]
+fn location_scan_continues_after_a_line_with_invalid_utf8() {
+    let dir = TestDir::new("invalid-utf8");
+    let join = |location: &str| recent_line(0, &format!("[Behaviour] Joining {location}"));
+    let mut content = format!("{}\n", join("wrld_old:1")).into_bytes();
+    content.extend_from_slice(b"native error: \x83\x74\xff\n");
+    content.extend_from_slice(format!("{}\n", join("wrld_new:2")).as_bytes());
+    std::fs::write(dir.path.join("output_log_2026-01-02_03-04-05.txt"), content).unwrap();
+
+    let snapshot = scan_current_location_snapshot(&dir.path).unwrap();
+
+    assert_eq!(snapshot.location, "wrld_new:2");
+}

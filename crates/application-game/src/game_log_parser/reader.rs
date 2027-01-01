@@ -122,14 +122,14 @@ fn parse_opened_log(
         return false;
     }
 
-    let mut line = String::new();
+    let mut bytes = Vec::new();
     let initial_position = ctx.position;
     ctx.at_end = true;
     let mut line_count = 0;
     loop {
         let line_start = reader.stream_position().unwrap_or(ctx.position);
-        line.clear();
-        match reader.read_line(&mut line) {
+        bytes.clear();
+        match reader.read_until(b'\n', &mut bytes) {
             Ok(0) => break,
             Err(error) => {
                 ctx.read_failed = true;
@@ -139,7 +139,7 @@ fn parse_opened_log(
             _ => {}
         }
 
-        if !line.ends_with('\n') {
+        if !bytes.ends_with(b"\n") {
             let _ = reader.seek(SeekFrom::Start(line_start));
             break;
         }
@@ -149,6 +149,7 @@ fn parse_opened_log(
             ctx.at_end = false;
             break;
         }
+        let line = String::from_utf8_lossy(&bytes);
         let trimmed = line.trim_end();
         if trimmed.is_empty() {
             continue;

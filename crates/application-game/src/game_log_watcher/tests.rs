@@ -264,6 +264,35 @@ fn latest_only_replay_does_not_ingest_older_files_on_later_polls() {
 }
 
 #[test]
+fn a_line_with_invalid_utf8_does_not_stop_later_events() {
+    let dir = TestDir::new("invalid-utf8");
+    let mut content = b"native error: \x83\x74\xff\n".to_vec();
+    content
+        .extend_from_slice(b"2020.01.01 00:00:00 Log        -  [Behaviour] Joining wrld_new:1\n");
+    std::fs::write(
+        dir.path().join("output_log_2026-08-03_00-00-00.txt"),
+        content,
+    )
+    .unwrap();
+    let sink = Arc::new(RecordingSink::default());
+    let watcher = LogWatcher::new(Some(sink.clone()));
+
+    update(
+        &watcher.inner,
+        dir.path(),
+        &mut LogReader::new(),
+        &mut HashMap::new(),
+        &mut true,
+    );
+
+    let events = sink.events.lock().unwrap();
+    assert!(matches!(
+        events.last().map(|event| &event.kind),
+        Some(GameLogEventKind::Location { location, .. }) if location == "wrld_new:1"
+    ));
+}
+
+#[test]
 fn truncated_current_log_is_read_again_from_its_new_beginning() {
     let dir = TestDir::new("truncate-current");
     let path = dir.path().join("output_log_2026-08-03_00-00-00.txt");

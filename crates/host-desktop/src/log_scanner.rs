@@ -67,12 +67,18 @@ fn latest_output_log_candidate(log_dir: &Path) -> Option<LogFileCandidate> {
 
 fn scan_log_file_location_snapshot(path: &Path, file_name: &str) -> Option<LogLocationSnapshot> {
     let file = File::open(path).ok()?;
-    let reader = BufReader::with_capacity(65536, file);
+    let mut reader = BufReader::with_capacity(65536, file);
     let mut instance = InstanceState::default();
     let mut current_location: Option<LogLocationSnapshot> = None;
     let future_cutoff = Local::now().naive_local() + chrono::Duration::minutes(61);
 
-    for line in reader.lines().map_while(Result::ok) {
+    let mut bytes = Vec::new();
+    loop {
+        bytes.clear();
+        if !matches!(reader.read_until(b'\n', &mut bytes), Ok(1..)) {
+            break;
+        }
+        let line = String::from_utf8_lossy(&bytes);
         let trimmed = line.trim_end();
         let Some(log_line) = LogLine::parse(trimmed) else {
             continue;
