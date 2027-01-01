@@ -1452,6 +1452,72 @@ fn suppresses_leave_overlay_notifications_when_the_game_stops() -> Result<()> {
 }
 
 #[test]
+fn announces_real_leaves_before_the_game_stops_and_after_it_restarts() -> Result<()> {
+    let (_dir, _store, processor) = test_processor("runtime-gamelog-stop-real-leaves")?;
+    let location = |created_at| {
+        GameLogWorkerJob::Event(event(
+            created_at,
+            GameLogEventKind::Location {
+                location: "wrld_home:123".into(),
+                world_name: "Home World".into(),
+            },
+        ))
+    };
+    let joined = |created_at, user_id: &str| {
+        GameLogWorkerJob::Event(event(
+            created_at,
+            GameLogEventKind::PlayerJoined {
+                display_name: user_id.into(),
+                user_id: user_id.into(),
+            },
+        ))
+    };
+    let left = |created_at, user_id: &str| {
+        GameLogWorkerJob::Event(event(
+            created_at,
+            GameLogEventKind::PlayerLeft {
+                display_name: user_id.into(),
+                user_id: user_id.into(),
+            },
+        ))
+    };
+    let game_changed = |changed_at: &str, is_game_running| {
+        GameLogWorkerJob::Process(GameLogProcessEvent {
+            process: GameProcessEvent {
+                is_game_running,
+                is_steamvr_running: false,
+                game_changed: true,
+            },
+            changed_at: changed_at.into(),
+        })
+    };
+
+    processor.handle_jobs(vec![
+        game_changed("2026-05-14T08:19:00.000Z", true),
+        location("2026-05-14T08:20:00.000Z"),
+        joined("2026-05-14T08:20:40.000Z", "usr_early"),
+        joined("2026-05-14T08:20:41.000Z", "usr_remaining"),
+        left("2026-05-14T08:44:59.000Z", "usr_early"),
+        game_changed("2026-05-14T08:45:00.000Z", false),
+        game_changed("2026-05-14T08:46:00.000Z", true),
+        location("2026-05-14T08:47:00.000Z"),
+        joined("2026-05-14T08:47:40.000Z", "usr_next"),
+        left("2026-05-14T08:48:00.000Z", "usr_next"),
+    ])?;
+
+    let mut leaves: Vec<_> = test_overlay()
+        .snapshot()
+        .entries
+        .into_iter()
+        .filter(|entry| entry.kind.key() == "OnPlayerLeft")
+        .map(|entry| entry.actor_user_id)
+        .collect();
+    leaves.sort();
+    assert_eq!(leaves, ["usr_early", "usr_next"]);
+    Ok(())
+}
+
+#[test]
 fn suppresses_current_user_join_leave_overlay_notifications() -> Result<()> {
     let (_dir, store, processor) = test_processor("runtime-gamelog-current-user-suppress")?;
     processor
