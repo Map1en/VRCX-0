@@ -1,33 +1,17 @@
-use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
-use rusqlite::Connection;
 use vrcx_0_core::screenshots::{
     ScreenshotFacet, ScreenshotFilter, ScreenshotLibraryImage, ScreenshotPeopleMatch,
     ScreenshotQueryResult,
 };
 
 use super::MetadataCacheDb;
+use crate::database::functions::UNICODE_LOWER;
 use crate::{Error, Result};
 
 const IMAGE_COLUMNS: &str = "f.path, f.folder_path, f.file_name, f.size_bytes, f.modified_at,
     f.created_at, f.width, f.height, f.world_id, f.world_name, f.captured_at, f.error,
     f.metadata_json, f.captured_at_ms";
 const PLAYER_ID: &str = "json_extract(p.value, '$.id')";
-const UNICODE_LOWER: &str = "vrcx_lower";
-
-pub(super) fn register_functions(conn: &Connection) -> Result<()> {
-    conn.create_scalar_function(
-        UNICODE_LOWER,
-        1,
-        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
-        |ctx| {
-            Ok(ctx
-                .get::<Option<String>>(0)?
-                .map(|value| value.to_lowercase()))
-        },
-    )
-    .map_err(|error| Error::sqlite_with_context("register screenshot search functions", error))
-}
 
 struct Clause {
     sql: String,

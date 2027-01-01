@@ -11,6 +11,7 @@ use vrcx_0_core::screenshots::{
 };
 use vrcx_0_core::time::now_unix_seconds;
 
+use crate::database::functions::register_functions;
 use crate::{Error, Result};
 
 const TAKEN_BY: &str = "(CASE WHEN json_valid(metadata_json)
@@ -986,7 +987,7 @@ impl MetadataCacheDb {
 fn open_cache_connection(db_path: &Path) -> Result<Connection> {
     let mut conn = Connection::open(db_path)
         .map_err(|error| Error::sqlite_with_context("open cache db", error))?;
-    filter::register_functions(&conn)?;
+    register_functions(&conn)?;
     conn.execute_batch(
         "PRAGMA locking_mode=NORMAL;
          PRAGMA busy_timeout=5000;

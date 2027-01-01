@@ -16,6 +16,7 @@ pub use vrcx_0_contracts::DatabaseUpgradeStatus;
 
 use crate::{Error, SqliteErrorCategory};
 
+use super::functions::register_functions;
 use super::value::{json_to_sql, sqlite_value_to_json};
 
 #[cfg(test)]
@@ -616,7 +617,7 @@ fn configure_connection(conn: &Connection) -> Result<(), Error> {
     )
     .map_err(Error::sqlite)?;
     conn.set_prepared_statement_cache_capacity(64);
-    Ok(())
+    register_functions(conn)
 }
 
 fn configure_read_connection(conn: &Connection) -> Result<(), Error> {
@@ -628,7 +629,7 @@ fn configure_read_connection(conn: &Connection) -> Result<(), Error> {
     )
     .map_err(Error::sqlite)?;
     conn.set_prepared_statement_cache_capacity(64);
-    Ok(())
+    register_functions(conn)
 }
 
 fn checkpoint_status(

@@ -1,3 +1,4 @@
+pub(crate) mod functions;
 pub mod maintenance;
 mod online_backup;
 mod scale;
