@@ -4544,7 +4544,8 @@
                 "refreshed": "Hintergrundbild aktualisiert.",
                 "failed": "Hintergrundbild konnte nicht aktualisiert werden.",
                 "failed_to_open_folder": "Das Bild konnte nicht im Ordner angezeigt werden.",
-                "no_images": "Es wurden keine unterstützten Bilder gefunden."
+                "no_images": "Es wurden keine unterstützten Bilder gefunden.",
+                "unavailable": "Das Hintergrundbild konnte nicht geladen werden. Das Standard-Theme ist wieder aktiv."
             }
         },
         "about": {

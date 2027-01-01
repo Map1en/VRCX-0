@@ -18,7 +18,8 @@ const mocks = vi.hoisted(() => ({
     configSetString: vi.fn(),
     disableCommunityThemesForBackgroundImage: vi.fn(),
     registerBackgroundImageAppearanceHandlers: vi.fn(),
-    syncBackgroundImageAppearance: vi.fn()
+    syncBackgroundImageAppearance: vi.fn(),
+    toastAdd: vi.fn()
 }));
 
 vi.mock('@/platform/tauri/bindings', () => ({
@@ -48,6 +49,10 @@ vi.mock('@/services/appearanceConflictCoordinator', () => ({
         mocks.disableCommunityThemesForBackgroundImage,
     registerBackgroundImageAppearanceHandlers:
         mocks.registerBackgroundImageAppearanceHandlers
+}));
+
+vi.mock('@/services/toastService', () => ({
+    toast: { add: mocks.toastAdd }
 }));
 
 vi.mock('./appearanceService', () => ({
@@ -92,10 +97,22 @@ function dailyProjection(
     };
 }
 
+function unreadableProjection(): BackgroundImageProjection {
+    return dailyProjection({
+        enabled: false,
+        mode: 'off',
+        snapshot: null,
+        error: 'The selected folder is unavailable.'
+    });
+}
+
 describe('backgroundImageService', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.syncBackgroundImageAppearance.mockResolvedValue(undefined);
+        mocks.appBackgroundImageConfigure.mockResolvedValue(
+            dailyProjection({ enabled: false, mode: 'off', snapshot: null })
+        );
         mocks.configGetString.mockResolvedValue('');
         mocks.configSetString.mockResolvedValue(null);
         mocks.disableCommunityThemesForBackgroundImage.mockResolvedValue(
@@ -335,6 +352,36 @@ describe('backgroundImageService', () => {
         expect(useBackgroundImageStore.getState().snapshot?.imageUrl).toBe(
             'https://epic.gsfc.nasa.gov/b.jpg'
         );
+    });
+
+    it('says so when the image cannot be read at startup', async () => {
+        await initializeBackgroundImage(unreadableProjection());
+
+        expect(mocks.toastAdd).toHaveBeenCalledOnce();
+        expect(mocks.appBackgroundImageConfigure).toHaveBeenCalledWith({
+            kind: 'disable'
+        });
+    });
+
+    it('says so and brings back the app theme when rotating the image fails', () => {
+        applyBackgroundImageProjectionEvent(unreadableProjection());
+
+        expect(mocks.toastAdd).toHaveBeenCalledOnce();
+        expect(mocks.syncBackgroundImageAppearance).toHaveBeenCalledWith(true);
+    });
+
+    it('leaves the message to the theme page when the user picks an unreadable image', async () => {
+        mocks.appBackgroundImageConfigure.mockImplementationOnce(async () => {
+            applyBackgroundImageProjectionEvent(unreadableProjection());
+            throw new Error('The selected folder is unavailable.');
+        });
+
+        await expect(setBackgroundImageMode('custom')).rejects.toThrow();
+
+        expect(mocks.toastAdd).not.toHaveBeenCalled();
+        expect(mocks.appBackgroundImageConfigure).toHaveBeenLastCalledWith({
+            kind: 'disable'
+        });
     });
 
     it('ignores a slow daily image request once the user has switched away', async () => {

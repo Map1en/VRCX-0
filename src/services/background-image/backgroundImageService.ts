@@ -13,6 +13,8 @@ import {
     disableCommunityThemesForBackgroundImage,
     registerBackgroundImageAppearanceHandlers
 } from '@/services/appearanceConflictCoordinator';
+import i18n from '@/services/i18nService';
+import { toast } from '@/services/toastService';
 import { profileBackgroundTextures } from '@/shared/constants/profileBackgrounds';
 import {
     type BackgroundImageScrim,
@@ -72,7 +74,21 @@ function applyProjectionState(projection: BackgroundImageProjection): boolean {
         return false;
     }
     lastAppliedProjectionRevision = projection.revision;
-    useBackgroundImageStore.getState().applyProjection({
+    const store = useBackgroundImageStore.getState();
+    if (projection.error && !projection.enabled) {
+        if (!store.loading) {
+            toast.add({
+                type: 'warning',
+                title: i18n.t('view.background_image.toast.unavailable')
+            });
+        }
+        commands
+            .appBackgroundImageConfigure({ kind: 'disable' })
+            .catch((error: unknown) => {
+                console.warn('Failed to clear background image error:', error);
+            });
+    }
+    store.applyProjection({
         mode: projection.mode,
         enabled: projection.enabled,
         providerId: projection.providerId,
@@ -89,12 +105,14 @@ export function applyBackgroundImageProjectionEvent(
     if (!applyProjectionState(projection)) {
         return;
     }
-    syncBackgroundImageAppearance(false).catch((error: unknown) => {
-        console.warn(
-            'Failed to apply background image projection event:',
-            error
-        );
-    });
+    syncBackgroundImageAppearance(projection.error !== null).catch(
+        (error: unknown) => {
+            console.warn(
+                'Failed to apply background image projection event:',
+                error
+            );
+        }
+    );
 }
 
 let backgroundImageCommandGeneration = 0;

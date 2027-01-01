@@ -4575,7 +4575,8 @@
                 "refreshed": "Obrázek na pozadí byl obnoven.",
                 "failed": "Aktualizace obrázku na pozadí se nezdařila.",
                 "failed_to_open_folder": "Obrázek se nepodařilo zobrazit ve složce.",
-                "no_images": "Nebyly nalezeny žádné podporované obrázky."
+                "no_images": "Nebyly nalezeny žádné podporované obrázky.",
+                "unavailable": "Obrázek na pozadí se nepodařilo načíst. Byl obnoven výchozí vzhled."
             }
         },
         "about": {

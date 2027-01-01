@@ -2,8 +2,66 @@ use std::time::Duration;
 
 use chrono::Utc;
 use serde_json::json;
+use vrcx_0_application_core::{ConfigStore, MemoryConfigStore};
 
 use super::*;
+
+struct OfflineRemote;
+
+impl BackgroundImageRemote for OfflineRemote {
+    fn provider_image(
+        &self,
+        _provider_id: BackgroundImageProviderId,
+    ) -> BackgroundImageRemoteFuture<'_, protocol::BackgroundImageProviderImage> {
+        Box::pin(async { Err(Error::Custom("offline".into())) })
+    }
+}
+
+fn offline_service(config: Arc<MemoryConfigStore>) -> BackgroundImageService {
+    BackgroundImageService::new(
+        config,
+        Arc::new(OfflineRemote),
+        RuntimeEventBus::new(),
+        Arc::new(UnavailableBackgroundImageFileResolver),
+    )
+}
+
+#[tokio::test]
+async fn a_background_that_cannot_be_read_when_rotating_is_turned_off_with_an_error() {
+    let service = offline_service(Arc::new(MemoryConfigStore::default()));
+    {
+        let mut projection = service.inner.projection.lock().unwrap();
+        projection.enabled = true;
+        projection.mode = BackgroundImageMode::Custom;
+        projection.custom_source = Some(files_custom_source(&["E:/a.png", "E:/b.png"]));
+    }
+
+    assert!(service.refresh(false).await.is_err());
+
+    let projection = service.projection();
+    assert!(!projection.enabled);
+    assert!(projection.error.is_some());
+}
+
+#[tokio::test]
+async fn a_background_that_cannot_be_read_at_startup_is_turned_off_with_an_error() {
+    for mode in ["custom", "daily"] {
+        let config = Arc::new(MemoryConfigStore::default());
+        config.set_string(KEY_ENABLED, "true").unwrap();
+        config.set_string(KEY_MODE, mode).unwrap();
+        config
+            .set_json(
+                KEY_CUSTOM_SOURCE,
+                &serde_json::to_value(files_custom_source(&["E:/missing.png"])).unwrap(),
+            )
+            .unwrap();
+
+        let projection = offline_service(config).initialize().await.unwrap();
+
+        assert!(!projection.enabled, "{mode}");
+        assert!(projection.error.is_some(), "{mode}");
+    }
+}
 
 fn files_custom_source(paths: &[&str]) -> BackgroundImageCustomSource {
     BackgroundImageCustomSource {

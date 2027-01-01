@@ -4544,7 +4544,8 @@
                 "refreshed": "Imagem de Fundo atualizada.",
                 "failed": "Falha ao atualizar a Imagem de Fundo.",
                 "failed_to_open_folder": "Não foi possível mostrar a imagem na pasta.",
-                "no_images": "Nenhuma imagem compatível foi encontrada."
+                "no_images": "Nenhuma imagem compatível foi encontrada.",
+                "unavailable": "Não foi possível carregar a Imagem de Fundo. A aparência padrão foi restaurada."
             }
         },
         "about": {

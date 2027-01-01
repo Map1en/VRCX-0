@@ -4542,7 +4542,8 @@
                 "refreshed": "背景圖片已重新整理。",
                 "failed": "更新背景圖片失敗。",
                 "failed_to_open_folder": "無法在資料夾中顯示圖片。",
-                "no_images": "沒有找到支援的圖片。"
+                "no_images": "沒有找到支援的圖片。",
+                "unavailable": "無法讀取背景圖片，已恢復預設介面。"
             }
         },
         "about": {

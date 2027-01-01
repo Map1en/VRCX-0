@@ -353,12 +353,14 @@ impl BackgroundImageService {
         let mut next_enabled = enabled && mode != BackgroundImageMode::Off;
         let mut next_mode = mode;
         let mut snapshot: Option<BackgroundImageSnapshot> = None;
+        let mut failure: Option<String> = None;
 
         if next_enabled && mode == BackgroundImageMode::Daily {
             snapshot = match self.resolve_provider_snapshot(provider_id, false).await {
                 Ok(snapshot) => snapshot,
                 Err(error) => {
                     tracing::warn!(error = %error, "unable to initialize background image");
+                    failure = Some(error.to_string());
                     None
                 }
             };
@@ -371,6 +373,7 @@ impl BackgroundImageService {
                 Some(Ok(snapshot)) => Some(snapshot),
                 Some(Err(error)) => {
                     tracing::warn!(error = %error, "unable to initialize custom background image");
+                    failure = Some(error.to_string());
                     None
                 }
                 None => None,
@@ -394,7 +397,7 @@ impl BackgroundImageService {
             provider_id,
             custom_source,
             snapshot,
-            error: None,
+            error: failure,
         };
         self.apply_projection(operation, projection, Self::persist_state)
     }

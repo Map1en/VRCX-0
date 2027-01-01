@@ -4550,7 +4550,8 @@
                 "refreshed": "Background Image refreshed.",
                 "failed": "Failed to update Background Image.",
                 "failed_to_open_folder": "Failed to show the image in its folder.",
-                "no_images": "No supported images were found."
+                "no_images": "No supported images were found.",
+                "unavailable": "Couldn't load the background image, so the default look is back."
             }
         },
         "about": {

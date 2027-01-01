@@ -4548,7 +4548,8 @@
                 "refreshed": "Imagen de fondo actualizada.",
                 "failed": "No se pudo actualizar la imagen de fondo.",
                 "failed_to_open_folder": "No se pudo mostrar la imagen en la carpeta.",
-                "no_images": "No se encontraron imágenes compatibles."
+                "no_images": "No se encontraron imágenes compatibles.",
+                "unavailable": "No se pudo cargar la imagen de fondo. Se restauró el aspecto predeterminado."
             }
         },
         "about": {
