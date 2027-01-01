@@ -223,3 +223,26 @@ fn crop_print_file_preserves_itxt_chunks() -> Result<(), Error> {
     assert_eq!(metadata, "{\"source\":\"vrcx\"}");
     Ok(())
 }
+
+#[test]
+fn crop_all_prints_crops_the_remaining_prints_after_a_damaged_file() -> Result<(), Error> {
+    let dir = TestDir::new("crop-damaged");
+    let prints_folder = dir
+        .path
+        .join(crate::ugc_image_files::UgcCategory::Prints.folder_name());
+    std::fs::create_dir_all(&prints_folder)?;
+    let input = decode_b64(&encode_test_png(2048, 1440)?)?;
+    std::fs::write(prints_folder.join("damaged.png"), b"damaged")?;
+    for name in ["a.png", "z.png"] {
+        std::fs::write(prints_folder.join(name), &input)?;
+    }
+
+    let error = super::crop_all_prints(&dir.path.to_string_lossy()).unwrap_err();
+
+    assert!(error.to_string().contains("damaged.png"));
+    for name in ["a.png", "z.png"] {
+        let bytes = std::fs::read(prints_folder.join(name))?;
+        assert_eq!(decoded_dimensions(&bytes)?, (1920, 1080), "{name}");
+    }
+    Ok(())
+}
