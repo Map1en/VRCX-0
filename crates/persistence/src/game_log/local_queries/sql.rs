@@ -46,7 +46,7 @@ const GAME_LOG_RESOURCE_LOAD_BASE_PROJECTION: &str = "id, created_at, resource_t
 
 pub(super) fn game_log_recent_select_sql(descriptor: &GameLogRecentDescriptor) -> String {
     format!(
-        "SELECT {} FROM {} WHERE owner_id IN (0, @owner_id) AND created_at >= date(@date_offset) ORDER BY id DESC LIMIT @limit",
+        "SELECT {} FROM {} WHERE owner_id IN (0, @owner_id) AND created_at >= date(@date_offset) ORDER BY created_at DESC, id DESC LIMIT @limit",
         descriptor.projection, descriptor.table
     )
 }
@@ -72,30 +72,10 @@ fn game_log_union_select_sql(
     data_expr: &str,
     message_expr: &str,
 ) -> String {
-    game_log_ordered_select_sql(
-        table,
-        base_projection,
-        where_sql,
-        include_extra,
-        data_expr,
-        message_expr,
-        "id DESC",
-    )
-}
-
-fn game_log_ordered_select_sql(
-    table: &str,
-    base_projection: &str,
-    where_sql: &str,
-    include_extra: bool,
-    data_expr: &str,
-    message_expr: &str,
-    order_sql: &str,
-) -> String {
     let projection =
         game_log_union_projection(base_projection, include_extra, data_expr, message_expr);
     format!(
-        "SELECT * FROM (SELECT {projection} FROM {table} WHERE owner_id IN (0, @owner_id) AND ({where_sql}) ORDER BY {order_sql} LIMIT @per_table)"
+        "SELECT * FROM (SELECT {projection} FROM {table} WHERE owner_id IN (0, @owner_id) AND ({where_sql}) ORDER BY created_at DESC, id DESC LIMIT @per_table)"
     )
 }
 
@@ -190,14 +170,13 @@ impl GameLogTable {
             Some(std::cmp::Ordering::Greater) => "AND created_at < @cursor_created_at",
         };
         let (table, projection, data_expr, message_expr) = self.select_parts();
-        let select = game_log_ordered_select_sql(
+        let select = game_log_union_select_sql(
             table,
             projection,
             &format!("({where_sql}) {cursor_sql}"),
             include_extra,
             data_expr,
             message_expr,
-            "created_at DESC, id DESC",
         );
         format!("SELECT *, {rank} AS source_rank FROM ({select})")
     }

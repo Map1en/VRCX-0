@@ -51,7 +51,7 @@ fn previous_instances_by_group_id_sql() -> &'static str {
      FROM gamelog_location
      WHERE owner_id IN (0, @ownerId)
        AND location LIKE @groupId
-     ORDER BY id DESC"
+     ORDER BY created_at DESC, id DESC"
 }
 
 fn previous_instances_by_world_id_sql() -> &'static str {
@@ -59,7 +59,7 @@ fn previous_instances_by_world_id_sql() -> &'static str {
      FROM gamelog_location
      WHERE owner_id IN (0, @ownerId)
        AND world_id = @worldId
-     ORDER BY id DESC"
+     ORDER BY created_at DESC, id DESC"
 }
 
 fn last_location_sql() -> String {
@@ -119,9 +119,14 @@ fn session_location_segments_sql(has_cursor: bool, limit: i64) -> String {
         .from(ident(TABLE_LOCATION))
         .and_where(owner_scope_expr());
     if has_cursor {
-        query.and_where(Expr::col(ident(COL_ID)).lt(Expr::cust("@beforeId")));
+        query.and_where(
+            Expr::tuple([Expr::col(ident(COL_CREATED_AT)), Expr::col(ident(COL_ID))]).lt(
+                Expr::tuple([Expr::cust("@beforeCreatedAt"), Expr::cust("@beforeId")]),
+            ),
+        );
     }
     query
+        .order_by(ident(COL_CREATED_AT), Order::Desc)
         .order_by(ident(COL_ID), Order::Desc)
         .limit(u64::try_from(limit).unwrap_or(0))
         .to_string(SqliteQueryBuilder)
@@ -134,6 +139,7 @@ fn session_location_segments_by_date_range_sql(limit: i64) -> String {
         .and_where(Expr::col(ident(COL_CREATED_AT)).gte(Expr::cust("@afterDate")))
         .and_where(Expr::col(ident(COL_CREATED_AT)).lte(Expr::cust("@beforeDate")))
         .and_where(owner_scope_expr())
+        .order_by(ident(COL_CREATED_AT), Order::Desc)
         .order_by(ident(COL_ID), Order::Desc)
         .limit(u64::try_from(limit).unwrap_or(0))
         .to_string(SqliteQueryBuilder)
@@ -509,17 +515,17 @@ fn session_location_segment_from_row(row: &[serde_json::Value]) -> SessionLocati
 pub fn get_session_location_segments(
     db: &DatabaseService,
     owner_user_id: &OwnerId,
-    before_id: Option<i64>,
+    before: Option<(&str, i64)>,
     limit: i64,
 ) -> Result<Vec<SessionLocationSegmentRow>, Error> {
     ensure_game_log_tables(db)?;
     let mut args = owner_params(db, owner_user_id)?;
-    if let Some(before_id) = before_id {
-        args = args.set("beforeId", before_id);
+    if let Some((created_at, id)) = before {
+        args = args.set("beforeCreatedAt", created_at).set("beforeId", id);
     }
     Ok(db
         .execute(
-            &session_location_segments_sql(before_id.is_some(), limit),
+            &session_location_segments_sql(before.is_some(), limit),
             &args.build(),
         )?
         .iter()
@@ -871,6 +877,85 @@ mod tests {
         assert_eq!(
             rows.iter().map(|row| row.id).collect::<Vec<_>>(),
             vec![3, 5, 9, 1, 7]
+        );
+        Ok(())
+    }
+
+    fn insert_locations(db: &DatabaseService, created_at: &[&str]) -> Result<(), Error> {
+        for (index, created_at) in created_at.iter().enumerate() {
+            db.execute_non_query(
+                "INSERT INTO gamelog_location (created_at, location, world_id, world_name, time, group_name) VALUES (@createdAt, @location, 'wrld_test', 'Test', 0, '')",
+                &ParamsBuilder::new()
+                    .set("createdAt", *created_at)
+                    .set("location", format!("wrld_test:{index}"))
+                    .build(),
+            )?;
+        }
+        Ok(())
+    }
+
+    fn session_page_ids(db: &DatabaseService, limit: i64) -> Result<Vec<Vec<i64>>, Error> {
+        let owner = OwnerId::new("usr_test");
+        let mut pages = Vec::new();
+        let mut rows = get_session_location_segments(db, &owner, None, limit)?;
+        while let Some(last) = rows.last() {
+            pages.push(rows.iter().map(|row| row.id).collect());
+            let before = Some((last.created_at.as_str(), last.id));
+            rows = get_session_location_segments(db, &owner, before, limit)?;
+        }
+        Ok(pages)
+    }
+
+    #[test]
+    fn session_date_range_keeps_the_newest_rows_after_importing_an_older_log() -> Result<(), Error>
+    {
+        let dir = TestDir::new("gamelog-session-range-import");
+        let db = DatabaseService::new(&dir.path.join("VRCX-0.sqlite3"))?;
+        ensure_game_log_tables(&db)?;
+        insert_locations(
+            &db,
+            &[
+                "2026-05-14T01:00:00.000Z",
+                "2026-05-14T02:00:00.000Z",
+                "2025-05-14T01:00:00.000Z",
+                "2025-05-14T02:00:00.000Z",
+            ],
+        )?;
+
+        let rows = get_session_location_segments_by_date_range(
+            &db,
+            &OwnerId::new("usr_test"),
+            "2025-01-01T00:00:00.000Z",
+            "2026-12-31T00:00:00.000Z",
+            2,
+        )?;
+
+        assert_eq!(
+            rows.iter().map(|row| row.id).collect::<Vec<_>>(),
+            vec![2, 1]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn session_pages_neither_skip_nor_repeat_rows_with_equal_timestamps() -> Result<(), Error> {
+        let dir = TestDir::new("gamelog-session-pages-ties");
+        let db = DatabaseService::new(&dir.path.join("VRCX-0.sqlite3"))?;
+        ensure_game_log_tables(&db)?;
+        insert_locations(
+            &db,
+            &[
+                "2026-05-14T02:00:00.000Z",
+                "2026-05-14T01:00:00.000Z",
+                "2026-05-14T01:00:00.000Z",
+                "2026-05-14T01:00:00.000Z",
+                "2025-05-14T01:00:00.000Z",
+            ],
+        )?;
+
+        assert_eq!(
+            session_page_ids(&db, 2)?,
+            vec![vec![1, 4], vec![3, 2], vec![5]]
         );
         Ok(())
     }

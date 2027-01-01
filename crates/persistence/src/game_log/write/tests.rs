@@ -749,7 +749,7 @@ fn previous_instances_limit_keeps_complete_recent_groups() -> Result<(), Error> 
     let db = &test_db.db;
     let target_user_id = "usr_target";
 
-    for (index, location) in ["wrld_a:1", "wrld_b:1", "wrld_c:1"].into_iter().enumerate() {
+    for (index, location) in [(2, "wrld_c:1"), (0, "wrld_a:1"), (1, "wrld_b:1")] {
         insert_location(
             db,
             &GameLogLocationEntry {

@@ -73,7 +73,7 @@ pub trait GameLogSessionQueries: Send + Sync {
     fn session_location_segments(
         &self,
         owner: &OwnerId,
-        before_id: Option<i64>,
+        before: Option<(&str, i64)>,
         limit: i64,
     ) -> Result<Vec<SessionLocationSegmentRow>>;
     fn session_location_segments_by_date_range(
@@ -257,6 +257,35 @@ impl TestGameStateStore {
             .collect()
     }
 
+    fn newest_location_segments(
+        &self,
+        owner: &OwnerId,
+        limit: i64,
+        keep: impl Fn(&str, i64) -> bool,
+    ) -> Vec<SessionLocationSegmentRow> {
+        let state = self.state.lock().expect("test game state lock");
+        let mut rows = state
+            .locations
+            .iter()
+            .zip(1_i64..)
+            .filter(|(row, id)| {
+                owner_can_read(&row.owner, owner) && keep(&row.value.created_at, *id)
+            })
+            .map(|(row, id)| SessionLocationSegmentRow {
+                id,
+                created_at: row.value.created_at.clone(),
+                location: row.value.location.clone(),
+                world_id: row.value.world_id.clone(),
+                world_name: row.value.world_name.clone(),
+                time: row.value.time,
+                group_name: row.value.group_name.clone(),
+            })
+            .collect::<Vec<_>>();
+        rows.sort_by(|left, right| (&right.created_at, right.id).cmp(&(&left.created_at, left.id)));
+        rows.truncate(limit.max(0) as usize);
+        rows
+    }
+
     pub(crate) fn tables_exist(&self) -> bool {
         self.state
             .lock()
@@ -379,30 +408,14 @@ impl GameLogSessionQueries for TestGameStateStore {
     fn session_location_segments(
         &self,
         owner: &OwnerId,
-        before_id: Option<i64>,
+        before: Option<(&str, i64)>,
         limit: i64,
     ) -> Result<Vec<SessionLocationSegmentRow>> {
-        let state = self.state.lock().expect("test game state lock");
-        Ok(state
-            .locations
-            .iter()
-            .enumerate()
-            .rev()
-            .filter(|(index, row)| {
-                let id = *index as i64 + 1;
-                owner_can_read(&row.owner, owner) && before_id.is_none_or(|before| id < before)
-            })
-            .take(limit.max(0) as usize)
-            .map(|(index, row)| SessionLocationSegmentRow {
-                id: index as i64 + 1,
-                created_at: row.value.created_at.clone(),
-                location: row.value.location.clone(),
-                world_id: row.value.world_id.clone(),
-                world_name: row.value.world_name.clone(),
-                time: row.value.time,
-                group_name: row.value.group_name.clone(),
-            })
-            .collect())
+        Ok(
+            self.newest_location_segments(owner, limit, |created_at, id| {
+                before.is_none_or(|before| (created_at, id) < before)
+            }),
+        )
     }
 
     fn session_location_segments_by_date_range(
@@ -412,28 +425,11 @@ impl GameLogSessionQueries for TestGameStateStore {
         before_date: &str,
         limit: i64,
     ) -> Result<Vec<SessionLocationSegmentRow>> {
-        let state = self.state.lock().expect("test game state lock");
-        Ok(state
-            .locations
-            .iter()
-            .enumerate()
-            .rev()
-            .filter(|(_, row)| {
-                owner_can_read(&row.owner, owner)
-                    && row.value.created_at.as_str() >= after_date
-                    && row.value.created_at.as_str() <= before_date
-            })
-            .take(limit.max(0) as usize)
-            .map(|(index, row)| SessionLocationSegmentRow {
-                id: index as i64 + 1,
-                created_at: row.value.created_at.clone(),
-                location: row.value.location.clone(),
-                world_id: row.value.world_id.clone(),
-                world_name: row.value.world_name.clone(),
-                time: row.value.time,
-                group_name: row.value.group_name.clone(),
-            })
-            .collect())
+        Ok(
+            self.newest_location_segments(owner, limit, |created_at, _| {
+                created_at >= after_date && created_at <= before_date
+            }),
+        )
     }
 
     fn session_events_for_range(
