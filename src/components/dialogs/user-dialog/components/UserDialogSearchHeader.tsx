@@ -96,7 +96,10 @@ export function UserDialogSearchHeader<TSearch extends Record<string, string>>({
     views?: ReactNode;
     actions?: ReactNode;
     remoteStatus: UserDialogRemoteStatus;
-    loadTab: (tab: UserDialogDataTab, options: { force?: boolean }) => void;
+    loadTab: (
+        tab: UserDialogDataTab,
+        options: { force?: boolean; refetch?: boolean }
+    ) => void;
     search: TSearch;
     setSearch: Dispatch<SetStateAction<TSearch>>;
 }) {
@@ -127,7 +130,7 @@ export function UserDialogSearchHeader<TSearch extends Record<string, string>>({
                     <ToolbarRefreshButton
                         loading={running}
                         onRefresh={() => {
-                            loadTab(tab, { force: true });
+                            loadTab(tab, { force: true, refetch: true });
                         }}
                     />
                 ) : null}

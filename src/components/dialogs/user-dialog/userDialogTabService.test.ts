@@ -103,7 +103,7 @@ describe('userDialogTabService', () => {
     });
 
     it('requests mutual friends, groups, and worlds with the viewed user context', async () => {
-        const calls: Array<[string, Record<string, string>]> = [];
+        const calls: Array<[string, Record<string, string | boolean>]> = [];
         const fakeRepositories = repositories({
             userProfileRepository: {
                 getAllMutualFriends: async (params) => {
@@ -170,7 +170,11 @@ describe('userDialogTabService', () => {
             ],
             [
                 'groups',
-                { userId: 'usr_target', endpoint: 'https://api.example.test' }
+                {
+                    userId: 'usr_target',
+                    endpoint: 'https://api.example.test',
+                    force: false
+                }
             ],
             [
                 'worlds',
@@ -179,10 +183,36 @@ describe('userDialogTabService', () => {
                     endpoint: 'https://api.example.test',
                     sort: 'updated',
                     order: 'descending',
-                    releaseStatus: 'public'
+                    releaseStatus: 'public',
+                    force: false
                 }
             ]
         ]);
+    });
+
+    it('passes a refetch on to the group and world repositories', async () => {
+        const getUserGroups = vi.fn(async () => []);
+        const getAllWorldsByUser = vi.fn(async () => []);
+        const fakeRepositories = repositories({
+            groupProfileRepository: { getUserGroups },
+            worldProfileRepository: { getAllWorldsByUser }
+        });
+
+        for (const tab of ['groups', 'worlds'] as const) {
+            await loadUserDialogTabData({
+                tab,
+                userId: 'usr_target',
+                refetch: true,
+                repositories: fakeRepositories
+            });
+        }
+
+        expect(getUserGroups).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ userId: 'usr_target', force: true })
+        );
+        expect(getAllWorldsByUser).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ userId: 'usr_target', force: true })
+        );
     });
 
     it('loads current-user avatars through the My Avatars repository', async () => {
