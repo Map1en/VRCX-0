@@ -219,7 +219,7 @@ async function openGroupByShortCode(shortCode: string) {
     const group = emptyRecordArray(response.json).find(
         (entry) =>
             `${normalizeString(entry.shortCode)}.${normalizeString(entry.discriminator)}` ===
-            shortCode
+            shortCode.toUpperCase()
     );
     if (!group?.id) {
         return false;

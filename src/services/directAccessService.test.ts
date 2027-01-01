@@ -312,33 +312,35 @@ describe('directAccessParse detect mode', () => {
         });
     });
 
-    it.each(['', '/', '?source=chat', '/?source=chat#about'])(
-        'searches the original group code without URL suffix "%s"',
-        async (suffix) => {
-            const dialogService = await import('@/services/dialogService');
-            mocks.getGroupsStrictSearch.mockResolvedValue({
-                json: [
-                    {
-                        id: 'grp_12345678-1234-1234-1234-1234567890ab',
-                        name: 'VRCX Group',
-                        shortCode: 'VRCX',
-                        discriminator: '1234'
-                    }
-                ]
-            });
+    it.each([
+        ['https://vrc.group/VRCX.1234', 'VRCX.1234'],
+        ['https://vrc.group/VRCX.1234/', 'VRCX.1234'],
+        ['https://vrc.group/VRCX.1234?source=chat', 'VRCX.1234'],
+        ['https://vrc.group/VRCX.1234/?source=chat#about', 'VRCX.1234'],
+        ['https://vrc.group/vrcx.1234', 'vrcx.1234'],
+        ['vrcx.1234', 'vrcx.1234']
+    ])('opens the group whose short code is in "%s"', async (value, query) => {
+        const dialogService = await import('@/services/dialogService');
+        mocks.getGroupsStrictSearch.mockResolvedValue({
+            json: [
+                {
+                    id: 'grp_12345678-1234-1234-1234-1234567890ab',
+                    name: 'VRCX Group',
+                    shortCode: 'VRCX',
+                    discriminator: '1234'
+                }
+            ]
+        });
 
-            await expect(
-                directAccessParse(`https://vrc.group/VRCX.1234${suffix}`)
-            ).resolves.toBe(true);
+        await expect(directAccessParse(value)).resolves.toBe(true);
 
-            expect(mocks.getGroupsStrictSearch).toHaveBeenCalledWith({
-                query: 'VRCX.1234'
-            });
-            expect(dialogService.openGroupDialog).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    groupId: 'grp_12345678-1234-1234-1234-1234567890ab'
-                })
-            );
-        }
-    );
+        expect(mocks.getGroupsStrictSearch).toHaveBeenCalledWith({
+            query
+        });
+        expect(dialogService.openGroupDialog).toHaveBeenCalledWith(
+            expect.objectContaining({
+                groupId: 'grp_12345678-1234-1234-1234-1234567890ab'
+            })
+        );
+    });
 });
