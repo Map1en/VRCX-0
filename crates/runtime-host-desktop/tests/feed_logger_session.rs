@@ -1,7 +1,7 @@
 mod support;
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -20,7 +20,8 @@ use vrcx_0_logger_protocol::wire::{
 use vrcx_0_persistence::feed::feed_rows_query;
 use vrcx_0_persistence::DatabaseService;
 use vrcx_0_runtime_host_desktop::feed_logger::{
-    DesktopFeedLoggerRuntime, FeedLoggerError, PresenceTicker, RecorderConnector, RecorderTransport,
+    DesktopFeedLoggerRuntime, FeedLoggerError, FeedLoggerProbe, PresenceTicker, RecorderConnector,
+    RecorderTransport,
 };
 
 const SELF: &str = "usr_self";
@@ -31,6 +32,7 @@ type AckProbe = Box<dyn Fn() -> i64 + Send + Sync>;
 struct FakeRecorder {
     responses: Mutex<HashMap<String, Value>>,
     calls: Mutex<Vec<String>>,
+    unreachable: AtomicBool,
     on_ack: Mutex<Option<AckProbe>>,
     rows_at_ack: Mutex<Vec<i64>>,
 }
@@ -56,6 +58,9 @@ impl RecorderTransport for FakeRecorder {
         _request: Value,
     ) -> Result<Value, FeedLoggerClientError> {
         self.calls.lock().unwrap().push(path.to_string());
+        if self.unreachable.load(Ordering::Relaxed) {
+            return Err(FeedLoggerClientError::Transport("unreachable".into()));
+        }
         if path == "/ack" {
             if let Some(probe) = self.on_ack.lock().unwrap().as_ref() {
                 self.rows_at_ack.lock().unwrap().push(probe());
@@ -329,6 +334,64 @@ async fn frames_of_another_account_are_never_pulled() {
 
     assert!(!session.recorder.calls().contains(&"/frames".to_string()));
     assert_eq!(gps_rows(&session.db), 0);
+}
+
+#[tokio::test]
+async fn a_reconnect_writes_what_changed_when_the_recorder_is_not_signed_in_to_vrchat() {
+    for state in [
+        json!({ "state": "loginFailed", "reason": "session expired" }),
+        json!({ "state": "awaitingTwoFactor", "methods": ["totp"] }),
+        json!({ "state": "noCredentials" }),
+    ] {
+        for unsynced_frames in [0, 5] {
+            let session = session(Some(SAVED_RECORDER));
+            let mut response = status(SELF, unsynced_frames);
+            response["session"] = state.clone();
+            session.recorder.respond("/status", response);
+
+            session.runtime.probe().await.unwrap();
+
+            assert!(
+                !session.runtime.recorder_may_be_recording(),
+                "{state} with {unsynced_frames} unsynced frames"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_reconnect_writes_what_changed_when_the_recorder_follows_another_account() {
+    let session = session(Some(SAVED_RECORDER));
+    session.recorder.respond("/status", status("usr_other", 0));
+
+    session.runtime.probe().await.unwrap();
+
+    assert!(!session.runtime.recorder_may_be_recording());
+}
+
+#[tokio::test]
+async fn a_reconnect_is_left_to_a_recorder_that_follows_this_account() {
+    for state in ["recording", "reconnecting", "loggingIn"] {
+        let session = session(Some(SAVED_RECORDER));
+        let mut response = status(SELF, 0);
+        response["session"] = json!({ "state": state });
+        session.recorder.respond("/status", response);
+
+        session.runtime.probe().await.unwrap();
+
+        assert!(session.runtime.recorder_may_be_recording(), "{state}");
+    }
+}
+
+#[tokio::test]
+async fn a_reconnect_is_left_to_a_recorder_that_cannot_be_reached() {
+    let session = session(Some(SAVED_RECORDER));
+    session.recorder.unreachable.store(true, Ordering::Relaxed);
+
+    let probe = session.runtime.probe().await.unwrap();
+
+    assert!(matches!(probe, FeedLoggerProbe::Unreachable { .. }));
+    assert!(session.runtime.recorder_may_be_recording());
 }
 
 #[tokio::test]

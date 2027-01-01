@@ -444,7 +444,17 @@ impl DesktopFeedLoggerRuntime {
     }
 
     pub fn recorder_may_be_recording(&self) -> bool {
-        self.configured.load(Ordering::Acquire) && self.fresh_linked_account().is_none()
+        if !self.configured.load(Ordering::Acquire) || self.fresh_linked_account().is_some() {
+            return false;
+        }
+        let Some(FeedLoggerProbe::Connected { status }) = &*lock(&self.last_probe) else {
+            return true;
+        };
+        let follows_another_account = status.account_id.as_deref().is_some_and(|account_id| {
+            self.signed_in_user()
+                .is_ok_and(|current_user| current_user != account_id)
+        });
+        !needs_login(&status.session) && !follows_another_account
     }
 
     fn linked_to(&self, account_id: &str) -> bool {
@@ -534,12 +544,7 @@ impl DesktopFeedLoggerRuntime {
         current_user: &str,
         state: SessionState,
     ) -> Result<SessionState> {
-        if matches!(
-            state,
-            SessionState::NoCredentials
-                | SessionState::AwaitingTwoFactor { .. }
-                | SessionState::LoginFailed { .. }
-        ) {
+        if needs_login(&state) {
             return Ok(state);
         }
         let status = self
@@ -1052,6 +1057,15 @@ fn probe_from_error(error: FeedLoggerError) -> Result<FeedLoggerProbe> {
         ) => Ok(FeedLoggerProbe::BadResponse { message }),
         error => Err(error),
     }
+}
+
+fn needs_login(session: &SessionState) -> bool {
+    matches!(
+        session,
+        SessionState::NoCredentials
+            | SessionState::AwaitingTwoFactor { .. }
+            | SessionState::LoginFailed { .. }
+    )
 }
 
 fn session_account(
