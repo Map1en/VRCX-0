@@ -138,6 +138,7 @@ pub async fn run_background_presence_automation(
     let automation_config = load_presence_automation_config(config)?;
     if !automation_config.enabled {
         state.time_holds.clear();
+        state.time_restore_snapshots.clear();
         return Ok(presence_result(
             PresenceAutomationOutcome::Disabled,
             Value::Null,

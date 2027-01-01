@@ -414,3 +414,86 @@ fn instance_group_in_matches_only_selected_group_instances() {
         now
     ));
 }
+
+struct UnusedRemote;
+
+#[async_trait::async_trait]
+impl BackgroundRemoteApi for UnusedRemote {
+    async fn get_world(
+        &self,
+        _endpoint: &str,
+        _world_id: &str,
+    ) -> Result<vrcx_0_contracts::VrchatResponse> {
+        unreachable!("presence automation does not fetch worlds")
+    }
+
+    async fn world_image_url(&self, _endpoint: &str, _world_id: &str) -> Option<String> {
+        unreachable!("presence automation does not fetch world images")
+    }
+
+    async fn get_group(
+        &self,
+        _endpoint: &str,
+        _group_id: &str,
+    ) -> Result<vrcx_0_contracts::VrchatResponse> {
+        unreachable!("presence automation does not fetch groups")
+    }
+
+    fn prepare_current_user_update(
+        &self,
+        _endpoint: &str,
+        _user_id: &str,
+        _patch: Value,
+    ) -> Result<vrcx_0_contracts::VrchatRequest> {
+        unreachable!("no update is prepared without an enabled rule")
+    }
+
+    async fn send_current_user_update(
+        &self,
+        _request: vrcx_0_contracts::VrchatRequest,
+    ) -> Result<vrcx_0_contracts::VrchatResponse> {
+        unreachable!("no update is sent without an enabled rule")
+    }
+}
+
+#[tokio::test]
+async fn turning_off_the_last_rule_drops_the_saved_status_without_an_update() {
+    let config = MemoryConfigStore::default();
+    let mut rules = all_day_busy_rule();
+    rules[0]["enabled"] = json!(false);
+    config
+        .set_json("presenceAutomationTimeRules", &Value::Array(rules))
+        .unwrap();
+    let auth_scope = RuntimeAuthScope::new();
+    auth_scope.set("usr_1", "https://api.example.test/api/1");
+    let facts = BackgroundPresenceFacts {
+        current_user_id: "usr_1".into(),
+        endpoint: "https://api.example.test/api/1".into(),
+        ..facts_with_status("busy")
+    };
+    let mut state = BackgroundPresenceAutomationState {
+        scope_key: "https://api.example.test/api/1:usr_1".into(),
+        time_restore_snapshots: HashMap::from([(
+            "status".into(),
+            TimeRestoreSnapshot {
+                previous_value: "active".into(),
+                automated_value: "busy".into(),
+            },
+        )]),
+        ..Default::default()
+    };
+
+    let result = run_background_presence_automation(
+        &config,
+        &UnusedRemote,
+        &auth_scope,
+        &RemoteMutationGate::default(),
+        &facts,
+        &mut state,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(result.outcome, PresenceAutomationOutcome::Disabled);
+    assert!(state.time_restore_snapshots.is_empty());
+}
