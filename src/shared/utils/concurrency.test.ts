@@ -51,6 +51,30 @@ describe('createConcurrencyLimiter', () => {
         expect(peak).toBe(2);
     });
 
+    it('reserves the released slot for the oldest waiter across microtasks', async () => {
+        const limit = createConcurrencyLimiter(1);
+        const first = deferred();
+        const second = deferred();
+        const started: string[] = [];
+        const running = limit(() => first.promise);
+        const queued = limit(() => {
+            started.push('queued');
+            return second.promise;
+        });
+        first.resolve();
+        const newcomer = Promise.resolve().then(() =>
+            limit(async () => {
+                started.push('newcomer');
+            })
+        );
+        await running;
+        await flush();
+        expect(started).toEqual(['queued']);
+        second.resolve();
+        await Promise.all([queued, newcomer]);
+        expect(started).toEqual(['queued', 'newcomer']);
+    });
+
     it('frees the slot when a task fails', async () => {
         const limit = createConcurrencyLimiter(1);
         const failing = deferred();
@@ -61,5 +85,6 @@ describe('createConcurrencyLimiter', () => {
 
         await expect(first).rejects.toThrow('boom');
         await expect(second).resolves.toBe('next');
+        await expect(limit(async () => 'again')).resolves.toBe('again');
     });
 });

@@ -2,14 +2,20 @@ export function createConcurrencyLimiter(limit: number) {
     let active = 0;
     const waiting: Array<() => void> = [];
     return async <T>(task: () => Promise<T>): Promise<T> => {
-        if (active >= limit)
+        if (active >= limit) {
             await new Promise<void>((resolve) => waiting.push(resolve));
-        active++;
+        } else {
+            active++;
+        }
         try {
             return await task();
         } finally {
-            active--;
-            waiting.shift()?.();
+            const next = waiting.shift();
+            if (next) {
+                next();
+            } else {
+                active--;
+            }
         }
     };
 }
