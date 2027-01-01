@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{mpsc, Arc, RwLock};
+use std::sync::{mpsc, Arc, Mutex, RwLock};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
@@ -8,44 +8,50 @@ use vrcx_0_platform::path_utils::replace_file_atomically;
 
 use crate::Error;
 
+struct StorageFile {
+    data: RwLock<HashMap<String, String>>,
+    path: PathBuf,
+    write_gate: Mutex<()>,
+}
+
 pub struct StorageService {
-    data: Arc<RwLock<HashMap<String, String>>>,
-    file_path: PathBuf,
+    file: Arc<StorageFile>,
     dirty_tx: Option<mpsc::Sender<()>>,
     saver_handle: Option<JoinHandle<()>>,
 }
 
 impl StorageService {
     pub fn new(file_path: &Path) -> Result<Self, Error> {
-        let data = Arc::new(RwLock::new(load(file_path)?));
+        let file = Arc::new(StorageFile {
+            data: RwLock::new(load(file_path)?),
+            path: file_path.to_path_buf(),
+            write_gate: Mutex::new(()),
+        });
         let (dirty_tx, dirty_rx) = mpsc::channel::<()>();
 
-        let saver_data = Arc::clone(&data);
-        let saver_path = file_path.to_path_buf();
-        let saver_handle =
-            std::thread::spawn(move || debounce_saver(dirty_rx, saver_data, saver_path));
+        let saver_file = Arc::clone(&file);
+        let saver_handle = std::thread::spawn(move || debounce_saver(dirty_rx, saver_file));
 
         Ok(Self {
-            data,
-            file_path: file_path.to_path_buf(),
+            file,
             dirty_tx: Some(dirty_tx),
             saver_handle: Some(saver_handle),
         })
     }
 
     pub fn get(&self, key: &str) -> Option<String> {
-        self.data.read().unwrap().get(key).cloned()
+        self.file.data.read().unwrap().get(key).cloned()
     }
 
     pub fn set(&self, key: String, value: String) {
-        self.data.write().unwrap().insert(key, value);
+        self.file.data.write().unwrap().insert(key, value);
         if let Some(dirty_tx) = &self.dirty_tx {
             let _ = dirty_tx.send(());
         }
     }
 
     pub fn remove(&self, key: &str) -> Option<String> {
-        let removed = self.data.write().unwrap().remove(key);
+        let removed = self.file.data.write().unwrap().remove(key);
         if removed.is_some() {
             if let Some(dirty_tx) = &self.dirty_tx {
                 let _ = dirty_tx.send(());
@@ -55,11 +61,11 @@ impl StorageService {
     }
 
     pub fn get_all(&self) -> HashMap<String, String> {
-        self.data.read().unwrap().clone()
+        self.file.data.read().unwrap().clone()
     }
 
     pub fn save(&self) -> Result<(), Error> {
-        write_atomically(&self.data, &self.file_path)
+        self.file.write_atomically()
     }
 }
 
@@ -90,15 +96,18 @@ fn sibling_path(file_path: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(name)
 }
 
-fn write_atomically(data: &RwLock<HashMap<String, String>>, path: &Path) -> Result<(), Error> {
-    let json = serde_json::to_string_pretty(&*data.read().unwrap())?;
-    let temp_path = sibling_path(path, "tmp");
-    std::fs::write(&temp_path, json)?;
-    if let Err(error) = replace_file_atomically(&temp_path, path) {
-        let _ = std::fs::remove_file(&temp_path);
-        return Err(error.into());
+impl StorageFile {
+    fn write_atomically(&self) -> Result<(), Error> {
+        let _guard = self.write_gate.lock().unwrap();
+        let json = serde_json::to_string_pretty(&*self.data.read().unwrap())?;
+        let temp_path = sibling_path(&self.path, "tmp");
+        std::fs::write(&temp_path, json)?;
+        if let Err(error) = replace_file_atomically(&temp_path, &self.path) {
+            let _ = std::fs::remove_file(&temp_path);
+            return Err(error.into());
+        }
+        Ok(())
     }
-    Ok(())
 }
 
 impl Drop for StorageService {
@@ -110,11 +119,7 @@ impl Drop for StorageService {
     }
 }
 
-fn debounce_saver(
-    rx: mpsc::Receiver<()>,
-    data: Arc<RwLock<HashMap<String, String>>>,
-    path: PathBuf,
-) {
+fn debounce_saver(rx: mpsc::Receiver<()>, file: Arc<StorageFile>) {
     const DEBOUNCE: Duration = Duration::from_millis(500);
     loop {
         match rx.recv() {
@@ -126,17 +131,17 @@ fn debounce_saver(
                 Ok(()) => continue,
                 Err(mpsc::RecvTimeoutError::Timeout) => break,
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    do_save(&data, &path);
+                    do_save(&file);
                     return;
                 }
             }
         }
-        do_save(&data, &path);
+        do_save(&file);
     }
 }
 
-fn do_save(data: &RwLock<HashMap<String, String>>, path: &Path) {
-    if let Err(e) = write_atomically(data, path) {
+fn do_save(file: &StorageFile) {
+    if let Err(e) = file.write_atomically() {
         tracing::warn!("StorageService: failed to write: {e}");
     }
 }
@@ -270,6 +275,32 @@ mod tests {
             saved.get("VRCX_CloseToTray").map(String::as_str),
             Some("false")
         );
+        Ok(())
+    }
+
+    #[test]
+    fn concurrent_saves_do_not_disturb_each_other() -> Result<(), Error> {
+        let dir = TestDir::new("storage-concurrent");
+        let config_path = dir.path.join("VRCX-0.json");
+        let storage = StorageService::new(&config_path)?;
+        for index in 0..200 {
+            storage.set(format!("key-{index}"), "value".repeat(50));
+        }
+
+        let results = std::thread::scope(|scope| {
+            (0..8)
+                .map(|_| scope.spawn(|| (0..25).try_for_each(|_| storage.save())))
+                .collect::<Vec<_>>()
+                .into_iter()
+                .map(|thread| thread.join().unwrap())
+                .collect::<Vec<_>>()
+        });
+
+        for result in results {
+            result?;
+        }
+        drop(storage);
+        assert_eq!(StorageService::new(&config_path)?.get_all().len(), 200);
         Ok(())
     }
 }
