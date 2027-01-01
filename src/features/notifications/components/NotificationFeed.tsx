@@ -110,7 +110,10 @@ export function NotificationFeed({
     const { expanded, toggle } = useExpandedNotificationGroups();
     const nowMs = useNowMs({ intervalMs: 60_000 });
     const todayKey = dayKey(nowMs);
-    const yesterdayKey = dayKey(nowMs - 86_400_000);
+    const now = new Date(nowMs);
+    const yesterdayKey = dayKey(
+        new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime()
+    );
 
     function renderRow(notification: NotificationRecord, nested = false) {
         return (
