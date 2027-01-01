@@ -17,7 +17,7 @@ use vrcx_0_contracts::vrchat_api::VrchatResponse;
 use vrcx_0_contracts::RuntimeEventPayload;
 
 use super::favorites::{
-    read_auto_delete_old_prints_enabled, read_auto_delete_prints_limit,
+    ensure_print_deletable, read_auto_delete_old_prints_enabled, read_auto_delete_prints_limit,
     retain_existing_favorite_ids, PrintFavoritesStore,
 };
 use crate::scope_gate::ScopeGate;
@@ -284,6 +284,9 @@ pub async fn run_print_auto_cleanup(
     let selection = select_prints_to_delete(&prints, limit, &favorite_ids);
     let mut deleted = 0usize;
     for print_id in &selection.to_delete {
+        if !read_auto_delete_old_prints_enabled(deps.store.as_ref())? {
+            break;
+        }
         match delete_print(deps, &mutation, print_id).await {
             Ok(()) => deleted += 1,
             Err(error) => {
@@ -351,6 +354,12 @@ async fn delete_print(
 ) -> Result<()> {
     let response = mutation
         .run_after_wait(PRINT_REMOTE_MUTATION_INTERVAL, || async {
+            // The run takes several seconds, so the print may have been favorited since it started.
+            ensure_print_deletable(
+                deps.store.as_ref(),
+                &mutation.scope().current_user_id,
+                print_id,
+            )?;
             deps.remote
                 .delete_print(&mutation.scope().endpoint, print_id)
                 .await

@@ -5,6 +5,7 @@ use super::{
 };
 use serde_json::json;
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use vrcx_0_application_core::{
     CountingTaskExecutor, RemoteMutationGate, RuntimeAuthScope, TaskSupervisor,
@@ -170,6 +171,8 @@ struct TestPrintAdapter {
     favorite_ids_by_user: Mutex<HashMap<String, serde_json::Value>>,
     prints_by_user: HashMap<String, serde_json::Value>,
     deleted: Mutex<Vec<String>>,
+    enabled: AtomicBool,
+    after_delete: Option<fn(&TestPrintAdapter)>,
 }
 
 impl TestPrintAdapter {
@@ -191,6 +194,8 @@ impl TestPrintAdapter {
                 })
                 .collect(),
             deleted: Mutex::new(Vec::new()),
+            enabled: AtomicBool::new(true),
+            after_delete: None,
         }
     }
 
@@ -201,7 +206,7 @@ impl TestPrintAdapter {
 
 impl super::super::favorites::PrintFavoritesStore for TestPrintAdapter {
     fn auto_delete_enabled(&self) -> vrcx_0_application_core::Result<bool> {
-        Ok(true)
+        Ok(self.enabled.load(Ordering::Relaxed))
     }
 
     fn auto_delete_limit(&self) -> vrcx_0_application_core::Result<String> {
@@ -259,6 +264,9 @@ impl super::PrintRemote for TestPrintAdapter {
         print_id: &'a str,
     ) -> super::PrintRemoteFuture<'a> {
         self.deleted.lock().unwrap().push(print_id.to_string());
+        if let Some(after_delete) = self.after_delete {
+            after_delete(self);
+        }
         Box::pin(async {
             Ok(VrchatResponse {
                 status: 200,
@@ -290,6 +298,42 @@ async fn run_cleanup_as(deps: &PrintCleanupDeps, user_id: &str) {
     )
     .await
     .unwrap();
+}
+
+fn adapter_with_prints_over_the_limit(after_delete: fn(&TestPrintAdapter)) -> TestPrintAdapter {
+    let prints = (0..33)
+        .map(|index| format!("prnt_{index:02}"))
+        .collect::<Vec<_>>();
+    TestPrintAdapter {
+        after_delete: Some(after_delete),
+        ..TestPrintAdapter::new(&[], &[("usr_a", prints)])
+    }
+}
+
+#[tokio::test]
+async fn cleanup_keeps_a_print_favorited_while_it_runs() {
+    let adapter = Arc::new(adapter_with_prints_over_the_limit(|adapter| {
+        adapter
+            .favorite_ids_by_user
+            .lock()
+            .unwrap()
+            .insert("usr_a".into(), json!(["prnt_01"]));
+    }));
+
+    run_cleanup_as(&test_deps(adapter.clone()), "usr_a").await;
+
+    assert_eq!(adapter.deleted(), vec!["prnt_00", "prnt_02"]);
+}
+
+#[tokio::test]
+async fn cleanup_stops_when_it_is_turned_off_while_it_runs() {
+    let adapter = Arc::new(adapter_with_prints_over_the_limit(|adapter| {
+        adapter.enabled.store(false, Ordering::Relaxed);
+    }));
+
+    run_cleanup_as(&test_deps(adapter.clone()), "usr_a").await;
+
+    assert_eq!(adapter.deleted(), vec!["prnt_00"]);
 }
 
 #[tokio::test]
