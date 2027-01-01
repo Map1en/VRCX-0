@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { userFacingErrorMessage } from '@/lib/errorDisplay';
 import memoPersistenceRepository from '@/repositories/memoPersistenceRepository';
 import vrchatToolsRepository from '@/repositories/vrchatToolsRepository';
 import { toast } from '@/services/toastService';
@@ -24,6 +25,7 @@ function createMemoDialogState() {
         targetLabel: '',
         originalNote: '',
         note: '',
+        originalMemo: '',
         memo: '',
         saving: false
     };
@@ -88,16 +90,40 @@ export function useUserDialogMemoState({
             return;
         }
 
+        const targetEndpoint = currentEndpoint;
+        let originalMemo: string;
+        try {
+            const entry =
+                await memoPersistenceRepository.getUserMemo(targetUserId);
+            originalMemo = entry?.memo || '';
+        } catch (error) {
+            toast.add({
+                type: 'error',
+                title: userFacingErrorMessage(
+                    error,
+                    t('common.error.failed_to_load_data')
+                )
+            });
+            return;
+        }
+        if (
+            activeUserTargetRef.current.userId !== targetUserId ||
+            activeUserTargetRef.current.endpoint !== targetEndpoint
+        ) {
+            return;
+        }
+
         const originalNote = String(targetProfile?.note || '').slice(0, 256);
         setMemoDialog({
             ...createMemoDialogState(),
             open: true,
             targetUserId,
-            targetEndpoint: currentEndpoint,
+            targetEndpoint,
             targetLabel: targetProfile?.displayName || targetProfile?.id || '',
             originalNote,
             note: originalNote,
-            memo
+            originalMemo,
+            memo: originalMemo
         });
     }
 
@@ -112,6 +138,7 @@ export function useUserDialogMemoState({
         const nextNote = String(dialog.note || '').slice(0, 256);
         const nextMemoInput = String(dialog.memo || '');
         const noteChanged = nextNote !== dialog.originalNote;
+        const memoChanged = nextMemoInput !== dialog.originalMemo;
         memoRevisionRef.current += 1;
         setMemoDialog((current: MemoDialogState) => ({
             ...current,
@@ -125,10 +152,12 @@ export function useUserDialogMemoState({
             : Promise.resolve();
         const [noteResult, memoResult] = await Promise.allSettled([
             noteSave,
-            memoPersistenceRepository.saveUserMemo({
-                userId: targetUserId,
-                memo: nextMemoInput
-            })
+            memoChanged
+                ? memoPersistenceRepository.saveUserMemo({
+                      userId: targetUserId,
+                      memo: nextMemoInput
+                  })
+                : Promise.resolve({ memo: nextMemoInput })
         ]);
         const nextMemo =
             memoResult.status === 'fulfilled'
@@ -153,6 +182,10 @@ export function useUserDialogMemoState({
                     noteResult.status === 'fulfilled'
                         ? nextNote
                         : current.originalNote,
+                originalMemo:
+                    memoResult.status === 'fulfilled'
+                        ? nextMemo
+                        : current.originalMemo,
                 memo:
                     memoResult.status === 'fulfilled' ? nextMemo : current.memo,
                 saving: false

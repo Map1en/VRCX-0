@@ -126,9 +126,9 @@ describe('useUserDialogMemoState', () => {
         });
     }
 
-    function editBothNotes() {
-        act(() => {
-            value().editMemo();
+    async function editBothNotes() {
+        await act(async () => {
+            await value().editMemo();
         });
         act(() => {
             value().memoDialog.onNoteChange('Updated VRChat note');
@@ -144,7 +144,7 @@ describe('useUserDialogMemoState', () => {
 
     it('saves both the edited VRChat note and the local memo', async () => {
         await renderMemoState();
-        editBothNotes();
+        await editBothNotes();
         await saveNotes();
 
         expect(mocks.saveUserNote).toHaveBeenCalledWith({
@@ -162,7 +162,7 @@ describe('useUserDialogMemoState', () => {
             new Error('VRChat note save failed')
         );
         await renderMemoState();
-        editBothNotes();
+        await editBothNotes();
         await saveNotes();
 
         expect(mocks.saveUserMemo).toHaveBeenCalledWith({
@@ -185,7 +185,7 @@ describe('useUserDialogMemoState', () => {
             new Error('Local memo save failed')
         );
         await renderMemoState();
-        editBothNotes();
+        await editBothNotes();
         await saveNotes();
 
         expect(value().memoDialog.open).toBe(true);
@@ -202,6 +202,41 @@ describe('useUserDialogMemoState', () => {
         expect(mocks.saveUserNote).toHaveBeenCalledTimes(1);
         expect(mocks.saveUserMemo).toHaveBeenCalledTimes(2);
         expect(value().memoDialog.open).toBe(false);
+    });
+
+    it('keeps the local memo when only the note is edited after the memo failed to load', async () => {
+        mocks.getUserMemo.mockRejectedValueOnce(new Error('database is busy'));
+        render(
+            <HookHarness
+                onValue={(nextValue) => {
+                    current = nextValue;
+                }}
+                props={createProps()}
+            />
+        );
+        await act(async () => {
+            await value().editMemo();
+        });
+        act(() => {
+            value().memoDialog.onNoteChange('Updated VRChat note');
+        });
+        await saveNotes();
+
+        expect(mocks.saveUserNote).toHaveBeenCalledTimes(1);
+        expect(mocks.saveUserMemo).not.toHaveBeenCalled();
+        expect(value().memo).toBe('Existing local note');
+    });
+
+    it('does not open the editor when the local memo cannot be read', async () => {
+        await renderMemoState();
+        mocks.getUserMemo.mockRejectedValueOnce(new Error('database is busy'));
+
+        await act(async () => {
+            await value().editMemo();
+        });
+
+        expect(value().memoDialog.open).toBe(false);
+        expect(mocks.toastError).toHaveBeenCalledTimes(1);
     });
 
     it('patches the saved notes onto the roster friend', async () => {
@@ -238,7 +273,7 @@ describe('useUserDialogMemoState', () => {
             expect(value().memo).toBe('Existing local note');
         });
 
-        editBothNotes();
+        await editBothNotes();
         await saveNotes();
 
         expect(applyFriendPatch).toHaveBeenCalledWith({
