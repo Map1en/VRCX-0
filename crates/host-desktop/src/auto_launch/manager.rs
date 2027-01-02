@@ -398,7 +398,6 @@ pub(super) fn new_run(id: &str, entry: &AppLauncherEntry, test: bool) -> AppLaun
         error: None,
         os_error_code: None,
         skipped_reason: None,
-        root_exited: false,
         entry_signature: entry_signature(entry),
     }
 }

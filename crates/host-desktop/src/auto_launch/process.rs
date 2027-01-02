@@ -413,16 +413,14 @@ pub(super) fn refresh_run_tracking(run: &mut AppLauncherRun) {
     let mut sys = System::new().expect("sysinfo supports this platform");
     sys.refresh_processes(ProcessesToUpdate::All, true);
 
-    let snapshot = tracked_stop_pids(run);
-    let mut pids: HashSet<u32> = snapshot.iter().copied().collect();
+    let mut pids: HashSet<u32> = run.tracked_pids.iter().copied().collect();
+    let snapshot: Vec<u32> = pids.iter().copied().collect();
     for pid in snapshot {
         for child in find_child_pids_recursive(&sys, pid) {
             pids.insert(child);
         }
     }
     pids.retain(|pid| sys.process(Pid::from_u32(*pid)).is_some());
-    // The system can give the PID of an exited process to an unrelated one.
-    run.root_exited |= run.root_pid.is_some_and(|pid| !pids.contains(&pid));
     let mut sorted: Vec<u32> = pids.into_iter().collect();
     sorted.sort_unstable();
     run.tracked_pids = sorted;
@@ -528,10 +526,7 @@ pub(super) fn finish_stop_attempt(run: &mut AppLauncherRun, failed_pids: &[u32])
 }
 
 pub(super) fn tracked_stop_pids(run: &AppLauncherRun) -> Vec<u32> {
-    let mut pids: HashSet<u32> = run.tracked_pids.iter().copied().collect();
-    if let Some(root_pid) = run.root_pid.filter(|_| !run.root_exited) {
-        pids.insert(root_pid);
-    }
+    let pids: HashSet<u32> = run.tracked_pids.iter().copied().collect();
     let mut pids: Vec<u32> = pids.into_iter().collect();
     pids.sort_unstable();
     pids

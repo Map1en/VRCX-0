@@ -91,8 +91,6 @@ pub struct AppLauncherRun {
     pub os_error_code: Option<i32>,
     pub skipped_reason: Option<String>,
     #[serde(skip)]
-    pub(super) root_exited: bool,
-    #[serde(skip)]
     pub(super) entry_signature: String,
 }
 

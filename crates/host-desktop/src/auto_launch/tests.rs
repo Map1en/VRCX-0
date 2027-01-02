@@ -330,10 +330,6 @@ fn app_launcher_stop_pids_merge_root_pid_with_tracked_pids() {
     run.root_pid = Some(42);
     run.tracked_pids = vec![10, 42, 99];
     assert_eq!(tracked_stop_pids(&run), vec![10, 42, 99]);
-
-    run.root_pid = Some(7);
-    run.tracked_pids = vec![99, 10];
-    assert_eq!(tracked_stop_pids(&run), vec![7, 10, 99]);
 }
 
 #[test]
