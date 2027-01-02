@@ -551,6 +551,8 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    const ENDPOINT: &str = "https://api.vrchat.cloud/api/1";
+
     struct RecordingPort {
         sent: std::sync::Mutex<Vec<VrchatRequest>>,
         data: &'static str,
@@ -570,15 +572,15 @@ mod tests {
         }
     }
 
-    #[tokio::test(start_paused = true)]
-    async fn quick_actions_send_kick_and_ban_to_encoded_group_member_paths() {
-        let endpoint = "https://api.vrchat.cloud/api/1";
+    fn recording_deps(
+        data: &'static str,
+    ) -> (GroupQuickModerationDeps, std::sync::Arc<RecordingPort>) {
         let port = std::sync::Arc::new(RecordingPort {
             sent: std::sync::Mutex::default(),
-            data: "{}",
+            data,
         });
         let auth_scope = RuntimeAuthScope::new();
-        auth_scope.set("usr_self", endpoint);
+        auth_scope.set("usr_self", ENDPOINT);
         let deps = GroupQuickModerationDeps {
             groups: GroupApiDeps::new(
                 port.clone(),
@@ -589,6 +591,12 @@ mod tests {
             ),
             auth_scope,
         };
+        (deps, port)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn quick_actions_send_kick_and_ban_to_encoded_group_member_paths() {
+        let (deps, port) = recording_deps("{}");
         for action in [
             GroupQuickModerationAction::Kick,
             GroupQuickModerationAction::Ban,
@@ -599,7 +607,7 @@ mod tests {
                     current_user_id: "usr_self".into(),
                     target_user_id: "usr 1".into(),
                     group_id: "grp 1".into(),
-                    endpoint: endpoint.into(),
+                    endpoint: ENDPOINT.into(),
                     action,
                 },
             )
@@ -620,23 +628,8 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn kick_groups_only_include_groups_the_target_has_joined() {
-        let endpoint = "https://api.vrchat.cloud/api/1";
         for (data, expected) in [("null", 0), (r#"{"userId":"usr_target"}"#, 1)] {
-            let auth_scope = RuntimeAuthScope::new();
-            auth_scope.set("usr_self", endpoint);
-            let deps = GroupQuickModerationDeps {
-                groups: GroupApiDeps::new(
-                    std::sync::Arc::new(RecordingPort {
-                        sent: std::sync::Mutex::default(),
-                        data,
-                    }),
-                    vrcx_0_application_core::RuntimeDiagnostics::new(),
-                    vrcx_0_application_core::RuntimeSyncEngine::new(),
-                    auth_scope.clone(),
-                    std::sync::Arc::new(vrcx_0_application_core::RemoteMutationGate::default()),
-                ),
-                auth_scope,
-            };
+            let (deps, _) = recording_deps(data);
             let candidates = groups_for_permission(
                 &[json!({ "id": "grp_1", "name": "Group" })],
                 &parse_permission_map(&json!({ "grp_1": ["*"] })),
@@ -645,7 +638,7 @@ mod tests {
             );
 
             let (groups, error_count) =
-                probe_kick_memberships(&deps, endpoint, "usr_target", candidates).await;
+                probe_kick_memberships(&deps, ENDPOINT, "usr_target", candidates).await;
 
             assert_eq!(groups.len(), expected, "{data}");
             assert_eq!(error_count, 0, "{data}");

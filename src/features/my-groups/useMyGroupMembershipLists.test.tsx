@@ -133,6 +133,32 @@ describe('useMyGroupMembershipLists', () => {
         expect(result.current.lists.invited).toEqual([]);
     });
 
+    it('keeps a declined invite out of the list when a reload was already running', async () => {
+        const { result } = await renderLoaded();
+        const staleResponses: Array<() => void> = [];
+        commandMocks.appVrchatGroupMembershipListGet.mockImplementation(
+            ({ status }: { status: string }) =>
+                new Promise((resolve) => {
+                    staleResponses.push(() =>
+                        resolve(okResponse(rowsByStatus[status]))
+                    );
+                })
+        );
+        act(() => useMyGroupsRevisionStore.getState().bumpRevision());
+        commandMocks.appVrchatGroupMembershipListGet.mockResolvedValue(
+            okResponse([])
+        );
+
+        await act(() =>
+            result.current.declineInvite(result.current.lists.invited[0]!)
+        );
+        await act(async () => staleResponses.forEach((respond) => respond()));
+
+        expect(staleResponses).toHaveLength(3);
+        expect(result.current.status).toBe('ready');
+        expect(result.current.lists.invited).toEqual([]);
+    });
+
     it('blocking an invite moves the group into the blocked list', async () => {
         const { result } = await renderLoaded();
 
