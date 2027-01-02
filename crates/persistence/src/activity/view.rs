@@ -63,7 +63,9 @@ pub fn activity_view_build(
             &target_cache_id,
             cache_range_days,
             &cursor,
-        )? {
+        )?
+        .filter(|cached| cache_is_current(&cached.built_at, &[], input.now_ms))
+        {
             return Ok(cached);
         }
     }
@@ -93,7 +95,9 @@ pub fn activity_view_build(
             &target_cache_id,
             cache_range_days,
             &source.cursor,
-        )? {
+        )?
+        .filter(|cached| cache_is_current(&cached.built_at, &source.sessions, input.now_ms))
+        {
             return Ok(cached);
         }
     }
@@ -168,7 +172,9 @@ pub fn activity_overlap_view_build(
             cache_range_days,
             &exclude_key,
             &cursor,
-        )? {
+        )?
+        .filter(|cached| cache_is_current(&cached.built_at, &self_source.sessions, input.now_ms))
+        {
             return Ok(cached);
         }
     }
@@ -507,6 +513,14 @@ fn matching_cached_bucket(
         },
     )?;
     Ok(cached.filter(|entry| entry.built_from_cursor == cursor))
+}
+
+fn cache_is_current(built_at: &str, self_sessions: &[ActivitySession], now_ms: i64) -> bool {
+    let last_end = self_sessions
+        .last()
+        .filter(|session| session.end < now_ms)
+        .map_or(0, |session| session.end);
+    parse_activity_time_ms(built_at) >= Some(last_end.max(now_ms - DAY_MS))
 }
 
 fn cached_bucket_values(cached: &ActivityBucketCacheOutput) -> Option<(Vec<f64>, Vec<f64>)> {
