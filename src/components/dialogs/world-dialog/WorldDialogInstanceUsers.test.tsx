@@ -6,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useFriendLocationTimeStore } from '@/state/friendLocationTimeStore';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
-import { activePresence, onlinePresence } from '@/test/presenceFixtures';
+import {
+    activePresence,
+    offlinePresence,
+    onlinePresence
+} from '@/test/presenceFixtures';
 
 type QueryOptions = {
     enabled?: boolean;
@@ -64,11 +68,13 @@ vi.mock('@/components/UserListItem', () => ({
         displayName,
         imageUrl,
         namePrefix,
+        statusDotClassName,
         subline
     }: {
         displayName: unknown;
         imageUrl?: string;
         namePrefix?: ReactNode;
+        statusDotClassName?: string;
         subline?: ReactNode;
     }) => (
         <div
@@ -77,6 +83,7 @@ vi.mock('@/components/UserListItem', () => ({
                 typeof displayName === 'string' ? displayName : ''
             }
             data-image-url={imageUrl}
+            data-has-status={String(Boolean(statusDotClassName))}
         >
             {namePrefix}
             {subline}
@@ -325,6 +332,32 @@ describe('InstanceUserTiles', () => {
             'Friend Owner'
         );
         expect(screen.queryByText('Friend signature')).toBeNull();
+    });
+
+    it('shows the status of an offline creator only for a friend', () => {
+        const hasStatus = () => {
+            const { unmount } = render(
+                <InstanceUserTiles
+                    instance={{
+                        creatorUserId: 'usr_owner',
+                        creatorUser: { $presence: offlinePresence }
+                    }}
+                />
+            );
+            const shown = screen
+                .getByTestId('user-detail-tile')
+                .getAttribute('data-has-status');
+            unmount();
+            return shown;
+        };
+        expect(hasStatus()).toBe('false');
+
+        useFriendRosterStore.getState().applyFriendPatch({
+            userId: 'usr_owner',
+            presence: { rev: 1, view: offlinePresence },
+            patch: { id: 'usr_owner' }
+        });
+        expect(hasStatus()).toBe('true');
     });
 
     it('shows the Creator label instead of a status for a non-friend creator', () => {

@@ -409,6 +409,40 @@ describe('UserDialogHeaderSection appearance visibility', () => {
     });
 });
 
+describe('UserDialogHeaderSection status', () => {
+    it('shows the status only for friends and yourself', () => {
+        const renderStatus = (relationship: {
+            isCurrentUser: boolean;
+            isFriend: boolean;
+        }) => {
+            const { unmount } = render(
+                <UserDialogHeaderSection
+                    headerModel={{
+                        ...createHeaderModel(),
+                        ...relationship,
+                        statusDotClassName: 'bg-[var(--status-offline)]',
+                        statusStateText: 'offline'
+                    }}
+                    headerCommands={createHeaderCommands()}
+                />
+            );
+            const shown = screen.queryByRole('img', { name: 'offline' });
+            unmount();
+            return shown !== null;
+        };
+
+        expect(renderStatus({ isCurrentUser: true, isFriend: false })).toBe(
+            true
+        );
+        expect(renderStatus({ isCurrentUser: false, isFriend: true })).toBe(
+            true
+        );
+        expect(renderStatus({ isCurrentUser: false, isFriend: false })).toBe(
+            false
+        );
+    });
+});
+
 describe('UserDialogHeaderSection friend number', () => {
     it('shows the stored friend number for a current friend', () => {
         const headerModel = createHeaderModel();

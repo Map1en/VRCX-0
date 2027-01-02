@@ -182,6 +182,17 @@ describe('UserHoverCardContent', () => {
         );
     });
 
+    it('hides the offline status of someone who is not a friend', () => {
+        hoverCardData.model.variant = 'offline';
+        hoverCardData.model.statusDotClassName = 'bg-[var(--status-offline)]';
+
+        const html = renderToStaticMarkup(
+            <UserHoverCardContent userId="usr_1" />
+        );
+
+        expect(html).not.toContain('status-offline');
+    });
+
     it('renders each profile decoration only while its hover card toggle is on', () => {
         hoverCardData.model.decorations = {
             iconFrame: 'invt_frame',

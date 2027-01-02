@@ -31,6 +31,7 @@ import { userImage } from '@/services/entityMediaService';
 import { hasGroupIdPrefix } from '@/shared/constants/vrchatIds';
 import { isRecord } from '@/shared/utils/record';
 import { userStatusLabel } from '@/shared/utils/userStatus';
+import { useFriendRosterStore } from '@/state/friendRosterStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { HintTooltip } from '@/ui/hint-tooltip';
 
@@ -97,6 +98,9 @@ export function InstanceUserTiles({
     const source = record(instance);
     const creatorUser = record(source.creatorUser);
     const creatorUserId = firstText(source.creatorUserId);
+    const isCreatorFriend = useFriendRosterStore((state) =>
+        Boolean(state.friendsById[creatorUserId])
+    );
     const knownCreatorUser = useKnownUserFact(creatorUserId, {
         endpoint: currentEndpoint
     });
@@ -227,10 +231,11 @@ export function InstanceUserTiles({
                 const presence =
                     presenceOf(user) ??
                     (isCurrentUser ? presenceOf(currentUserSnapshot) : null);
-                const dotClassName = presenceDotClassName(
-                    presence,
-                    user.status
-                );
+                const isInstanceCreator = userId === creatorUserId;
+                const dotClassName =
+                    isInstanceCreator && !isCreatorFriend && !isCurrentUser
+                        ? ''
+                        : presenceDotClassName(presence, user.status);
                 const displayName = firstText(
                     user.displayName,
                     user.display_name,
@@ -249,7 +254,6 @@ export function InstanceUserTiles({
                 const timerLocation = isTraveling
                     ? presenceLocation
                     : instanceLocation.trim() || presenceLocation;
-                const isInstanceCreator = userId === creatorUserId;
                 let subline: ReactNode;
                 if (
                     showInstanceDuration &&

@@ -818,16 +818,22 @@ export function UserDialogHeaderSection({
                                 hasNameplateAppearance && 'text-white'
                             )}
                         >
-                            <span className="flex size-4 shrink-0 items-center justify-center">
-                                <UserStatusDot
-                                    aria-label={statusStateText || undefined}
-                                    role={statusStateText ? 'img' : undefined}
-                                    title={statusStateText || undefined}
-                                    statusDotClassName={statusDotClassName}
-                                    className="inline-block size-2.5 shrink-0 align-middle"
-                                    variant="inline"
-                                />
-                            </span>
+                            {isFriend || isCurrentUser ? (
+                                <span className="flex size-4 shrink-0 items-center justify-center">
+                                    <UserStatusDot
+                                        aria-label={
+                                            statusStateText || undefined
+                                        }
+                                        role={
+                                            statusStateText ? 'img' : undefined
+                                        }
+                                        title={statusStateText || undefined}
+                                        statusDotClassName={statusDotClassName}
+                                        className="inline-block size-2.5 shrink-0 align-middle"
+                                        variant="inline"
+                                    />
+                                </span>
+                            ) : null}
                             {copyableDisplayName ? (
                                 <Tooltip>
                                     <TooltipTrigger
