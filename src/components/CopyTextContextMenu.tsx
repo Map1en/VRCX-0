@@ -1,5 +1,5 @@
 import { CopyIcon } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { useRef, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { copyTextToClipboard } from '@/services/clipboardService';
@@ -10,6 +10,13 @@ import {
     ContextMenuTrigger
 } from '@/ui/shadcn/context-menu';
 
+function selectedTextIn(element: Element): string {
+    const selection = window.getSelection();
+    return selection && element.contains(selection.anchorNode)
+        ? selection.toString()
+        : '';
+}
+
 export function CopyTextContextMenu({
     text,
     children
@@ -18,29 +25,30 @@ export function CopyTextContextMenu({
     children: ReactNode;
 }) {
     const { t } = useTranslation();
-    const triggerRef = useRef<HTMLDivElement>(null);
-
-    function copy() {
-        const selection = window.getSelection();
-        const selected =
-            selection && triggerRef.current?.contains(selection.anchorNode)
-                ? selection.toString()
-                : '';
-        void copyTextToClipboard(selected || text, {
-            successMessage: t('common.actions.copied')
-        });
-    }
+    const selectedTextRef = useRef('');
 
     return (
         <ContextMenu>
             <ContextMenuTrigger
-                ref={triggerRef}
                 className="min-w-0 select-text"
+                onContextMenu={(event: MouseEvent<HTMLDivElement>) => {
+                    selectedTextRef.current = selectedTextIn(
+                        event.currentTarget
+                    );
+                }}
             >
                 {children}
             </ContextMenuTrigger>
             <ContextMenuContent>
-                <ContextMenuItem disabled={!text} onClick={copy}>
+                <ContextMenuItem
+                    disabled={!text}
+                    onClick={() => {
+                        void copyTextToClipboard(
+                            selectedTextRef.current || text,
+                            { successMessage: t('common.actions.copied') }
+                        );
+                    }}
+                >
                     <CopyIcon />
                     {t('common.actions.copy')}
                 </ContextMenuItem>
