@@ -1,4 +1,4 @@
-import { PlusIcon, StarIcon } from 'lucide-react';
+import { ChevronDownIcon, PlusIcon, StarIcon } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -623,7 +623,7 @@ export function FavoriteActionMenu({
                 render={
                     <Button
                         type="button"
-                        size={iconOnly ? 'icon-lg' : 'sm'}
+                        size={iconOnly ? 'lg' : 'sm'}
                         variant={
                             iconOnly
                                 ? 'outline'
@@ -644,6 +644,10 @@ export function FavoriteActionMenu({
                             />
                         )}
                         {iconOnly ? null : menu.triggerLabel}
+                        <ChevronDownIcon
+                            data-icon="inline-end"
+                            className="size-3 opacity-60"
+                        />
                     </Button>
                 }
             />
@@ -681,6 +685,7 @@ export function FavoriteBadgeMenu(
                     />
                 )}
                 {menu.triggerLabel}
+                <ChevronDownIcon data-icon="inline-end" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-64">
                 {menu.items}
