@@ -4,6 +4,7 @@ import {
     type SocialUnfriendBatchResult
 } from '@/platform/tauri/bindings';
 import { signalFriendLogChanged } from '@/services/friendLogMutationService';
+import { discardUnfriendedTranslations } from '@/services/translationService';
 import { useRuntimeStore } from '@/state/runtimeStore';
 
 type FriendLike = {
@@ -92,6 +93,7 @@ async function deleteFriend({
         }
         patchCurrentUserSnapshotFriendArrays(normalizedUserId);
         signalFriendLogChanged();
+        await discardUnfriendedTranslations([normalizedUserId]);
 
         return {
             stale: false,
@@ -152,6 +154,9 @@ async function deleteFriends({
             patchCurrentUserSnapshotFriendArrays(item.userId);
         }
         signalFriendLogChanged();
+        await discardUnfriendedTranslations(
+            appliedItems.map((item) => item.userId)
+        );
     }
     return {
         ...outcome,

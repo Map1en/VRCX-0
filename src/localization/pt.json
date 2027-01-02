@@ -3905,6 +3905,11 @@
                         "header": "Tradução de conteúdo",
                         "enable": "Ativar",
                         "translation_api_key": "Configuração do provedor",
+                        "persistence": "Salvar traduções",
+                        "persistence_description": "Salve as traduções neste dispositivo para reutilizá-las após reiniciar o aplicativo.",
+                        "persist_friends": "Biografias de amigos",
+                        "persist_non_friends": "Biografias de outros jogadores",
+                        "persist_worlds": "Descrições de mundos",
                         "enable_tooltip": "Traduza biografias de usuários e descrições de mundos sob demanda."
                     },
                     "screenshot_helper": {

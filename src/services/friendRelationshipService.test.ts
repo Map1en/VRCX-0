@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 
 const commandMocks = vi.hoisted(() => ({
@@ -9,6 +10,9 @@ const commandMocks = vi.hoisted(() => ({
 const friendLogMocks = vi.hoisted(() => ({
     signalChanged: vi.fn()
 }));
+const deleteTranslations = vi.hoisted(() => vi.fn(async () => {}));
+
+vi.mock('@/repositories/translationCache', () => ({ deleteTranslations }));
 
 vi.mock('@/platform/tauri/bindings', () => ({
     commands: {
@@ -65,6 +69,24 @@ describe('friendRelationshipService.deleteFriend', () => {
             friends: ['usr_target']
         });
         expect(friendLogMocks.signalChanged).not.toHaveBeenCalled();
+        expect(deleteTranslations).not.toHaveBeenCalled();
+    });
+
+    it('retains the translation when non-friend persistence is enabled', async () => {
+        usePreferencesStore.setState({ translationPersistNonFriends: true });
+        try {
+            commandMocks.unfriend.mockResolvedValue({ status: 'applied' });
+            await deleteFriend({
+                currentUserId: 'usr_self',
+                endpoint: 'https://api.example.test',
+                userId: 'usr_target'
+            });
+            expect(deleteTranslations).not.toHaveBeenCalled();
+        } finally {
+            usePreferencesStore.setState({
+                translationPersistNonFriends: false
+            });
+        }
     });
 
     it('reports a remote unfriend whose local write hit an auth-scope change as applied on VRChat', async () => {
@@ -87,6 +109,11 @@ describe('friendRelationshipService.deleteFriend', () => {
             localError:
                 'Social mutation authentication scope changed during request.'
         });
+        expect(deleteTranslations).toHaveBeenCalledWith(
+            'https://api.example.test',
+            'usr_self',
+            ['usr_target']
+        );
         expect(
             useRuntimeStore.getState().auth.currentUserSnapshot
         ).toMatchObject({
@@ -165,6 +192,11 @@ describe('friendRelationshipService.deleteFriends', () => {
             offlineFriends: ['usr_c']
         });
         expect(friendLogMocks.signalChanged).toHaveBeenCalledTimes(1);
+        expect(deleteTranslations).toHaveBeenCalledWith(
+            'https://api.example.test',
+            'usr_self',
+            ['usr_a', 'usr_b']
+        );
         expect(result.stale).toBe(false);
     });
 

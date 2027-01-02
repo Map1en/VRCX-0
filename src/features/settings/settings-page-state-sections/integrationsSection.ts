@@ -17,6 +17,7 @@ type IntegrationsSectionInput = SettingsSectionInput<
     | 'applyAvatarProviderConfig'
     | 'setAvatarProviderDialogOpen'
     | 'saveIntegrationBoolPreference'
+    | 'saveBoolPreference'
     | 'saveAvatarProviderEnabled'
 >;
 
@@ -37,6 +38,7 @@ export function buildIntegrationsSection({
     applyAvatarProviderConfig,
     setAvatarProviderDialogOpen,
     saveIntegrationBoolPreference,
+    saveBoolPreference,
     saveAvatarProviderEnabled
 }: IntegrationsSectionInput) {
     return {
@@ -97,6 +99,16 @@ export function buildIntegrationsSection({
         },
         onOpenTranslationApiDialog: () => {
             openTranslationApiDialog();
+        },
+        onTranslationPersistenceChange: (
+            key:
+                | 'translationPersistence'
+                | 'translationPersistFriends'
+                | 'translationPersistNonFriends'
+                | 'translationPersistWorlds',
+            checked: boolean
+        ) => {
+            saveBoolPreference(key, key, checked);
         },
         onYoutubeApiEnabledChange: (checked: boolean) => {
             saveIntegrationBoolPreference('youtubeAPI', checked, () =>

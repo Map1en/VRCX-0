@@ -452,6 +452,10 @@ export const DEFAULT_PREFERENCES = Object.freeze({
     trustColor: { ...TRUST_COLOR_DEFAULTS },
     youtubeAPI: false,
     translationAPI: false,
+    translationPersistence: true,
+    translationPersistFriends: true,
+    translationPersistNonFriends: false,
+    translationPersistWorlds: false,
     bioLanguage: 'en',
     translationAPIType: 'google',
     translationEndpointId: '',
@@ -777,6 +781,14 @@ export function normalizePreferenceSnapshot(snapshot: unknown = {}) {
         trustColor: normalizeTrustColors(next.trustColor),
         youtubeAPI: normalizeBool(next.youtubeAPI),
         translationAPI: normalizeBool(next.translationAPI),
+        translationPersistence: normalizeBool(next.translationPersistence),
+        translationPersistFriends: normalizeBool(
+            next.translationPersistFriends
+        ),
+        translationPersistNonFriends: normalizeBool(
+            next.translationPersistNonFriends
+        ),
+        translationPersistWorlds: normalizeBool(next.translationPersistWorlds),
         bioLanguage: String(next.bioLanguage || 'en'),
         translationAPIType: normalizeTranslationApiType(
             next.translationAPIType

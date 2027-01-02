@@ -3903,6 +3903,11 @@
                         "header": "内容翻译",
                         "enable": "启用",
                         "translation_api_key": "提供商配置",
+                        "persistence": "翻译持久化",
+                        "persistence_description": "将译文保存在本机，重启客户端后仍可复用。",
+                        "persist_friends": "好友简介",
+                        "persist_non_friends": "非好友简介",
+                        "persist_worlds": "世界简介",
                         "enable_tooltip": "按需翻译玩家简介和世界简介。"
                     },
                     "screenshot_helper": {

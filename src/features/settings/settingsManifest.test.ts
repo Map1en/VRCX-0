@@ -10,6 +10,7 @@ import {
 } from '@/shared/constants/settingsManifest';
 
 import {
+    findDisabledAncestor,
     getSettingPreferenceKey,
     SETTINGS_DEFAULT_VALUES
 } from './settingsFieldState';
@@ -98,6 +99,29 @@ describe('settings manifest', () => {
         }).map((entry) => entry.id);
 
         expect(invalid).toEqual([]);
+    });
+
+    it('gates saved translations on both switches without changing scope choices', () => {
+        const parent = getSettingsManifestEntry(
+            'integrations.translation.persistence'
+        );
+        const enabled = { ...SETTINGS_DEFAULT_VALUES, translationAPI: true };
+        const paused = { ...enabled, translationPersistence: false };
+        expect(
+            findDisabledAncestor(parent, SETTINGS_DEFAULT_VALUES)?.prefKey
+        ).toBe('translationAPI');
+        expect(findDisabledAncestor(parent, paused)).toBeUndefined();
+
+        for (const scope of ['friends', 'non-friends', 'worlds']) {
+            const child = getSettingsManifestEntry(
+                `integrations.translation.persist-${scope}`
+            );
+            expect(
+                findDisabledAncestor(child, SETTINGS_DEFAULT_VALUES)?.prefKey
+            ).toBe('translationAPI');
+            expect(findDisabledAncestor(child, paused)).toBe(parent);
+            expect(findDisabledAncestor(child, enabled)).toBeUndefined();
+        }
     });
 
     it('places every entry in a declared card of its tab', () => {

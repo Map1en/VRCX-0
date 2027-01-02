@@ -59,6 +59,10 @@ function createInput(
             youtubeAPI: false,
             youtubeAPIKey: '',
             translationAPI: false,
+            translationPersistence: prefs.translationPersistence,
+            translationPersistFriends: prefs.translationPersistFriends,
+            translationPersistNonFriends: prefs.translationPersistNonFriends,
+            translationPersistWorlds: prefs.translationPersistWorlds,
             bioLanguage: 'en',
             translationAPIType: 'google',
             translationAPIKey: '',
@@ -343,6 +347,28 @@ describe('settingsPageStateSections', () => {
         expect(saveFontFamilyPreference).toHaveBeenCalledWith('Inter');
         expect(deleteAllScreenshotMetadata).toHaveBeenCalledOnce();
         expect(setAvatarProviderDialogOpen).toHaveBeenCalledWith(true);
+    });
+
+    it('saves each translation persistence preference independently', () => {
+        const saveBoolPreference = vi.fn();
+        const { integrations } = buildSettingsPageStateSections(
+            createInput({ saveBoolPreference })
+        );
+        for (const key of [
+            'translationPersistence',
+            'translationPersistFriends',
+            'translationPersistNonFriends',
+            'translationPersistWorlds'
+        ] as const) {
+            const checked = !integrations.integrationPrefs[key];
+            integrations.onTranslationPersistenceChange(key, checked);
+            expect(saveBoolPreference).toHaveBeenLastCalledWith(
+                key,
+                key,
+                checked
+            );
+        }
+        expect(saveBoolPreference).toHaveBeenCalledTimes(4);
     });
 
     it('routes user dialog appearance visibility through the interface section', () => {

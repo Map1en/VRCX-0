@@ -121,6 +121,7 @@ export type UserDialogNotesSectionProps = {
 
 export type UserDialogBioSectionProps = {
     profile: UserProfileEntity;
+    isFriend?: boolean;
     onEditBio?: () => void;
 };
 
@@ -740,6 +741,7 @@ function UserDialogProfileLinksPanel({
 
 export function UserDialogBioPanel({
     profile,
+    isFriend,
     onEditBio
 }: UserDialogBioSectionProps) {
     const { t } = useTranslation();
@@ -753,6 +755,7 @@ export function UserDialogBioPanel({
         <TranslatableText
             source={replaceBioSymbols(profile.bio)}
             entityId={profile.id || ''}
+            scope={isFriend ? 'friend' : 'nonFriend'}
             density="button"
         >
             {({ action, meta, error, text }) => (
@@ -1056,7 +1059,11 @@ export function UserDialogInfoTab({
                         hideUserMemos={notesSection.hideUserMemos}
                         onEditMemo={notesSection.onEditMemo}
                     />
-                    <MemoBioPanel profile={profile} onEditBio={onEditBio} />
+                    <MemoBioPanel
+                        profile={profile}
+                        isFriend={activitySummarySection.isFriend}
+                        onEditBio={onEditBio}
+                    />
                 </div>
                 <div className="flex min-w-0 flex-col gap-4">
                     <MemoProfileLinksPanel

@@ -7,7 +7,12 @@ const serviceMocks = vi.hoisted(() => ({
     configRepository: {
         getString: vi.fn()
     },
-    recordCurrentUserSnapshot: vi.fn()
+    recordCurrentUserSnapshot: vi.fn(),
+    deleteTranslations: vi.fn(async () => {})
+}));
+
+vi.mock('@/repositories/translationCache', () => ({
+    deleteTranslations: serviceMocks.deleteTranslations
 }));
 
 vi.mock('@/repositories/configRepository', () => ({
@@ -247,7 +252,7 @@ describe('realtimePresenceService projection boundary', () => {
         expect(useFriendLogStore.getState().revision).toBe(before + 1);
     });
 
-    it('applies runtime friend removals only to the roster', async () => {
+    it('removes the friend and their cached translation without editing the auth snapshot', async () => {
         const { useFriendRosterStore } =
             await import('@/state/friendRosterStore');
         const { useRuntimeStore } = await import('@/state/runtimeStore');
@@ -276,6 +281,11 @@ describe('realtimePresenceService projection boundary', () => {
         expect(
             useFriendRosterStore.getState().friendsById.usr_friend
         ).toBeUndefined();
+        expect(serviceMocks.deleteTranslations).toHaveBeenCalledWith(
+            'https://api.example.test',
+            'usr_self',
+            ['usr_friend']
+        );
         expect(
             useRuntimeStore.getState().auth.currentUserSnapshot?.friends
         ).toEqual(['usr_friend']);

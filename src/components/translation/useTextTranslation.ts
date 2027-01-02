@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
 import {
+    readTranslation,
+    setTranslationShowOriginal,
+    type TranslationCacheKey,
+    translationCacheKey,
+    writeTranslation
+} from '@/repositories/translationCache';
+import {
+    getDefaultTranslationModel,
     getTranslationConfig,
     translateTextDetailed
 } from '@/services/translationService';
+import { usePreferencesStore } from '@/state/preferencesStore';
+import { useRuntimeStore } from '@/state/runtimeStore';
 
 import type { TranslationErrorKind, TranslationViewMode } from './types';
 import type { TranslationStatus } from './types';
@@ -13,9 +24,18 @@ export interface TranslatedEntry {
     detectedSourceLang: string | null;
 }
 
+const persistenceKeys = {
+    friend: 'translationPersistFriends',
+    nonFriend: 'translationPersistNonFriends',
+    world: 'translationPersistWorlds'
+} as const;
+
+export type TranslationScope = keyof typeof persistenceKeys;
+
 interface UseTextTranslationArgs {
     source: string;
     entityId: string;
+    scope?: TranslationScope;
     cache?: Map<string, TranslatedEntry>;
 }
 
@@ -71,32 +91,113 @@ function classifyError(error: unknown): TranslationErrorKind {
 export function useTextTranslation({
     source,
     entityId,
+    scope,
     cache: sharedCache
 }: UseTextTranslationArgs): UseTextTranslationResult {
+    const settings = usePreferencesStore(
+        useShallow((state) => {
+            if (!scope) return null;
+            const llm = state.translationAPIType === 'openai';
+            return {
+                enabled: state.translationAPI,
+                persist:
+                    state.translationPersistence &&
+                    state[persistenceKeys[scope]],
+                language: state.bioLanguage,
+                provider: state.translationAPIType,
+                endpoint: llm ? state.translationEndpointId : '',
+                model: llm ? state.translationAPIModel : '',
+                prompt: llm ? state.translationAPIPrompt : '',
+                reasoning: llm ? state.translationAPIReasoningEffort : ''
+            };
+        })
+    );
+    const owner = useRuntimeStore((state) => scope && state.auth.currentUserId);
+    const endpoint = useRuntimeStore(
+        (state) => scope && state.auth.currentUserEndpoint
+    );
     const [ownCache] = useState(() => new Map<string, TranslatedEntry>());
     const cache = sharedCache ?? ownCache;
-    const cacheKey = JSON.stringify([entityId, source]);
-    const entityIdRef = useRef(entityId);
+    const cacheKey = JSON.stringify([
+        endpoint,
+        owner,
+        entityId,
+        source,
+        settings
+    ]);
+    const restore = useRef<Promise<TranslationCacheKey | null> | null>(null);
+    const generation = useRef(0);
     const [mode, setMode] = useState<TranslationViewMode>('original');
     const [status, setStatus] = useState<TranslationStatus>('idle');
     const [errorKind, setErrorKind] = useState<TranslationErrorKind | null>(
         null
     );
-    const [targetLang, setTargetLang] = useState('');
+    const [fallbackLang, setTargetLang] = useState('');
+    const targetLang = settings?.language ?? fallbackLang;
+    const canTranslate = useMemo(
+        () => settings?.enabled !== false && computeCanTranslate(source),
+        [source, settings]
+    );
 
     useEffect(() => {
-        if (entityIdRef.current !== entityId) {
-            if (!sharedCache) {
-                ownCache.clear();
-            }
-            entityIdRef.current = entityId;
-        }
+        if (!sharedCache) ownCache.clear();
         setMode('original');
         setStatus('idle');
         setErrorKind(null);
-    }, [source, entityId, ownCache, sharedCache]);
+        const current = generation.current;
+        if (
+            settings?.enabled &&
+            settings?.persist &&
+            owner &&
+            entityId &&
+            owner !== entityId
+        ) {
+            const load = async () => {
+                const model =
+                    settings.provider === 'openai' &&
+                    (!settings.model || !settings.endpoint)
+                        ? await getDefaultTranslationModel()
+                        : null;
+                const key = await translationCacheKey(
+                    [endpoint ?? '', owner, entityId],
+                    JSON.stringify([source, settings, model])
+                );
+                if (current !== generation.current) return null;
+                const saved = await readTranslation(key).catch((error) => {
+                    console.warn('Failed to read a cached translation:', error);
+                    return null;
+                });
+                if (canTranslate && saved && current === generation.current) {
+                    cache.set(cacheKey, saved);
+                    setMode(saved.showOriginal ? 'original' : 'translation');
+                    setStatus('translated');
+                }
+                return key;
+            };
+            restore.current = load().catch((error) => {
+                console.warn('Translation cache unavailable:', error);
+                return null;
+            });
+        }
+        return () => {
+            generation.current = current + 1;
+            restore.current = null;
+        };
+    }, [
+        cacheKey,
+        cache,
+        ownCache,
+        sharedCache,
+        settings,
+        canTranslate,
+        owner,
+        endpoint,
+        entityId,
+        source
+    ]);
 
     useEffect(() => {
+        if (scope) return;
         let cancelled = false;
         getTranslationConfig()
             .then((config) => {
@@ -110,74 +211,110 @@ export function useTextTranslation({
         return () => {
             cancelled = true;
         };
-    }, [entityId]);
+    }, [entityId, scope]);
 
-    const canTranslate = useMemo(() => computeCanTranslate(source), [source]);
     const cachedEntry = cache.get(cacheKey);
     const isTranslated = mode === 'translation' && Boolean(cachedEntry);
     const visibleText = isTranslated ? cachedEntry!.text : source;
     const detectedLang = isTranslated ? cachedEntry!.detectedSourceLang : null;
     const isStale = !cachedEntry && cache.size > 0;
 
-    const runTranslation = useCallback(async () => {
-        if (!canTranslate) {
-            return;
+    const selectMode = useCallback((next: TranslationViewMode) => {
+        setMode(next);
+        // Preserve click order even when the initial cache write is still pending.
+        if (restore.current) {
+            restore.current = restore.current.then(async (key) => {
+                if (key) {
+                    await setTranslationShowOriginal(
+                        key,
+                        next === 'original'
+                    ).catch((error) => {
+                        console.warn('Failed to save translation view:', error);
+                    });
+                }
+                return key;
+            });
         }
-        setStatus('loading');
-        setErrorKind(null);
-        try {
-            const config = await getTranslationConfig();
-            setTargetLang(config.bioLanguage);
-            const result = await translateTextDetailed(
-                source,
-                config.bioLanguage
-            );
-            if (!result.text) {
-                throw new Error('No translation returned.');
+    }, []);
+
+    const runTranslation = useCallback(
+        async (force = false) => {
+            if (!canTranslate) {
+                return;
             }
-            cache.set(cacheKey, result);
-            setMode('translation');
-            setStatus('translated');
-        } catch (error) {
-            setErrorKind(classifyError(error));
-            setStatus('error');
-        }
-    }, [cache, cacheKey, canTranslate, source]);
+            const current = generation.current;
+            setStatus('loading');
+            setErrorKind(null);
+            try {
+                const key = restore.current && (await restore.current);
+                if (current !== generation.current) return;
+                if (!force && cache.has(cacheKey)) {
+                    selectMode('translation');
+                    setStatus('translated');
+                    return;
+                }
+                const language =
+                    settings?.language ??
+                    (await getTranslationConfig()).bioLanguage;
+                if (current !== generation.current) return;
+                setTargetLang(language);
+                const result = await translateTextDetailed(source, language);
+                if (current !== generation.current) return;
+                if (!result.text) {
+                    throw new Error('No translation returned.');
+                }
+                cache.set(cacheKey, result);
+                setMode('translation');
+                setStatus('translated');
+                if (key) {
+                    restore.current = writeTranslation(key, result)
+                        .then(() => key)
+                        .catch((error) => {
+                            console.warn(
+                                'Failed to cache a translation:',
+                                error
+                            );
+                            return null;
+                        });
+                    await restore.current;
+                }
+            } catch (error) {
+                if (current !== generation.current) return;
+                setErrorKind(classifyError(error));
+                setStatus('error');
+            }
+        },
+        [cache, cacheKey, canTranslate, settings, source, selectMode]
+    );
 
     const translate = useCallback(async () => {
         if (!canTranslate || status === 'loading') {
             return;
         }
         if (cache.has(cacheKey)) {
-            setMode('translation');
+            selectMode('translation');
             setStatus('translated');
             setErrorKind(null);
             return;
         }
         await runTranslation();
-    }, [cache, cacheKey, canTranslate, runTranslation, status]);
+    }, [cache, cacheKey, canTranslate, runTranslation, selectMode, status]);
 
     const retranslate = useCallback(async () => {
         if (!canTranslate || status === 'loading') {
             return;
         }
         cache.delete(cacheKey);
-        await runTranslation();
+        await runTranslation(true);
     }, [cache, cacheKey, canTranslate, runTranslation, status]);
 
     const showOriginal = useCallback(() => {
-        setMode('original');
-    }, []);
+        selectMode('original');
+    }, [selectMode]);
 
     const showTranslation = useCallback(() => {
-        if (cache.has(cacheKey)) {
-            setMode('translation');
-            setStatus('translated');
-            setErrorKind(null);
-            return;
-        }
-        void runTranslation();
-    }, [cache, cacheKey, runTranslation]);
+        void translate();
+    }, [translate]);
 
     return {
         status,

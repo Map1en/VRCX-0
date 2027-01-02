@@ -246,6 +246,28 @@ describe('preferenceSnapshotLoader', () => {
         );
     });
 
+    it('defaults to saving friend bios and restores saved choices while translation is disabled', async () => {
+        expect(await loadPreferenceSnapshot()).toMatchObject({
+            translationAPI: false,
+            translationPersistence: true,
+            translationPersistFriends: true,
+            translationPersistNonFriends: false,
+            translationPersistWorlds: false
+        });
+
+        const saved: Record<string, boolean> = {
+            translationPersistence: false,
+            translationPersistFriends: false,
+            translationPersistNonFriends: true,
+            translationPersistWorlds: true
+        };
+        mocks.getBool.mockImplementation((key: string, fallback = false) =>
+            Promise.resolve(saved[key] ?? fallback)
+        );
+        await loadPreferenceSnapshot();
+        expect(usePreferencesStore.getState()).toMatchObject(saved);
+    });
+
     it('loads the user dialog appearance visibility preferences', async () => {
         const disabledKeys = new Set([
             'showUserDialogProfileBackground',

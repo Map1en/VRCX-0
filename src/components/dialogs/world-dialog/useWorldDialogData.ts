@@ -17,6 +17,7 @@ import groupProfileRepository from '@/repositories/groupProfileRepository';
 import memoPersistenceRepository from '@/repositories/memoPersistenceRepository';
 import worldProfileRepository from '@/repositories/worldProfileRepository';
 import { persistFavoriteWorldDetails } from '@/services/favoriteWorldCacheService';
+import { discardDescriptionTranslations } from '@/services/translationService';
 import { useVrchatConfigStore } from '@/state/vrchatConfigStore';
 
 import {
@@ -231,6 +232,9 @@ export function useWorldDialogData({
                 }
 
                 persistFavoriteWorldDetails(nextWorld);
+                if (nextWorld.id && !nextWorld.description) {
+                    void discardDescriptionTranslations([nextWorld.id]);
+                }
                 setWorld(nextWorld);
                 setLoadStatus('ready');
             })
