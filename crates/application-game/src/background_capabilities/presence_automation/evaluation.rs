@@ -172,8 +172,8 @@ pub(super) fn condition_matches(
                 })
             }
         }
-        Some("isAlone") => facts.player_facts_known && facts.player_count == 0,
-        Some("withCompany") => facts.player_facts_known && facts.player_count > 0,
+        Some("isAlone") => facts.player_facts_known && facts.player_count == 1,
+        Some("withCompany") => facts.player_facts_known && facts.player_count > 1,
         Some("isTraveling") => {
             facts.parsed_location.is_traveling == condition_bool_value(condition, true)
         }
