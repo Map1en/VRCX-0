@@ -347,13 +347,21 @@ describe('userDialogTabService', () => {
                             displayName: 'Avatars A',
                             type: 'avatar'
                         },
-                        { name: 'worlds_b', type: 'world' }
+                        { name: 'worlds_b', type: 'world' },
+                        {
+                            name: 'vrcPlusWorlds1',
+                            displayName: 'VRC+ Worlds',
+                            type: 'vrcPlusWorld'
+                        }
                     ];
                 },
                 getAllFavoriteWorlds: async (params) => {
                     favoriteWorldRequests.push(params);
                     if (params.tag === 'worlds_b') {
                         throw new Error('group unavailable');
+                    }
+                    if (params.tag === 'vrcPlusWorlds1') {
+                        return [{ id: 'wrld_plus', name: 'World Plus' }];
                     }
                     return [{ id: 'wrld_a', name: 'World A' }];
                 }
@@ -374,11 +382,22 @@ describe('userDialogTabService', () => {
                     name: 'World A',
                     $favoriteGroup: 'Worlds A',
                     $favoriteGroupKey: 'worlds_a'
+                },
+                {
+                    id: 'wrld_plus',
+                    name: 'World Plus',
+                    $favoriteGroup: 'VRC+ Worlds',
+                    $favoriteGroupKey: 'vrcPlusWorlds1'
                 }
             ],
             favoriteWorldGroups: [
                 { name: 'worlds_a', displayName: 'Worlds A', type: 'world' },
-                { name: 'worlds_b', type: 'world' }
+                { name: 'worlds_b', type: 'world' },
+                {
+                    name: 'vrcPlusWorlds1',
+                    displayName: 'VRC+ Worlds',
+                    type: 'vrcPlusWorld'
+                }
             ]
         });
         expect(favoriteGroupRequest).toEqual({
@@ -397,6 +416,12 @@ describe('userDialogTabService', () => {
                 ownerId: 'usr_target',
                 userId: 'usr_target',
                 tag: 'worlds_b'
+            },
+            {
+                endpoint: 'https://api.example.test',
+                ownerId: 'usr_target',
+                userId: 'usr_target',
+                tag: 'vrcPlusWorlds1'
             }
         ]);
     });

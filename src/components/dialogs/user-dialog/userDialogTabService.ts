@@ -287,7 +287,7 @@ export async function loadUserDialogTabData({
     const worldGroups = favoriteGroups.filter(
         (group): group is EntityRecord & { name: string } =>
             isRecord(group) &&
-            group.type === 'world' &&
+            (group.type === 'world' || group.type === 'vrcPlusWorld') &&
             typeof group.name === 'string'
     );
     const worldListResults = await Promise.allSettled(

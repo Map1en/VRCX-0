@@ -222,7 +222,7 @@ fn parse_favorite_group_page(payload: &str) -> Result<UserDialogFavoriteGroupPag
     let row_count = rows.len();
     let world_group_names = rows
         .into_iter()
-        .filter(|row| row.kind.as_str() == Some("world"))
+        .filter(|row| matches!(row.kind.as_str(), Some("world" | "vrcPlusWorld")))
         .filter_map(|row| {
             row.name
                 .as_str()
@@ -306,6 +306,7 @@ mod tests {
             { "name": "worlds1", "type": "world" },
             { "name": "avatars1", "type": "avatar" },
             { "name": "  worlds2  ", "type": "world" },
+            { "name": "vrcPlusWorlds1", "type": "vrcPlusWorld" },
             { "name": "", "type": "world" }
         ])
         .to_string();
@@ -313,8 +314,12 @@ mod tests {
         assert_eq!(
             parse_favorite_group_page(&payload).unwrap(),
             UserDialogFavoriteGroupPage {
-                row_count: 4,
-                world_group_names: vec!["worlds1".into(), "worlds2".into()],
+                row_count: 5,
+                world_group_names: vec![
+                    "worlds1".into(),
+                    "worlds2".into(),
+                    "vrcPlusWorlds1".into()
+                ],
             }
         );
     }
