@@ -493,6 +493,7 @@ export function useGroupDialogState({
             await groupProfileRepository.cancelGroupRequest({
                 groupId: normalizedGroupId
             });
+            bumpMyGroupsRevision();
             await refreshGroupProfile();
             toast.add({
                 type: 'success',
@@ -653,6 +654,7 @@ export function useGroupDialogState({
                     userId: currentUserId
                 });
             }
+            bumpMyGroupsRevision();
             await refreshGroupProfile();
             toast.add({
                 type: 'success',

@@ -57,6 +57,7 @@ export function useMyGroupMembershipLists(currentUserId: string | null) {
     const bumpMyGroupsRevision = useMyGroupsRevisionStore(
         (state) => state.bumpRevision
     );
+    const groupsRevision = useMyGroupsRevisionStore((state) => state.revision);
     const [lists, setLists] = useState<MembershipLists>(emptyLists);
     const [status, setStatus] = useState<LoadStatus>('idle');
     const [busyGroupId, setBusyGroupId] = useState('');
@@ -97,7 +98,7 @@ export function useMyGroupMembershipLists(currentUserId: string | null) {
 
     useEffect(() => {
         void load();
-    }, [load]);
+    }, [load, groupsRevision]);
 
     function removeRow(kind: MyGroupMembershipKind, groupId: string) {
         setLists((current) => ({
@@ -122,6 +123,9 @@ export function useMyGroupMembershipLists(currentUserId: string | null) {
         try {
             await action(groupId);
             onDone(groupId);
+            if (status === 'running') {
+                void load();
+            }
             if (successMessage) {
                 toast.add({ type: 'success', title: successMessage });
             }
