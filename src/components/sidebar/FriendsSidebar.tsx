@@ -73,6 +73,7 @@ import { useFriendsSidebarDisplayPreferences } from './useFriendsSidebarDisplayP
 import { useFriendsSidebarFavoriteState } from './useFriendsSidebarFavoriteState';
 import { useFriendsSidebarRosterState } from './useFriendsSidebarRosterState';
 import { useFriendsSidebarRuntimeSnapshot } from './useFriendsSidebarRuntimeSnapshot';
+import { useUserNicknameHydration } from './useUserNicknameHydration';
 
 function hasFavoriteGroupKey(
     group: FavoriteGroup
@@ -140,6 +141,7 @@ export function FriendsSidebar({
     filterQuery = ''
 }: FriendsSidebarProps) {
     const { t } = useTranslation();
+    useUserNicknameHydration();
     const {
         currentEndpoint,
         currentUser,

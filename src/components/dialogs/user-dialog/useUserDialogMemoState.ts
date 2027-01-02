@@ -12,6 +12,7 @@ import memoPersistenceRepository from '@/repositories/memoPersistenceRepository'
 import vrchatToolsRepository from '@/repositories/vrchatToolsRepository';
 import { toast } from '@/services/toastService';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
+import { useUserNicknameStore } from '@/state/userNicknameStore';
 
 import { normalizeUserId } from './userProfileFields';
 import type { UserDialogProfileRecord } from './useUserDialogProfileResource';
@@ -134,6 +135,9 @@ export function useUserDialogMemoState({
             memoResult.status === 'fulfilled'
                 ? String(memoResult.value.memo || '')
                 : memo;
+        if (memoResult.status === 'fulfilled') {
+            useUserNicknameStore.getState().setMemo(targetUserId, nextMemo);
+        }
         const savedFields = {
             ...(noteChanged && noteResult.status === 'fulfilled'
                 ? { note: nextNote }

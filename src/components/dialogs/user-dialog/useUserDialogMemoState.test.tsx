@@ -42,6 +42,7 @@ vi.mock('@/repositories/vrchatToolsRepository', () => ({
 }));
 
 import { useFriendRosterStore } from '@/state/friendRosterStore';
+import { useUserNicknameStore } from '@/state/userNicknameStore';
 import { offlinePresence } from '@/test/presenceFixtures';
 
 import { useUserDialogMemoState } from './useUserDialogMemoState';
@@ -154,6 +155,17 @@ describe('useUserDialogMemoState', () => {
         expect(mocks.saveUserMemo).toHaveBeenCalledWith({
             userId: 'usr_friend',
             memo: 'Updated local note'
+        });
+    });
+
+    it('updates the nickname of the friend when the local memo is saved', async () => {
+        useUserNicknameStore.setState({ nicknameByUserId: {} });
+        await renderMemoState();
+        editBothNotes();
+        await saveNotes();
+
+        expect(useUserNicknameStore.getState().nicknameByUserId).toEqual({
+            usr_friend: 'Updated local note'
         });
     });
 

@@ -29,6 +29,7 @@ import type { UserNameColourStyle } from '@/shared/utils/entityMedia';
 import { type TrustColorMap } from '@/shared/utils/trustColors';
 import type { FriendLocationTimeEntry } from '@/state/friendLocationTimeStore';
 import { useShellStore } from '@/state/shellStore';
+import { useUserNicknameStore } from '@/state/userNicknameStore';
 import { buttonVariants } from '@/ui/shadcn/button';
 import {
     ContextMenuCheckboxItem,
@@ -197,6 +198,11 @@ export function FriendRow({
     } = appearance || {};
     const decorationHover = useDecorationHover();
     const recentlyOnline = useRecentlyOnline(friend.id || '');
+    const hideNicknames = useShellStore((state) => state.hideNicknames);
+    const savedNickname = useUserNicknameStore(
+        (state) => state.nicknameByUserId[friend.id || '']
+    );
+    const nickname = hideNicknames || isCurrentUser ? '' : savedNickname;
     const iconFrameId = showAvatarFrame ? friend.iconFrame?.trim() : '';
     const nameplateId = showNameplate ? friend.nameplateEffect?.trim() : '';
     const { displaySource, imageUrl, displayName, nameStyle } =
@@ -281,7 +287,9 @@ export function FriendRow({
                         />
                     ) : null
                 }
-                displayName={displayName}
+                displayName={
+                    nickname ? `${displayName} (${nickname})` : displayName
+                }
                 nameStyle={nameStyle}
                 subline={
                     groupByInstanceTimerVisible ? (
