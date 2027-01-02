@@ -42,8 +42,8 @@ describe('WorldProfileRepository', () => {
         expect(
             worldProfileRepository.normalize({
                 id: ' wrld_123 ',
-                name: ' Test World ',
-                description: '  A world  ',
+                name: ' Test World （Beta） ',
+                description: '  Play againǃ Discord˸ maple  ',
                 authorId: ' usr_author ',
                 authorName: '',
                 releaseStatus: '',
@@ -68,8 +68,8 @@ describe('WorldProfileRepository', () => {
             })
         ).toMatchObject({
             id: 'wrld_123',
-            name: 'Test World',
-            description: 'A world',
+            name: 'Test World (Beta)',
+            description: 'Play again! Discord: maple',
             authorId: 'usr_author',
             authorName: 'usr_author',
             releaseStatus: 'unknown',
