@@ -95,11 +95,33 @@ fn forcing_game_running_prepends_a_single_game_running_condition() {
 }
 
 #[test]
+fn alone_and_with_anyone_rules_expect_the_current_user_in_the_player_count() {
+    let now = chrono::Local::now();
+    for (player_count, alone, with_anyone) in
+        [(1, true, false), (2, false, true), (0, false, false)]
+    {
+        let facts = BackgroundPresenceFacts {
+            player_facts_known: true,
+            player_count,
+            ..Default::default()
+        };
+        assert_eq!(
+            (
+                condition_matches(&json!({"type": "isAlone"}), &facts, now),
+                condition_matches(&json!({"type": "withCompany"}), &facts, now),
+            ),
+            (alone, with_anyone),
+            "{player_count} players"
+        );
+    }
+}
+
+#[test]
 fn legacy_company_rule_beats_alone_rule_by_priority() {
     let facts = BackgroundPresenceFacts {
         is_game_running: true,
         player_facts_known: true,
-        player_count: 1,
+        player_count: 2,
         instance_type: "public".into(),
         ..Default::default()
     };
