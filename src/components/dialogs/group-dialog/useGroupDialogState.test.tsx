@@ -9,6 +9,8 @@ import type { EntityRecord } from '@/domain/entities/shared';
 const mocks = vi.hoisted(() => ({
     appVrchatGroupDelete: vi.fn(),
     appVrchatGroupUpdate: vi.fn(),
+    blockGroup: vi.fn(),
+    cancelGroupRequest: vi.fn(),
     closeDialog: vi.fn(),
     confirm: vi.fn(),
     toastAdd: vi.fn(),
@@ -18,6 +20,7 @@ const mocks = vi.hoisted(() => ({
     leaveGroup: vi.fn(),
     setGroupMemberProps: vi.fn(),
     setGroupRepresentation: vi.fn(),
+    unblockGroup: vi.fn(),
     getPreviousInstancesByGroupId: vi.fn(),
     normalize: vi.fn(),
     recordLocationHintsFromInstances: vi.fn(),
@@ -43,11 +46,14 @@ vi.mock('@/repositories/gameLogRepository', () => ({
 
 vi.mock('@/repositories/groupProfileRepository', () => ({
     default: {
+        blockGroup: mocks.blockGroup,
+        cancelGroupRequest: mocks.cancelGroupRequest,
         getGroupProfile: mocks.getGroupProfile,
         joinGroup: mocks.joinGroup,
         leaveGroup: mocks.leaveGroup,
         setGroupMemberProps: mocks.setGroupMemberProps,
         setGroupRepresentation: mocks.setGroupRepresentation,
+        unblockGroup: mocks.unblockGroup,
         normalize: mocks.normalize
     }
 }));
@@ -439,6 +445,32 @@ describe('useGroupDialogState My Groups sync', () => {
             )
         ).toBe(1);
         expect(mocks.joinGroup).toHaveBeenCalledWith({ groupId: 'grp_test' });
+    });
+
+    it('updates My Groups after withdrawing a request, blocking and unblocking', async () => {
+        expect(
+            await runAction(
+                { ...baseGroup, membershipStatus: 'requested' },
+                (actions) => actions.cancelJoinRequest()
+            )
+        ).toBe(1);
+        mocks.getGroupProfile.mockClear();
+        expect(
+            await runAction(
+                { ...baseGroup, membershipStatus: 'inactive' },
+                (actions) => actions.updateGroupBlock(true)
+            )
+        ).toBe(1);
+        mocks.getGroupProfile.mockClear();
+        expect(
+            await runAction(
+                { ...baseGroup, membershipStatus: 'userblocked' },
+                (actions) => actions.updateGroupBlock(false)
+            )
+        ).toBe(1);
+        expect(mocks.cancelGroupRequest).toHaveBeenCalledOnce();
+        expect(mocks.blockGroup).toHaveBeenCalledOnce();
+        expect(mocks.unblockGroup).toHaveBeenCalledOnce();
     });
 
     it('updates My Groups after representing the group', async () => {

@@ -87,8 +87,26 @@ describe('useMyGroupMembershipLists', () => {
         expect(result.current.lists.blocked[0]?.membershipKind).toBe('blocked');
     });
 
+    it('reloads once after a group changes outside the page', async () => {
+        const { result } = await renderLoaded();
+        commandMocks.appVrchatGroupMembershipListGet.mockResolvedValue(
+            okResponse([])
+        );
+
+        act(() => useMyGroupsRevisionStore.getState().bumpRevision());
+
+        expect(result.current.lists.requested).toHaveLength(1);
+        await waitFor(() => expect(result.current.lists.requested).toEqual([]));
+        expect(
+            commandMocks.appVrchatGroupMembershipListGet
+        ).toHaveBeenCalledTimes(6);
+    });
+
     it('accepting an invite joins the group and refreshes my groups', async () => {
         const { result } = await renderLoaded();
+        commandMocks.appVrchatGroupMembershipListGet.mockResolvedValue(
+            okResponse([])
+        );
 
         await act(() =>
             result.current.acceptInvite(result.current.lists.invited[0]!)
