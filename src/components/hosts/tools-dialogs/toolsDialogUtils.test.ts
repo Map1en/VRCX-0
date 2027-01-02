@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { truncateExportMemo } from './toolsDialogUtils';
 
 describe('truncateExportMemo', () => {
-    it('drops an emoji that does not fit instead of cutting it in half', () => {
-        expect(truncateExportMemo(`${'a'.repeat(255)}😀`)).toBe(
-            'a'.repeat(255)
-        );
-        expect(truncateExportMemo(`${'a'.repeat(254)}😀b`)).toBe(
-            `${'a'.repeat(254)}😀`
-        );
-    });
+    it.each(['😀', '🇫🇷', '👍🏽', '👨‍👩‍👧'])(
+        'keeps %s whole or drops it at the limit',
+        (emoji) => {
+            const fits = 'a'.repeat(256 - emoji.length);
+            expect(truncateExportMemo(`${fits}${emoji}b`)).toBe(
+                `${fits}${emoji}`
+            );
+            expect(truncateExportMemo(`${fits}a${emoji}`)).toBe(`${fits}a`);
+        }
+    );
 });
