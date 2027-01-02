@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use crate::common::{row_i64, row_string, ParamsBuilder};
+use crate::common::{literal_like_pattern, row_i64, row_string, ParamsBuilder};
 use crate::database::DatabaseService;
 use crate::ownership::owner_id_for_filter;
 use crate::Error;
@@ -22,13 +22,7 @@ pub fn resolve_user_by_name(
     let limit = clamped_optional_limit(input.limit, 8, 25);
     let friend_ids = current_friend_id_set(db, &input.owner_user_id)?;
     let owner_id = owner_id_for_filter(db, &input.owner_user_id)?;
-    let pattern = format!(
-        "%{}%",
-        query
-            .replace('\\', "\\\\")
-            .replace('%', "\\%")
-            .replace('_', "\\_")
-    );
+    let pattern = literal_like_pattern(&query);
 
     let mut acc: BTreeMap<String, Candidate> = BTreeMap::new();
 

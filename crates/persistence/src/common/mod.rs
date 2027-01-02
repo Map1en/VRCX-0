@@ -15,8 +15,8 @@ pub use row::{
 };
 pub use target::DbWriteTarget;
 pub(crate) use value::{
-    add_list_params, affected_count, bool_field, json_string, normalize_text, now_iso,
-    object_field, object_field_bool, object_field_string, parse_json_value, value_as_i64,
+    add_list_params, affected_count, bool_field, json_string, literal_like_pattern, normalize_text,
+    now_iso, object_field, object_field_bool, object_field_string, parse_json_value, value_as_i64,
     value_as_string, value_to_i64,
 };
 

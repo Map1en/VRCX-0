@@ -7,6 +7,17 @@ pub(crate) use vrcx_0_core::time::now_iso;
 
 pub(crate) use vrcx_0_core::text::normalize_text;
 
+pub(crate) fn literal_like_pattern(value: &str) -> String {
+    let mut escaped = String::with_capacity(value.len());
+    for character in value.chars() {
+        if matches!(character, '\\' | '%' | '_') {
+            escaped.push('\\');
+        }
+        escaped.push(character);
+    }
+    format!("%{escaped}%")
+}
+
 pub(crate) fn value_as_string(value: &Value) -> String {
     text_of(Some(value))
 }

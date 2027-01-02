@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
-use crate::common::{add_list_params, normalize_text, value_as_string};
+use crate::common::{add_list_params, literal_like_pattern, normalize_text, value_as_string};
 use crate::database::DatabaseService;
 use crate::realtime::{ensure_realtime_tables, normalize_user_table_prefix};
 use crate::Error;
@@ -712,17 +712,6 @@ fn feed_filter_flags(filters: &[FeedFilter], include_profile: bool) -> FeedFilte
 
 fn feed_base_columns() -> &'static str {
     "id, source_rank, created_at, user_id, display_name, type, location, world_name, previous_location, time, group_name, status, status_description, previous_status, previous_status_description, bio, previous_bio, owner_id, avatar_name, current_avatar_image_url, current_avatar_thumbnail_image_url, previous_current_avatar_image_url, previous_current_avatar_thumbnail_image_url"
-}
-
-fn literal_like_pattern(value: &str) -> String {
-    let mut escaped = String::with_capacity(value.len());
-    for character in value.chars() {
-        if matches!(character, '\\' | '%' | '_') {
-            escaped.push('\\');
-        }
-        escaped.push(character);
-    }
-    format!("%{escaped}%")
 }
 
 fn feed_row_key(row: &FeedRowOutput) -> String {

@@ -340,14 +340,14 @@ pub fn game_log_query(
                     }
                 };
                 let search = search.trim();
-                db_params.insert("@search_like".into(), Value::String(format!("%{search}%")));
+                db_params.insert("@search_like".into(), Value::String(literal_like_pattern(search)));
                 db_params.insert(
                     "@current_user_id".into(),
                     Value::String(current_user_id.trim().to_string()),
                 );
                 if flags.location {
                     selects.push(table_select(GameLogTable::Location,
-                        "(world_name LIKE @search_like OR group_name LIKE @search_like)",
+                        "(world_name LIKE @search_like ESCAPE '\\' OR group_name LIKE @search_like ESCAPE '\\')",
                     ));
                 }
                 if flags.onplayerjoined || flags.onplayerleft {
@@ -357,27 +357,27 @@ pub fn game_log_query(
                         _ => "",
                     };
                     selects.push(table_select(GameLogTable::JoinLeave,
-                        &format!("((display_name LIKE @search_like OR user_id LIKE @search_like) AND user_id != @current_user_id) {vip_query} {query}"),
+                        &format!("((display_name LIKE @search_like ESCAPE '\\' OR user_id LIKE @search_like ESCAPE '\\') AND user_id != @current_user_id) {vip_query} {query}"),
                     ));
                 }
                 if flags.portalspawn {
                     selects.push(table_select(GameLogTable::PortalSpawn,
-                        &format!("(display_name LIKE @search_like OR user_id LIKE @search_like OR world_name LIKE @search_like) {vip_query}"),
+                        &format!("(display_name LIKE @search_like ESCAPE '\\' OR user_id LIKE @search_like ESCAPE '\\' OR world_name LIKE @search_like ESCAPE '\\') {vip_query}"),
                     ));
                 }
                 if flags.event {
                     selects.push(table_select(GameLogTable::Event,
-                        "data LIKE @search_like",
+                        "data LIKE @search_like ESCAPE '\\'",
                     ));
                 }
                 if flags.external {
                     selects.push(table_select(GameLogTable::External,
-                        &format!("(display_name LIKE @search_like OR user_id LIKE @search_like OR message LIKE @search_like) {vip_query}"),
+                        &format!("(display_name LIKE @search_like ESCAPE '\\' OR user_id LIKE @search_like ESCAPE '\\' OR message LIKE @search_like ESCAPE '\\') {vip_query}"),
                     ));
                 }
                 if flags.videoplay {
                     selects.push(table_select(GameLogTable::VideoPlay,
-                        &format!("(video_url LIKE @search_like OR video_name LIKE @search_like OR display_name LIKE @search_like OR user_id LIKE @search_like) {vip_query}"),
+                        &format!("(video_url LIKE @search_like ESCAPE '\\' OR video_name LIKE @search_like ESCAPE '\\' OR display_name LIKE @search_like ESCAPE '\\' OR user_id LIKE @search_like ESCAPE '\\') {vip_query}"),
                     ));
                 }
                 if flags.stringload || flags.imageload {
@@ -392,7 +392,7 @@ pub fn game_log_query(
                         "AND resource_type != 'ImageLoad'"
                     };
                     selects.push(table_select(GameLogTable::ResourceLoad,
-                        &format!("resource_url LIKE @search_like {check_string} {check_image}"),
+                        &format!("resource_url LIKE @search_like ESCAPE '\\' {check_string} {check_image}"),
                     ));
                 }
             }
