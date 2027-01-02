@@ -131,7 +131,17 @@ export function normalizeExportMemo(value: unknown) {
 }
 
 export function truncateExportMemo(value: unknown) {
-    return normalizeExportMemo(value).slice(0, 256);
+    const characters = new Intl.Segmenter(undefined, {
+        granularity: 'grapheme'
+    }).segment(normalizeExportMemo(value));
+    let memo = '';
+    for (const { segment } of characters) {
+        if (memo.length + segment.length > 256) {
+            break;
+        }
+        memo += segment;
+    }
+    return memo;
 }
 
 export function selectedDateKey(value?: Date | number | string | null) {
