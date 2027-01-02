@@ -325,8 +325,8 @@ export function MediaAssetTile({
                 {mediaHoverLabel ? (
                     <div
                         className={cn(
-                            'bg-background/85 text-foreground pointer-events-none absolute top-2 hidden max-w-[calc(100%-3rem)] rounded-sm px-1.5 py-0.5 text-xs font-medium group-hover/tile:block',
-                            selectable ? 'left-9' : 'left-2'
+                            'bg-background/85 text-foreground pointer-events-none absolute hidden max-w-[calc(100%-3rem)] rounded-sm px-1.5 py-0.5 text-xs font-medium group-hover/tile:block',
+                            selectable ? 'top-1.5 left-9' : 'top-2 left-2'
                         )}
                     >
                         {mediaHoverLabel}
