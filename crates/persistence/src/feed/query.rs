@@ -248,10 +248,7 @@ fn query_feed_rows(
             );
         }
     } else {
-        params.insert(
-            "@search_like".into(),
-            Value::String(literal_like_pattern(&search)),
-        );
+        params.insert("@search".into(), Value::String(search.to_lowercase()));
         if flags.gps {
             push_feed_select(
                 &mut selects,
@@ -261,7 +258,7 @@ fn query_feed_rows(
                 FeedSelectOptions {
                     source_rank: FEED_GPS_SOURCE_RANK,
                     where_sql: &format!(
-                        "(display_name LIKE @search_like ESCAPE '\\' OR location LIKE @search_like ESCAPE '\\' OR world_name LIKE @search_like ESCAPE '\\' OR previous_location LIKE @search_like ESCAPE '\\' OR group_name LIKE @search_like ESCAPE '\\') {date_query} {gps_user_scope_query}"
+                        "(instr(vrcx_lower(display_name), @search) > 0 OR instr(vrcx_lower(location), @search) > 0 OR instr(vrcx_lower(world_name), @search) > 0 OR instr(vrcx_lower(previous_location), @search) > 0 OR instr(vrcx_lower(group_name), @search) > 0) {date_query} {gps_user_scope_query}"
                     ),
                     cursor_source_rank,
                     order_sql: &recent_order_sql,
@@ -279,7 +276,7 @@ fn query_feed_rows(
                 FeedSelectOptions {
                     source_rank: FEED_STATUS_SOURCE_RANK,
                     where_sql: &format!(
-                        "(display_name LIKE @search_like ESCAPE '\\' OR status LIKE @search_like ESCAPE '\\' OR status_description LIKE @search_like ESCAPE '\\' OR previous_status LIKE @search_like ESCAPE '\\' OR previous_status_description LIKE @search_like ESCAPE '\\') {date_query} {user_scope_query}"
+                        "(instr(vrcx_lower(display_name), @search) > 0 OR instr(vrcx_lower(status), @search) > 0 OR instr(vrcx_lower(status_description), @search) > 0 OR instr(vrcx_lower(previous_status), @search) > 0 OR instr(vrcx_lower(previous_status_description), @search) > 0) {date_query} {user_scope_query}"
                     ),
                     cursor_source_rank,
                     order_sql: &recent_order_sql,
@@ -297,7 +294,7 @@ fn query_feed_rows(
                 FeedSelectOptions {
                     source_rank: FEED_BIO_SOURCE_RANK,
                     where_sql: &format!(
-                        "(display_name LIKE @search_like ESCAPE '\\' OR bio LIKE @search_like ESCAPE '\\' OR previous_bio LIKE @search_like ESCAPE '\\') {date_query} {user_scope_query}"
+                        "(instr(vrcx_lower(display_name), @search) > 0 OR instr(vrcx_lower(bio), @search) > 0 OR instr(vrcx_lower(previous_bio), @search) > 0) {date_query} {user_scope_query}"
                     ),
                     cursor_source_rank,
                     order_sql: &recent_order_sql,
@@ -320,7 +317,7 @@ fn query_feed_rows(
                 FeedSelectOptions {
                     source_rank: FEED_AVATAR_SOURCE_RANK,
                     where_sql: &format!(
-                        "((display_name LIKE @search_like ESCAPE '\\' OR avatar_name LIKE @search_like ESCAPE '\\') {avatar_query}) {date_query} {user_scope_query}"
+                        "((instr(vrcx_lower(display_name), @search) > 0 OR instr(vrcx_lower(avatar_name), @search) > 0) {avatar_query}) {date_query} {user_scope_query}"
                     ),
                     cursor_source_rank,
                     order_sql: &recent_order_sql,
@@ -335,7 +332,7 @@ fn query_feed_rows(
                 (false, true) => "AND type = 'Offline'",
                 _ => "",
             };
-            let where_sql = "(display_name LIKE @search_like ESCAPE '\\' OR location LIKE @search_like ESCAPE '\\' OR world_name LIKE @search_like ESCAPE '\\' OR group_name LIKE @search_like ESCAPE '\\')";
+            let where_sql = "(instr(vrcx_lower(display_name), @search) > 0 OR instr(vrcx_lower(location), @search) > 0 OR instr(vrcx_lower(world_name), @search) > 0 OR instr(vrcx_lower(group_name), @search) > 0)";
             push_feed_select(
                 &mut selects,
                 &user_prefix,

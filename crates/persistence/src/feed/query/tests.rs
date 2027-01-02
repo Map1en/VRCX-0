@@ -872,7 +872,7 @@ fn search_matches_previous_values_and_escapes_like_wildcards() -> Result<(), cra
             "2026-05-18T00:00:00.000Z",
             "usr_other",
             "Other",
-            "ordinary text",
+            "Обычный ТЕКСТ",
             "old",
         ),
     ] {
@@ -906,6 +906,10 @@ fn search_matches_previous_values_and_escapes_like_wildcards() -> Result<(), cra
     let literal_percent = search("%")?;
     assert_eq!(literal_percent.len(), 1);
     assert_eq!(literal_percent[0].user_id.as_deref(), Some("usr_percent"));
+
+    let other_case = search("текст")?;
+    assert_eq!(other_case.len(), 1);
+    assert_eq!(other_case[0].user_id.as_deref(), Some("usr_other"));
     Ok(())
 }
 

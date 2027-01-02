@@ -263,6 +263,43 @@ fn search_rows_matches_all_searchable_event_families() -> Result<(), crate::Erro
 }
 
 #[test]
+fn search_rows_ignores_case_and_matches_wildcards_literally() -> Result<(), crate::Error> {
+    let test_db = test_db("local-query-search-unicode")?;
+    let join = |display_name: &str| GameLogJoinLeaveEntry {
+        created_at: "2026-05-14T10:00:00Z".into(),
+        event_type: "OnPlayerJoined".into(),
+        display_name: display_name.into(),
+        location: "wrld_alpha:1".into(),
+        user_id: format!("usr_{display_name}"),
+        world_name: String::new(),
+        time: 0,
+    };
+    write_game_log_batch(
+        &test_db.db,
+        &OwnerId::new("usr_test"),
+        &GameLogWriteBatch {
+            join_leave: vec![join("Дмитрий"), join("neo_x"), join("neo2x")],
+            ..Default::default()
+        },
+    )?;
+
+    for (search, expected) in [("дмитрий", "Дмитрий"), ("neo_x", "neo_x")] {
+        let found = rows(query(
+            &test_db.db,
+            "searchRows",
+            json!({
+                "search": search,
+                "currentUserId": "usr_self",
+                "filters": ["OnPlayerJoined"],
+                "maxEntries": 20
+            }),
+        )?);
+        assert_eq!(row_texts(&found, "displayName"), [expected]);
+    }
+    Ok(())
+}
+
+#[test]
 fn search_page_walks_every_match_once_in_stream_order() -> Result<(), crate::Error> {
     let test_db = test_db("local-query-search-page")?;
     let location = |created_at: &str| GameLogLocationEntry {
