@@ -62,4 +62,13 @@ describe('CopyTextContextMenu', () => {
         select(screen.getByText('Somewhere else'), 0, 9);
         expect(await copyFromMenu()).toBe('Full bio text');
     });
+
+    it('leaves out text selected before the start of the text', async () => {
+        const range = document.createRange();
+        range.setStart(screen.getByText('Somewhere else').firstChild!, 0);
+        range.setEnd(screen.getByText('Full bio text').firstChild!, 4);
+        window.getSelection()?.addRange(range);
+
+        expect(await copyFromMenu()).toBe('Full bio text');
+    });
 });
