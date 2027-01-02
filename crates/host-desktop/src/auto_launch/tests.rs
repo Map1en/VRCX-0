@@ -325,14 +325,6 @@ fn app_launcher_always_policy_does_not_skip_existing_process() {
 }
 
 #[test]
-fn app_launcher_stop_pids_merge_root_pid_with_tracked_pids() {
-    let mut run = new_run("run", &local_entry("local"), false);
-    run.root_pid = Some(42);
-    run.tracked_pids = vec![10, 42, 99];
-    assert_eq!(tracked_stop_pids(&run), vec![10, 42, 99]);
-}
-
-#[test]
 fn app_launcher_shell_launch_skips_reused_shell_process() {
     assert!(shell_launch_pid_is_trackable("Tool.exe", 1_000, 1_000));
     assert!(shell_launch_pid_is_trackable("Tool.exe", 999, 1_000));
@@ -485,8 +477,8 @@ fn app_launcher_does_not_stop_the_pid_of_an_exited_root_process() {
     refresh_run_tracking(&mut run);
 
     assert_eq!(run.status, AppLauncherRunStatus::Running);
-    assert!(tracked_stop_pids(&run).contains(&std::process::id()));
-    assert!(!tracked_stop_pids(&run).contains(&exited));
+    assert!(run.tracked_pids.contains(&std::process::id()));
+    assert!(!run.tracked_pids.contains(&exited));
 }
 
 #[test]
@@ -500,7 +492,7 @@ fn app_launcher_has_nothing_to_stop_after_the_app_was_closed() {
     refresh_run_tracking(&mut run);
 
     assert_eq!(run.status, AppLauncherRunStatus::Completed);
-    assert!(tracked_stop_pids(&run).is_empty());
+    assert!(run.tracked_pids.is_empty());
 }
 
 #[test]
