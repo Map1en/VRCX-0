@@ -550,11 +550,15 @@ pub(crate) fn mark_notification_seen(
     if id.is_empty() {
         return Ok(0);
     }
-    tx.execute_non_query(
-        &format!("UPDATE {user_prefix}_notifications_v2 SET seen = 1 WHERE id = @id"),
-        &ParamsBuilder::new().set("id", id).build(),
-    )
-    .map(affected_count)
+    let params = ParamsBuilder::new().set("id", id).build();
+    let mut affected = 0;
+    for table in ["notifications", "notifications_v2"] {
+        affected += affected_count(tx.execute_non_query(
+            &format!("UPDATE {user_prefix}_{table} SET seen = 1 WHERE id = @id"),
+            &params,
+        )?);
+    }
+    Ok(affected)
 }
 
 #[cfg(test)]

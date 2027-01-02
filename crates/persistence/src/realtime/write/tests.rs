@@ -788,20 +788,26 @@ fn realtime_schema_adds_v1_seen_column_and_backfills_expired_rows() -> Result<()
 }
 
 #[test]
-fn expiring_a_v1_notification_marks_it_seen() -> Result<(), crate::Error> {
+fn seeing_or_expiring_a_v1_notification_marks_it_seen() -> Result<(), crate::Error> {
     let dir = TestDir::new("realtime-notification-v1-expire-seen");
     let db = DatabaseService::new(&dir.path.join("VRCX-0.sqlite3"))?;
     let owner = OwnerId::new("usr_self");
+    let notification = |id: &str| {
+        json!({
+            "id": id,
+            "createdAt": "2026-05-15T00:00:00Z",
+            "type": "friendRequest",
+            "senderUserId": "usr_sender",
+        })
+    };
     write_realtime_batch(
         &db,
         &owner,
         &RealtimePersistenceBatch {
-            notification_v1_upserts: vec![json!({
-                "id": "notif_v1",
-                "createdAt": "2026-05-15T00:00:00Z",
-                "type": "friendRequest",
-                "senderUserId": "usr_sender",
-            })],
+            notification_v1_upserts: vec![
+                notification("notif_expired"),
+                notification("notif_seen"),
+            ],
             ..RealtimePersistenceBatch::default()
         },
     )?;
@@ -811,18 +817,25 @@ fn expiring_a_v1_notification_marks_it_seen() -> Result<(), crate::Error> {
         &owner,
         &RealtimePersistenceBatch {
             notification_expirations: vec![NotificationExpiration {
-                id: "notif_v1".into(),
+                id: "notif_expired".into(),
                 expired_at: "2026-05-15T01:00:00Z".into(),
             }],
+            notification_seen: vec!["notif_seen".into()],
             ..RealtimePersistenceBatch::default()
         },
     )?;
 
     let rows = db.execute(
-        "SELECT expired, seen FROM usrself_notifications WHERE id = 'notif_v1'",
+        "SELECT id, expired, seen FROM usrself_notifications ORDER BY id",
         &Default::default(),
     )?;
-    assert_eq!(rows, vec![vec![json!(1), json!(1)]]);
+    assert_eq!(
+        rows,
+        vec![
+            vec![json!("notif_expired"), json!(1), json!(1)],
+            vec![json!("notif_seen"), json!(0), json!(1)],
+        ]
+    );
     Ok(())
 }
 
