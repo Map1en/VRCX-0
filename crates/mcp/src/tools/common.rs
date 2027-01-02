@@ -452,11 +452,12 @@ fn start_of_month(day: chrono::NaiveDate) -> chrono::NaiveDate {
 
 pub(super) struct TimeWindowBoundsMs {
     pub(super) from: Option<i64>,
-    pub(super) to: Option<i64>,
+    pub(super) to: i64,
 }
 pub(super) fn time_window_bounds_ms(
     time_window: &social_aggregates::TimeWindow,
 ) -> Result<TimeWindowBoundsMs, String> {
+    let now = Utc::now().timestamp_millis();
     Ok(TimeWindowBoundsMs {
         from: time_window
             .from
@@ -472,7 +473,7 @@ pub(super) fn time_window_bounds_ms(
             .filter(|value| !value.is_empty())
             .map(parse_rfc3339_ms)
             .transpose()?
-            .map(|to| to.min(Utc::now().timestamp_millis())),
+            .map_or(now, |to| to.min(now)),
     })
 }
 

@@ -186,8 +186,7 @@ impl VrcxMcpServer {
             .in_utc_offset(input.utc_offset_minutes)?
             .into();
         let bounds = time_window_bounds_ms(&time_window)?;
-        let to_ms = bounds.to.unwrap_or_else(|| Utc::now().timestamp_millis());
-        let sessions = self.play_sessions(&owner_user_id, bounds.from, to_ms)?;
+        let sessions = self.play_sessions(&owner_user_id, bounds.from, bounds.to)?;
         let offset_minutes = input.utc_offset_minutes.unwrap_or(0);
         let bucket = input.bucket.into();
         let rows = activity_buckets::activity_timeline(
@@ -195,7 +194,7 @@ impl VrcxMcpServer {
             bucket,
             offset_minutes,
             bounds.from,
-            bounds.to,
+            Some(bounds.to),
         );
         structured_result(activity_timeline_output(input.bucket, offset_minutes, rows))
     }
@@ -318,8 +317,7 @@ impl VrcxMcpServer {
             .into();
         let bounds = time_window_bounds_ms(&time_window)?;
         let offset_minutes = input.utc_offset_minutes.unwrap_or(0);
-        let to_ms = bounds.to.unwrap_or_else(|| Utc::now().timestamp_millis());
-        let spans = self.play_spans(&owner_user_id, bounds.from, to_ms)?;
+        let spans = self.play_spans(&owner_user_id, bounds.from, bounds.to)?;
         let sessions = activity_buckets::merge_spans(&spans, PLAY_SESSION_MERGE_GAP_MS);
         let session_count = sessions.len();
         let longest_ms = sessions
@@ -491,11 +489,9 @@ impl VrcxMcpServer {
         time_window: &social_aggregates::TimeWindow,
     ) -> Result<social_aggregates::FadingFriendsInput, String> {
         let bounds = time_window_bounds_ms(time_window)?;
-        let to = bounds
-            .from
-            .map(|_| bounds.to.unwrap_or_else(|| Utc::now().timestamp_millis()));
-        let (prior_from, pivot, now) = match (bounds.from, to) {
-            (Some(from), Some(to)) if to > from => {
+        let to = bounds.to;
+        let (prior_from, pivot, now) = match bounds.from {
+            Some(from) if to > from => {
                 let mid = from + (to - from) / 2;
                 (
                     ms_to_rfc3339_z(from),
