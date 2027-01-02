@@ -76,8 +76,8 @@ Nearly everything else VRCX does, VRCX-0 does too.
 - **Chatbox** — built-in chatbox features like those in [VRCOSC](https://github.com/VolcanicArts/VRCOSC), with no extra
   app to run: rotate your status and the song that's playing, show your heart
   rate straight from a band or chest strap over your PC's Bluetooth, or from an
-  Apple Watch, Galaxy Watch and more via [Pulsoid](https://pulsoid.net/)
-  (coming in 2.38.0), and translate the messages you send automatically
+  Apple Watch, Galaxy Watch and more via [Pulsoid](https://pulsoid.net/),
+  and translate the messages you send automatically
 - **Pinned worlds** — pin a world to the sidebar to see its public instances
   and which friends are there, and join from right there
 
