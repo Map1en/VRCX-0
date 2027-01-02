@@ -15,7 +15,9 @@ use vrcx_0_persistence::activity::{
     activity_sync_state_upsert, activity_view_build, ActivityBucketCacheInput,
     ActivityBucketCacheQueryInput, ActivitySessionInput, ActivitySyncStateInput, ActivityViewKind,
 };
-use vrcx_0_persistence::game_log::{write_batch, GameLogLocationEntry, GameLogWriteBatch};
+use vrcx_0_persistence::game_log::{
+    write_batch, GameLogLocationEntry, GameLogLocationTimeUpdate, GameLogWriteBatch,
+};
 use vrcx_0_persistence::realtime::{write_realtime_batch, RealtimePersistenceBatch};
 use vrcx_0_persistence::DatabaseService;
 
@@ -299,6 +301,62 @@ fn activity_view_build_returns_matching_cached_self_view() {
     assert!(view.has_any_data);
 }
 
+#[test]
+fn activity_view_build_self_counts_a_stay_that_got_longer() {
+    let (_dir, db) = test_db("activity-view-self-longer-stay");
+    let owner = OwnerId::new("usr_self");
+    let created_at = "2025-01-05T20:00:00Z".to_string();
+    let played_minutes = |now: &str| {
+        activity_view_build(
+            &db,
+            ActivityViewBuildInput {
+                owner_user_id: owner.clone(),
+                target_user_id: owner.to_string(),
+                is_self: true,
+                range_days: 7,
+                utc_offset_minutes: 0,
+                now_ms: ms(now),
+                force_refresh: false,
+            },
+        )
+        .unwrap()
+        .raw_buckets
+        .iter()
+        .sum::<f64>()
+    };
+    write_batch(
+        &db,
+        &owner,
+        &GameLogWriteBatch {
+            locations: vec![GameLogLocationEntry {
+                created_at: created_at.clone(),
+                location: "wrld_1:1".to_string(),
+                world_id: "wrld_1".to_string(),
+                world_name: "World".to_string(),
+                time: 0,
+                group_name: String::new(),
+            }],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(played_minutes("2025-01-05T20:05:00Z"), 5.0);
+
+    write_batch(
+        &db,
+        &owner,
+        &GameLogWriteBatch {
+            location_time_updates: vec![GameLogLocationTimeUpdate {
+                created_at,
+                time: 3 * 3_600_000,
+            }],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(played_minutes("2025-01-05T23:30:00Z"), 180.0);
+}
+
 fn build_friend_view(
     db: &DatabaseService,
     owner: &str,
@@ -365,6 +423,18 @@ fn activity_view_build_friend_probe_hit_is_stable() {
     assert!(second.has_any_data);
     assert_eq!(second.built_at, first.built_at);
     assert_activity_output_eq(&first, &second);
+}
+
+#[test]
+fn activity_view_build_friend_drops_activity_that_left_the_window() {
+    let (_dir, db) = test_db("activity-view-friend-window-moved");
+    let owner = "usr_owner";
+    let friend = "usr_friend";
+    add_presence(&db, owner, friend, "2025-01-05T01:00:00Z", "Online");
+    add_presence(&db, owner, friend, "2025-01-05T02:00:00Z", "Offline");
+
+    assert!(build_friend_view(&db, owner, friend, 7, "2025-01-06T00:00:00Z").has_any_data);
+    assert!(!build_friend_view(&db, owner, friend, 7, "2025-02-06T00:00:00Z").has_any_data);
 }
 
 #[test]
