@@ -17,6 +17,22 @@ vi.mock('react-i18next', () => ({
     })
 }));
 
+vi.mock('@/components/favorites/FavoriteActionMenu', () => ({
+    FavoriteActionSub: ({
+        kind,
+        entityId,
+        localOnly
+    }: {
+        kind: string;
+        entityId: string;
+        localOnly?: boolean;
+    }) => (
+        <div data-testid="favorite-groups">
+            {`${kind}:${entityId}:${Boolean(localOnly)}`}
+        </div>
+    )
+}));
+
 vi.mock('@/components/Location', () => ({
     Location: () => null
 }));
@@ -299,6 +315,52 @@ describe('FavoriteCard website links', () => {
 
         expect(html).toContain('common.actions.view_on_website');
         expect(html).not.toContain('dialog.avatar.info.copy_vrcx_url');
+    });
+});
+
+describe('FavoriteCard group menu', () => {
+    function renderGroupMenu(item: Partial<FavoriteCardItem>) {
+        render(
+            <FavoriteCard
+                item={{
+                    id: AVATAR_ID,
+                    key: 'avatar:groups',
+                    kind: 'avatar',
+                    source: 'remote',
+                    title: 'Grouped avatar',
+                    ...item
+                }}
+                densityConfig={getFavoritesDensityConfig('avatar', 'standard')}
+            />
+        );
+        return screen.queryByTestId('favorite-groups')?.textContent ?? null;
+    }
+
+    it('offers the groups of an available avatar', () => {
+        expect(renderGroupMenu({})).toBe(`avatar:${AVATAR_ID}:false`);
+    });
+
+    it('offers only local groups for a non-friend', () => {
+        expect(
+            renderGroupMenu({ id: USER_ID, kind: 'friend', isNonFriend: true })
+        ).toBe(`friend:${USER_ID}:true`);
+    });
+
+    it.each([
+        { isUnavailable: true },
+        { isDeleted: true },
+        { isPrivate: true, seedData: { authorId: 'usr_other' } }
+    ])('does not offer groups when re-adding could fail: %o', (item) => {
+        expect(renderGroupMenu(item)).toBeNull();
+    });
+
+    it('offers groups for a private avatar owned by the current user', () => {
+        expect(
+            renderGroupMenu({
+                isPrivate: true,
+                seedData: { authorId: 'usr_current' }
+            })
+        ).toBe(`avatar:${AVATAR_ID}:false`);
     });
 });
 

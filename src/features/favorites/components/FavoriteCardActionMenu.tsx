@@ -2,6 +2,7 @@ import { ExternalLinkIcon, MoreHorizontalIcon, Share2Icon } from 'lucide-react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FavoriteActionSub } from '@/components/favorites/FavoriteActionMenu';
 import worldProfileRepository from '@/repositories/worldProfileRepository';
 import { copyTextToClipboard } from '@/services/clipboardService';
 import { openExternalLink } from '@/services/entityMediaService';
@@ -32,6 +33,7 @@ export interface FavoriteCardActionMenuModel {
     item: FavoriteItem;
     overlay: boolean;
     removing: boolean;
+    canEditGroups: boolean;
     canRemoveLocal: boolean;
     canRemoveRemote: boolean;
     canSelectAvatar: boolean;
@@ -143,6 +145,7 @@ export function FavoriteCardActionMenu({
             </HintTooltip>
             <DropdownMenuContent
                 align="end"
+                className="w-48"
                 onClick={actions.stopInteraction}
                 onKeyDown={actions.stopInteraction}
                 onPointerDown={actions.stopInteraction}
@@ -295,6 +298,20 @@ export function FavoriteCardActionMenu({
                             >
                                 {t(model.worldFollowUpActionLabelKey)}
                             </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                    </>
+                ) : null}
+                {model.canEditGroups ? (
+                    <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuGroup>
+                            <FavoriteActionSub
+                                kind={item.kind}
+                                entityId={item.id}
+                                entity={item.seedData}
+                                label={t('view.feed.columns.favorite_groups')}
+                                localOnly={item.isNonFriend}
+                            />
                         </DropdownMenuGroup>
                     </>
                 ) : null}

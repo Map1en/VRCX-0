@@ -141,6 +141,12 @@ const FavoriteCard = memo(function FavoriteCard({
         (item.isUnavailable || item.isDeleted) &&
         item.id
     );
+    const canEditGroups = Boolean(
+        item.id &&
+        !item.isUnavailable &&
+        !item.isDeleted &&
+        (!item.isPrivate || item.seedData?.authorId === normalizedCurrentUserId)
+    );
     const hasCardActions = Boolean(
         canRemoveLocal ||
         canRemoveRemote ||
@@ -261,6 +267,7 @@ const FavoriteCard = memo(function FavoriteCard({
                     item,
                     overlay: densityConfig.layout === 'cover',
                     removing,
+                    canEditGroups,
                     canRemoveLocal,
                     canRemoveRemote,
                     canSelectAvatar,

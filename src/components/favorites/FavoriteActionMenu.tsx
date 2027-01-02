@@ -689,9 +689,10 @@ export function FavoriteBadgeMenu(
     );
 }
 
-export function FavoriteActionSub(
-    props: Omit<FavoriteActionMenuProps, 'iconOnly' | 'label'>
-) {
+export function FavoriteActionSub({
+    label,
+    ...props
+}: Omit<FavoriteActionMenuProps, 'iconOnly'>) {
     const menu = useFavoriteMenu(props);
     if (!menu.hasEntity) {
         return null;
@@ -701,7 +702,9 @@ export function FavoriteActionSub(
         <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={menu.busy}>
                 <StarIcon className={menu.favorited ? 'fill-current' : ''} />
-                <span className="min-w-0 flex-1">{menu.triggerLabel}</span>
+                <span className="min-w-0 flex-1">
+                    {label ?? menu.triggerLabel}
+                </span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-64">
                 {menu.items}
