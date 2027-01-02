@@ -302,7 +302,7 @@ fn activity_view_build_returns_matching_cached_self_view() {
 }
 
 #[test]
-fn activity_view_build_self_counts_a_stay_that_got_longer() {
+fn activity_view_build_self_updates_a_longer_stay_after_leaving() {
     let (_dir, db) = test_db("activity-view-self-longer-stay");
     let owner = OwnerId::new("usr_self");
     let created_at = "2025-01-05T20:00:00Z".to_string();
@@ -341,6 +341,7 @@ fn activity_view_build_self_counts_a_stay_that_got_longer() {
     )
     .unwrap();
     assert_eq!(played_minutes("2025-01-05T20:05:00Z"), 5.0);
+    assert_eq!(played_minutes("2025-01-05T21:00:00Z"), 5.0);
 
     write_batch(
         &db,

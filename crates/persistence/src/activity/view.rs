@@ -516,7 +516,10 @@ fn matching_cached_bucket(
 }
 
 fn cache_is_current(built_at: &str, self_sessions: &[ActivitySession], now_ms: i64) -> bool {
-    let last_end = self_sessions.last().map_or(0, |session| session.end);
+    let last_end = self_sessions
+        .last()
+        .filter(|session| session.end < now_ms)
+        .map_or(0, |session| session.end);
     parse_activity_time_ms(built_at) >= Some(last_end.max(now_ms - DAY_MS))
 }
 
