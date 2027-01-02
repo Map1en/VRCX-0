@@ -584,24 +584,26 @@ fn social_period_fading_splits_an_open_ended_window_at_its_midpoint() {
     let server = VrcxMcpServer::new(runtime);
     let from = Utc::now() - chrono::Duration::days(14);
 
-    let input = server
-        .summary_fading_input(
-            &OwnerId::new("usr_owner"),
-            &social_aggregates::TimeWindow {
-                from: Some(rfc3339_z(from)),
-                to: None,
-            },
-        )
-        .unwrap();
+    for to in [None, Some(Utc::now() + chrono::Duration::days(30))] {
+        let input = server
+            .summary_fading_input(
+                &OwnerId::new("usr_owner"),
+                &social_aggregates::TimeWindow {
+                    from: Some(rfc3339_z(from)),
+                    to: to.map(rfc3339_z),
+                },
+            )
+            .unwrap();
 
-    assert_eq!(input.prior_from, rfc3339_z(from));
-    let pivot = DateTime::parse_from_rfc3339(&input.pivot).unwrap();
-    assert!(
-        (pivot.with_timezone(&Utc) - (from + chrono::Duration::days(7)))
-            .num_minutes()
-            .abs()
-            <= 1
-    );
+        assert_eq!(input.prior_from, rfc3339_z(from));
+        let pivot = DateTime::parse_from_rfc3339(&input.pivot).unwrap();
+        assert!(
+            (pivot.with_timezone(&Utc) - (from + chrono::Duration::days(7)))
+                .num_minutes()
+                .abs()
+                <= 1
+        );
+    }
 }
 
 fn closed_stay(left_at: &str, minutes: i64) -> GameLogJoinLeaveEntry {
@@ -722,22 +724,28 @@ fn my_activity_counts_the_current_stay_while_the_game_is_running() {
     )
     .unwrap();
 
-    let output = server
-        .get_my_activity_output(
-            OwnerId::new("usr_owner"),
-            MyActivityParams {
-                time_window: None,
-                utc_offset_minutes: None,
-            },
-        )
-        .unwrap();
+    let future_end = rfc3339_z(Utc::now() + chrono::Duration::days(30));
+    for time_window in [
+        None,
+        Some(serde_json::from_value(serde_json::json!({ "to": future_end })).unwrap()),
+    ] {
+        let output = server
+            .get_my_activity_output(
+                OwnerId::new("usr_owner"),
+                MyActivityParams {
+                    time_window,
+                    utc_offset_minutes: None,
+                },
+            )
+            .unwrap();
 
-    assert!(
-        (89..=91).contains(&output.total_minutes),
-        "{}",
-        output.total_minutes
-    );
-    assert_eq!(output.session_count, 1);
+        assert!(
+            (89..=91).contains(&output.total_minutes),
+            "{}",
+            output.total_minutes
+        );
+        assert_eq!(output.session_count, 1);
+    }
 }
 
 #[test]
