@@ -471,7 +471,8 @@ pub(super) fn time_window_bounds_ms(
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(parse_rfc3339_ms)
-            .transpose()?,
+            .transpose()?
+            .map(|to| to.min(Utc::now().timestamp_millis())),
     })
 }
 
