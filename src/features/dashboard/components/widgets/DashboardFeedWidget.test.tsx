@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +13,7 @@ import { useFavoriteStore } from '@/state/favoriteStore';
 import { useFeedLiveStore } from '@/state/feedLiveStore';
 import type { FeedLiveEntry } from '@/state/feedLiveTypes';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
+import { useOfflineRecordStore } from '@/state/offlineRecordStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { useSessionStore } from '@/state/sessionStore';
@@ -95,6 +96,25 @@ describe('DashboardFeedWidget', () => {
         );
 
         expect(html).toContain('Feed unavailable');
+    });
+
+    it('reloads after the recorder fills in entries', async () => {
+        mocks.queryFeedLatest.mockResolvedValue({ rows: [], maxSequence: 0 });
+        setDashboardFeedStoreState({ currentUserId: 'usr_self' });
+        render(
+            <MemoryRouter>
+                <DashboardFeedWidget config={{}} configUpdater={null} />
+            </MemoryRouter>
+        );
+        await waitFor(() =>
+            expect(mocks.queryFeedLatest).toHaveBeenCalledTimes(1)
+        );
+
+        act(() => useOfflineRecordStore.getState().markBackfilled());
+
+        await waitFor(() =>
+            expect(mocks.queryFeedLatest).toHaveBeenCalledTimes(2)
+        );
     });
 
     it('loads the Rust cache and overlays session deltas when persistence is disabled', async () => {
