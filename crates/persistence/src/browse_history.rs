@@ -215,8 +215,10 @@ pub fn browse_history_query(
         params = params.set("entity_kind", entity_kind_as_str(entity_kind));
     }
     if !search.is_empty() {
-        clauses.push("(LOWER(title) LIKE @search OR LOWER(entity_id) LIKE @search)");
-        params = params.set("search", format!("%{search}%"));
+        clauses.push(
+            "(instr(vrcx_lower(title), @search) > 0 OR instr(vrcx_lower(entity_id), @search) > 0)",
+        );
+        params = params.set("search", search);
     }
     let date_from = normalize_text(input.date_from);
     if !date_from.is_empty() {

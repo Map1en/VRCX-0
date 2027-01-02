@@ -297,3 +297,30 @@ fn shorter_retention_prunes_expired_rows_for_every_account() {
         .unwrap()
         .is_empty());
 }
+
+#[test]
+fn search_ignores_the_case_of_non_ascii_titles() {
+    let test = test_db("search-non-ascii");
+    for (entity_id, title) in [("wrld_a", "École Москва"), ("wrld_b", "Other")] {
+        let mut input = record_input(entity_id);
+        input.title = title.into();
+        browse_history_record(&test.db, input).unwrap();
+    }
+    for search in ["École", "éCOLE", "москва"] {
+        let page = browse_history_query(
+            &test.db,
+            BrowseHistoryQueryInput {
+                owner_user_id: OwnerId::new("usr_owner"),
+                entity_kind: None,
+                search: search.into(),
+                cursor: None,
+                limit: 10,
+                date_from: String::new(),
+                date_to: String::new(),
+            },
+        )
+        .unwrap();
+        let ids: Vec<_> = page.items.iter().map(|item| &item.entity_id).collect();
+        assert_eq!(ids, ["wrld_a"], "{search}");
+    }
+}
