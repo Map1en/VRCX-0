@@ -16,7 +16,8 @@ const mocks = vi.hoisted(() => ({
     toastSuccess: vi.fn(),
     confirm: vi.fn(),
     deleteAllCache: vi.fn(),
-    getCacheSize: vi.fn()
+    getCacheSize: vi.fn(),
+    readConfig: vi.fn()
 }));
 
 vi.mock('react-i18next', async (importOriginal) => ({
@@ -49,7 +50,7 @@ vi.mock('@/platform/tauri/bindings', () => ({
 vi.mock('@/services/shellIntegrationService', () => ({
     openExternalLink: vi.fn(),
     openFolderSelectorDialog: vi.fn(),
-    readVrchatConfigFileSafe: vi.fn(() => Promise.resolve('{}')),
+    readVrchatConfigFileSafe: mocks.readConfig,
     vrchatCacheLocationWouldChange: vi.fn(),
     writeVrchatConfigFile: vi.fn(),
     writeVrchatConfigFileWithCacheCleanup: vi.fn()
@@ -68,6 +69,7 @@ describe('VRChatConfigDialog cache cleanup', () => {
         mocks.confirm.mockResolvedValue({ ok: true, reason: 'ok' });
         mocks.getCacheSize.mockResolvedValue(45 * 1024 ** 3);
         mocks.deleteAllCache.mockResolvedValue(undefined);
+        mocks.readConfig.mockResolvedValue('{}');
     });
 
     afterEach(cleanup);
@@ -104,5 +106,23 @@ describe('VRChatConfigDialog cache cleanup', () => {
 
         await waitFor(() => expect(mocks.deleteAllCache).toHaveBeenCalled());
         expect(mocks.confirm).toHaveBeenCalled();
+    });
+
+    it('does not allow saving over a configuration that could not be read', async () => {
+        mocks.readConfig.mockRejectedValue(new Error('Invalid VRChat config'));
+        render(<VRChatConfigDialog open onOpenChange={vi.fn()} />);
+
+        await waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', {
+                    name: 'dialog.config_json.delete_cache'
+                })
+            ).toHaveProperty('disabled', false)
+        );
+
+        expect(
+            screen.getByRole('button', { name: 'dialog.config_json.save' })
+        ).toHaveProperty('disabled', true);
     });
 });

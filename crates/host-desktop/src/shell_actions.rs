@@ -69,21 +69,19 @@ pub fn file_base64(path: &str) -> Result<String, Error> {
     Ok(B64.encode(&bytes))
 }
 
-pub fn read_config_file() -> Result<String, Error> {
-    let path = vrchat_paths::vrchat_config_path();
+pub fn read_config_file_safe() -> Result<String, Error> {
+    read_config_file_at(&vrchat_paths::vrchat_config_path())
+}
+
+fn read_config_file_at(path: &Path) -> Result<String, Error> {
     if !path.exists() {
         return Ok(String::new());
     }
-    Ok(std::fs::read_to_string(&path)?)
-}
-
-pub fn read_config_file_safe() -> Result<String, Error> {
-    let content = read_config_file()?;
-
-    match serde_json::from_str::<serde_json::Value>(&content) {
-        Ok(v) => Ok(serde_json::to_string_pretty(&v).unwrap_or_default()),
-        Err(_) => Ok(String::new()),
+    let content = std::fs::read_to_string(path)?;
+    if content.trim().is_empty() {
+        return Ok(String::new());
     }
+    normalize_config_file_json(&content)
 }
 
 pub fn normalize_config_file_json(json: &str) -> Result<String, Error> {
@@ -378,6 +376,7 @@ mod tests {
     use super::{
         cache_paths_equal, cache_paths_overlap, disable_vrchat_rich_presence_at,
         discord_profile_url, file_base64, normalize_config_file_json, open_existing_folder,
+        read_config_file_at,
     };
     use std::{path::Path, time::SystemTime};
 
@@ -452,6 +451,21 @@ mod tests {
     #[test]
     fn rejects_invalid_vrchat_config_json() {
         assert!(normalize_config_file_json("{").is_err());
+    }
+
+    #[test]
+    fn reading_an_invalid_vrchat_config_fails_instead_of_looking_empty() {
+        let directory = temporary_test_directory("read-config");
+        let path = directory.join("config.json");
+        std::fs::create_dir_all(&directory).unwrap();
+
+        assert_eq!(read_config_file_at(&path).unwrap(), "");
+        std::fs::write(&path, " \n").unwrap();
+        assert_eq!(read_config_file_at(&path).unwrap(), "");
+        std::fs::write(&path, r#"{"cache_size":30,}"#).unwrap();
+        assert!(read_config_file_at(&path).is_err());
+
+        std::fs::remove_dir_all(directory).unwrap();
     }
 
     #[test]
