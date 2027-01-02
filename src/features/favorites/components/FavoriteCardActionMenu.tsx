@@ -30,6 +30,7 @@ import type { FavoriteItem } from '../favoritesTypes';
 
 export interface FavoriteCardActionMenuModel {
     item: FavoriteItem;
+    overlay: boolean;
     removing: boolean;
     canRemoveLocal: boolean;
     canRemoveRemote: boolean;
@@ -124,7 +125,10 @@ export function FavoriteCardActionMenu({
                         <Button
                             type="button"
                             size="icon-sm"
-                            variant="ghost"
+                            variant={model.overlay ? 'secondary' : 'ghost'}
+                            className={
+                                model.overlay ? 'bg-background/70' : undefined
+                            }
                             disabled={model.removing}
                             onClick={actions.stopInteraction}
                         >

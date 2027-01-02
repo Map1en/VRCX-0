@@ -259,6 +259,7 @@ const FavoriteCard = memo(function FavoriteCard({
             <FavoriteCardActionMenu
                 model={{
                     item,
+                    overlay: densityConfig.layout === 'cover',
                     removing,
                     canRemoveLocal,
                     canRemoveRemote,
