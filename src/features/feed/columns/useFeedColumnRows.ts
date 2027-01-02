@@ -12,6 +12,7 @@ import {
 } from '@/services/feedLiveMergeService';
 import { useFavoriteStore } from '@/state/favoriteStore';
 import { useFeedLiveStore } from '@/state/feedLiveStore';
+import { useOfflineRecordStore } from '@/state/offlineRecordStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { useSessionStore } from '@/state/sessionStore';
@@ -47,6 +48,9 @@ export function useFeedColumnRows(column: FeedColumnConfig) {
     );
     const localFriendFavorites = useFavoriteStore(
         (state) => state.localFriendFavorites
+    );
+    const backfillRevision = useOfflineRecordStore(
+        (state) => state.backfillRevision
     );
     const [rows, setRows] = useState<FeedRow[]>([]);
     const [loadStatus, setLoadStatus] = useState<FeedLoadStatus>('idle');
@@ -227,6 +231,7 @@ export function useFeedColumnRows(column: FeedColumnConfig) {
                 }
             });
     }, [
+        backfillRevision,
         buildMergeOptions,
         column.feedTypes,
         column.friendScope.kind,

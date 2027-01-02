@@ -37,6 +37,8 @@ vi.mock('@/repositories/gameLogRepository', () => ({
     default: { getAllUserStats: vi.fn().mockResolvedValue([]) }
 }));
 
+import { useFeedColumnRows } from './columns/useFeedColumnRows';
+import type { FeedColumnConfig } from './feedColumnsState';
 import { useFeedRows } from './useFeedRows';
 
 const FEED_VIEW: Parameters<typeof useFeedRows>[0] = {
@@ -48,6 +50,14 @@ const FEED_VIEW: Parameters<typeof useFeedRows>[0] = {
     scopedUserIds: [],
     preferencesReady: true,
     loadAllSearchResults: false
+};
+
+const FEED_COLUMN: FeedColumnConfig = {
+    id: 'all',
+    title: 'All',
+    width: 320,
+    friendScope: { kind: 'all' },
+    feedTypes: ['Online']
 };
 
 async function openFeed() {
@@ -88,6 +98,33 @@ describe('Feed after the recorder fills in entries', () => {
             });
         });
 
+        await waitFor(() =>
+            expect(mocks.queryFeedLatest).toHaveBeenCalledTimes(2)
+        );
+    });
+
+    it('reloads the columns view only when entries were written', async () => {
+        renderHook(() => useFeedColumnRows(FEED_COLUMN));
+        await waitFor(() =>
+            expect(mocks.queryFeedLatest).toHaveBeenCalledTimes(1)
+        );
+
+        act(() => {
+            handleFeedLoggerSyncEvent({
+                state: 'finished',
+                inserted: 0,
+                skipped: 0
+            });
+        });
+        expect(mocks.queryFeedLatest).toHaveBeenCalledTimes(1);
+
+        act(() => {
+            handleFeedLoggerSyncEvent({
+                state: 'finished',
+                inserted: 12,
+                skipped: 0
+            });
+        });
         await waitFor(() =>
             expect(mocks.queryFeedLatest).toHaveBeenCalledTimes(2)
         );

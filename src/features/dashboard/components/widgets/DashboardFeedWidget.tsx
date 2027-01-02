@@ -29,6 +29,7 @@ import { normalizeString } from '@/shared/utils/string';
 import { useFavoriteStore } from '@/state/favoriteStore';
 import { useFeedLiveStore } from '@/state/feedLiveStore';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
+import { useOfflineRecordStore } from '@/state/offlineRecordStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { useSessionStore } from '@/state/sessionStore';
@@ -96,6 +97,9 @@ export function DashboardFeedWidget({
     const friendsById = useFriendRosterStore((state) => state.friendsById);
     const feedPersistenceDisabled = usePreferencesStore(
         (state) => state.feedPersistenceDisabled
+    );
+    const backfillRevision = useOfflineRecordStore(
+        (state) => state.backfillRevision
     );
     const { excludedUserIds, locationHiddenUserIds } =
         useFeedHiddenUserFilters();
@@ -315,6 +319,7 @@ export function DashboardFeedWidget({
         activeFilters,
         addGameLogEventCount,
         awaitingFavorites,
+        backfillRevision,
         currentUserId,
         excludedUserIds,
         favoriteUserIds,
