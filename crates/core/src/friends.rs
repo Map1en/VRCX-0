@@ -185,6 +185,16 @@ pub const FRIEND_PRESENCE_KEYS: &[&str] = &[
     derived_keys::TRAVELING_TO_TIME,
 ];
 
+const REQUIRED_TEXT_KEYS: &[&str] = &[
+    "id",
+    "displayName",
+    "username",
+    "last_platform",
+    "status",
+    "statusDescription",
+    "iconUrl",
+];
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct FriendBaselinePresence {
@@ -208,7 +218,9 @@ impl TryFrom<Map<String, Value>> for FriendBaselineEntry {
         let presence = FRIEND_PRESENCE_KEYS
             .iter()
             .filter_map(|key| user.remove_entry(*key))
+            .filter(|(_, value)| !value.is_null())
             .collect();
+        user.retain(|key, value| !value.is_null() || !REQUIRED_TEXT_KEYS.contains(&key.as_str()));
         Ok(Self {
             presence: serde_json::from_value(Value::Object(presence))?,
             record: serde_json::from_value(Value::Object(user))?,
@@ -330,6 +342,35 @@ mod tests {
         FriendRosterBaseline, FRIEND_PRESENCE_KEYS,
     };
     use serde_json::{json, Value};
+
+    #[test]
+    fn a_friend_with_null_text_fields_does_not_fail_the_roster() {
+        let friends: std::collections::HashMap<String, FriendBaselineEntry> =
+            serde_json::from_value(json!({
+                "usr_a": { "id": "usr_a", "displayName": "A", "state": "online" },
+                "usr_b": {
+                    "id": "usr_b",
+                    "displayName": "B",
+                    "username": null,
+                    "last_platform": null,
+                    "last_login": null,
+                    "status": null,
+                    "statusDescription": null,
+                    "iconUrl": null,
+                    "state": "offline",
+                    "location": null,
+                    "travelingToLocation": null,
+                    "platform": null
+                }
+            }))
+            .unwrap();
+
+        let friend = &friends["usr_b"];
+        assert_eq!(friend.record.display_name, "B");
+        assert_eq!(friend.record.status_description, "");
+        assert!(friend.record.last_login.is_null());
+        assert_eq!(friend.presence.location, "");
+    }
 
     #[test]
     fn friend_record_owns_icon_url_as_a_named_field() {
