@@ -21,6 +21,7 @@ import {
     type WorldSearchSort
 } from '@/platform/tauri/bindings';
 import { isRecord } from '@/shared/utils/record';
+import { replaceBioSymbols } from '@/shared/utils/string';
 import { DEFAULT_VRCHAT_API_ENDPOINT } from '@/shared/vrchatEndpoint';
 
 import { collectPages } from './pagination';
@@ -173,11 +174,8 @@ function normalizeWorldProfile(world: unknown): WorldProfileRecord {
     return {
         ...source,
         id: normalizeEntityId(source.id),
-        name: normalizeEntityId(source.name),
-        description:
-            typeof source.description === 'string'
-                ? source.description.trim()
-                : '',
+        name: replaceBioSymbols(normalizeEntityId(source.name)),
+        description: replaceBioSymbols(source.description).trim(),
         authorId: normalizeEntityId(source.authorId),
         authorName:
             normalizeEntityId(source.authorName) ||

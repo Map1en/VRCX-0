@@ -64,7 +64,8 @@ describe('AvatarProfileRepository', () => {
     it('normalizes the stable avatar fields while preserving nullable metadata', () => {
         const avatar = avatarProfileRepository.normalize({
             id: 'avtr_redacted',
-            name: 'Avatar',
+            name: 'Avatar （PC）',
+            description: 'Questǃ Discord˸ maple',
             acknowledgements: null,
             attribution: null,
             authorId: 'usr_redacted',
@@ -84,6 +85,8 @@ describe('AvatarProfileRepository', () => {
 
         expect(avatar).toMatchObject({
             id: 'avtr_redacted',
+            name: 'Avatar (PC)',
+            description: 'Quest! Discord: maple',
             acknowledgements: null,
             attribution: null,
             listingDate: null,
