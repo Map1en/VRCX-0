@@ -108,6 +108,46 @@ fn recall_encounter_excludes_owner_self_rows() {
 }
 
 #[test]
+fn recall_encounter_matches_wildcard_characters_literally() {
+    let (_dir, db) = test_db("recall-wildcards");
+    create_game_log_tables(&db);
+    ensure_realtime_tables(&db, "usrself").unwrap();
+    for (display_name, user_id) in [("neo_x", "usr_exact"), ("neo2x", "usr_lookalike")] {
+        insert_join_leave(
+            &db,
+            "2026-06-10T21:00:00Z",
+            "OnPlayerJoined",
+            display_name,
+            user_id,
+            "wrld_party:1",
+            0,
+        );
+    }
+
+    for (name_query, expected) in [("neo_x", vec!["usr_exact"]), ("%", vec![])] {
+        let output = recall_encounter(
+            &db,
+            RecallEncounterInput {
+                owner_user_id: OwnerId::new("usr_self"),
+                name_query: Some(name_query.into()),
+                world_id: None,
+                co_present_with_user_id: None,
+                target_user_id: None,
+                time_window: TimeWindow::all(),
+                limit: None,
+            },
+        )
+        .unwrap();
+        let ids = output
+            .rows
+            .iter()
+            .map(|row| row.user_id.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(ids, expected, "{name_query}");
+    }
+}
+
+#[test]
 fn recall_encounter_filters_by_name_and_copresence_including_non_friends() {
     let (_dir, db) = test_db("recall-encounter");
     create_game_log_tables(&db);

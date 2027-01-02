@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use vrcx_0_core::location::parse_location;
 
-use crate::common::{row_string, ParamsBuilder};
+use crate::common::{literal_like_pattern, row_string, ParamsBuilder};
 use crate::database::DatabaseService;
 use crate::ownership::owner_id_for_filter;
 use crate::Error;
@@ -42,8 +42,8 @@ pub fn recall_encounter(
     }
 
     if let Some(name_query) = trimmed(&input.name_query) {
-        sql.push_str(" AND display_name LIKE @name_pattern");
-        params = params.set("name_pattern", format!("%{name_query}%"));
+        sql.push_str(" AND display_name LIKE @name_pattern ESCAPE '\\'");
+        params = params.set("name_pattern", literal_like_pattern(&name_query));
     }
     if let Some(target_user_id) = trimmed(&input.target_user_id) {
         sql.push_str(" AND g.user_id = @target_user_id");
