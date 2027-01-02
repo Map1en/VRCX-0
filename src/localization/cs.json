@@ -5580,7 +5580,7 @@
             "actions": {
                 "delete_cache_tooltip": "Odstranit avatara z mezipaměti",
                 "current_avatar": "Aktuální avatar",
-                "select": "Vybrat avatara",
+                "select": "Použít avatara",
                 "select_fallback": "Vybrat záložního avatara",
                 "block": "Zablokovat avatara",
                 "unblock": "Odblokovat avatara",

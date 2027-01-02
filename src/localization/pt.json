@@ -5535,7 +5535,7 @@
             "actions": {
                 "delete_cache_tooltip": "Excluir avatar do cache",
                 "current_avatar": "Avatar atual",
-                "select": "Selecionar Avatar",
+                "select": "Usar Avatar",
                 "select_fallback": "Selecionar Avatar Substituto",
                 "block": "Bloquear Avatar",
                 "unblock": "Desbloquear Avatar",

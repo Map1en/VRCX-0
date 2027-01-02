@@ -5539,7 +5539,7 @@
             "actions": {
                 "delete_cache_tooltip": "Eliminar avatar de la caché",
                 "current_avatar": "Avatar actual",
-                "select": "Seleccionar avatar",
+                "select": "Usar avatar",
                 "select_fallback": "Seleccionar avatar de respaldo",
                 "block": "Bloquear avatar",
                 "unblock": "Desbloquear avatar",

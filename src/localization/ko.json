@@ -5460,7 +5460,7 @@
             "actions": {
                 "delete_cache_tooltip": "캐시에서 아바타 삭제",
                 "current_avatar": "현재 아바타",
-                "select": "아바타 선택",
+                "select": "이 아바타로 변경",
                 "select_fallback": "대체 아바타 선택",
                 "block": "아바타 차단",
                 "unblock": "아바타 차단 해제",

@@ -5526,7 +5526,7 @@
             "actions": {
                 "delete_cache_tooltip": "從快取中刪除角色",
                 "current_avatar": "目前角色",
-                "select": "選擇角色",
+                "select": "使用此角色",
                 "select_fallback": "選擇為備用角色",
                 "block": "封鎖角色",
                 "unblock": "解除封鎖角色",

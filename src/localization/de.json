@@ -5535,7 +5535,7 @@
             "actions": {
                 "delete_cache_tooltip": "Avatar aus dem Cache löschen",
                 "current_avatar": "Aktueller Avatar",
-                "select": "Avatar auswählen",
+                "select": "Avatar verwenden",
                 "select_fallback": "Fallback-Avatar auswählen",
                 "block": "Avatar blockieren",
                 "unblock": "Avatar entblocken",

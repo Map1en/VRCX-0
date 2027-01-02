@@ -5541,7 +5541,7 @@
             "actions": {
                 "delete_cache_tooltip": "Delete avatar from cache",
                 "current_avatar": "Current Avatar",
-                "select": "Select Avatar",
+                "select": "Change Into Avatar",
                 "select_fallback": "Select Fallback Avatar",
                 "block": "Block Avatar",
                 "unblock": "Unblock Avatar",

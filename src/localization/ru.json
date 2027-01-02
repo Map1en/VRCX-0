@@ -5575,7 +5575,7 @@
             "actions": {
                 "delete_cache_tooltip": "Удалить аватар из кэша",
                 "current_avatar": "Текущий Аватар",
-                "select": "Выбрать аватар",
+                "select": "Использовать аватар",
                 "select_fallback": "Выбрать fallback аватар",
                 "block": "Заблокировать аватар",
                 "unblock": "Разблокировать аватар",
