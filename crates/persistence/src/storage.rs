@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{mpsc, Arc, RwLock};
+use std::sync::{mpsc, Arc, Mutex, RwLock};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
@@ -91,6 +91,8 @@ fn sibling_path(file_path: &Path, suffix: &str) -> PathBuf {
 }
 
 fn write_atomically(data: &RwLock<HashMap<String, String>>, path: &Path) -> Result<(), Error> {
+    static WRITE_LOCK: Mutex<()> = Mutex::new(());
+    let _guard = WRITE_LOCK.lock().unwrap();
     let json = serde_json::to_string_pretty(&*data.read().unwrap())?;
     let temp_path = sibling_path(path, "tmp");
     std::fs::write(&temp_path, json)?;
@@ -270,6 +272,32 @@ mod tests {
             saved.get("VRCX_CloseToTray").map(String::as_str),
             Some("false")
         );
+        Ok(())
+    }
+
+    #[test]
+    fn concurrent_saves_do_not_disturb_each_other() -> Result<(), Error> {
+        let dir = TestDir::new("storage-concurrent");
+        let config_path = dir.path.join("VRCX-0.json");
+        let storage = StorageService::new(&config_path)?;
+        for index in 0..200 {
+            storage.set(format!("key-{index}"), "value".repeat(50));
+        }
+
+        let results = std::thread::scope(|scope| {
+            (0..8)
+                .map(|_| scope.spawn(|| (0..25).try_for_each(|_| storage.save())))
+                .collect::<Vec<_>>()
+                .into_iter()
+                .map(|thread| thread.join().unwrap())
+                .collect::<Vec<_>>()
+        });
+
+        for result in results {
+            result?;
+        }
+        drop(storage);
+        assert_eq!(StorageService::new(&config_path)?.get_all().len(), 200);
         Ok(())
     }
 }
