@@ -402,7 +402,7 @@ pub(super) fn refresh_runs(inner: &mut Inner) {
     });
 }
 
-fn refresh_run_tracking(run: &mut AppLauncherRun) {
+pub(super) fn refresh_run_tracking(run: &mut AppLauncherRun) {
     if run.root_pid.is_none() && run.tracked_pids.is_empty() {
         return;
     }
@@ -414,9 +414,6 @@ fn refresh_run_tracking(run: &mut AppLauncherRun) {
     sys.refresh_processes(ProcessesToUpdate::All, true);
 
     let mut pids: HashSet<u32> = run.tracked_pids.iter().copied().collect();
-    if let Some(root_pid) = run.root_pid {
-        pids.insert(root_pid);
-    }
     let snapshot: Vec<u32> = pids.iter().copied().collect();
     for pid in snapshot {
         for child in find_child_pids_recursive(&sys, pid) {
@@ -450,7 +447,7 @@ pub(super) fn stop_close_by_vrcx_session(inner: &mut Inner) {
 pub(super) fn stop_tracked_run(run: &mut AppLauncherRun) {
     refresh_run_tracking(run);
     let pids = tracked_stop_pids(run);
-    if pids.is_empty() {
+    if run.root_pid.is_none() && pids.is_empty() {
         run.status = AppLauncherRunStatus::Stopped;
         run.finished_at = Some(now_timestamp());
         return;
@@ -529,10 +526,7 @@ pub(super) fn finish_stop_attempt(run: &mut AppLauncherRun, failed_pids: &[u32])
 }
 
 pub(super) fn tracked_stop_pids(run: &AppLauncherRun) -> Vec<u32> {
-    let mut pids: HashSet<u32> = run.tracked_pids.iter().copied().collect();
-    if let Some(root_pid) = run.root_pid {
-        pids.insert(root_pid);
-    }
+    let pids: HashSet<u32> = run.tracked_pids.iter().copied().collect();
     let mut pids: Vec<u32> = pids.into_iter().collect();
     pids.sort_unstable();
     pids
