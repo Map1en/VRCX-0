@@ -241,6 +241,8 @@ pub type McpMutualGraph = Arc<dyn McpMutualGraphPort>;
 pub type McpFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 pub trait McpWorldLookupPort: Send + Sync {
+    fn cached_name(&self, world_id: &str) -> Option<String>;
+
     fn world(
         &self,
         world_id: String,

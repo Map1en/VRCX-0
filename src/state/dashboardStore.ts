@@ -21,7 +21,6 @@ export interface DashboardStoreState extends DashboardStateSnapshot {
     setDashboardsAfterDelete: (id: string, dashboards: Dashboard[]) => void;
     setEditingDashboardId: (id: string | null) => void;
     consumeEditingDashboardId: (id: string) => boolean;
-    reset: () => void;
 }
 
 const initialState: DashboardStateSnapshot = {
@@ -94,8 +93,5 @@ export const useDashboardStore = create<DashboardStoreState>((set, get) => ({
             editingDashboardId: null
         });
         return true;
-    },
-    reset() {
-        set(initialState);
     }
 }));

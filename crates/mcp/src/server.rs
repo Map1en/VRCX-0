@@ -29,15 +29,15 @@ Ground rules:
 - User-targeting tools accept a usr_ id or a display name. Check `resolvedUser` is the intended person; on `needsDisambiguation`, ask the user instead of guessing.
 - Results with a `summary` field are ready-to-read fact bundles; narrate from the summary, then add only the caveats and details the question needs.
 - `timeWindow` accepts {from, to} RFC3339, a four-digit calendar year such as 2026, or a relative string (\"this week\", \"7d\"); omit it only when the chosen tool permits all history.
-- Writes (favorite_local, favorite_vrchat, favorite_move, set_friend_note) default to dry_run=true and never message other users; confirm before a real write.
-- Chatbox tools (send_chatbox_message, set_chatbox_afk, update_chatbox) act at once with no dry_run. The Chatbox is public to everyone in the user's instance, so never put other people's locations or private details in it.
+- Writes (favorite_local, favorite_vrchat, favorite_move, set_friend_note) default to dryRun=true and never message other users; confirm before a real write.
+- Chatbox tools (send_chatbox_message, set_chatbox_afk, update_chatbox) act at once with no dryRun. The Chatbox is public to everyone in the user's instance, so never put other people's locations or private details in it.
 
 Tool tiers — pick the right altitude:
 - [L1·query/resolve] leaf lookups: one source, a list of rows. Building blocks.
 - [L2·analyze] server-side aggregates: ranked/bucketed facts with a summary. Prefer these for who/when/most questions; they already did the counting, so read the top rows and don't loop.
 - [L2·advanced] large/raw output for custom analysis; a higher-tier tool usually answers the common question.
 - [L3·bundle] one call composing several L2 analyses into a ready narrative; do NOT re-call the parts it already includes.
-- [write]/[action] side effects; where a tool has dry_run it defaults true, confirm first.
+- [write]/[action] side effects; where a tool has dryRun it defaults true, confirm first.
 Pick the highest tier that answers the question; drill to L1 only for detail the aggregate did not include.
 
 Map fuzzy requests to tools, then read each tool's own description for details (compose freely):
@@ -210,7 +210,7 @@ mod instructions_tests {
             "caveats",
             "needsDisambiguation",
             "resolvedUser",
-            "dry_run",
+            "dryRun=true",
             "relative string",
             "calendar year",
             "`timeWindow`",

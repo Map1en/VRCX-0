@@ -25,10 +25,10 @@ describe('buildBrowseHistoryRows', () => {
     it('groups days and chunks cards to the current column count', () => {
         const result = buildBrowseHistoryRows(
             [
-                item('a', '2026-08-05T12:00:00Z'),
-                item('b', '2026-08-05T11:00:00Z'),
-                item('c', '2026-08-05T10:00:00Z'),
-                item('d', '2026-08-04T10:00:00Z')
+                item('a', new Date(2026, 7, 5, 12).toISOString()),
+                item('b', new Date(2026, 7, 5, 11).toISOString()),
+                item('c', new Date(2026, 7, 5, 10).toISOString()),
+                item('d', new Date(2026, 7, 4, 10).toISOString())
             ],
             2
         );

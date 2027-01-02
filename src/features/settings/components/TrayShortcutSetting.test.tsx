@@ -46,11 +46,6 @@ vi.mock('@/platform/tauri/bindings', () => ({
 vi.mock('@/platform/tauri/events', () => ({
     tauriEvents: { subscribe: mocks.subscribe }
 }));
-vi.mock('@/services/shellIntegrationService', () => ({
-    setTaskbarOverlayNotification: vi.fn(),
-    setTrayIconNotification: vi.fn()
-}));
-
 import { TrayShortcutSetting } from './TrayShortcutSetting';
 
 const original: TrayShortcutBinding = {

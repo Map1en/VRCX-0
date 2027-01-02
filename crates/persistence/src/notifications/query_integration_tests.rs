@@ -4,10 +4,10 @@ use serde_json::json;
 
 use super::types::AppNotification;
 use super::{
-    notification_add_v1, notification_add_v2, notification_delete,
-    notification_friend_requests_sync, notification_has_unseen_action_required,
-    notification_list_query, notification_mark_read_bulk, NotificationListCursor,
-    NotificationListItemOutput, NotificationListQueryInput, NotificationRead,
+    notification_add_v1, notification_delete, notification_friend_requests_sync,
+    notification_has_unseen_action_required, notification_list_query, notification_mark_read_bulk,
+    seed_notification_v2, NotificationListCursor, NotificationListItemOutput,
+    NotificationListQueryInput, NotificationRead,
 };
 use crate::{DatabaseService, Error};
 
@@ -83,9 +83,9 @@ fn add_v2(
     seen: bool,
     expires_at: &str,
 ) -> Result<(), Error> {
-    notification_add_v2(
+    seed_notification_v2(
         db,
-        user_id.into(),
+        user_id,
         json!({
             "id": id,
             "createdAt": created_at,
@@ -509,9 +509,9 @@ fn notification_list_attaches_group_keys_only_to_groupable_rows() -> Result<(), 
     let (_dir, db) = test_db("group-key")?;
     let user_id = "usr_owner";
     add_v1(&db, user_id, "notif_invite", "2026-01-02T12:00:00Z", "join")?;
-    notification_add_v2(
+    seed_notification_v2(
         &db,
-        user_id.into(),
+        user_id,
         json!({
             "id": "notif_announcement",
             "createdAt": "2026-01-02T12:00:00Z",

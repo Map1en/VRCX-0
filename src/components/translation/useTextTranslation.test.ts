@@ -90,10 +90,12 @@ describe('useTextTranslation', () => {
         expect(mocks.translateTextDetailed).toHaveBeenCalledTimes(1);
     });
 
-    it('classifies network errors', async () => {
-        mocks.translateTextDetailed.mockRejectedValue(
-            new Error('Failed to fetch')
-        );
+    it.each([
+        'error sending request for url (https://translation.googleapis.com/language/translate/v2)',
+        'LLM transport error: connect: error sending request for url (http://localhost:1234/v1/chat/completions)',
+        'LLM transport error: timeout: operation timed out'
+    ])('classifies "%s" as a network error', async (message) => {
+        mocks.translateTextDetailed.mockRejectedValue(new Error(message));
 
         const { result } = renderHook(() =>
             useTextTranslation({ source: 'Hello', entityId: 'user-1' })

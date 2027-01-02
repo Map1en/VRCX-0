@@ -212,6 +212,14 @@ impl crate::McpChatboxPort for TestMcpChatbox {
 pub(crate) struct TestMcpWorldLookup(pub(crate) Option<serde_json::Value>);
 
 impl crate::McpWorldLookupPort for TestMcpWorldLookup {
+    fn cached_name(&self, world_id: &str) -> Option<String> {
+        self.0
+            .as_ref()
+            .filter(|world| world["id"] == world_id)
+            .and_then(|world| world["name"].as_str())
+            .map(str::to_string)
+    }
+
     fn world(
         &self,
         _world_id: String,

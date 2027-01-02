@@ -114,8 +114,7 @@ export function mergeGroupInstances(
                 ref,
                 location: normalizedLocation,
                 tag: normalizedLocation,
-                users: existing.users,
-                friendCount: existing.friendCount
+                users: existing.users
             });
         }
 
@@ -136,7 +135,7 @@ export function mergeGroupInstances(
             ),
             instanceId,
             users: entityRows(seed.users),
-            friendCount: Number(seed.friendCount || seed.userCount || 0) || 0,
+            friendCount: 0,
             ref: entityRecord(seed.ref) || embeddedInstance || seed
         };
         byLocation.set(normalizedLocation, row);
@@ -147,7 +146,7 @@ export function mergeGroupInstances(
         ensureInstance(instanceLocation(instance), instance);
     }
 
-    function addUser(user: InstanceUser | null | undefined, isFriend = false) {
+    function addUser(user: InstanceUser | null | undefined) {
         const location = userGroupLocation(user);
         if (!location || !user) {
             return;
@@ -169,20 +168,19 @@ export function mergeGroupInstances(
             return;
         }
         row.users.push(user);
-        if (isFriend) {
-            row.friendCount = Math.max(row.friendCount || 0, row.users.length);
-        }
     }
 
-    Object.values(friendsById).forEach((friend) => addUser(friend, true));
+    Object.values(friendsById).forEach((friend) => addUser(friend));
     if (currentUserSnapshot) {
-        addUser(currentUserSnapshot, false);
+        addUser(currentUserSnapshot);
     }
 
     return Array.from(byLocation.values())
         .map((row) => ({
             ...row,
-            friendCount: row.friendCount || row.users.length,
+            friendCount: row.users.filter((user) =>
+                Boolean(friendsById[normalizeString(user.id || user.userId)])
+            ).length,
             users: [...row.users].sort((left, right) =>
                 String(left.displayName || left.id || '').localeCompare(
                     String(right.displayName || right.id || '')

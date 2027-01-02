@@ -119,10 +119,6 @@ impl<'a> GroupInstanceJson<'a> {
         self.enum_field("region")
     }
 
-    pub fn photon_region(self) -> Option<InstanceRegion> {
-        self.enum_field("photonRegion")
-    }
-
     pub fn minimum_avatar_performance(self) -> Option<PerformanceRating> {
         self.enum_field("minimumAvatarPerformance")
     }
@@ -237,7 +233,6 @@ mod tests {
             "type": "group",
             "groupAccessType": "plus",
             "region": "jp",
-            "photonRegion": "unknown",
             "minimumAvatarPerformance": "None"
         });
         let nested = json!({
@@ -257,7 +252,6 @@ mod tests {
         assert_eq!(direct.instance_type(), Some(InstanceType::Group));
         assert_eq!(direct.group_access_type(), Some(GroupAccessType::Plus));
         assert_eq!(direct.region(), Some(InstanceRegion::Jp));
-        assert_eq!(direct.photon_region(), Some(InstanceRegion::ApiUnknown));
         assert_eq!(
             direct.minimum_avatar_performance(),
             Some(PerformanceRating::None)

@@ -24,10 +24,6 @@ impl RgbaFrame {
         let height = usize::try_from(size.height).ok()?;
         width.checked_mul(height)?.checked_mul(4)
     }
-
-    pub fn is_valid_len(&self) -> bool {
-        Self::expected_byte_len(self.size).is_some_and(|expected| expected == self.data.len())
-    }
 }
 
 mod arc_bytes {
@@ -63,16 +59,13 @@ mod tests {
     }
 
     #[test]
-    fn is_valid_len_checks_exact_rgba_buffer_size() {
+    fn expected_byte_len_is_four_bytes_per_pixel_without_overflow() {
         let size = OverlaySize::new(2, 3);
         assert_eq!(RgbaFrame::expected_byte_len(size), Some(2 * 3 * 4));
         assert_eq!(
             RgbaFrame::expected_byte_len(OverlaySize::new(u32::MAX, u32::MAX)),
             None
         );
-        assert!(RgbaFrame::new(size, vec![0; 2 * 3 * 4]).is_valid_len());
-        assert!(!RgbaFrame::new(size, vec![0; 2 * 3 * 4 - 1]).is_valid_len());
-        assert!(!RgbaFrame::new(OverlaySize::new(u32::MAX, u32::MAX), Vec::new()).is_valid_len());
     }
 
     #[test]

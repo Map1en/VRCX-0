@@ -1,41 +1,5 @@
 use super::*;
 
-pub(super) struct GameLogRecentDescriptor {
-    table: &'static str,
-    projection: &'static str,
-}
-
-pub(super) const GAME_LOG_RECENT_DESCRIPTORS: &[GameLogRecentDescriptor] = &[
-    GameLogRecentDescriptor {
-        table: "gamelog_location",
-        projection: "id, created_at, 'Location' AS type, NULL AS display_name, location, NULL AS user_id, time, world_id, world_name, group_name, NULL AS instance_id, NULL AS video_url, NULL AS video_name, NULL AS video_id, NULL AS resource_url, NULL AS resource_type, NULL AS data, NULL AS message",
-    },
-    GameLogRecentDescriptor {
-        table: "gamelog_join_leave",
-        projection: "id, created_at, type, display_name, location, user_id, time, NULL AS world_id, NULL AS world_name, NULL AS group_name, NULL AS instance_id, NULL AS video_url, NULL AS video_name, NULL AS video_id, NULL AS resource_url, NULL AS resource_type, NULL AS data, NULL AS message",
-    },
-    GameLogRecentDescriptor {
-        table: "gamelog_portal_spawn",
-        projection: "id, created_at, 'PortalSpawn' AS type, display_name, location, user_id, NULL AS time, NULL AS world_id, world_name, NULL AS group_name, instance_id, NULL AS video_url, NULL AS video_name, NULL AS video_id, NULL AS resource_url, NULL AS resource_type, NULL AS data, NULL AS message",
-    },
-    GameLogRecentDescriptor {
-        table: "gamelog_video_play",
-        projection: "id, created_at, 'VideoPlay' AS type, display_name, location, user_id, NULL AS time, NULL AS world_id, NULL AS world_name, NULL AS group_name, NULL AS instance_id, video_url, video_name, video_id, NULL AS resource_url, NULL AS resource_type, NULL AS data, NULL AS message",
-    },
-    GameLogRecentDescriptor {
-        table: "gamelog_resource_load",
-        projection: "id, created_at, resource_type AS type, NULL AS display_name, location, NULL AS user_id, NULL AS time, NULL AS world_id, NULL AS world_name, NULL AS group_name, NULL AS instance_id, NULL AS video_url, NULL AS video_name, NULL AS video_id, resource_url, resource_type, NULL AS data, NULL AS message",
-    },
-    GameLogRecentDescriptor {
-        table: "gamelog_event",
-        projection: "id, created_at, 'Event' AS type, NULL AS display_name, NULL AS location, NULL AS user_id, NULL AS time, NULL AS world_id, NULL AS world_name, NULL AS group_name, NULL AS instance_id, NULL AS video_url, NULL AS video_name, NULL AS video_id, NULL AS resource_url, NULL AS resource_type, data, NULL AS message",
-    },
-    GameLogRecentDescriptor {
-        table: "gamelog_external",
-        projection: "id, created_at, 'External' AS type, display_name, location, user_id, NULL AS time, NULL AS world_id, NULL AS world_name, NULL AS group_name, NULL AS instance_id, NULL AS video_url, NULL AS video_name, NULL AS video_id, NULL AS resource_url, NULL AS resource_type, NULL AS data, message",
-    },
-];
-
 const GAME_LOG_LOCATION_BASE_PROJECTION: &str = "id, created_at, 'Location' AS type, NULL AS display_name, location, NULL AS user_id, time, world_id, world_name, group_name, NULL AS instance_id, NULL AS video_url, NULL AS video_name, NULL AS video_id, NULL AS resource_url, NULL AS resource_type";
 const GAME_LOG_JOIN_LEAVE_BASE_PROJECTION: &str = "id, created_at, type, display_name, location, user_id, time, NULL AS world_id, NULL AS world_name, NULL AS group_name, NULL AS instance_id, NULL AS video_url, NULL AS video_name, NULL AS video_id, NULL AS resource_url, NULL AS resource_type";
 const GAME_LOG_PORTAL_SPAWN_BASE_PROJECTION: &str = "id, created_at, 'PortalSpawn' AS type, display_name, location, user_id, NULL AS time, NULL AS world_id, world_name, NULL AS group_name, instance_id, NULL AS video_url, NULL AS video_name, NULL AS video_id, NULL AS resource_url, NULL AS resource_type";
@@ -43,13 +7,6 @@ const GAME_LOG_EVENT_BASE_PROJECTION: &str = "id, created_at, 'Event' AS type, N
 const GAME_LOG_EXTERNAL_BASE_PROJECTION: &str = "id, created_at, 'External' AS type, display_name, location, user_id, NULL AS time, NULL AS world_id, NULL AS world_name, NULL AS group_name, NULL AS instance_id, NULL AS video_url, NULL AS video_name, NULL AS video_id, NULL AS resource_url, NULL AS resource_type";
 const GAME_LOG_VIDEO_PLAY_BASE_PROJECTION: &str = "id, created_at, 'VideoPlay' AS type, display_name, location, user_id, NULL AS time, NULL AS world_id, NULL AS world_name, NULL AS group_name, NULL AS instance_id, video_url, video_name, video_id, NULL AS resource_url, NULL AS resource_type";
 const GAME_LOG_RESOURCE_LOAD_BASE_PROJECTION: &str = "id, created_at, resource_type AS type, NULL AS display_name, location, NULL AS user_id, NULL AS time, NULL AS world_id, NULL AS world_name, NULL AS group_name, NULL AS instance_id, NULL AS video_url, NULL AS video_name, NULL AS video_id, resource_url, resource_type";
-
-pub(super) fn game_log_recent_select_sql(descriptor: &GameLogRecentDescriptor) -> String {
-    format!(
-        "SELECT {} FROM {} WHERE owner_id IN (0, @owner_id) AND created_at >= date(@date_offset) ORDER BY created_at DESC, id DESC LIMIT @limit",
-        descriptor.projection, descriptor.table
-    )
-}
 
 fn game_log_union_projection(
     base_projection: &str,

@@ -2,10 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const commandMocks = vi.hoisted(() => ({
     appVrchatAuthConfigGet: vi.fn(),
-    appVrchatAuthCurrentUserGet: vi.fn(),
-    appVrchatAuthSessionStart: vi.fn(),
-    appVrchatAuthSessionRespond: vi.fn(),
-    appVrchatAuthSessionCancel: vi.fn(),
     appVrchatAuthVisitsGet: vi.fn(),
     appVrchatAuthFileAnalysisGet: vi.fn()
 }));
@@ -25,31 +21,16 @@ function response(status = 200, data: unknown = { id: 'usr_1' }) {
     };
 }
 
-function cancelledState() {
-    return { status: 'cancelled' };
-}
-
 describe('vrchatAuthRepository', () => {
     beforeEach(() => {
         vi.resetAllMocks();
         for (const command of Object.values(commandMocks)) {
             command.mockResolvedValue(response());
         }
-        commandMocks.appVrchatAuthSessionStart.mockResolvedValue(
-            cancelledState()
-        );
-        commandMocks.appVrchatAuthSessionRespond.mockResolvedValue(
-            cancelledState()
-        );
-        commandMocks.appVrchatAuthSessionCancel.mockResolvedValue(
-            cancelledState()
-        );
     });
 
     it('unwraps auth responses against the canonical VRChat endpoint', async () => {
-        await expect(
-            vrchatAuthRepository.getCurrentUser()
-        ).resolves.toMatchObject({
+        await expect(vrchatAuthRepository.getConfig()).resolves.toMatchObject({
             json: {
                 id: 'usr_1'
             },
@@ -57,7 +38,7 @@ describe('vrchatAuthRepository', () => {
             endpointDomain: DEFAULT_VRCHAT_API_ENDPOINT
         });
 
-        expect(commandMocks.appVrchatAuthCurrentUserGet).toHaveBeenCalledWith();
+        expect(commandMocks.appVrchatAuthConfigGet).toHaveBeenCalledWith();
     });
 
     it('builds file-analysis requests with numeric versions and encoded error endpoints', async () => {

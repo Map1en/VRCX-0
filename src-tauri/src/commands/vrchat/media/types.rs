@@ -2,7 +2,7 @@ use serde::Deserialize;
 use vrcx_0_application::remote::deserialize_nonnegative_i32;
 use vrcx_0_application::remote::{
     EmojiUploadParams, InventoryItemUpdateRequest, InventoryListParams, MediaFileListParams,
-    PrintUploadParams, ProfileDecorationEquipSlot,
+    ProfileDecorationEquipSlot,
 };
 
 #[derive(Debug, Deserialize, specta::Type)]
@@ -54,16 +54,6 @@ pub struct VrchatMediaAvatarGalleryImageUploadInput {
 pub struct VrchatMediaAvatarGalleryOrderInput {
     pub(crate) avatar_id: String,
     pub(crate) file_ids: Vec<String>,
-}
-
-#[derive(Debug, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct VrchatMediaPrintUploadInput {
-    #[serde(default)]
-    pub(crate) image_data: String,
-    #[serde(default)]
-    pub(crate) crop_white_border: bool,
-    pub(crate) params: PrintUploadParams,
 }
 
 #[derive(Debug, Deserialize, specta::Type)]

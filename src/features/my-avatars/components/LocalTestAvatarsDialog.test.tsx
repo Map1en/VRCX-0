@@ -68,20 +68,6 @@ vi.mock('@/lib/dateTime', () => ({
     formatDateFilter: (value: string) => `date:${value}`
 }));
 
-vi.mock('@/components/layout/ToolbarControls', () => ({
-    ToolbarIconButton: ({
-        label,
-        onClick
-    }: {
-        label: string;
-        onClick: () => void;
-    }) => (
-        <button type="button" onClick={onClick}>
-            {label}
-        </button>
-    )
-}));
-
 vi.mock('@/components/layout/PageScaffold', () => ({
     EmptyState: ({
         title,

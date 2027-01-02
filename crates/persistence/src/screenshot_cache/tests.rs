@@ -675,18 +675,16 @@ fn delete_thumbnail_cache_record_removes_only_matching_entry() {
 }
 
 #[test]
-fn clear_all_removes_metadata_library_and_thumbnail_records() -> Result<()> {
+fn clear_all_removes_library_and_thumbnail_records() -> Result<()> {
     let dir = TestDir::new("clear-all");
     let cache = open_cache(&dir);
     let root_str = path_string(&dir.path.join("Screenshots"));
-    cache.bulk_add(&[("file.png".to_string(), Some("{}".to_string()))])?;
     let entry = library_entry(&root_str, "a.png", &root_str, "a.png");
     store_entries(&cache, &root_str, &[entry])?;
     cache.record_thumbnail_cache("a.png", "thumb.webp", "key", 100, 1000);
 
     cache.clear_all()?;
 
-    assert!(!cache.is_cached("file.png"));
     assert!(cache.library_file_states(&root_str).is_empty());
     assert!(cache.thumbnail_cache_entries().is_empty());
     Ok(())
@@ -697,7 +695,6 @@ fn clear_all_reports_failure_and_keeps_every_row() -> Result<()> {
     let dir = TestDir::new("clear-all-failure");
     let cache = open_cache(&dir);
     let root_str = path_string(&dir.path.join("Screenshots"));
-    cache.bulk_add(&[("file.png".to_string(), Some("{}".to_string()))])?;
     store_entries(
         &cache,
         &root_str,
@@ -709,7 +706,6 @@ fn clear_all_reports_failure_and_keeps_every_row() -> Result<()> {
 
     assert!(cache.clear_all().is_err());
 
-    assert!(cache.is_cached("file.png"));
     assert_eq!(cache.library_file_states(&root_str).len(), 1);
     Ok(())
 }
@@ -731,14 +727,10 @@ fn opening_reports_which_column_migration_failed() {
 }
 
 #[test]
-fn delete_screenshot_entry_removes_index_and_metadata_cache_rows() -> Result<()> {
+fn delete_screenshot_entry_removes_only_its_index_row() -> Result<()> {
     let dir = TestDir::new("delete-entry");
     let cache = open_cache(&dir);
     let root_str = path_string(&dir.path.join("Screenshots"));
-    cache.bulk_add(&[
-        ("a.png".to_string(), Some("{}".to_string())),
-        ("b.png".to_string(), Some("{}".to_string())),
-    ])?;
     store_entries(
         &cache,
         &root_str,
@@ -750,8 +742,6 @@ fn delete_screenshot_entry_removes_index_and_metadata_cache_rows() -> Result<()>
 
     cache.delete_screenshot_entry("a.png")?;
 
-    assert!(!cache.is_cached("a.png"));
-    assert!(cache.is_cached("b.png"));
     let states = cache.library_file_states(&root_str);
     assert_eq!(states.len(), 1);
     assert!(states.contains_key("b.png"));

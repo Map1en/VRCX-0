@@ -51,10 +51,6 @@ vi.mock('@/shared/buildLabel', () => ({
     isUpdateCheckDisabledBuild: () => false
 }));
 
-vi.mock('@/lib/useKnownUser', () => ({
-    useKnownUserFacts: () => ({})
-}));
-
 vi.mock('@/services/vrcx0CssLayerService', () => ({
     setRgb: mocks.setRgb
 }));

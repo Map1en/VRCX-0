@@ -76,7 +76,6 @@ function actionHandlers() {
         onAcceptFriendRequest: vi.fn(),
         onAcceptRequestInvite: vi.fn(),
         onHideNotification: vi.fn(),
-        onIgnoreNotificationLocally: vi.fn(),
         onMarkSeen: vi.fn(),
         onOpenGroupModeration: vi.fn(),
         onSendInviteResponseWithMessage: vi.fn(),
@@ -198,7 +197,7 @@ describe.each(['page', 'drawer'] as const)(
 
         it('keeps the original visible after a failed translation and allows retry', async () => {
             vi.mocked(translateTextDetailed).mockRejectedValueOnce(
-                new Error('Failed to fetch')
+                new Error('error sending request for url')
             );
             renderTextNotification(surface, {
                 id: `not_error_${surface}`,
@@ -227,7 +226,9 @@ describe.each(['page', 'drawer'] as const)(
                     text: '每周聚会',
                     detectedSourceLang: 'en'
                 })
-                .mockRejectedValueOnce(new Error('Failed to fetch'));
+                .mockRejectedValueOnce(
+                    new Error('error sending request for url')
+                );
             renderTextNotification(surface, {
                 id: `not_partial_translation_${surface}`,
                 type: 'group.announcement',

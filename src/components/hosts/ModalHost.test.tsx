@@ -40,24 +40,6 @@ vi.mock('@/state/runtimeStore', () => ({
     ) => selector({ auth: { currentUserSnapshot: null } })
 }));
 
-vi.mock('@/ui/shadcn/alert-dialog', () => ({
-    AlertDialog: ({ children, open }: PropsWithChildren<{ open: boolean }>) =>
-        open ? <div>{children}</div> : null,
-    AlertDialogContent: ({ children }: PropsWithChildren) => (
-        <section>{children}</section>
-    ),
-    AlertDialogDescription: ({ children }: PropsWithChildren) => (
-        <p>{children}</p>
-    ),
-    AlertDialogFooter: ({ children }: PropsWithChildren) => (
-        <footer>{children}</footer>
-    ),
-    AlertDialogHeader: ({ children }: PropsWithChildren) => (
-        <header>{children}</header>
-    ),
-    AlertDialogTitle: ({ children }: PropsWithChildren) => <h1>{children}</h1>
-}));
-
 vi.mock('@/ui/shadcn/button', () => ({
     Button: ({ children, ...props }: ComponentProps<'button'>) => (
         <button {...props}>{children}</button>

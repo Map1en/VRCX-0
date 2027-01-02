@@ -36,7 +36,6 @@ function handlers() {
         onAcceptRequestInvite: vi.fn(),
         onDeleteNotification: vi.fn(),
         onHideNotification: vi.fn(),
-        onIgnoreNotificationLocally: vi.fn(),
         onJoinQueueReady: vi.fn(),
         onMarkSeen: vi.fn(),
         onOpenGroupModeration: vi.fn(),

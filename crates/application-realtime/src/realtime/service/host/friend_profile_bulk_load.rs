@@ -21,8 +21,6 @@ use super::{RealtimeHostRuntime, RealtimeHostRuntimeDeps, RealtimeStopRequest};
 
 const FRIEND_PROFILE_BULK_LOAD_BACKOFF: RateLimitBackoff =
     RateLimitBackoff::new(Duration::from_millis(500), 4);
-#[cfg(test)]
-pub(super) const FRIEND_PROFILE_BULK_LOAD_REQUEST_INTERVAL: Duration = Duration::from_secs(1);
 pub(super) const FRIEND_PROFILE_BULK_LOAD_CONCURRENCY: usize = 3;
 pub(super) const FRIEND_PROFILE_BULK_LOAD_REQUEST_SPACING: Duration = Duration::from_millis(333);
 

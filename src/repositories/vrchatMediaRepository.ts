@@ -359,35 +359,6 @@ async function uploadSticker(imageData: string) {
     );
 }
 
-async function uploadPrint(
-    imageData: string,
-    {
-        cropWhiteBorder = true,
-        params
-    }: {
-        cropWhiteBorder?: boolean;
-        params: PrintUploadParams;
-    }
-): Promise<MediaUploadResponse> {
-    const normalizedParams = { ...params };
-    const response = await executeMediaCommand(
-        () =>
-            commands.appVrchatMediaPrintUpload({
-                imageData,
-                cropWhiteBorder,
-                params: normalizedParams
-            }),
-        {
-            params: normalizedParams,
-            fallbackMessage: 'Print upload failed'
-        }
-    );
-    return {
-        ...response,
-        params: response.params ?? normalizedParams
-    };
-}
-
 async function uploadAssetImage(
     imageData: string,
     options: MediaAssetUploadOptions
@@ -886,7 +857,6 @@ const vrchatMediaRepository = Object.freeze({
     uploadVrcPlusIcon,
     uploadEmoji,
     uploadSticker,
-    uploadPrint,
     uploadAssetImage,
     getPrints,
     getPrint,

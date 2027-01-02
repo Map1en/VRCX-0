@@ -7,7 +7,7 @@ import {
 
 describe('favorite group selection', () => {
     it('drops deleted groups and falls back to every group when none remain', () => {
-        const groups = ['group_a', 'local:Mine'];
+        const groups = ['group_a', 'local:1'];
         expect(
             resolveSelectedFavoriteGroupKeys(['group_a', 'gone'], groups)
         ).toEqual(['group_a']);
@@ -23,9 +23,9 @@ describe('favorite group selection', () => {
     it('collects remote and local group members by group key', () => {
         expect([
             ...collectFavoriteGroupFriendIds(
-                ['group_a', 'local:Mine'],
+                ['group_a', 'local:1'],
                 { group_a: [' usr_remote ', ''], group_b: ['usr_other'] },
-                { Mine: ['usr_local'] }
+                { 1: ['usr_local'] }
             )
         ]).toEqual(['usr_remote', 'usr_local']);
     });

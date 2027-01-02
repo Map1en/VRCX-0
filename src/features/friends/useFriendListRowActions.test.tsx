@@ -29,7 +29,6 @@ const mocks = vi.hoisted(() => ({
         friendProfileLoad: { status: 'idle' }
     },
     friendState: {
-        applyFriendPatch: vi.fn(),
         friendsById: {} as Record<string, FriendListRow>
     },
     toastError: vi.fn(),
@@ -276,7 +275,7 @@ describe('useFriendListRowActions', () => {
             await pendingSnapshot.promise;
         });
 
-        expect(mocks.friendState.applyFriendPatch).not.toHaveBeenCalled();
+        expect(useFriendStatsStore.getState().byUserId).toEqual({});
     });
 
     it('ignores a completed snapshot after a newer run starts', async () => {
@@ -309,6 +308,6 @@ describe('useFriendListRowActions', () => {
             await pendingSnapshot.promise;
         });
 
-        expect(mocks.friendState.applyFriendPatch).not.toHaveBeenCalled();
+        expect(useFriendStatsStore.getState().byUserId).toEqual({});
     });
 });

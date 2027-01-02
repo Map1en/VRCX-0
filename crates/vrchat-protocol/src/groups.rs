@@ -1212,48 +1212,51 @@ mod tests {
     fn user_actions_send_the_trimmed_target_id_in_path_and_body() {
         let padded = || " usr_1 ".to_string();
         let group = || " grp_1 ".to_string();
-        for (request, path) in [
+        let user_body = serde_json::json!({ "userId": "usr_1" });
+        for (request, path, body) in [
             (
                 invite_send_input(group(), padded()).unwrap().2,
                 "groups/grp%5F1/invites",
+                Some(&user_body),
             ),
             (
                 member_kick_input(endpoint(), group(), padded()).unwrap().2,
                 "groups/grp%5F1/members/usr%5F1",
+                None,
             ),
             (
                 member_ban_input(endpoint(), group(), padded()).unwrap().2,
                 "groups/grp%5F1/bans",
+                Some(&user_body),
             ),
             (
                 member_unban_input(group(), padded()).unwrap().2,
                 "groups/grp%5F1/bans/usr%5F1",
+                None,
             ),
             (
                 invite_delete_input(group(), padded()).unwrap().2,
                 "groups/grp%5F1/invites/usr%5F1",
+                None,
             ),
             (
                 unblock_input(group(), padded()).unwrap().2,
                 "groups/grp%5F1/members/usr%5F1",
+                None,
             ),
             (
                 invite_decline_input(group(), padded()).unwrap().2,
                 "groups/grp%5F1/members/usr%5F1",
+                None,
             ),
             (
                 role_delete_input(group(), " grol_1 ".into()).unwrap().2,
                 "groups/grp%5F1/roles/grol%5F1",
+                None,
             ),
         ] {
             assert_eq!(request.path.as_deref(), Some(path));
-            if let Some(body) = request.body.as_json() {
-                assert_eq!(
-                    body.get("userId"),
-                    Some(&serde_json::json!("usr_1")),
-                    "{path}"
-                );
-            }
+            assert_eq!(request.body.as_json(), body, "{path}");
         }
     }
 

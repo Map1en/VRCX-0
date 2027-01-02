@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{json, Map};
@@ -11,7 +12,7 @@ use vrcx_0_persistence::realtime::{
 };
 
 use super::*;
-use crate::test_support::test_runtime;
+use crate::test_support::{test_runtime, TestMcpWorldLookup};
 use vrcx_0_core::OwnerId;
 use vrcx_0_persistence::feed::test_support::seed_feed_bio_row;
 
@@ -448,15 +449,8 @@ async fn online_friends_tool_filters_sorts_and_projects_live_presence() {
         "wrld_alpha:123~group(grp_alpha)",
     );
     alpha.record.last_platform = "android".into();
-    alpha
-        .record
-        .extra
-        .insert("world_name".into(), json!("Alpha World"));
     let mut zulu = friend("usr_zulu", "Zulu", "online", "wrld_zulu:456");
     zulu.presence.platform = "standalonewindows".into();
-    zulu.record
-        .extra
-        .insert("worldName".into(), json!("Zulu World"));
     friends.insert(alpha.record.id.clone(), alpha);
     friends.insert(zulu.record.id.clone(), zulu);
     friends.insert(
@@ -464,6 +458,9 @@ async fn online_friends_tool_filters_sorts_and_projects_live_presence() {
         friend("usr_offline", "Offline", "offline", "offline"),
     );
     seed_live_friends(&mut runtime, friends);
+    runtime.world_lookup = Arc::new(TestMcpWorldLookup(Some(
+        json!({ "id": "wrld_alpha", "name": "Alpha World" }),
+    )));
     let tools = spawn_in_process_tools(runtime).await.unwrap();
 
     let outcome = tools
@@ -479,6 +476,7 @@ async fn online_friends_tool_filters_sorts_and_projects_live_presence() {
     assert_eq!(structured["rows"][0]["instanceAccessType"], "group");
     assert_eq!(structured["rows"][0]["platform"], "android");
     assert_eq!(structured["rows"][1]["userId"], "usr_zulu");
+    assert_eq!(structured["rows"][1]["worldName"], "");
     assert_eq!(structured["rows"][1]["platform"], "standalonewindows");
 }
 

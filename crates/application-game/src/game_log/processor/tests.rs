@@ -984,25 +984,20 @@ fn enabled_write_failure_emits_fallback_and_skips_persisted_outputs() -> Result<
     let (_dir, store, processor) = test_processor("runtime-gamelog-write-failure")?;
     store.set_fail_writes(true);
 
-    let writing = processor.clone();
-    let worker = std::thread::spawn(move || {
-        writing.handle_jobs(vec![
-            GameLogWorkerJob::Event(event(
-                "2026-05-14T06:10:00.000Z",
-                GameLogEventKind::Location {
-                    location: "wrld_failure:1".into(),
-                    world_name: "Failure".into(),
-                },
-            )),
-            GameLogWorkerJob::Event(event(
-                "2026-05-14T06:10:01.000Z",
-                GameLogEventKind::DesktopMode,
-            )),
-        ])
-    });
-    std::thread::sleep(std::time::Duration::from_millis(600));
-    processor.request_stop();
-    assert!(worker.join().unwrap().is_err());
+    let failed = processor.handle_jobs(vec![
+        GameLogWorkerJob::Event(event(
+            "2026-05-14T06:10:00.000Z",
+            GameLogEventKind::Location {
+                location: "wrld_failure:1".into(),
+                world_name: "Failure".into(),
+            },
+        )),
+        GameLogWorkerJob::Event(event(
+            "2026-05-14T06:10:01.000Z",
+            GameLogEventKind::DesktopMode,
+        )),
+    ]);
+    assert!(failed.is_err());
 
     assert!(store
         .config
@@ -1646,7 +1641,6 @@ fn checkpoint_recovers_same_second_tail_without_replaying_committed_joins() -> R
     )])?;
     assert!(!processor.deps.snapshot.snapshot().ready);
     store.set_fail_writes(true);
-    let writing = processor.clone();
     let tail = event(
         "2026-05-14T04:00:10.000Z",
         GameLogEventKind::PlayerJoined {
@@ -1655,17 +1649,13 @@ fn checkpoint_recovers_same_second_tail_without_replaying_committed_joins() -> R
         },
     );
     let failed_tail = tail.clone();
-    let worker = std::thread::spawn(move || {
-        writing.handle_jobs(vec![scan_job(
-            "output_log_01.txt",
-            200,
-            vec![failed_tail],
-            true,
-        )])
-    });
-    std::thread::sleep(std::time::Duration::from_millis(600));
-    processor.request_stop();
-    assert!(worker.join().unwrap().is_err());
+    let failed = processor.handle_jobs(vec![scan_job(
+        "output_log_01.txt",
+        200,
+        vec![failed_tail],
+        true,
+    )]);
+    assert!(failed.is_err());
     store.set_fail_writes(false);
     let restored = build_test_processor(store.clone())?;
     assert_eq!(restored.replay_cursor().unwrap().context.position, 100);

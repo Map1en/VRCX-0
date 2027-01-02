@@ -46,8 +46,7 @@ describe('enrichLocationUsersWithProfiles', () => {
                 usr_friend: {
                     id: 'usr_friend',
                     displayName: 'Friend',
-                    currentAvatarThumbnailImageUrl:
-                        'https://example.test/friend.webp'
+                    iconUrl: 'https://example.test/friend.webp'
                 }
             },
             knownUsersById: new Map(),
@@ -56,17 +55,14 @@ describe('enrichLocationUsersWithProfiles', () => {
         });
 
         expect(loadUserProfile).not.toHaveBeenCalled();
-        expect(enriched[0].currentAvatarThumbnailImageUrl).toBe(
-            'https://example.test/friend.webp'
-        );
+        expect(enriched[0].iconUrl).toBe('https://example.test/friend.webp');
     });
 
     it('loads a missing image for a nonfriend', async () => {
         const loadUserProfile = vi.fn().mockResolvedValue({
             id: 'usr_nonfriend',
             displayName: 'Nonfriend',
-            currentAvatarThumbnailImageUrl:
-                'https://example.test/nonfriend.webp'
+            iconUrl: 'https://example.test/nonfriend.webp'
         });
         const users = [
             createInstanceUserRow({
@@ -85,9 +81,7 @@ describe('enrichLocationUsersWithProfiles', () => {
         expect(loadUserProfile).toHaveBeenCalledWith({
             userId: 'usr_nonfriend'
         });
-        expect(enriched[0].currentAvatarThumbnailImageUrl).toBe(
-            'https://example.test/nonfriend.webp'
-        );
+        expect(enriched[0].iconUrl).toBe('https://example.test/nonfriend.webp');
     });
 });
 

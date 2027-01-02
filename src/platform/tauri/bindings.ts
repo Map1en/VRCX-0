@@ -2312,12 +2312,6 @@ export const commands = {
             { input },
             options
         ),
-    appVrchatAuthCurrentUserGet: (options?: InvokeOptions) =>
-        __TAURI_INVOKE<HttpApiExecuteResponse>(
-            'app__vrchat_auth_current_user_get',
-            undefined,
-            options
-        ),
     appVrchatAuthFileAnalysisGet: (
         input: VrchatAuthFileAnalysisInput,
         options?: InvokeOptions
@@ -3274,15 +3268,6 @@ export const commands = {
     ) =>
         __TAURI_INVOKE<HttpApiExecuteResponse>(
             'app__vrchat_media_print_get',
-            { input },
-            options
-        ),
-    appVrchatMediaPrintUpload: (
-        input: VrchatMediaPrintUploadInput,
-        options?: InvokeOptions
-    ) =>
-        __TAURI_INVOKE<HttpApiExecuteResponse>(
-            'app__vrchat_media_print_upload',
             { input },
             options
         ),
@@ -6205,7 +6190,6 @@ export type BatchMutationItemResult = {
 
 export type BatchMutationItemState =
     | 'updated'
-    | 'left'
     | 'rolledBack'
     | 'rollbackFailed'
     | 'failed'
@@ -7651,48 +7635,9 @@ export type GameLogInstancePlayerEventOutput = {
     type: string;
 };
 
-export type GameLogInstanceTimeOutput = {
-    location: string;
-    time: number;
-};
-
 export type GameLogJoinCountOutput = {
     joinCount: number;
     userId: string;
-};
-
-export type GameLogJoinLeaveRangeOutput = {
-    created_at: string;
-    type: string;
-    displayName: string;
-    userId: string;
-};
-
-export type GameLogLastGroupVisitOutput = {
-    created_at: string;
-};
-
-export type GameLogLastSeenOutput = {
-    created_at: string;
-    userId: string;
-};
-
-export type GameLogLastVisitOutput = {
-    created_at: string;
-    worldId: string;
-};
-
-export type GameLogLocationBeforeOutput = {
-    created_at: string;
-    location: string;
-    worldId: string;
-    worldName: string;
-    groupName: string;
-};
-
-export type GameLogOnlineSessionOutput = {
-    created_at: string;
-    time: number;
 };
 
 export type GameLogPersistenceFallbackPayload = {
@@ -7743,13 +7688,6 @@ export type GameLogProjection = {
 
 export type GameLogQuery =
     | {
-          kind: 'recentDatabase';
-          params: {
-              dateOffset?: string;
-              maxTableSize?: number | null;
-          };
-      }
-    | {
           kind: 'rowsByLocation';
           params: {
               instanceId?: string;
@@ -7792,47 +7730,7 @@ export type GameLogQuery =
           };
       }
     | {
-          kind: 'lastVisit';
-          params: {
-              worldId?: string;
-              currentWorldMatch?: boolean;
-          };
-      }
-    | {
-          kind: 'visitCount';
-          params: {
-              worldId?: string;
-          };
-      }
-    | {
-          kind: 'timeSpentInWorld';
-          params: {
-              worldId?: string;
-          };
-      }
-    | {
-          kind: 'lastGroupVisit';
-          params: {
-              groupId?: string;
-          };
-      }
-    | {
-          kind: 'lastSeen';
-          params: {
-              userId?: string;
-              displayName?: string;
-              inCurrentWorld?: boolean;
-          };
-      }
-    | {
           kind: 'joinCount';
-          params: {
-              userId?: string;
-              displayName?: string;
-          };
-      }
-    | {
-          kind: 'timeSpent';
           params: {
               userId?: string;
               displayName?: string;
@@ -7853,7 +7751,6 @@ export type GameLogQuery =
               displayNames?: string[];
           };
       }
-    | { kind: 'lastDate'; params: Record<string, never> }
     | {
           kind: 'playersFromInstanceRows';
           params: {
@@ -7861,44 +7758,9 @@ export type GameLogQuery =
           };
       }
     | {
-          kind: 'locationBeforeOrAt';
-          params: {
-              createdAt?: string;
-          };
-      }
-    | {
-          kind: 'joinLeaveRange';
-          params: {
-              location?: string;
-              afterDate?: string;
-              beforeDate?: string;
-          };
-      }
-    | {
           kind: 'playerDetailFromInstance';
           params: {
               location?: string;
-          };
-      }
-    | {
-          kind: 'previousDisplayNamesByUserId';
-          params: {
-              userId?: string;
-          };
-      }
-    | { kind: 'instanceTimes'; params: Record<string, never> }
-    | {
-          kind: 'onlineSessions';
-          params: {
-              fromDate?: string;
-              toDate?: string;
-          };
-      }
-    | {
-          kind: 'onlineSessionsAfter';
-          params: {
-              afterCreatedAt?: string;
-              inclusive?: boolean;
           };
       }
     | {
@@ -7919,61 +7781,24 @@ export type GameLogQuery =
           params: {
               displayName?: string;
           };
-      }
-    | {
-          kind: 'previousInstancesByGroupId';
-          params: {
-              groupId?: string;
-          };
-      }
-    | {
-          kind: 'previousInstancesByWorldId';
-          params: {
-              worldId?: string;
-          };
       };
 
 export type GameLogQueryOutput =
-    | { kind: 'recentDatabase'; value: GameLogRowOutput[] }
     | { kind: 'rowsByLocation'; value: GameLogRowOutput[] }
     | { kind: 'lookupRows'; value: GameLogRowOutput[] }
     | { kind: 'searchRows'; value: GameLogRowOutput[] }
     | { kind: 'searchPage'; value: GameLogSearchPageOutput }
-    | { kind: 'lastVisit'; value: GameLogLastVisitOutput }
-    | { kind: 'visitCount'; value: GameLogVisitCountOutput }
-    | { kind: 'timeSpentInWorld'; value: GameLogWorldTimeSpentOutput }
-    | { kind: 'lastGroupVisit'; value: GameLogLastGroupVisitOutput }
-    | { kind: 'lastSeen'; value: GameLogLastSeenOutput }
     | { kind: 'joinCount'; value: GameLogJoinCountOutput }
-    | { kind: 'timeSpent'; value: GameLogUserTimeSpentOutput }
     | { kind: 'userStats'; value: GameLogUserStatsOutput }
     | { kind: 'allUserStats'; value: GameLogAllUserStatsOutput[] }
-    | { kind: 'lastDate'; value: string }
     | {
           kind: 'playersFromInstanceRows';
           value: GameLogInstancePlayerEventOutput[];
       }
-    | { kind: 'locationBeforeOrAt'; value?: GameLogLocationBeforeOutput | null }
-    | { kind: 'joinLeaveRange'; value: GameLogJoinLeaveRangeOutput[] }
     | { kind: 'playerDetailFromInstance'; value: GameLogPlayerDetailOutput[] }
-    | {
-          kind: 'previousDisplayNamesByUserId';
-          value: GameLogPreviousDisplayNameOutput[];
-      }
-    | { kind: 'instanceTimes'; value: GameLogInstanceTimeOutput[] }
-    | { kind: 'onlineSessions'; value: GameLogOnlineSessionOutput[] }
-    | { kind: 'onlineSessionsAfter'; value: GameLogOnlineSessionOutput[] }
     | { kind: 'instanceJoinHistory'; value: GameLogInstanceJoinOutput[] }
     | { kind: 'worldNameByWorldId'; value: string }
-    | { kind: 'userIdFromDisplayName'; value: string }
-    | {
-          kind: 'previousInstancesByGroupId';
-          value: GameLogPreviousInstanceGroupOutput[];
-      }
-    | {
-          kind: 'previousInstancesByWorldId';
-          value: GameLogPreviousInstanceWorldOutput[];
-      };
+    | { kind: 'userIdFromDisplayName'; value: string };
 
 export type GameLogRowCursor = {
     createdAt: string;
@@ -8072,21 +7897,6 @@ export type GameLogUserStatsOutput = {
     joinCount: number;
     userId: string;
     previousDisplayNames: GameLogPreviousDisplayNameOutput[];
-};
-
-export type GameLogUserTimeSpentOutput = {
-    timeSpent: number;
-    userId: string;
-};
-
-export type GameLogVisitCountOutput = {
-    visitCount: number;
-    worldId: string;
-};
-
-export type GameLogWorldTimeSpentOutput = {
-    timeSpent: number;
-    worldId: string;
 };
 
 export type GameLogWriteKind =
@@ -11173,12 +10983,6 @@ export type VrchatMediaLegacyImageUploadInput = {
 
 export type VrchatMediaPrintIdInput = {
     printId?: string;
-};
-
-export type VrchatMediaPrintUploadInput = {
-    imageData?: string;
-    cropWhiteBorder?: boolean;
-    params: PrintUploadParams;
 };
 
 export type VrchatMediaPrintsInput = {

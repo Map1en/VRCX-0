@@ -120,13 +120,13 @@ describe('settings manifest', () => {
                     })
             ).map((entry) => entry.id);
 
-        expect(availableOn('macos')).toEqual(
-            expect.not.arrayContaining([
-                'vr.hmd.enabled',
-                'vr.wrist.enabled',
-                'vr.notifications.ovrtoolkit-hud'
-            ])
-        );
+        for (const id of [
+            'vr.hmd.enabled',
+            'vr.wrist.enabled',
+            'vr.notifications.ovrtoolkit-hud'
+        ]) {
+            expect(availableOn('macos')).not.toContain(id);
+        }
         expect(availableOn('macos')).toContain('vr.notifications.xsoverlay');
         expect(availableOn('windows')).toEqual(
             expect.arrayContaining([

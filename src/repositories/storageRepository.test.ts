@@ -25,16 +25,12 @@ describe('StorageRepository', () => {
     it('hydrates once and serves subsequent reads from the cache', async () => {
         const repository = new StorageRepository();
         commandMocks.storageGetAll.mockResolvedValueOnce({
-            missing: 'undefined',
-            broken: '{bad-json'
+            missing: 'undefined'
         });
 
         await expect(repository.getString('missing', 'fallback')).resolves.toBe(
             'fallback'
         );
-        await expect(
-            repository.getJson('broken', ['fallback'])
-        ).resolves.toEqual(['fallback']);
         await expect(repository.getString('missing', 'fallback')).resolves.toBe(
             'fallback'
         );

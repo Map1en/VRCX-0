@@ -101,7 +101,7 @@ async fn accept_friend_request_rejects_stale_auth_scope_with_zero_side_effects()
         target_display_name: "Target".into(),
     };
 
-    let result = accept_friend_request(fixture.deps(), input).await;
+    let result = accept_friend_request_notification(fixture.deps(), input).await;
 
     assert!(result.is_err());
     assert_eq!(

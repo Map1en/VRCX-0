@@ -1,23 +1,11 @@
 use vrcx_0_application_core::Result;
 use vrcx_0_contracts::vrchat_api::{VrchatResponse, VrchatScope};
 use vrcx_0_core::vrchat_endpoints::VRCHAT_API_DEFAULT_ENDPOINT;
-use vrcx_0_vrchat_protocol::auth::{
-    current_user_get_input, file_analysis_get_input, visits_get_input,
-};
+use vrcx_0_vrchat_protocol::auth::{file_analysis_get_input, visits_get_input};
 
 use super::VrchatRemoteFacade;
 
 impl VrchatRemoteFacade {
-    pub async fn current_user(&self) -> Result<VrchatResponse> {
-        self.execute(
-            "app__vrchat_auth_current_user_get",
-            "Getting current VRChat user.",
-            current_user_get_input(VRCHAT_API_DEFAULT_ENDPOINT.into()),
-            VrchatScope::Vrchat,
-        )
-        .await
-    }
-
     pub async fn visits(&self) -> Result<VrchatResponse> {
         self.execute(
             "app__vrchat_auth_visits_get",

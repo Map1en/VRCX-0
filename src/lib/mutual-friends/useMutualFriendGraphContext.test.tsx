@@ -68,10 +68,7 @@ beforeEach(() => {
     useFriendRosterStore.getState().setRosterSnapshot({
         currentUserId: 'usr_self',
         friendsById: Object.fromEntries(
-            FRIEND_IDS.map((id) => [
-                id,
-                { id, displayName: id, stateBucket: 'offline' }
-            ])
+            FRIEND_IDS.map((id) => [id, { id, displayName: id }])
         )
     });
 });

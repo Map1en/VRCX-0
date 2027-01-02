@@ -291,28 +291,10 @@ mod tests {
 #[cfg(test)]
 mod roster_tests {
     use super::*;
-    use crate::GameLogWriter;
 
     #[test]
-    fn authoritative_empty_roster_is_not_replaced_by_database_history() {
+    fn a_ready_empty_roster_counts_as_known_player_facts() {
         let store = crate::ports::TestGameStateStore::default();
-        store
-            .write_game_log(
-                &OwnerId::new(""),
-                &vrcx_0_contracts::game_log::GameLogWriteBatch {
-                    join_leave: vec![vrcx_0_contracts::game_log::GameLogJoinLeaveEntry {
-                        created_at: "2026-05-14T04:00:00.000Z".into(),
-                        event_type: "OnPlayerJoined".into(),
-                        display_name: "Old player".into(),
-                        user_id: "usr_old".into(),
-                        location: "wrld_current:1".into(),
-                        world_name: "World".into(),
-                        time: 0,
-                    }],
-                    ..Default::default()
-                },
-            )
-            .unwrap();
         let facts = build_background_presence_facts(
             &store,
             BackgroundPresenceFactsInput {

@@ -33,11 +33,6 @@ async function refreshConfig() {
     return unwrapVrchatAuthResponse<AuthRecord>(response, 'config');
 }
 
-async function getCurrentUser() {
-    const response = await commands.appVrchatAuthCurrentUserGet();
-    return unwrapVrchatAuthResponse<AuthRecord>(response, 'auth/user');
-}
-
 async function getOnlineVisits() {
     const response = await commands.appVrchatAuthVisitsGet();
     return unwrapVrchatAuthResponse<unknown[]>(response, 'visits');
@@ -62,7 +57,6 @@ async function getFileAnalysis({
 const vrchatAuthRepository = Object.freeze({
     getConfig,
     refreshConfig,
-    getCurrentUser,
     getOnlineVisits,
     getFileAnalysis
 });

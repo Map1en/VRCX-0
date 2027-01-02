@@ -3,8 +3,7 @@ use super::*;
 use vrcx_0_core::OwnerId;
 
 #[test]
-fn persisted_notification_output_reaches_its_dedicated_observer_without_overlay_work() -> Result<()>
-{
+fn persisted_notification_output_reaches_its_dedicated_observer() -> Result<()> {
     let (_dir, runtime, active_session) =
         runtime_with_active_session("notification-dedicated-observer")?;
     runtime
@@ -21,10 +20,6 @@ fn persisted_notification_output_reaches_its_dedicated_observer_without_overlay_
     let projections = runtime.notification_projection_observer_for_test().take();
     assert_eq!(projections.len(), 1);
     assert_eq!(projections[0].generation, 7);
-    assert!(runtime
-        .activity_sink_for_test()
-        .notification_by_id("missing")
-        .is_none());
     Ok(())
 }
 

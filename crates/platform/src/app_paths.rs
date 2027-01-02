@@ -168,18 +168,6 @@ pub fn app_data_dir_state(resolution: &AppDataDirResolution) -> Result<AppDataDi
     })
 }
 
-pub fn validate_app_data_dir_selection(
-    path: impl AsRef<Path>,
-    current_dir: impl AsRef<Path>,
-) -> Result<AppDataDirValidation, Error> {
-    let validation = validate_app_data_dir(path.as_ref(), false)?;
-    ensure_distinct_data_directories(
-        &validation.resolved_path(),
-        &current_dir.as_ref().canonicalize()?,
-    )?;
-    Ok(validation)
-}
-
 pub fn prepare_app_data_dir_migration_target(
     path: impl AsRef<Path>,
     current_dir: impl AsRef<Path>,
@@ -189,17 +177,6 @@ pub fn prepare_app_data_dir_migration_target(
         &validation.resolved_path(),
         &current_dir.as_ref().canonicalize()?,
     )?;
-    Ok(validation)
-}
-
-pub fn persist_app_data_dir(
-    path: impl AsRef<Path>,
-    current_dir: impl AsRef<Path>,
-) -> Result<AppDataDirValidation, Error> {
-    let default_dir = default_app_data_dir()?;
-    let validation = validate_app_data_dir_selection(path.as_ref(), current_dir)?;
-    let selected_path = PathBuf::from(&validation.path);
-    commit_app_data_dir_pointer(&default_dir, &selected_path)?;
     Ok(validation)
 }
 
@@ -317,10 +294,6 @@ fn validate_startup_app_data_dir(
     path: &Path,
     allow_create: bool,
 ) -> Result<AppDataDirValidation, Error> {
-    validate_app_data_dir_for_mode(path, allow_create)
-}
-
-fn validate_app_data_dir(path: &Path, allow_create: bool) -> Result<AppDataDirValidation, Error> {
     validate_app_data_dir_for_mode(path, allow_create)
 }
 
@@ -491,8 +464,8 @@ mod tests {
     }
 
     #[test]
-    fn selection_rejects_same_and_nested_data_directories() {
-        let dir = TestDir::new("selection-overlap");
+    fn migration_target_rejects_same_and_nested_data_directories() {
+        let dir = TestDir::new("migration-target-overlap");
         let current = dir.path.join("current");
         let child = current.join("child");
         let parent = dir.path.clone();
@@ -501,17 +474,17 @@ mod tests {
             std::fs::create_dir_all(path).unwrap();
         }
 
-        assert!(validate_app_data_dir_selection(&current, &current).is_err());
-        assert!(validate_app_data_dir_selection(&child, &current).is_err());
-        assert!(validate_app_data_dir_selection(&parent, &current).is_err());
-        assert!(validate_app_data_dir_selection(&sibling, &current).is_ok());
+        assert!(prepare_app_data_dir_migration_target(&current, &current).is_err());
+        assert!(prepare_app_data_dir_migration_target(&child, &current).is_err());
+        assert!(prepare_app_data_dir_migration_target(&parent, &current).is_err());
+        assert!(prepare_app_data_dir_migration_target(&sibling, &current).is_ok());
 
         #[cfg(windows)]
         {
             let case_changed = PathBuf::from(path_string(&current).to_uppercase());
             let extended = current.canonicalize().unwrap();
-            assert!(validate_app_data_dir_selection(case_changed, &current).is_err());
-            assert!(validate_app_data_dir_selection(extended, &current).is_err());
+            assert!(prepare_app_data_dir_migration_target(case_changed, &current).is_err());
+            assert!(prepare_app_data_dir_migration_target(extended, &current).is_err());
         }
     }
 

@@ -39,7 +39,7 @@ describe('gameStateService lifecycle transitions', () => {
         vi.useRealTimers();
     });
 
-    it('starts a new game session by clearing location mirrors and starting avatar timing', async () => {
+    it('starts a new game session by clearing location mirrors', async () => {
         useRuntimeStore.getState().setGameState({
             isGameRunning: false,
             isSteamVRRunning: false,

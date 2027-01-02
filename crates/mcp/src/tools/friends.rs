@@ -110,7 +110,7 @@ impl VrcxMcpServer {
     }
 
     #[tool(
-        description = "[write·local] Save a private local friend note (usr_ id required). Local only, no VRChat change, no message to anyone; dry_run defaults to true.",
+        description = "[write·local] Save a private local friend note (usr_ id required). Local only, no VRChat change, no message to anyone; dryRun defaults to true.",
         annotations(read_only_hint = false)
     )]
     async fn set_friend_note(

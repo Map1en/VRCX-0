@@ -18,9 +18,7 @@ vi.mock('@/platform/tauri/bindings', () => ({
 vi.mock('@/repositories/configRepository', () => ({
     default: {
         getString: vi.fn().mockResolvedValue(''),
-        getObject: vi.fn().mockResolvedValue({}),
-        setString: vi.fn().mockResolvedValue(undefined),
-        setObject: vi.fn().mockResolvedValue(undefined)
+        setString: vi.fn().mockResolvedValue(undefined)
     }
 }));
 

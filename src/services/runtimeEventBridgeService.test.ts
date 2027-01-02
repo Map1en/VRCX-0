@@ -4,6 +4,7 @@ import type {
     AuthenticatedRuntimePhaseSnapshot,
     BackendRuntimeSnapshot,
     FriendLocationTime,
+    FriendProjection,
     HostSessionProjection,
     MutualGraphFetchStatus
 } from '@/platform/tauri/bindings';
@@ -143,12 +144,32 @@ import { useProfileBackupStore } from '@/state/profileBackupStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { useSessionStore } from '@/state/sessionStore';
 import { useUserFactsStore } from '@/state/userFactsStore';
+import { onlinePresence } from '@/test/presenceFixtures';
 
 import {
     flushRealtimeRosterUpdates,
     resetRealtimeRosterUpdates
 } from './realtimeRosterUpdateQueue';
 import { bindRuntimeEvents } from './runtimeEventBridgeService';
+
+function friendProjection(
+    generation: number,
+    userId: string
+): FriendProjection {
+    return {
+        generation,
+        baselineRevision: 1,
+        patches: [
+            {
+                userId,
+                record: { id: userId, displayName: userId },
+                presence: { rev: 1, view: onlinePresence() }
+            }
+        ],
+        removals: [],
+        friendLogChanged: false
+    };
+}
 
 function createBackendRuntimeSnapshot(): BackendRuntimeSnapshot {
     return {
@@ -1543,26 +1564,12 @@ describe('runtimeEventBridgeService', () => {
             sessionReady: false
         });
 
-        handlers.get('realtimeUserProjection')?.({
-            generation: 1,
-            users: [
-                {
-                    id: 'usr_stale',
-                    endpoint: 'api.vrchat.cloud',
-                    displayName: 'Stale User'
-                }
-            ]
-        });
-        handlers.get('realtimeUserProjection')?.({
-            generation: 2,
-            users: [
-                {
-                    id: 'usr_latest',
-                    endpoint: 'api.vrchat.cloud',
-                    displayName: 'Latest User'
-                }
-            ]
-        });
+        handlers.get('realtimeFriendProjection')?.(
+            friendProjection(1, 'usr_stale')
+        );
+        handlers.get('realtimeFriendProjection')?.(
+            friendProjection(2, 'usr_latest')
+        );
         useRuntimeStore.getState().setAuthBootstrap({
             currentUserId: 'usr_owner'
         });
@@ -1573,9 +1580,7 @@ describe('runtimeEventBridgeService', () => {
         });
         await vi.waitFor(() => {
             expect(
-                Object.values(useUserFactsStore.getState().usersByKey).map(
-                    (user) => user.id
-                )
+                Object.keys(useFriendRosterStore.getState().friendsById)
             ).toEqual(['usr_latest']);
         });
     });
@@ -1590,7 +1595,6 @@ describe('runtimeEventBridgeService', () => {
         });
 
         handlers.get('realtimeUserProjection')?.({
-            generation: 1,
             users: [
                 {
                     id: 'usr_projected',
@@ -1614,16 +1618,9 @@ describe('runtimeEventBridgeService', () => {
             sessionReady: false
         });
 
-        handlers.get('realtimeUserProjection')?.({
-            generation: 1,
-            users: [
-                {
-                    id: 'usr_queued',
-                    endpoint: 'api.vrchat.cloud',
-                    displayName: 'Queued User'
-                }
-            ]
-        });
+        handlers.get('realtimeFriendProjection')?.(
+            friendProjection(1, 'usr_queued')
+        );
         useRuntimeStore.getState().setAuthBootstrap({
             currentUserId: 'usr_owner'
         });
@@ -1636,16 +1633,14 @@ describe('runtimeEventBridgeService', () => {
         });
         await Promise.resolve();
         await Promise.resolve();
-        expect(useUserFactsStore.getState().usersByKey).toEqual({});
+        expect(useFriendRosterStore.getState().friendsById).toEqual({});
 
         handlers.get('realtimeProjectionSync')?.({
             snapshot: runningSnapshot
         });
         await vi.waitFor(() => {
             expect(
-                Object.values(useUserFactsStore.getState().usersByKey).map(
-                    (user) => user.id
-                )
+                Object.keys(useFriendRosterStore.getState().friendsById)
             ).toEqual(['usr_queued']);
         });
     });
@@ -1656,16 +1651,9 @@ describe('runtimeEventBridgeService', () => {
             authReady: false,
             sessionReady: false
         });
-        handlers.get('realtimeUserProjection')?.({
-            generation: 1,
-            users: [
-                {
-                    id: 'usr_stale',
-                    endpoint: 'api.vrchat.cloud',
-                    displayName: 'Stale User'
-                }
-            ]
-        });
+        handlers.get('realtimeFriendProjection')?.(
+            friendProjection(1, 'usr_stale')
+        );
 
         useRuntimeStore.getState().setAuthenticatedSessionProjection({
             revision: 2,
@@ -1695,7 +1683,7 @@ describe('runtimeEventBridgeService', () => {
         await Promise.resolve();
         await Promise.resolve();
 
-        expect(useUserFactsStore.getState().usersByKey).toEqual({});
+        expect(useFriendRosterStore.getState().friendsById).toEqual({});
     });
 
     it('drops queued backend projections during unbind', async () => {
@@ -1704,16 +1692,9 @@ describe('runtimeEventBridgeService', () => {
             authReady: false,
             sessionReady: false
         });
-        firstBinding.handlers.get('realtimeUserProjection')?.({
-            generation: 1,
-            users: [
-                {
-                    id: 'usr_stale',
-                    endpoint: 'api.vrchat.cloud',
-                    displayName: 'Stale User'
-                }
-            ]
-        });
+        firstBinding.handlers.get('realtimeFriendProjection')?.(
+            friendProjection(1, 'usr_stale')
+        );
         firstBinding.cleanup();
 
         const secondBinding = await bindCapturedRuntimeEvents();
@@ -1724,7 +1705,7 @@ describe('runtimeEventBridgeService', () => {
         await Promise.resolve();
         await Promise.resolve();
 
-        expect(useUserFactsStore.getState().usersByKey).toEqual({});
+        expect(useFriendRosterStore.getState().friendsById).toEqual({});
         secondBinding.cleanup();
     });
 
@@ -1742,22 +1723,9 @@ describe('runtimeEventBridgeService', () => {
                     }
                 ]
             });
-            handlers.get('realtimeFriendProjection')?.({
-                generation: 1,
-                baselineRevision: 1,
-                patches: [
-                    {
-                        userId,
-                        record: {
-                            id: userId,
-                            displayName: userId
-                        },
-                        stateBucket: 'offline'
-                    }
-                ],
-                removals: [],
-                friendLogChanged: false
-            });
+            handlers.get('realtimeFriendProjection')?.(
+                friendProjection(1, userId)
+            );
         }
         flushRealtimeRosterUpdates();
 
@@ -1780,41 +1748,15 @@ describe('runtimeEventBridgeService', () => {
             createAuthenticatedRuntimePhaseSnapshot()
         );
 
-        handlers.get('realtimeFriendProjection')?.({
-            generation: 11,
-            baselineRevision: 1,
-            patches: [
-                {
-                    userId: 'usr_stale',
-                    record: {
-                        id: 'usr_stale',
-                        displayName: 'usr_stale'
-                    },
-                    stateBucket: 'online'
-                }
-            ],
-            removals: [],
-            friendLogChanged: false
-        });
+        handlers.get('realtimeFriendProjection')?.(
+            friendProjection(11, 'usr_stale')
+        );
 
         expect(useFriendRosterStore.getState().friendsById).toEqual({});
 
-        handlers.get('realtimeFriendProjection')?.({
-            generation: 12,
-            baselineRevision: 1,
-            patches: [
-                {
-                    userId: 'usr_live',
-                    record: {
-                        id: 'usr_live',
-                        displayName: 'usr_live'
-                    },
-                    stateBucket: 'online'
-                }
-            ],
-            removals: [],
-            friendLogChanged: false
-        });
+        handlers.get('realtimeFriendProjection')?.(
+            friendProjection(12, 'usr_live')
+        );
 
         expect(
             Object.keys(useFriendRosterStore.getState().friendsById)

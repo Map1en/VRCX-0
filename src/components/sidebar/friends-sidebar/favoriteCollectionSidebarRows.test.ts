@@ -12,12 +12,12 @@ describe('favoriteCollectionSidebarRows', () => {
         expect(
             Array.from(
                 buildFavoriteCollectionFriendIdSet({
-                    sourceGroupKeys: [' group_a ', 'local:Best', '', 'missing'],
+                    sourceGroupKeys: [' group_a ', 'local:1', '', 'missing'],
                     groupedFavoriteFriendIdsByGroupKey: {
                         group_a: [' usr_1 ', 'usr_2', '']
                     },
                     localFriendFavorites: {
-                        Best: ['usr_2', 'usr_3']
+                        1: ['usr_2', 'usr_3']
                     }
                 })
             )

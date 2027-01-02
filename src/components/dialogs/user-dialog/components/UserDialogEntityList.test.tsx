@@ -53,25 +53,6 @@ vi.mock('@/services/entityMediaService', () => ({
     userImage: () => ''
 }));
 
-vi.mock('@/state/runtimeStore', () => ({
-    useRuntimeStore: <T,>(
-        selector: (state: {
-            auth: {
-                currentUserEndpoint: string;
-                currentUserSnapshot: null;
-            };
-            gameState: { isGameRunning: boolean };
-        }) => T
-    ): T =>
-        selector({
-            auth: {
-                currentUserEndpoint: 'https://api.vrchat.cloud',
-                currentUserSnapshot: null
-            },
-            gameState: { isGameRunning: false }
-        })
-}));
-
 vi.mock('./userDialogEntityNavigation', () => ({
     openRow: mocks.openRow
 }));

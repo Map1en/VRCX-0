@@ -15,7 +15,6 @@ vi.mock('@/services/shellIntegrationService', () => ({
 import { useShellStore } from '@/state/shellStore';
 
 import {
-    clearShellMenuNotifications,
     notifyShellMenu,
     removeShellMenuNotify,
     setShellNotificationIconDot,
@@ -109,7 +108,7 @@ describe('shell notification dot sync', () => {
         expect(useShellStore.getState().taskbarIconNotify).toBe(true);
         expect(mocks.setTaskbarOverlayNotification).toHaveBeenCalledWith(true);
 
-        clearShellMenuNotifications();
+        removeShellMenuNotify('friend-log');
 
         expect(useShellStore.getState().taskbarIconNotify).toBe(false);
         expect(mocks.setTaskbarOverlayNotification).toHaveBeenLastCalledWith(

@@ -18,7 +18,7 @@ use super::types::{
     VrchatMediaFilesInput, VrchatMediaImageUploadInput, VrchatMediaInventoryItemInput,
     VrchatMediaInventoryItemUpdateInput, VrchatMediaInventoryItemsInput,
     VrchatMediaInventoryTemplateInput, VrchatMediaLegacyImageUploadInput, VrchatMediaPrintIdInput,
-    VrchatMediaPrintUploadInput, VrchatMediaPrintsInput, VrchatMediaProfileDecorationEquipInput,
+    VrchatMediaPrintsInput, VrchatMediaProfileDecorationEquipInput,
     VrchatMediaProfileDecorationUnequipInput, VrchatMediaRewardRedeemInput,
     VrchatMediaUserInventoryItemInput, VrchatPrintFavoriteSetInput, VrchatPrintFavoritesSetInput,
 };
@@ -153,20 +153,6 @@ pub async fn app__vrchat_media_sticker_upload(
         .runtime_host()
         .vrchat_remote()
         .upload_sticker(input.image_data)
-        .await
-        .map_err(AppError::from)
-}
-
-#[tauri::command]
-#[specta::specta]
-pub async fn app__vrchat_media_print_upload(
-    state: State<'_, AppState>,
-    input: VrchatMediaPrintUploadInput,
-) -> Result<VrchatResponse, AppError> {
-    state
-        .runtime_host()
-        .vrchat_remote()
-        .upload_print(input.image_data, input.crop_white_border, input.params)
         .await
         .map_err(AppError::from)
 }

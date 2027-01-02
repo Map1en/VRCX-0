@@ -39,10 +39,6 @@ vi.mock('@/components/layout/navMenuModel', async (importOriginal) => {
     return { ...actual, loadNavMenuModel: mocks.loadNavMenuModel };
 });
 
-vi.mock('@/lib/useKnownUser', () => ({
-    useKnownUserFacts: () => ({})
-}));
-
 vi.mock('@/services/shellIntegrationService', () => ({
     getClipboardText: () => Promise.resolve('')
 }));

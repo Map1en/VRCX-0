@@ -113,7 +113,6 @@ export type FriendRosterState = FriendRosterSnapshot & {
 
 export type FriendRosterStore = FriendRosterState & {
     setRosterLoading(currentUserId: string, detail?: string): void;
-    setRosterReady(detail?: string): void;
     setRosterSnapshot(snapshot: FriendRosterSnapshotInput): void;
     setRosterError(detail: string): void;
     applyFriendPatch(entry: FriendPatchEntry & { detail?: string }): void;

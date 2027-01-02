@@ -114,7 +114,7 @@ describe('useFavoritesCollectionsState', () => {
             groupedFavoriteFriendIdsByGroupKey: {
                 'remote:group_0': ['usr_friend', 'usr_stranger']
             },
-            localFriendFavorites: { 'local:watch': ['usr_local'] }
+            localFriendFavorites: { 1: ['usr_local'] }
         });
 
         const { result, rerender } = renderCollections('friend');

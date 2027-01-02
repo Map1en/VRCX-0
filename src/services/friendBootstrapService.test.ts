@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { onlinePresence, travelingPresence } from '@/test/presenceFixtures';
+
 const serviceMocks = vi.hoisted(() => ({
     socialFriendRosterBaselineGet: vi.fn(),
     signalFriendLogChanged: vi.fn()
@@ -67,21 +69,21 @@ describe('friendBootstrapService baseline reconciliation', () => {
             snapshot: {
                 currentUserId: 'usr_self',
                 generation: 1,
-                presenceById: {},
+                presenceById: {
+                    usr_online: {
+                        rev: 1,
+                        view: onlinePresence('wrld_live:123')
+                    },
+                    usr_traveling: { rev: 1, view: travelingPresence() }
+                },
                 friendsById: {
                     usr_online: {
                         id: 'usr_online',
-                        displayName: 'Online Fast',
-                        state: 'online',
-                        platform: 'standalonewindows',
-                        location: 'wrld_live:123'
+                        displayName: 'Online Fast'
                     },
                     usr_traveling: {
                         id: 'usr_traveling',
-                        displayName: 'Traveling Fast',
-                        state: 'online',
-                        platform: 'standalonewindows',
-                        location: 'traveling'
+                        displayName: 'Traveling Fast'
                     }
                 }
             }
@@ -106,11 +108,11 @@ describe('friendBootstrapService baseline reconciliation', () => {
             friendsById: {
                 usr_online: {
                     displayName: 'Online Fast',
-                    location: 'wrld_live:123'
+                    $presence: onlinePresence('wrld_live:123')
                 },
                 usr_traveling: {
                     displayName: 'Traveling Fast',
-                    location: 'traveling'
+                    $presence: travelingPresence()
                 }
             }
         });
@@ -188,104 +190,6 @@ describe('friendBootstrapService baseline reconciliation', () => {
         });
 
         expect(serviceMocks.signalFriendLogChanged).not.toHaveBeenCalled();
-    });
-
-    it('keeps realtime patches authoritative when refreshing a loaded roster', async () => {
-        const { useFriendRosterStore } =
-            await import('@/state/friendRosterStore');
-        const { bootstrapFriendRoster } =
-            await import('./friendBootstrapService');
-        useFriendRosterStore.getState().setRosterSnapshot({
-            currentUserId: 'usr_self',
-            friendsById: {
-                usr_live: {
-                    id: 'usr_live',
-                    displayName: 'Live Friend',
-                    state: 'online',
-                    location: 'wrld_new:456'
-                }
-            }
-        });
-        serviceMocks.socialFriendRosterBaselineGet.mockResolvedValue({
-            stale: false,
-            count: 1,
-            detail: 'refreshed',
-            snapshot: {
-                currentUserId: 'usr_self',
-                generation: 1,
-                presenceById: {},
-                friendsById: {
-                    usr_stale: {
-                        id: 'usr_stale',
-                        displayName: 'Stale Friend',
-                        state: 'offline'
-                    }
-                }
-            }
-        });
-
-        await bootstrapFriendRoster({
-            userId: 'usr_self',
-            endpoint: 'https://api.example.test',
-            websocket: 'wss://ws.example.test',
-            currentUserSnapshot: { id: 'usr_self' },
-            preserveLoadedState: true
-        });
-
-        expect(useFriendRosterStore.getState()).toMatchObject({
-            loadStatus: 'ready',
-            detail: 'refreshed',
-            friendsById: {
-                usr_live: {
-                    displayName: 'Live Friend',
-                    state: 'online',
-                    location: 'wrld_new:456'
-                }
-            }
-        });
-        expect(
-            useFriendRosterStore.getState().friendsById.usr_stale
-        ).toBeUndefined();
-    });
-
-    it('skips a superseded refresh without erroring when preserving loaded state', async () => {
-        const { useFriendRosterStore } =
-            await import('@/state/friendRosterStore');
-        const { bootstrapFriendRoster } =
-            await import('./friendBootstrapService');
-        useFriendRosterStore.getState().setRosterSnapshot({
-            currentUserId: 'usr_self',
-            friendsById: {
-                usr_live: {
-                    id: 'usr_live',
-                    displayName: 'Live Friend',
-                    state: 'online'
-                }
-            }
-        });
-        serviceMocks.socialFriendRosterBaselineGet.mockResolvedValue({
-            stale: true,
-            count: 0,
-            detail: 'Superseded friend roster baseline.',
-            snapshot: null
-        });
-
-        const result = await bootstrapFriendRoster({
-            userId: 'usr_self',
-            endpoint: 'https://api.example.test',
-            websocket: 'wss://ws.example.test',
-            currentUserSnapshot: { id: 'usr_self' },
-            preserveLoadedState: true
-        });
-
-        expect(result.stale).toBe(true);
-        expect(useFriendRosterStore.getState()).toMatchObject({
-            loadStatus: 'ready',
-            detail: 'Superseded friend roster baseline.',
-            friendsById: {
-                usr_live: { displayName: 'Live Friend' }
-            }
-        });
     });
 
     it('reports a failed Rust baseline without marking friends loaded', async () => {

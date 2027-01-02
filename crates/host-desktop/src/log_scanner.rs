@@ -1,7 +1,6 @@
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 
 use chrono::{Local, NaiveDateTime};
 use vrchat_output_log::{recognize, InstanceState, InstanceTransition, LogLine};
@@ -10,12 +9,10 @@ use vrcx_0_core::game_log_parser::{
 };
 use vrcx_0_core::vrchat_log_reader::parse_output_log_file_timestamp;
 
-#[derive(Clone)]
 struct LogFileCandidate {
     path: PathBuf,
     file_name: String,
-    timestamp: Option<NaiveDateTime>,
-    modified: SystemTime,
+    timestamp: NaiveDateTime,
 }
 
 pub fn scan_current_location_snapshot(log_dir: &Path) -> Option<LogLocationSnapshot> {
@@ -28,7 +25,7 @@ fn latest_output_log_candidate(log_dir: &Path) -> Option<LogFileCandidate> {
         return None;
     }
 
-    let candidates: Vec<_> = fs::read_dir(log_dir)
+    fs::read_dir(log_dir)
         .ok()?
         .filter_map(|entry| entry.ok())
         .filter_map(|entry| {
@@ -37,32 +34,13 @@ fn latest_output_log_candidate(log_dir: &Path) -> Option<LogFileCandidate> {
                 return None;
             }
             let name = entry.file_name().to_string_lossy().to_string();
-            if !name.starts_with("output_log_") || !name.ends_with(".txt") {
-                return None;
-            }
-            let modified = entry
-                .metadata()
-                .and_then(|metadata| metadata.modified())
-                .unwrap_or(SystemTime::UNIX_EPOCH);
             Some(LogFileCandidate {
                 path,
-                timestamp: parse_output_log_file_timestamp(&name),
+                timestamp: parse_output_log_file_timestamp(&name)?,
                 file_name: name,
-                modified,
             })
         })
-        .collect();
-
-    candidates
-        .iter()
-        .filter(|candidate| candidate.timestamp.is_some())
         .max_by_key(|candidate| candidate.timestamp)
-        .cloned()
-        .or_else(|| {
-            candidates
-                .into_iter()
-                .max_by_key(|candidate| candidate.modified)
-        })
 }
 
 fn scan_log_file_location_snapshot(path: &Path, file_name: &str) -> Option<LogLocationSnapshot> {

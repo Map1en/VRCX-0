@@ -486,69 +486,6 @@ describe('useFriendsLocationsPageDerivedState', () => {
             )
         ).toEqual(['usr_a', 'usr_z']);
     });
-
-    it('does not synthesize a friend dwell start from the local roster', () => {
-        const location = 'wrld_test:123';
-        const joinedAtMs = 1_700_000_000_000;
-        const friend = friendAt(location);
-        const { result } = renderHook(() =>
-            useFriendsLocationsPageDerivedState({
-                activeIds: [friend.id],
-                activeSegment: 'online',
-                collapsedGroups: new Set(),
-                currentUserId: 'usr_self',
-                currentUserSnapshot: null,
-                deferredSearchQuery: 'Friend',
-                density: 'compact',
-                viewMode: 'people',
-                favoriteFriendGroups: [],
-                friendsById: { [friend.id]: friend },
-                gameState: {
-                    currentLocation: location,
-                    currentLocationPlayerIds: [friend.id],
-                    currentLocationPlayers: [
-                        {
-                            id: friend.id,
-                            userId: friend.id,
-                            displayName: friend.displayName,
-                            joinedAt: new Date(joinedAtMs).toISOString(),
-                            joinedAtMs
-                        }
-                    ],
-                    isGameRunning: true
-                },
-                groupedFavoriteFriendIdsByGroupKey: {},
-                localFriendFavoriteGroups: [],
-                localFriendFavorites: {},
-                offlineIds: [],
-                onlineIds: [],
-                remoteFavoriteFriendIds: [],
-                rosterStatus: 'ready',
-                scrollMetrics: {
-                    width: 1000,
-                    viewportHeight: 1000,
-                    scrollTop: 0
-                },
-                showFavoritesInOnline: true,
-                showSameInstanceInOnline: true,
-                sidebarFavoritePrefs: {
-                    isDivideByGroup: false,
-                    selectedGroups: [],
-                    groupOrder: []
-                },
-                sidebarSortMethods: []
-            })
-        );
-
-        const cardRow = result.current.visibleVirtualRows.find(
-            (row) => row.type === 'cards'
-        );
-        expect(cardRow?.type).toBe('cards');
-        if (cardRow?.type !== 'cards') {
-            return;
-        }
-        expect(cardRow.friends[0]?.$location_at).toBeUndefined();
-    });
 });
 
 describe('useFriendsLocationsPageDerivedState worlds view', () => {

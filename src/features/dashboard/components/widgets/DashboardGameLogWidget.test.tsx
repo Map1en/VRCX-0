@@ -172,19 +172,19 @@ describe('DashboardGameLogWidget', () => {
         mocks.queryGameLog.mockResolvedValue([
             {
                 type: 'OnPlayerJoined',
-                created_at: '2026-08-12T11:37:00.000Z',
+                created_at: new Date(2026, 7, 12, 11, 37).toISOString(),
                 userId: 'usr_one',
                 displayName: 'One'
             },
             {
                 type: 'OnPlayerLeft',
-                created_at: '2026-08-12T10:30:00.000Z',
+                created_at: new Date(2026, 7, 12, 10, 30).toISOString(),
                 userId: 'usr_two',
                 displayName: 'Two'
             },
             {
                 type: 'OnPlayerJoined',
-                created_at: '2026-08-11T09:00:00.000Z',
+                created_at: new Date(2026, 7, 11, 9).toISOString(),
                 userId: 'usr_three',
                 displayName: 'Three'
             }

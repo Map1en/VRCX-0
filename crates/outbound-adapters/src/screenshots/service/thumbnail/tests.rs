@@ -674,10 +674,6 @@ fn forget_screenshot_file_clears_index_metadata_and_thumbnail_cache() -> Result<
         false,
         None,
     );
-    cache.bulk_add(&[
-        (removed_path_string.clone(), Some("{}".to_string())),
-        (kept_path_string.clone(), Some("{}".to_string())),
-    ])?;
     let removed_thumbnail = PathBuf::from(ensure_screenshot_thumbnail(
         &removed_path_string,
         &thumbnail_dir,
@@ -689,8 +685,6 @@ fn forget_screenshot_file_clears_index_metadata_and_thumbnail_cache() -> Result<
 
     forget_screenshot_file(&cache, &thumbnail_dir, &removed_path_string)?;
 
-    assert!(!cache.is_cached(&removed_path_string));
-    assert!(cache.is_cached(&kept_path_string));
     let folder_images = cache.list_screenshot_folder_images_for_root(&photos_root, &photos_root)?;
     assert_eq!(folder_images.len(), 1);
     assert_eq!(folder_images[0].path, kept_path_string);

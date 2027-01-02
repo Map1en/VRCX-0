@@ -1,3 +1,5 @@
+use std::time::SystemTime;
+
 use super::*;
 
 struct TestDir {
@@ -59,14 +61,11 @@ fn candidate_selection_prefers_latest_timestamped_output_log() {
 }
 
 #[test]
-fn candidate_selection_falls_back_to_an_untimestamped_output_log() {
-    let dir = TestDir::new("candidate-fallback");
+fn candidate_selection_ignores_an_untimestamped_output_log() {
+    let dir = TestDir::new("candidate-untimestamped");
     dir.write("output_log_current.txt", &[]);
 
-    let candidate = latest_output_log_candidate(&dir.path).unwrap();
-
-    assert_eq!(candidate.file_name, "output_log_current.txt");
-    assert!(candidate.timestamp.is_none());
+    assert!(latest_output_log_candidate(&dir.path).is_none());
 }
 
 #[test]

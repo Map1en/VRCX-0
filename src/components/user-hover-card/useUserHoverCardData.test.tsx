@@ -119,9 +119,6 @@ describe('useUserHoverCardData', () => {
                 usr_friend: {
                     id: 'usr_friend',
                     displayName: 'Alice',
-                    state: 'offline',
-                    stateBucket: 'offline',
-                    location: 'offline',
                     $presence: offlinePresence
                 }
             }
@@ -163,9 +160,6 @@ describe('useUserHoverCardData', () => {
                 usr_friend: {
                     id: 'usr_friend',
                     displayName: 'Alice',
-                    state: 'online',
-                    stateBucket: 'online',
-                    location: 'wrld_test:1',
                     $presence: onlinePresence('wrld_test:1')
                 }
             }

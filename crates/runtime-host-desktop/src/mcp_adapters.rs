@@ -113,6 +113,14 @@ impl DesktopMcpWorldLookupAdapter {
 }
 
 impl McpWorldLookupPort for DesktopMcpWorldLookupAdapter {
+    fn cached_name(&self, world_id: &str) -> Option<String> {
+        self.world_cache
+            .get_summary(world_id)
+            .ok()
+            .flatten()
+            .map(|summary| summary.name)
+    }
+
     fn world(
         &self,
         world_id: String,

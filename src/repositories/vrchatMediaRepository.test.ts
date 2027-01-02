@@ -11,7 +11,6 @@ const commandMocks = vi.hoisted(() => ({
     appVrchatMediaInventoryTemplateGet: vi.fn(),
     appVrchatMediaProfileDecorationEquip: vi.fn(),
     appVrchatMediaProfileDecorationUnequip: vi.fn(),
-    appVrchatMediaPrintUpload: vi.fn(),
     appVrchatMediaUserInventoryItemGet: vi.fn(),
     appVrchatPrintsFavoriteSet: vi.fn(),
     appVrchatMediaAvatarImageUploadLegacy: vi.fn()
@@ -93,36 +92,6 @@ describe('vrchatMediaRepository', () => {
             'requires a file id'
         );
         expect(commandMocks.appVrchatMediaFileDelete).not.toHaveBeenCalled();
-    });
-
-    it('passes print upload options and returns normalized params', async () => {
-        commandMocks.appVrchatMediaPrintUpload.mockResolvedValueOnce(
-            success({ id: 'print_1' })
-        );
-
-        await expect(
-            vrchatMediaRepository.uploadPrint('data:image/png;base64,abc', {
-                cropWhiteBorder: false,
-                params: {
-                    note: 'hello',
-                    timestamp: '2026-08-19T00:00:00Z'
-                }
-            })
-        ).resolves.toMatchObject({
-            json: { id: 'print_1' },
-            params: {
-                note: 'hello',
-                timestamp: '2026-08-19T00:00:00Z'
-            }
-        });
-        expect(commandMocks.appVrchatMediaPrintUpload).toHaveBeenCalledWith({
-            imageData: 'data:image/png;base64,abc',
-            cropWhiteBorder: false,
-            params: {
-                note: 'hello',
-                timestamp: '2026-08-19T00:00:00Z'
-            }
-        });
     });
 
     it('delegates user inventory requests through the shared entity cache', async () => {
@@ -432,7 +401,9 @@ describe('vrchatMediaRepository', () => {
 
     it('passes typed print favorite values to the command', async () => {
         commandMocks.appVrchatPrintsFavoriteSet.mockResolvedValue({
-            favoritePrintIds: []
+            favoriteIds: [],
+            maxFavorites: 0,
+            warning: null
         });
 
         await vrchatMediaRepository.setPrintFavorite(' print_1 ', false);

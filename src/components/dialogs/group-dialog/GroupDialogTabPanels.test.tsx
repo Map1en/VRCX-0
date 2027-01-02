@@ -10,10 +10,6 @@ vi.mock('react-i18next', async (importOriginal) => ({
     useTranslation: () => ({ t: (key: string) => key })
 }));
 
-vi.mock('@/components/language/useLanguageNames', () => ({
-    useLanguageNames: () => ({ languageName: (key: string) => key })
-}));
-
 vi.mock('./GroupMembersPanel', () => ({
     GroupMembersPanel: () => {
         renders.members += 1;

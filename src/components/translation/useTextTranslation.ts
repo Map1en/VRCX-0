@@ -59,9 +59,8 @@ function classifyError(error: unknown): TranslationErrorKind {
         return 'unsupported';
     }
     if (
-        lower.includes('network') ||
-        lower.includes('fetch') ||
-        lower.includes('failed to fetch')
+        lower.includes('error sending request') ||
+        lower.includes('transport error')
     ) {
         return 'network';
     }

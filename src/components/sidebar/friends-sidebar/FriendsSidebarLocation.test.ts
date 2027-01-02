@@ -16,6 +16,7 @@ describe('resolveFriendRowLocationState', () => {
     it('keeps local room timing visible without a remote traveling indicator', () => {
         for (const remote of [
             { $presence: offlinePresence },
+            { $presence: pendingPresence('private') },
             { $presence: travelingPresence('wrld_other:2') }
         ]) {
             const state = resolveFriendRowLocationState({
@@ -31,19 +32,6 @@ describe('resolveFriendRowLocationState', () => {
             expect(state.isTraveling).toBe(false);
             expect(state.groupByInstanceTimerVisible).toBe(true);
         }
-    });
-
-    it('keeps the same-instance timer visible while offline is pending', () => {
-        const state = resolveFriendRowLocationState({
-            friend: {
-                id: 'usr_friend',
-                $presence: pendingPresence('private')
-            },
-            isGroupByInstance: true
-        });
-
-        expect(state.groupByInstanceTimerVisible).toBe(true);
-        expect(state.showLocationSubline).toBe(false);
     });
 
     it('hides the same-instance timer after offline is confirmed', () => {

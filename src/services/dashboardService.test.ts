@@ -28,7 +28,6 @@ import {
     createDashboard,
     deleteDashboard,
     ensureDashboardsLoaded,
-    resetDashboardState,
     updateDashboard
 } from './dashboardService';
 
@@ -58,7 +57,7 @@ const existingDashboard = {
 describe('dashboardStore persistence ownership', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        resetDashboardState();
+        useDashboardStore.setState(useDashboardStore.getInitialState(), true);
     });
 
     it('coalesces concurrent initial loads through one repository request', async () => {
@@ -246,92 +245,6 @@ describe('dashboardStore persistence ownership', () => {
         expect(useDashboardStore.getState()).toMatchObject({
             dashboards: [other],
             editingDashboardId: other.id
-        });
-    });
-
-    it('ignores a load that lands after a reset and keeps the fresh shared load', async () => {
-        const stale = deferred<(typeof existingDashboard)[]>();
-        const fresh = deferred<(typeof existingDashboard)[]>();
-        mocks.getDashboards
-            .mockReturnValueOnce(stale.promise)
-            .mockReturnValueOnce(fresh.promise);
-
-        const first = ensureDashboardsLoaded();
-        resetDashboardState();
-        const second = ensureDashboardsLoaded();
-        stale.resolve([existingDashboard]);
-        await expect(first).resolves.toEqual([existingDashboard]);
-
-        expect(useDashboardStore.getState()).toMatchObject({
-            dashboards: [],
-            loaded: false,
-            loadStatus: 'running'
-        });
-        const third = ensureDashboardsLoaded();
-        expect(mocks.getDashboards).toHaveBeenCalledTimes(2);
-
-        fresh.resolve([]);
-        await expect(second).resolves.toEqual([]);
-        await expect(third).resolves.toEqual([]);
-        expect(useDashboardStore.getState()).toMatchObject({
-            dashboards: [],
-            loaded: true,
-            loadStatus: 'ready'
-        });
-    });
-
-    it('ignores a load failure that lands after a reset', async () => {
-        const stale = deferred<(typeof existingDashboard)[]>();
-        mocks.getDashboards.mockReturnValueOnce(stale.promise);
-
-        const first = ensureDashboardsLoaded();
-        resetDashboardState();
-        stale.reject(new Error('storage unavailable'));
-
-        await expect(first).rejects.toThrow('storage unavailable');
-        expect(useDashboardStore.getState()).toMatchObject({
-            loaded: false,
-            loadStatus: 'idle',
-            detail: ''
-        });
-    });
-
-    it('does not save a change that was waiting on a load from before a reset', async () => {
-        const stale = deferred<(typeof existingDashboard)[]>();
-        mocks.getDashboards.mockReturnValueOnce(stale.promise);
-
-        const creating = createDashboard('Dashboard');
-        resetDashboardState();
-        stale.resolve([existingDashboard]);
-
-        await expect(creating).rejects.toThrow(
-            i18n.t('view.dashboard.error.changes_not_saved_after_reset')
-        );
-        expect(mocks.saveDashboards).not.toHaveBeenCalled();
-    });
-
-    it('does not mirror a save that lands after a reset', async () => {
-        useDashboardStore.setState({
-            dashboards: [existingDashboard],
-            loaded: true,
-            loadStatus: 'ready',
-            detail: ''
-        });
-        const save = deferred<(typeof existingDashboard)[]>();
-        mocks.saveDashboards.mockReturnValue(save.promise);
-
-        const update = updateDashboard(existingDashboard.id, {
-            name: 'Renamed'
-        });
-        await vi.waitFor(() => expect(mocks.saveDashboards).toHaveBeenCalled());
-        resetDashboardState();
-        save.resolve([{ ...existingDashboard, name: 'Renamed' }]);
-
-        await expect(update).resolves.toMatchObject({ name: 'Renamed' });
-        expect(useDashboardStore.getState()).toMatchObject({
-            dashboards: [],
-            loaded: false,
-            loadStatus: 'idle'
         });
     });
 

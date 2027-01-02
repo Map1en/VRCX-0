@@ -11,8 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/repositories/configRepository', () => ({
     default: {
-        getString: vi.fn().mockResolvedValue(''),
-        getObject: vi.fn().mockResolvedValue({})
+        getString: vi.fn().mockResolvedValue('')
     }
 }));
 

@@ -12,7 +12,7 @@ describe('favoriteBulkRemove', () => {
                 kind: 'world',
                 items: [
                     {
-                        key: 'local:Worlds:wrld_local',
+                        key: 'local:12:wrld_local',
                         id: 'wrld_local',
                         kind: 'world',
                         source: 'local',
@@ -31,7 +31,7 @@ describe('favoriteBulkRemove', () => {
             kind: 'world',
             items: [
                 {
-                    key: 'local:Worlds:wrld_local',
+                    key: 'local:12:wrld_local',
                     source: 'local',
                     entityId: 'wrld_local',
                     groupId: 12

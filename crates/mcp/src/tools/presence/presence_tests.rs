@@ -36,6 +36,15 @@ fn params(states: Option<Vec<&str>>, include_location: Option<bool>) -> OnlineFr
     }
 }
 
+fn online_friends(
+    friends: Vec<(FriendRecord, PresenceView)>,
+    input: OnlineFriendsParams,
+) -> OnlineFriendsOutput {
+    build_online_friends_output(friends, input, |world_id| {
+        (world_id == "wrld_1234").then(|| "Cool World".to_string())
+    })
+}
+
 fn row_ids(output: &OnlineFriendsOutput) -> Vec<&str> {
     output.rows.iter().map(|row| row.user_id.as_str()).collect()
 }
@@ -49,7 +58,7 @@ fn defaults_to_online_and_active_states_and_excludes_offline() {
         friend("usr_d", "Dave", "ask me", ""),
     ];
 
-    let output = build_online_friends_output(friends, params(None, None));
+    let output = online_friends(friends, params(None, None));
 
     assert_eq!(row_ids(&output), vec!["usr_a", "usr_b"]);
 }
@@ -61,7 +70,7 @@ fn custom_states_are_trimmed_and_lowercased_before_matching() {
         friend("usr_b", "Bob", "online", ""),
     ];
 
-    let output = build_online_friends_output(friends, params(Some(vec![" Active "]), None));
+    let output = online_friends(friends, params(Some(vec![" Active "]), None));
 
     assert_eq!(row_ids(&output), vec!["usr_a"]);
 }
@@ -74,22 +83,21 @@ fn rows_are_sorted_by_display_name_then_user_id() {
         friend("usr_c", "Alice", "online", ""),
     ];
 
-    let output = build_online_friends_output(friends, params(None, None));
+    let output = online_friends(friends, params(None, None));
 
     assert_eq!(row_ids(&output), vec!["usr_a", "usr_c", "usr_b"]);
 }
 
 #[test]
 fn location_fields_are_populated_and_access_type_normalized_by_default() {
-    let (mut alice, view) = friend(
+    let (alice, view) = friend(
         "usr_a",
         "Alice",
         "online",
         "wrld_1234:56789~hidden(usr_owner)",
     );
-    alice.extra.insert("worldName".into(), json!("Cool World"));
 
-    let output = build_online_friends_output(vec![(alice, view)], params(None, None));
+    let output = online_friends(vec![(alice, view)], params(None, None));
 
     let row = &output.rows[0];
     assert_eq!(
@@ -102,23 +110,11 @@ fn location_fields_are_populated_and_access_type_normalized_by_default() {
 }
 
 #[test]
-fn world_name_falls_back_to_snake_case_extra_key() {
-    let (mut alice, view) = friend("usr_a", "Alice", "online", "wrld_1234:56789");
-    alice
-        .extra
-        .insert("world_name".into(), json!("Snake World"));
-
-    let output = build_online_friends_output(vec![(alice, view)], params(None, None));
-
-    assert_eq!(output.rows[0].world_name.as_deref(), Some("Snake World"));
-}
-
-#[test]
 fn include_location_false_hides_location_fields_but_keeps_state_and_status() {
     let (mut alice, view) = friend("usr_a", "Alice", "online", "wrld_1234:56789");
     alice.status = "join me".into();
 
-    let output = build_online_friends_output(vec![(alice, view)], params(None, Some(false)));
+    let output = online_friends(vec![(alice, view)], params(None, Some(false)));
 
     let row = &output.rows[0];
     assert!(row.location.is_none());
@@ -138,7 +134,7 @@ fn platform_prefers_current_platform_and_falls_back_to_last_platform() {
     let (mut carol, carol_view) = friend_on_platform("usr_c", "Carol", "online", "", "web");
     carol.last_platform = "android".into();
 
-    let output = build_online_friends_output(
+    let output = online_friends(
         vec![(alice, alice_view), (bob, bob_view), (carol, carol_view)],
         params(None, None),
     );
@@ -154,8 +150,7 @@ fn display_name_falls_back_to_username_then_id() {
     no_display_name.0.username = "aliceusername".into();
     let no_name_at_all = friend("usr_b", "", "online", "");
 
-    let output =
-        build_online_friends_output(vec![no_display_name, no_name_at_all], params(None, None));
+    let output = online_friends(vec![no_display_name, no_name_at_all], params(None, None));
 
     let alice = output
         .rows
@@ -173,7 +168,7 @@ fn display_name_falls_back_to_username_then_id() {
 
 #[test]
 fn summary_reports_no_friends_when_the_filtered_list_is_empty() {
-    let output = build_online_friends_output(vec![], params(None, None));
+    let output = online_friends(vec![], params(None, None));
 
     assert_eq!(output.summary, "No friends are online right now.");
 }
@@ -185,7 +180,7 @@ fn summary_lists_friend_count_and_names() {
         friend("usr_b", "Bob", "online", ""),
     ];
 
-    let output = build_online_friends_output(friends, params(None, None));
+    let output = online_friends(friends, params(None, None));
 
     assert_eq!(output.summary, "2 friends online now: Alice, Bob.");
 }
@@ -212,15 +207,12 @@ fn online_friends_states_accept_a_single_or_delimited_string() {
 
     let single: OnlineFriendsParams =
         serde_json::from_value(json!({ "states": "offline" })).unwrap();
-    assert_eq!(
-        row_ids(&build_online_friends_output(friends(), single)),
-        vec!["usr_c"]
-    );
+    assert_eq!(row_ids(&online_friends(friends(), single)), vec!["usr_c"]);
 
     let delimited: OnlineFriendsParams =
         serde_json::from_value(json!({ "states": "online, active" })).unwrap();
     assert_eq!(
-        row_ids(&build_online_friends_output(friends(), delimited)),
+        row_ids(&online_friends(friends(), delimited)),
         vec!["usr_a", "usr_b"]
     );
 }

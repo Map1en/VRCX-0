@@ -2,8 +2,6 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Button } from '@/ui/shadcn/button';
-
 const mocks = vi.hoisted(() => ({
     metadata: {
         currentEndpoint: 'https://api.example.test/api/1',
@@ -80,20 +78,6 @@ vi.mock('react-i18next', () => {
         useTranslation: () => ({
             t: (key: string) => translations[key] || key
         })
-    };
-});
-
-vi.mock('@/ui/shadcn/button', async () => {
-    const React = await import('react');
-
-    return {
-        Button: ({
-            children,
-            variant: _variant,
-            ...props
-        }: React.ComponentProps<'button'> &
-            Pick<React.ComponentProps<typeof Button>, 'variant'>) =>
-            React.createElement('button', props, children)
     };
 });
 

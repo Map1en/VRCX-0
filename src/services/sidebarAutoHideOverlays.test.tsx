@@ -39,11 +39,6 @@ import {
     observeSidebarAutoHideInteractions
 } from './sidebarAutoHideService';
 
-vi.mock('@/services/shellIntegrationService', () => ({
-    setTaskbarOverlayNotification: vi.fn(),
-    setTrayIconNotification: vi.fn()
-}));
-
 type OverlayKind = 'select' | 'dialog' | 'popover' | 'menu' | 'sheet';
 
 function overlay(kind: OverlayKind, open: boolean): ReactNode {

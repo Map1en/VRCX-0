@@ -100,7 +100,7 @@ describe('user dialog friend directory', () => {
         expect(result.current.usr_far).not.toBe(liveFriend('usr_far'));
 
         act(() => {
-            useFriendRosterStore.getState().setRosterReady();
+            useFriendRosterStore.setState({ loadStatus: 'ready' });
         });
 
         expect(result.current.usr_far).toBe(liveFriend('usr_far'));

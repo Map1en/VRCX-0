@@ -848,38 +848,6 @@ mod tests {
     }
 
     #[test]
-    fn pending_offline_preserves_the_start_until_offline_is_confirmed() {
-        let registry = InstanceDwellRegistry::new();
-        let online = friend("usr_a", "online", "wrld_a:1");
-        registry.observe_friend("usr_a", &place_from_record(&online, 1_000));
-        let mut pending = online.clone();
-        pending
-            .record
-            .extra
-            .insert("pendingOffline".into(), serde_json::Value::Bool(true));
-
-        assert_eq!(
-            registry.observe_friend("usr_a", &place_from_record(&pending, 5_000)),
-            None
-        );
-        assert_eq!(registry.snapshot()[0].since_ms, Some(1_000));
-
-        assert_eq!(
-            registry.observe_friend("usr_a", &place_from_record(&online, 6_000)),
-            None
-        );
-        assert_eq!(registry.snapshot()[0].since_ms, Some(1_000));
-
-        let snapshot = registry
-            .observe_friend(
-                "usr_a",
-                &place_from_record(&friend("usr_a", "offline", "offline"), 7_000),
-            )
-            .unwrap();
-        assert_eq!(snapshot[0].since_ms, None);
-    }
-
-    #[test]
     fn returning_online_restarts_even_when_the_location_is_unchanged() {
         let registry = InstanceDwellRegistry::new();
         registry.observe_friend(

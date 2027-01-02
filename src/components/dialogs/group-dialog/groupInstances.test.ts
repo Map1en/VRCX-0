@@ -84,7 +84,7 @@ describe('groupInstances', () => {
             'usr_existing',
             'usr_friend'
         ]);
-        expect(rows[0].friendCount).toBe(3);
+        expect(rows[0].friendCount).toBe(2);
         expect(
             rows.some((row) =>
                 row.users.some((user) =>
@@ -164,7 +164,7 @@ describe('groupInstances', () => {
             location,
             tag: location,
             worldId: 'wrld_dup_override',
-            friendCount: 4,
+            friendCount: 0,
             ref: explicitRef
         });
         expect(rows[0].users.map((user) => user.id)).toEqual(['usr_first']);

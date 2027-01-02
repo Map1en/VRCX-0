@@ -81,8 +81,3 @@ export function removeShellMenuNotify(index: string): void {
     useShellStore.getState().removeNotify(index);
     syncShellNotificationDot();
 }
-
-export function clearShellMenuNotifications(): void {
-    useShellStore.getState().clearAllNotifications();
-    syncShellNotificationDot();
-}

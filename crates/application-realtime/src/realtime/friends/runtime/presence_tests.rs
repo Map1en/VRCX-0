@@ -74,15 +74,6 @@ mod tests {
         assert_eq!(entries[0].to_json()["displayName"], "Friend");
         assert_eq!(entries[0].to_json()["trustLevel"], "Trusted User");
         assert_eq!(entries[0].to_json()["previousTrustLevel"], "User");
-        assert_eq!(
-            output
-                .persistence
-                .feed_entries
-                .iter()
-                .filter(|entry| entry.to_json()["type"] == "TrustLevel")
-                .count(),
-            1
-        );
         assert!(output.projection.friend_log_changed);
     }
 

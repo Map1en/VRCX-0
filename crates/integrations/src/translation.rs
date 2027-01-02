@@ -146,7 +146,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn deepl_target_language_normalization_matches_frontend_rules() {
+    fn deepl_target_language_normalization_uses_supported_codes() {
         assert_eq!(normalize_deepl_target_language("en"), "EN-US");
         assert_eq!(normalize_deepl_target_language("en-GB"), "EN-US");
         assert_eq!(normalize_deepl_target_language("pt"), "PT-BR");

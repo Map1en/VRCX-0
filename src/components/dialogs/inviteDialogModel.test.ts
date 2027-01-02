@@ -199,7 +199,7 @@ describe('inviteDialogModel', () => {
                 groupedFavoriteFriendIdsByGroupKey: {},
                 localFriendFavoriteGroups: undefined,
                 localFriendFavorites: {
-                    'Group A': ['usr_online_display']
+                    1: ['usr_online_display']
                 },
                 friendsById
             })

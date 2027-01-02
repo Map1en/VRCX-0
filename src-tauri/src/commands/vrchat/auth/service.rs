@@ -122,19 +122,6 @@ pub async fn app__vrchat_auth_config_refresh(
 
 #[tauri::command]
 #[specta::specta]
-pub async fn app__vrchat_auth_current_user_get(
-    state: State<'_, AppState>,
-) -> Result<VrchatResponse, AppError> {
-    state
-        .runtime_host()
-        .vrchat_remote()
-        .current_user()
-        .await
-        .map_err(AppError::from)
-}
-
-#[tauri::command]
-#[specta::specta]
 pub async fn app__vrchat_auth_visits_get(
     state: State<'_, AppState>,
 ) -> Result<VrchatResponse, AppError> {

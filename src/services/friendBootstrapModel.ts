@@ -10,7 +10,6 @@ export type FriendBootstrapOptions = {
     endpoint?: string;
     websocket?: string;
     currentUserSnapshot?: CurrentUserFriendSnapshot | null;
-    preserveLoadedState?: boolean;
 };
 export type FriendBootstrapResult = {
     userId: string;

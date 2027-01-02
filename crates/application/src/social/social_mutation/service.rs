@@ -136,14 +136,6 @@ pub async fn cancel_friend_request(
     ))
 }
 
-pub async fn accept_friend_request(
-    deps: SocialMutationDeps<'_>,
-    input: SocialFriendRequestAcceptInput,
-) -> Result<SocialFriendMutationOutcome> {
-    let auth_scope = GATE.require_active(deps.auth_scope)?;
-    accept_friend_request_with_expected_scope(&deps, &auth_scope, input).await
-}
-
 async fn accept_friend_request_with_expected_scope(
     deps: &SocialMutationDeps<'_>,
     auth_scope: &RuntimeAuthScopeSnapshot,

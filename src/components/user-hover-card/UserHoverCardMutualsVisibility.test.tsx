@@ -88,8 +88,7 @@ describe('UserHoverCardContent mutual friends', () => {
             friendsById: {
                 usr_friend: {
                     id: 'usr_friend',
-                    displayName: 'Friend',
-                    stateBucket: 'offline'
+                    displayName: 'Friend'
                 }
             }
         });

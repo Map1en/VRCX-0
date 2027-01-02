@@ -447,7 +447,7 @@ fn activity_page_reranks_companions_when_the_order_changes() {
 }
 
 #[test]
-fn activity_page_counts_new_faces_against_the_previous_window() {
+fn activity_page_counts_only_never_seen_people_as_new_faces() {
     let (_dir, db) = test_db("activity-page-new-faces");
     write_locations(
         &db,

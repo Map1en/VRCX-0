@@ -31,7 +31,7 @@ describe('gameLogRepository', () => {
     beforeEach(() => {
         vi.stubEnv('TZ', 'America/Los_Angeles');
         commandMocks.sessionsQuery.mockReset();
-        commandMocks.sessionsQuery.mockResolvedValue({ sessions: [] });
+        commandMocks.sessionsQuery.mockResolvedValue([]);
         configMocks.getInt.mockReset();
         configMocks.getInt.mockResolvedValue(0);
         persistenceMocks.lookupGameLogDatabase.mockReset();

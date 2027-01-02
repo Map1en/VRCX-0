@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MUTUAL_GRAPH_LAYOUT_DEFAULTS } from '@/lib/mutual-friends/mutualFriendsSettings';
 import { useMutualFriendsSigmaLifecycle } from '@/lib/mutual-friends/useMutualFriendsSigmaLifecycle';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
+import { onlinePresence } from '@/test/presenceFixtures';
 
 import { useMutualFriendsPageState } from './useMutualFriendsPageState';
 
@@ -53,9 +54,9 @@ describe('mutual friends graph data dependencies', () => {
                 patch: {
                     id,
                     displayName: id,
-                    state: 'online',
                     status: 'active'
-                }
+                },
+                presence: { rev: 1, view: onlinePresence() }
             });
         }
     });
@@ -76,11 +77,8 @@ describe('mutual friends graph data dependencies', () => {
                 { userId: 'usr_outside', patch: { status: 'busy' } },
                 {
                     userId: 'usr_a',
-                    patch: {
-                        location: 'wrld_new:123',
-                        state: 'active',
-                        status: 'busy'
-                    }
+                    patch: { status: 'busy' },
+                    presence: { rev: 2, view: onlinePresence('wrld_new:123') }
                 }
             ])
         );
@@ -91,8 +89,7 @@ describe('mutual friends graph data dependencies', () => {
         );
         expect(result.current.selection.user).toMatchObject({
             id: 'usr_a',
-            location: 'wrld_new:123',
-            state: 'active',
+            $presence: onlinePresence('wrld_new:123'),
             status: 'busy'
         });
     });

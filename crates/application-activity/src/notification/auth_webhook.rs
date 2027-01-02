@@ -3,8 +3,7 @@ use vrcx_0_application_core::ConfigStore;
 
 use serde_json::{json, Value};
 use vrcx_0_application_core::{
-    BackendRuntimeMode, BackendRuntimePhase, BackendRuntimeSnapshot, RuntimeDiagnostics,
-    TaskStopToken, TaskSupervisor,
+    BackendRuntimeMode, RuntimeDiagnostics, TaskStopToken, TaskSupervisor,
 };
 
 use super::webhook::{discord_webhook_url_with_wait, wait_for_webhook_stop};
@@ -113,13 +112,6 @@ impl AuthWebhookEventKind {
             Self::ReloginFailed => "Automatic login failed",
         }
     }
-}
-
-pub fn auth_webhook_should_recover(snapshot: &BackendRuntimeSnapshot) -> bool {
-    snapshot.mode == BackendRuntimeMode::Background
-        && snapshot.phase == BackendRuntimePhase::Running
-        && snapshot.auth_status == vrcx_0_application_core::BackendRuntimeAuthStatus::Authenticated
-        && !snapshot.auth_user_id.trim().is_empty()
 }
 
 pub fn auth_webhook_is_enabled(config: &dyn ConfigStore) -> bool {

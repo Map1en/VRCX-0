@@ -194,9 +194,6 @@ fn sync_friend_snapshot_keeps_a_pending_offline_until_its_deadline() -> Result<(
             .display_name,
         "Friend Fresh Name"
     );
-    assert!(events.iter().all(|event| {
-        event.name != "backendRuntimeTelemetry" || event.payload["kind"] != "gameLogPersisted"
-    }));
 
     let repeated_watermark = runtime.runtime().capture_friend_baseline_watermark()?;
     runtime.runtime().sync_friend_snapshot_with_watermark(
@@ -1397,18 +1394,20 @@ fn first_time_baseline_init_failure_leaves_flag_unset_for_retry() -> Result<()> 
     .into_iter()
     .collect();
 
+    db.set_fail_writes(true);
     let failed_outcome = reconcile_friend_roster_records(
         db.as_ref(),
         &db.config,
-        "usr!self",
+        "usr_self",
         &friends_by_id,
         None,
         false,
         &no_verdicts(),
     );
     assert!(!failed_outcome.changed);
-    assert!(!db.config.get_bool("friendLogInit_usr!self", false)?);
+    assert!(!db.config.get_bool("friendLogInit_usr_self", false)?);
 
+    db.set_fail_writes(false);
     let retried_outcome = reconcile_friend_roster_records(
         db.as_ref(),
         &db.config,

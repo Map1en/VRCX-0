@@ -18,7 +18,6 @@ describe('friendListRows', () => {
             $trustLevel: 'Trusted',
             statusDescription: 'Working on avatars',
             status: 'active',
-            stateBucket: 'online',
             note: 'old note',
             memo: 'local memo'
         };

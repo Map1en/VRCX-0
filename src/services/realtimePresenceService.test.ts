@@ -54,7 +54,7 @@ describe('realtimePresenceService projection boundary', () => {
             }
         });
         useFeedLiveStore.getState().resetFeedLive();
-        useShellStore.getState().clearAllNotifications();
+        useShellStore.setState({ notifiedMenus: [] });
         resetVrcNotificationState();
 
         const { resetRealtimeRosterUpdates } =
@@ -386,7 +386,7 @@ describe('realtimePresenceService projection boundary', () => {
             seen: false,
             createdAt: '2026-05-15T00:00:00Z'
         });
-        useShellStore.getState().clearAllNotifications();
+        useShellStore.setState({ notifiedMenus: [] });
 
         await handleRealtimeNotificationProjection({
             generation: 7,
@@ -433,7 +433,7 @@ describe('realtimePresenceService projection boundary', () => {
             seen: true,
             createdAt: '2026-05-15T00:00:00Z'
         });
-        useShellStore.getState().clearAllNotifications();
+        useShellStore.setState({ notifiedMenus: [] });
 
         await handleRealtimeNotificationProjection({
             generation: 7,

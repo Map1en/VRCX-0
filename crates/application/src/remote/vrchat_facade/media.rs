@@ -6,10 +6,10 @@ use vrcx_0_vrchat_protocol::media::{
     file_delete_input, files_get_input, gallery_file_order_input, image_upload_input,
     inventory_bundle_consume_input, inventory_item_equip_input, inventory_item_update_input,
     inventory_items_get_input, inventory_slot_unequip_input, inventory_template_get_input,
-    print_delete_input, print_get_input, print_upload_input, prints_get_input, reward_redeem_input,
+    print_delete_input, print_get_input, prints_get_input, reward_redeem_input,
     sticker_upload_input, tagged_image_upload_input, user_inventory_item_get_input,
     EmojiUploadParams, InventoryItemUpdateRequest, InventoryListParams, MediaAssetUploadRequest,
-    MediaFileListParams, PrintUploadParams, ProfileDecorationEquipSlot,
+    MediaFileListParams, ProfileDecorationEquipSlot,
 };
 
 use crate::media::prepare_media_upload_request;
@@ -130,26 +130,6 @@ impl VrchatRemoteFacade {
         self.execute_media_upload(
             "app__vrchat_media_sticker_upload",
             "Uploading sticker.",
-            request,
-        )
-        .await
-    }
-
-    pub async fn upload_print(
-        &self,
-        image_data: String,
-        crop_white_border: bool,
-        params: PrintUploadParams,
-    ) -> Result<VrchatResponse> {
-        let request = print_upload_input(
-            VRCHAT_API_DEFAULT_ENDPOINT.into(),
-            image_data,
-            crop_white_border,
-            params,
-        )?;
-        self.execute_media_upload(
-            "app__vrchat_media_print_upload",
-            "Uploading print.",
             request,
         )
         .await

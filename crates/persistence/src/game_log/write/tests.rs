@@ -2,9 +2,8 @@ use std::path::PathBuf;
 
 use crate::database::DatabaseService;
 use crate::game_log::{
-    game_log_instance_delete, game_log_query, get_game_log_events, get_game_log_locations,
-    get_visit_span_at, previous_instance_event_rows_query, GameLogQuery, GameLogQueryOutput,
-    GameLogVisitSpan,
+    game_log_instance_delete, get_game_log_events, get_game_log_locations, get_visit_span_at,
+    previous_instance_event_rows_query, GameLogVisitSpan,
 };
 use crate::Error;
 use serde_json::json;
@@ -378,7 +377,7 @@ fn writes_core_rows_in_one_batch_and_keeps_deduplication() -> Result<(), Error> 
 }
 
 #[test]
-fn account_scoped_reads_include_shared_rows_and_machine_cursor_stays_global() -> Result<(), Error> {
+fn account_scoped_reads_include_shared_rows() -> Result<(), Error> {
     let test_db = test_db("store-gamelog-owner-scope")?;
     let db = &test_db.db;
 
@@ -453,27 +452,6 @@ fn account_scoped_reads_include_shared_rows_and_machine_cursor_stays_global() ->
     assert_eq!(tagged_rows[0], vec![json!("a"), json!("usr_a")]);
     assert_eq!(tagged_rows[1], vec![json!("b"), json!("usr_b")]);
 
-    let online_sessions = game_log_query(
-        db,
-        &OwnerId::new("usr_a"),
-        GameLogQuery::OnlineSessions {
-            from_date: String::new(),
-            to_date: String::new(),
-        },
-    )?;
-    let GameLogQueryOutput::OnlineSessions(sessions) = online_sessions else {
-        panic!("online session query returns online sessions");
-    };
-    assert_eq!(
-        sessions
-            .iter()
-            .map(|row| row.created_at.as_str())
-            .collect::<Vec<_>>(),
-        vec!["2026-05-14T05:00:00.000Z", "2026-05-14T06:00:00.000Z"]
-    );
-
-    let last = crate::game_log::get_last_game_log_location(db)?.unwrap();
-    assert_eq!(last.location, "wrld_b:1");
     Ok(())
 }
 
@@ -548,38 +526,6 @@ fn batch_write_rolls_back_when_one_core_insert_fails() -> Result<(), Error> {
     assert!(write_batch(&db, &OwnerId::new("usr_test"), &batch).is_err());
     let rows = db.execute("SELECT COUNT(*) FROM gamelog_location", &Default::default())?;
     assert_eq!(rows[0][0], serde_json::json!(0));
-    Ok(())
-}
-
-#[test]
-fn local_query_negative_limits_are_clamped_to_zero() -> Result<(), Error> {
-    let test_db = test_db("store-gamelog-negative-limit")?;
-    let db = &test_db.db;
-    insert_location(
-        db,
-        &GameLogLocationEntry {
-            created_at: "2026-05-14T08:00:00.000Z".into(),
-            location: "wrld_limit:1".into(),
-            world_id: "wrld_limit".into(),
-            world_name: "Limit".into(),
-            time: 0,
-            group_name: "".into(),
-        },
-    )?;
-
-    let result = game_log_query(
-        db,
-        &OwnerId::new("usr_test"),
-        GameLogQuery::RecentDatabase {
-            date_offset: "-365 day".into(),
-            max_table_size: Some(-1),
-        },
-    )?;
-
-    let GameLogQueryOutput::RecentDatabase(rows) = result else {
-        panic!("recent database query returns recent rows");
-    };
-    assert_eq!(rows.len(), 0);
     Ok(())
 }
 
@@ -852,53 +798,6 @@ fn deleting_an_instance_row_is_scoped_by_owner_location_and_event_ids() -> Resul
     assert_eq!(remaining.len(), 2);
     assert_eq!(crate::common::row_i64(&remaining[0], 0), other_location_id);
     assert_eq!(crate::common::row_i64(&remaining[1], 0), other_owner_id);
-    Ok(())
-}
-
-#[test]
-fn get_last_location_returns_latest_by_id() -> Result<(), Error> {
-    let test_db = test_db("store-gamelog-last-location")?;
-    let db = &test_db.db;
-
-    insert_location(
-        db,
-        &GameLogLocationEntry {
-            created_at: "2026-05-14T09:00:00.000Z".into(),
-            location: "wrld_a:1".into(),
-            world_id: "wrld_a".into(),
-            world_name: "A".into(),
-            time: 0,
-            group_name: "".into(),
-        },
-    )?;
-    insert_location(
-        db,
-        &GameLogLocationEntry {
-            created_at: "2026-05-14T10:00:00.000Z".into(),
-            location: "wrld_b:1".into(),
-            world_id: "wrld_b".into(),
-            world_name: "B".into(),
-            time: 0,
-            group_name: "".into(),
-        },
-    )?;
-    insert_location(
-        db,
-        &GameLogLocationEntry {
-            created_at: "2026-05-14T08:00:00.000Z".into(),
-            location: "wrld_c:1".into(),
-            world_id: "wrld_c".into(),
-            world_name: "C".into(),
-            time: 0,
-            group_name: "".into(),
-        },
-    )?;
-
-    let last = crate::game_log::get_last_game_log_location(db)?;
-    assert_eq!(
-        last.map(|entry| entry.location),
-        Some("wrld_c:1".to_string())
-    );
     Ok(())
 }
 

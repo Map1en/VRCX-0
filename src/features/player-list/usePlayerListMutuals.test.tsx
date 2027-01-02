@@ -84,9 +84,9 @@ beforeEach(() => {
     useFriendRosterStore.getState().setRosterSnapshot({
         currentUserId: 'usr_self',
         friendsById: {
-            usr_f1: { id: 'usr_f1', displayName: 'F1', stateBucket: 'offline' },
-            usr_f2: { id: 'usr_f2', displayName: 'F2', stateBucket: 'offline' },
-            usr_f3: { id: 'usr_f3', displayName: 'F3', stateBucket: 'offline' }
+            usr_f1: { id: 'usr_f1', displayName: 'F1' },
+            usr_f2: { id: 'usr_f2', displayName: 'F2' },
+            usr_f3: { id: 'usr_f3', displayName: 'F3' }
         }
     });
     mocks.getSnapshot.mockResolvedValue({

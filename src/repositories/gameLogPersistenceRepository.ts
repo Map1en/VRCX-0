@@ -13,7 +13,7 @@ import {
     DEFAULT_MAX_TABLE_SIZE,
     DEFAULT_SEARCH_LIMIT
 } from '@/shared/constants/settings';
-import { DAY_MS, MINUTE_MS } from '@/shared/constants/time';
+import { MINUTE_MS } from '@/shared/constants/time';
 import {
     hasGroupIdPrefix,
     hasWorldIdPrefix
@@ -171,38 +171,12 @@ function getCachedGameLogWorldName(worldId: string) {
 }
 
 const gameLog = {
-    async getGamelogDatabase(maxTableSize: number = DEFAULT_MAX_TABLE_SIZE) {
-        var date = new Date();
-        date.setDate(date.getDate() - 1);
-        var dateOffset = date.toJSON();
-        return queryGameLog('recentDatabase', {
-            dateOffset,
-            maxTableSize
-        });
-    },
-
     async addGamelogEventToDatabase(entry: GameLogEntry) {
         await addGameLogEntries('Event', [entry]);
     },
 
     async addGamelogExternalToDatabase(entry: GameLogEntry) {
         await addGameLogEntries('External', [entry]);
-    },
-
-    async getLastVisit(worldId: string, currentWorldMatch: boolean) {
-        return queryGameLog('lastVisit', { worldId, currentWorldMatch });
-    },
-
-    async getVisitCount(worldId: string) {
-        return queryGameLog('visitCount', { worldId });
-    },
-
-    async getTimeSpentInWorld(worldId: string) {
-        return queryGameLog('timeSpentInWorld', { worldId });
-    },
-
-    async getLastGroupVisit(groupId: string) {
-        return queryGameLog('lastGroupVisit', { groupId });
     },
 
     async getPreviousInstancesByGroupId(groupId: string) {
@@ -216,23 +190,8 @@ const gameLog = {
         return data;
     },
 
-    async getLastSeen(input: GameLogUserIdentity, inCurrentWorld: boolean) {
-        return queryGameLog('lastSeen', {
-            userId: input.id,
-            displayName: input.displayName,
-            inCurrentWorld
-        });
-    },
-
     async getJoinCount(input: GameLogUserIdentity) {
         return queryGameLog('joinCount', {
-            userId: input.id,
-            displayName: input.displayName
-        });
-    },
-
-    async getTimeSpent(input: GameLogUserIdentity) {
-        return queryGameLog('timeSpent', {
             userId: input.id,
             displayName: input.displayName
         });
@@ -457,93 +416,11 @@ const gameLog = {
         return players;
     },
 
-    async getLocationBeforeOrAt(createdAt: string) {
-        return queryGameLog('locationBeforeOrAt', { createdAt });
-    },
-
-    async getJoinLeaveEntriesForLocationRange(
-        location: string,
-        afterDate: string,
-        beforeDate: string
-    ) {
-        const rows = await queryGameLog('joinLeaveRange', {
-            location,
-            afterDate,
-            beforeDate
-        });
-        return rows;
-    },
-
     async getPlayerDetailFromInstance(location: string) {
         const rows = await queryGameLog('playerDetailFromInstance', {
             location
         });
         return rows;
-    },
-
-    async getPreviousDisplayNamesByUserId(ref: GameLogUserIdentity) {
-        var data = new Map<string, string>();
-        const rows = await queryGameLog('previousDisplayNamesByUserId', {
-            userId: ref.id
-        });
-        for (const row of rows) {
-            const displayName = normalizeGameLogIdentifier(row.displayName);
-            const createdAt = normalizeGameLogIdentifier(row.created_at);
-            if (ref.displayName !== displayName) {
-                data.set(displayName, createdAt);
-            }
-        }
-        return data;
-    },
-
-    async getGameLogInstancesTime() {
-        var instances = new Map<string, number>();
-        const rows = await queryGameLog('instanceTimes', {});
-        for (const dbRow of rows) {
-            var time = 0;
-            var location = dbRow.location;
-            if (dbRow.time) {
-                time = dbRow.time;
-            }
-            var ref = instances.get(location);
-            if (typeof ref !== 'undefined') {
-                time += ref;
-            }
-            instances.set(location, time);
-        }
-        return instances;
-    },
-
-    async getCurrentUserOnlineSessions(
-        fromDays: number = 0,
-        toDays: number = 0
-    ) {
-        const now = new Date();
-        const params: { fromDate?: string; toDate?: string } = {};
-
-        if (fromDays > 0) {
-            params.fromDate = new Date(
-                now.getTime() - fromDays * DAY_MS
-            ).toISOString();
-        }
-        if (toDays > 0) {
-            params.toDate = new Date(
-                now.getTime() - toDays * DAY_MS
-            ).toISOString();
-        }
-
-        const rows = await queryGameLog('onlineSessions', params);
-        return rows;
-    },
-
-    async getCurrentUserOnlineSessionsAfter(
-        afterCreatedAt: string,
-        inclusive: boolean = false
-    ) {
-        return queryGameLog('onlineSessionsAfter', {
-            afterCreatedAt,
-            inclusive
-        });
     },
 
     async getUserIdFromDisplayName(displayName: string) {

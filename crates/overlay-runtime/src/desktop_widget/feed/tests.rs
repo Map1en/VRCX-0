@@ -11,7 +11,7 @@ use super::{DesktopWidgetFeed, DesktopWidgetRow, DesktopWidgetRowPart, DesktopWi
 use crate::localization::{OverlayLocale, OverlayLocalizer};
 
 #[test]
-fn new_activity_appears_below_older_activity() {
+fn rows_are_stored_oldest_first() {
     let mut feed = DesktopWidgetFeed::default();
     feed.push(friend_online("usr_ada", "Ada"));
     feed.push(friend_online("usr_bob", "Bob"));

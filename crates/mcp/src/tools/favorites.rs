@@ -23,7 +23,7 @@ use super::common::{map_application_query_error, require_current_user_id, struct
 #[tool_router(router = favorites_tool_router, vis = "pub(crate)")]
 impl VrcxMcpServer {
     #[tool(
-        description = "[write·local] Add or remove a VRCX-0 LOCAL favorite for a world, friend, or avatar — local label only, no VRChat account change, no message to anyone; dry_run defaults to true. Use get_favorites to check duplicates first.",
+        description = "[write·local] Add or remove a VRCX-0 LOCAL favorite for a world, friend, or avatar — local label only, no VRChat account change, no message to anyone; dryRun defaults to true. Use get_favorites to check duplicates first.",
         annotations(read_only_hint = false)
     )]
     async fn favorite_local(
@@ -34,7 +34,7 @@ impl VrcxMcpServer {
     }
 
     #[tool(
-        description = "[write·account] Add a world, friend, or avatar favorite to the signed-in VRChat ACCOUNT (tags like worlds1, group_0, or avatars1 required). Changes the real account; subject to group capacity limits; dry_run defaults to true. Never invites or messages anyone. To change the group of an existing account favorite, use favorite_move.",
+        description = "[write·account] Add a world, friend, or avatar favorite to the signed-in VRChat ACCOUNT (tags like worlds1, group_0, or avatars1 required). Changes the real account; subject to group capacity limits; dryRun defaults to true. Never invites or messages anyone. To change the group of an existing account favorite, use favorite_move.",
         annotations(read_only_hint = false)
     )]
     async fn favorite_vrchat(
@@ -45,7 +45,7 @@ impl VrcxMcpServer {
     }
 
     #[tool(
-        description = "[write·account] Move up to 10 world, friend, or avatar favorites that are already on the signed-in VRChat ACCOUNT into one of its favorite groups, in a single call the user approves once. Put every favorite headed for the same group in one call; for more than 10, call again. Name the target group by its tag (worlds2, group_1, avatars3) or by the name the user gave it; check get_vrchat_favorites first. Each favorite's current group is looked up; ones already in the target or not on the account are skipped and reported. VRChat has no move call, so each favorite is removed and re-added; if re-adding fails it is restored to its original group. dry_run defaults to true and only previews. Never invites or messages anyone.",
+        description = "[write·account] Move up to 10 world, friend, or avatar favorites that are already on the signed-in VRChat ACCOUNT into one of its favorite groups, in a single call the user approves once. Put every favorite headed for the same group in one call; for more than 10, call again. Name the target group by its tag (worlds2, group_1, avatars3) or by the name the user gave it; check get_vrchat_favorites first. Each favorite's current group is looked up; ones already in the target or not on the account are skipped and reported. VRChat has no move call, so each favorite is removed and re-added; if re-adding fails it is restored to its original group. dryRun defaults to true and only previews. Never invites or messages anyone.",
         annotations(read_only_hint = false)
     )]
     async fn favorite_move(
@@ -654,7 +654,7 @@ fn favorites_summary(kind: FavoriteListKind, count: usize) -> String {
 
 fn vrchat_favorite_caveats(blocked_by_setting: bool) -> Vec<String> {
     let mut caveats = vec![
-        "This writes to the signed-in VRChat account only when dry_run is false.".into(),
+        "This writes to the signed-in VRChat account only when dryRun is false.".into(),
         "VRChat favorite groups have capacity limits and API failures are returned as-is.".into(),
     ];
     if blocked_by_setting {

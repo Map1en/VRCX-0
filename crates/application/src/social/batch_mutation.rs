@@ -12,7 +12,6 @@ use vrcx_0_application_core::{
     is_remote_mutation_request, AuthenticatedMutationContext, Error, Result,
 };
 use vrcx_0_contracts::vrchat_api::{VrchatRequest, VrchatScope};
-use vrcx_0_vrchat_protocol::groups::GroupMemberVisibility;
 
 pub const BATCH_MUTATION_MAX_ITEMS: usize = 1_000;
 const BATCH_REMOTE_MUTATION_INTERVAL: Duration = Duration::from_millis(250);
@@ -26,34 +25,10 @@ pub struct AvatarContentTagsBatchInput {
     pub content_tags: Vec<String>,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum GroupVisibility {
-    Visible,
-    Friends,
-    Hidden,
-}
-
-#[derive(Clone, Debug, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct GroupVisibilityBatchInput {
-    #[serde(default)]
-    pub group_ids: Vec<String>,
-    pub visibility: GroupVisibility,
-}
-
-#[derive(Clone, Debug, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct GroupLeaveBatchInput {
-    #[serde(default)]
-    pub group_ids: Vec<String>,
-}
-
 #[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum BatchMutationItemState {
     Updated,
-    Left,
     RolledBack,
     RollbackFailed,
     Failed,
@@ -89,13 +64,6 @@ pub trait BatchMutationActions: Send + Sync {
         avatar_id: &'a str,
         tags: &'a [String],
     ) -> BoxFuture<'a, Result<Value>>;
-    fn fetch_current_user_groups(&self) -> BoxFuture<'_, Result<Vec<Value>>>;
-    fn set_group_visibility<'a>(
-        &'a self,
-        group_id: &'a str,
-        visibility: GroupVisibility,
-    ) -> BoxFuture<'a, Result<()>>;
-    fn leave_group<'a>(&'a self, group_id: &'a str) -> BoxFuture<'a, Result<()>>;
     fn current_user_id(&self) -> &str;
 }
 
@@ -173,59 +141,6 @@ impl BatchMutationActions for VrchatBatchMutationActions<'_> {
         })
     }
 
-    fn fetch_current_user_groups(&self) -> BoxFuture<'_, Result<Vec<Value>>> {
-        Box::pin(async move {
-            let request = vrcx_0_vrchat_protocol::users::user_groups_get_input(
-                self.mutation.scope().endpoint.clone(),
-                self.mutation.scope().current_user_id.clone(),
-            )?
-            .1;
-            let payload = self
-                .execute_json(request, "group membership snapshot")
-                .await?;
-            Ok(payload.as_array().cloned().unwrap_or_default())
-        })
-    }
-
-    fn set_group_visibility<'a>(
-        &'a self,
-        group_id: &'a str,
-        visibility: GroupVisibility,
-    ) -> BoxFuture<'a, Result<()>> {
-        Box::pin(async move {
-            let visibility = match visibility {
-                GroupVisibility::Visible => GroupMemberVisibility::Visible,
-                GroupVisibility::Friends => GroupMemberVisibility::Friends,
-                GroupVisibility::Hidden => GroupMemberVisibility::Hidden,
-            };
-            let request = vrcx_0_vrchat_protocol::groups::member_props_set_input(
-                self.mutation.scope().endpoint.clone(),
-                group_id.to_string(),
-                self.mutation.scope().current_user_id.clone(),
-                vrcx_0_vrchat_protocol::groups::GroupMemberPatch {
-                    visibility: Some(visibility),
-                    ..vrcx_0_vrchat_protocol::groups::GroupMemberPatch::default()
-                },
-            )?
-            .2;
-            self.execute_json(request, "group visibility update")
-                .await?;
-            Ok(())
-        })
-    }
-
-    fn leave_group<'a>(&'a self, group_id: &'a str) -> BoxFuture<'a, Result<()>> {
-        Box::pin(async move {
-            let request = vrcx_0_vrchat_protocol::groups::leave_input(
-                self.mutation.scope().endpoint.clone(),
-                group_id.to_string(),
-            )?
-            .1;
-            self.execute_json(request, "group leave").await?;
-            Ok(())
-        })
-    }
-
     fn current_user_id(&self) -> &str {
         &self.mutation.scope().current_user_id
     }
@@ -235,7 +150,7 @@ pub async fn run_avatar_content_tags_batch(
     actions: &dyn BatchMutationActions,
     input: AvatarContentTagsBatchInput,
 ) -> Result<BatchMutationResult> {
-    let avatar_ids = normalize_entity_ids(input.avatar_ids, "avtr_")?;
+    let avatar_ids = normalize_avatar_ids(input.avatar_ids)?;
     let content_tags = normalize_content_tags(input.content_tags)?;
     let mut snapshots = Vec::with_capacity(avatar_ids.len());
     for (index, avatar_id) in avatar_ids.iter().enumerate() {
@@ -353,161 +268,15 @@ pub async fn run_avatar_content_tags_batch(
     })
 }
 
-pub async fn run_group_visibility_batch(
-    actions: &dyn BatchMutationActions,
-    input: GroupVisibilityBatchInput,
-) -> Result<BatchMutationResult> {
-    let group_ids = normalize_entity_ids(input.group_ids, "grp_")?;
-    let groups = match actions.fetch_current_user_groups().await {
-        Ok(groups) => groups,
-        Err(error) => return Ok(preflight_failure(&group_ids, 0, error.to_string())),
-    };
-    let mut snapshots = Vec::with_capacity(group_ids.len());
-    for (index, group_id) in group_ids.iter().enumerate() {
-        let Some(visibility) = groups
-            .iter()
-            .find(|group| group_id_from_value(group) == *group_id)
-            .map(group_visibility_from_value)
-        else {
-            return Ok(preflight_failure(
-                &group_ids,
-                index,
-                format!("Group {group_id} is not in the authenticated user's memberships."),
-            ));
-        };
-        snapshots.push(visibility);
-    }
-    let mut items = group_ids
-        .iter()
-        .map(|id| not_attempted(id))
-        .collect::<Vec<_>>();
-    let mut applied = Vec::new();
-    let mut failure = None;
-    for (index, group_id) in group_ids.iter().enumerate() {
-        match actions
-            .set_group_visibility(group_id, input.visibility)
-            .await
-        {
-            Ok(()) => {
-                items[index] = succeeded_item(group_id, BatchMutationItemState::Updated);
-                applied.push(index);
-            }
-            Err(error) => {
-                let message = error.to_string();
-                items[index] = failed_item(group_id, message.clone());
-                failure = Some(message);
-                break;
-            }
-        }
-    }
-
-    if let Some(last_error) = failure {
-        let applied_before_failure = applied.len();
-        let mut rolled_back = 0;
-        let mut rollback_failed = 0;
-        for index in applied.into_iter().rev() {
-            let group_id = &group_ids[index];
-            match actions
-                .set_group_visibility(group_id, snapshots[index])
-                .await
-            {
-                Ok(()) => {
-                    rolled_back += 1;
-                    items[index] = succeeded_item(group_id, BatchMutationItemState::RolledBack);
-                }
-                Err(error) => {
-                    rollback_failed += 1;
-                    items[index] = BatchMutationItemResult {
-                        id: group_id.clone(),
-                        state: BatchMutationItemState::RollbackFailed,
-                        message: error.to_string(),
-                        entity: None,
-                    };
-                }
-            }
-        }
-        return Ok(BatchMutationResult {
-            total: crate::wire_count(items.len()),
-            succeeded: 0,
-            failed: crate::wire_count(items.len()),
-            applied_before_failure: crate::wire_count(applied_before_failure),
-            rolled_back,
-            rollback_failed,
-            items,
-            last_error: Some(last_error),
-        });
-    }
-
-    Ok(BatchMutationResult {
-        total: crate::wire_count(items.len()),
-        succeeded: crate::wire_count(items.len()),
-        failed: 0,
-        applied_before_failure: crate::wire_count(items.len()),
-        rolled_back: 0,
-        rollback_failed: 0,
-        items,
-        last_error: None,
-    })
-}
-
-pub async fn run_group_leave_batch(
-    actions: &dyn BatchMutationActions,
-    input: GroupLeaveBatchInput,
-) -> Result<BatchMutationResult> {
-    let group_ids = normalize_entity_ids(input.group_ids, "grp_")?;
-    let memberships = match actions.fetch_current_user_groups().await {
-        Ok(groups) => groups,
-        Err(error) => return Ok(preflight_failure(&group_ids, 0, error.to_string())),
-    };
-    let membership_ids = memberships
-        .iter()
-        .map(group_id_from_value)
-        .filter(|id| !id.is_empty())
-        .collect::<HashSet<_>>();
-    let mut succeeded = 0usize;
-    let mut items = Vec::with_capacity(group_ids.len());
-    let mut last_error = None;
-    for group_id in &group_ids {
-        if !membership_ids.contains(group_id) {
-            let message =
-                format!("Group {group_id} is not in the authenticated user's memberships.");
-            last_error = Some(message.clone());
-            items.push(failed_item(group_id, message));
-            continue;
-        }
-        match actions.leave_group(group_id).await {
-            Ok(()) => {
-                succeeded += 1;
-                items.push(succeeded_item(group_id, BatchMutationItemState::Left));
-            }
-            Err(error) => {
-                let message = error.to_string();
-                last_error = Some(message.clone());
-                items.push(failed_item(group_id, message));
-            }
-        }
-    }
-    Ok(BatchMutationResult {
-        total: crate::wire_count(items.len()),
-        succeeded: crate::wire_count(succeeded),
-        failed: crate::wire_count(items.len() - succeeded),
-        applied_before_failure: crate::wire_count(succeeded),
-        rolled_back: 0,
-        rollback_failed: 0,
-        items,
-        last_error,
-    })
-}
-
-fn normalize_entity_ids(ids: Vec<String>, prefix: &str) -> Result<Vec<String>> {
+fn normalize_avatar_ids(ids: Vec<String>) -> Result<Vec<String>> {
     let mut seen = HashSet::new();
     let mut normalized = Vec::new();
     for id in ids {
         let id = id.trim().to_string();
-        if !id.starts_with(prefix) || id.len() == prefix.len() {
-            return Err(Error::Custom(format!(
-                "Batch mutation contains an invalid {prefix} entity id."
-            )));
+        if !id.starts_with("avtr_") || id.len() == "avtr_".len() {
+            return Err(Error::Custom(
+                "Batch mutation contains an invalid avtr_ entity id.".into(),
+            ));
         }
         if seen.insert(id.clone()) {
             normalized.push(id);
@@ -561,50 +330,6 @@ fn value_text(value: &Value, keys: &[&str]) -> String {
         .unwrap_or_default()
         .trim()
         .to_string()
-}
-
-fn group_id_from_value(value: &Value) -> String {
-    let nested = value.get("group").unwrap_or(&Value::Null);
-    for candidate in [
-        value_text(value, &["groupId", "group_id"]),
-        value_text(nested, &["id", "groupId", "group_id"]),
-        value_text(value, &["id"]),
-    ] {
-        if candidate.starts_with("grp_") {
-            return candidate;
-        }
-    }
-    String::new()
-}
-
-fn group_visibility_from_value(value: &Value) -> GroupVisibility {
-    let my_member = value
-        .get("myMember")
-        .or_else(|| value.get("my_member"))
-        .unwrap_or(&Value::Null);
-    let visibility = value_text(
-        value,
-        &["memberVisibility", "member_visibility", "visibility"],
-    );
-    let visibility = if visibility.is_empty() {
-        value_text(my_member, &["visibility"])
-    } else {
-        visibility
-    };
-    match visibility.as_str() {
-        "friends" => GroupVisibility::Friends,
-        "hidden" => GroupVisibility::Hidden,
-        _ => GroupVisibility::Visible,
-    }
-}
-
-#[cfg(test)]
-fn visibility_name(visibility: GroupVisibility) -> &'static str {
-    match visibility {
-        GroupVisibility::Visible => "visible",
-        GroupVisibility::Friends => "friends",
-        GroupVisibility::Hidden => "hidden",
-    }
 }
 
 fn not_attempted(id: &str) -> BatchMutationItemResult {

@@ -7,42 +7,25 @@ import { DEFAULT_DASHBOARD_ICON } from '@/shared/constants/dashboard';
 import { useDashboardStore } from '@/state/dashboardStore';
 
 let loadPromise: Promise<Dashboard[]> | null = null;
-let dashboardGeneration = 0;
 
 async function loadDashboards(): Promise<Dashboard[]> {
-    const generation = dashboardGeneration;
     const store = useDashboardStore.getState();
     store.setLoading();
 
     try {
         const dashboards = await dashboardRepository.getDashboards();
-        if (generation === dashboardGeneration) {
-            store.setDashboards(dashboards);
-        }
+        store.setDashboards(dashboards);
         return dashboards;
     } catch (error) {
-        if (generation === dashboardGeneration) {
-            const message =
-                error instanceof Error
-                    ? error.message
-                    : i18n.t(
-                          'view.dashboard.toast.failed_to_load_dashboard_configuration'
-                      );
-            store.setLoadFailed(message);
-        }
+        store.setLoadFailed(
+            error instanceof Error
+                ? error.message
+                : i18n.t(
+                      'view.dashboard.toast.failed_to_load_dashboard_configuration'
+                  )
+        );
         throw error;
     }
-}
-
-async function ensureLoadedForMutation(): Promise<number> {
-    const generation = dashboardGeneration;
-    await ensureDashboardsLoaded();
-    if (generation !== dashboardGeneration) {
-        throw new Error(
-            i18n.t('view.dashboard.error.changes_not_saved_after_reset')
-        );
-    }
-    return generation;
 }
 
 export async function ensureDashboardsLoaded(): Promise<Dashboard[]> {
@@ -52,12 +35,9 @@ export async function ensureDashboardsLoaded(): Promise<Dashboard[]> {
     }
 
     if (!loadPromise) {
-        const pending = loadDashboards().finally(() => {
-            if (loadPromise === pending) {
-                loadPromise = null;
-            }
+        loadPromise = loadDashboards().finally(() => {
+            loadPromise = null;
         });
-        loadPromise = pending;
     }
 
     return loadPromise;
@@ -66,7 +46,7 @@ export async function ensureDashboardsLoaded(): Promise<Dashboard[]> {
 export async function createDashboard(
     baseName = 'Dashboard'
 ): Promise<Dashboard> {
-    const generation = await ensureLoadedForMutation();
+    await ensureDashboardsLoaded();
 
     const nextDashboard = sanitizeDashboard({
         id: dashboardRepository.generateDashboardId(),
@@ -87,9 +67,7 @@ export async function createDashboard(
         ...useDashboardStore.getState().dashboards,
         nextDashboard
     ]);
-    if (generation === dashboardGeneration) {
-        useDashboardStore.getState().setDashboards(dashboards);
-    }
+    useDashboardStore.getState().setDashboards(dashboards);
 
     return nextDashboard;
 }
@@ -98,7 +76,7 @@ export async function updateDashboard(
     id: string,
     updates: Record<string, unknown> = {}
 ): Promise<Dashboard> {
-    const generation = await ensureLoadedForMutation();
+    await ensureDashboardsLoaded();
 
     const dashboards = useDashboardStore.getState().dashboards;
     const index = dashboards.findIndex((dashboard) => dashboard.id === id);
@@ -122,15 +100,13 @@ export async function updateDashboard(
     const savedDashboards =
         await dashboardRepository.saveDashboards(nextDashboards);
 
-    if (generation === dashboardGeneration) {
-        useDashboardStore.getState().setDashboards(savedDashboards);
-    }
+    useDashboardStore.getState().setDashboards(savedDashboards);
 
     return nextDashboard;
 }
 
 export async function deleteDashboard(id: string): Promise<void> {
-    const generation = await ensureLoadedForMutation();
+    await ensureDashboardsLoaded();
 
     const nextDashboards = useDashboardStore
         .getState()
@@ -138,15 +114,5 @@ export async function deleteDashboard(id: string): Promise<void> {
     const savedDashboards =
         await dashboardRepository.saveDashboards(nextDashboards);
 
-    if (generation === dashboardGeneration) {
-        useDashboardStore
-            .getState()
-            .setDashboardsAfterDelete(id, savedDashboards);
-    }
-}
-
-export function resetDashboardState(): void {
-    dashboardGeneration += 1;
-    loadPromise = null;
-    useDashboardStore.getState().reset();
+    useDashboardStore.getState().setDashboardsAfterDelete(id, savedDashboards);
 }

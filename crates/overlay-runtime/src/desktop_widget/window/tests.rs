@@ -11,7 +11,7 @@ use vrcx_0_host_desktop::desktop_widget_window::screen_work_areas;
 use windows_sys::Win32::Foundation::RECT;
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetWindowRect, IsWindow, SendMessageW, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
+    GetWindowRect, IsWindow, PostMessageW, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
 };
 
 use super::NativeDesktopWidgetWindows;
@@ -40,24 +40,9 @@ fn clicking_a_name_in_the_window_asks_the_app_to_open_that_user() {
     widget.runtime.set_enabled(true).unwrap();
     let handle = widget.window_handle();
     widget.runtime.ingest_delivery(delivery("Ada"));
-    std::thread::sleep(Duration::from_millis(200));
 
-    let scale = unsafe { GetDpiForWindow(handle as _) } as f32 / 96.0;
-    let x = (40.0 * scale) as isize;
-    let y = (18.0 * scale) as isize;
-    let point = (y << 16) | x;
-    unsafe {
-        SendMessageW(handle as _, WM_MOUSEMOVE, 0, point);
-        SendMessageW(handle as _, WM_LBUTTONDOWN, 1, point);
-        SendMessageW(handle as _, WM_LBUTTONUP, 0, point);
-    }
+    widget.assert_click_opens_user(18.0 * scale_of(handle), "usr_Ada");
 
-    assert_eq!(
-        widget.host.targets.lock().unwrap().clone(),
-        [DesktopWidgetTarget::User {
-            user_id: "usr_Ada".to_string()
-        }]
-    );
     widget.runtime.set_enabled(false).unwrap();
 }
 
@@ -68,24 +53,16 @@ fn switching_to_newest_at_the_bottom_redraws_the_open_window_right_away() {
     let handle = widget.window_handle();
     widget.runtime.ingest_delivery(delivery("Ada"));
     widget.runtime.ingest_delivery(delivery("Bob"));
-    std::thread::sleep(Duration::from_millis(200));
 
     widget
         .config
         .set_bool(DESKTOP_WIDGET_NEWEST_ON_TOP_CONFIG_KEY, false)
         .unwrap();
     widget.runtime.reload_settings();
-    std::thread::sleep(Duration::from_millis(200));
-    click(
-        handle,
-        (widget.bounds.height as f32) - 18.0 * scale_of(handle),
-    );
 
-    assert_eq!(
-        widget.host.targets.lock().unwrap().clone(),
-        [DesktopWidgetTarget::User {
-            user_id: "usr_Bob".to_string()
-        }]
+    widget.assert_click_opens_user(
+        (widget.bounds.height as f32) - 18.0 * scale_of(handle),
+        "usr_Bob",
     );
     widget.runtime.set_enabled(false).unwrap();
 }
@@ -99,9 +76,9 @@ fn click(handle: isize, y: f32) {
     let x = (40.0 * scale_of(handle)) as isize;
     let point = ((y as isize) << 16) | x;
     unsafe {
-        SendMessageW(handle as _, WM_MOUSEMOVE, 0, point);
-        SendMessageW(handle as _, WM_LBUTTONDOWN, 1, point);
-        SendMessageW(handle as _, WM_LBUTTONUP, 0, point);
+        PostMessageW(handle as _, WM_MOUSEMOVE, 0, point);
+        PostMessageW(handle as _, WM_LBUTTONDOWN, 1, point);
+        PostMessageW(handle as _, WM_LBUTTONUP, 0, point);
     }
 }
 
@@ -142,6 +119,20 @@ impl TestWidget {
             runtime,
             bounds,
         }
+    }
+
+    fn assert_click_opens_user(&self, y: f32, user_id: &str) {
+        click(self.window_handle(), y);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while self.host.targets.lock().unwrap().is_empty() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(
+            self.host.targets.lock().unwrap().clone(),
+            [DesktopWidgetTarget::User {
+                user_id: user_id.to_string()
+            }]
+        );
     }
 
     fn window_handle(&self) -> isize {

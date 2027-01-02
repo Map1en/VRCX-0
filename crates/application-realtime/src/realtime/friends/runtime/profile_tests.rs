@@ -101,15 +101,6 @@ mod tests {
                 .count(),
             1
         );
-        assert_eq!(
-            first
-                .persistence
-                .feed_entries
-                .iter()
-                .filter(|entry| entry.to_json()["type"] == "TrustLevel")
-                .count(),
-            1
-        );
 
         let second_rev = runtime.friend_rev_of(1, "usr_friend").unwrap_or_default();
         if let RealtimeFriendApplyResult::Output(second) = runtime

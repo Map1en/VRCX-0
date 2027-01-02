@@ -38,7 +38,7 @@ afterEach(() => {
 describe('useInstanceActivityData', () => {
     it('hides rows and dates from the previous query as soon as the target changes', async () => {
         repositoryMock.getAvailableDates
-            .mockResolvedValueOnce(['2026-07-01T10:00:00Z'])
+            .mockResolvedValueOnce([new Date(2026, 6, 1, 10).toISOString()])
             .mockImplementationOnce(() => new Promise(() => {}));
         repositoryMock.getInstanceActivityRows
             .mockResolvedValueOnce([firstRow])

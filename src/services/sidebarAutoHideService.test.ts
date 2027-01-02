@@ -26,11 +26,6 @@ vi.mock('@/platform/tauri/bindings', () => ({ commands: mocks }));
 vi.mock('@/platform/tauri/events', () => ({
     tauriEvents: { subscribe: mocks.subscribe }
 }));
-vi.mock('@/services/shellIntegrationService', () => ({
-    setTaskbarOverlayNotification: vi.fn(),
-    setTrayIconNotification: vi.fn()
-}));
-
 beforeEach(() => {
     vi.resetModules();
     vi.resetAllMocks();

@@ -23,8 +23,7 @@ pub use activity_filters::{
     NotificationActivityFilterProfiles, NotificationActivityFiltersSetInput,
 };
 pub use auth_webhook::{
-    auth_webhook_generic_payload, auth_webhook_is_enabled, auth_webhook_should_recover,
-    AuthWebhookEvent, AuthWebhookEventKind,
+    auth_webhook_generic_payload, auth_webhook_is_enabled, AuthWebhookEvent, AuthWebhookEventKind,
 };
 pub use auth_webhook::{AuthWebhookQueue, AuthWebhookQueueDeps};
 pub use generic_webhook::{filter_generic_webhook_payload, generic_webhook_payload};

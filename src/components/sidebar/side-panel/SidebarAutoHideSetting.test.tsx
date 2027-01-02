@@ -10,11 +10,6 @@ import { useSidebarAutoHideStore } from '@/state/sidebarAutoHideStore';
 
 import { SidebarAutoHideSetting } from './SidebarAutoHideSetting';
 
-vi.mock('@/services/shellIntegrationService', () => ({
-    setTaskbarOverlayNotification: vi.fn(),
-    setTrayIconNotification: vi.fn()
-}));
-
 let container: HTMLDivElement;
 let root: Root;
 

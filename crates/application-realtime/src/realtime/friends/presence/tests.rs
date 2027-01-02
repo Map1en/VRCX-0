@@ -6,8 +6,9 @@ use super::evidence::{Claim, Evidence, FriendEventKind, Source};
 use super::feed::{joining_feed, presence_feed};
 use super::model::{OnlineState, Phase, Stay};
 use super::reduce::{reduce, wake, Step, BASELINE_CONFLICT_WINDOW_MS};
-use super::view::presence_view;
+use super::view::{dwell_place, presence_view};
 use crate::realtime::runtime_types::PENDING_OFFLINE_DELAY_MS;
+use crate::InstanceDwellRegistry;
 
 const T: i64 = 1_800_000_000_000;
 const PLATFORM: &str = "standalonewindows";
@@ -791,4 +792,27 @@ fn views_expose_the_held_place_while_pending() {
         presence_view(&Phase::offline()),
         PresenceView::Offline { since_ms: None }
     );
+}
+
+#[test]
+fn pending_offline_keeps_the_dwell_start_until_offline_is_confirmed() {
+    let registry = InstanceDwellRegistry::new();
+    let held = online(inst("wrld_a:1"), 1_000);
+    registry.observe_friend("usr_a", &dwell_place(&held));
+    let pending = pending(held, LeaveTarget::Offline, 10_000);
+
+    assert_eq!(
+        registry.observe_friend("usr_a", &dwell_place(&pending)),
+        None
+    );
+    assert_eq!(registry.snapshot()[0].since_ms, Some(1_000));
+
+    let offline = Phase::Offline {
+        changed_ms: Some(10_000),
+        left_ms: Some(5_000),
+    };
+    let snapshot = registry
+        .observe_friend("usr_a", &dwell_place(&offline))
+        .unwrap();
+    assert_eq!(snapshot[0].since_ms, None);
 }

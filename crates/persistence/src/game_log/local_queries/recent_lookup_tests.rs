@@ -12,40 +12,6 @@ fn rejects_unknown_game_log_entry_kind() {
 }
 
 #[test]
-fn recent_database_sorts_across_tables_and_clamps_page_size() -> Result<(), crate::Error> {
-    let test_db = test_db("local-query-recent")?;
-    seed_fixture(&test_db.db)?;
-
-    let recent = rows(query(
-        &test_db.db,
-        "recentDatabase",
-        json!({
-            "dateOffset": "2026-05-14",
-            "maxTableSize": 2
-        }),
-    )?);
-
-    assert_eq!(
-        row_texts(&recent, "created_at"),
-        vec![
-            "2026-05-14T10:00:00Z".to_string(),
-            "2026-05-14T10:05:00Z".to_string(),
-        ]
-    );
-
-    let empty_page = rows(query(
-        &test_db.db,
-        "recentDatabase",
-        json!({
-            "dateOffset": "2026-05-14",
-            "maxTableSize": -1
-        }),
-    )?);
-    assert!(empty_page.is_empty());
-    Ok(())
-}
-
-#[test]
 fn lookup_rows_respects_filters_vip_and_limit() -> Result<(), crate::Error> {
     let test_db = test_db("local-query-lookup")?;
     seed_fixture(&test_db.db)?;
@@ -83,6 +49,13 @@ fn lookup_rows_respects_filters_vip_and_limit() -> Result<(), crate::Error> {
     )?);
     assert_eq!(limited.len(), 1);
     assert_eq!(limited[0]["created_at"], "2026-05-14T10:05:00Z");
+
+    let negative_limit = rows(query(
+        &test_db.db,
+        "lookupRows",
+        json!({ "filters": ["OnPlayerJoined"], "maxEntries": -1 }),
+    )?);
+    assert!(negative_limit.is_empty());
     Ok(())
 }
 

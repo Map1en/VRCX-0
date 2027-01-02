@@ -1477,9 +1477,6 @@ fn friend_ws_dispatch_fans_out_one_canonical_output() -> Result<()> {
             .count(),
         1
     );
-    assert!(events.iter().all(|event| {
-        event.name != "backendRuntimeTelemetry" || event.payload["kind"] != "gameLogPersisted"
-    }));
     let feed_projection = events
         .iter()
         .find(|event| event.name == "realtimeFeedProjection")

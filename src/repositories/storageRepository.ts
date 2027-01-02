@@ -1,5 +1,4 @@
 import { commands } from '@/platform/tauri/bindings';
-import { safeJsonParse } from '@/shared/utils/json';
 
 import { asString, safeJsonStringify } from './baseRepository';
 
@@ -29,12 +28,6 @@ export class StorageRepository {
 
     async get(key: string, defaultValue: string | null = null) {
         return this.getString(key, defaultValue);
-    }
-
-    async getJson<T = unknown>(key: string, defaultValue: T | null = null) {
-        const value = await this.getString(key, null);
-        const parsed = safeJsonParse(value) as T | null;
-        return parsed ?? defaultValue;
     }
 
     async setString(key: string, value: string) {

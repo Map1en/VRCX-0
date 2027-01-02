@@ -184,7 +184,7 @@ describe('previousInstancesRows', () => {
         );
     });
 
-    it('derives the selected visit window from its closed grouped duration', () => {
+    it('ends the selected visit window at the last event of the grouped visit', () => {
         expect(
             previousInstanceVisitWindow({
                 created_at: '2026-08-28T01:23:00.000Z',

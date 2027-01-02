@@ -57,41 +57,10 @@ pub(crate) fn object_field_string(value: &Value, keys: &[&str]) -> String {
     String::new()
 }
 
-pub(crate) fn object_field_optional_string(value: &Value, keys: &[&str]) -> Value {
-    for key in keys {
-        if let Some(field) = object_field(value, key) {
-            return match field {
-                Value::Null => Value::Null,
-                Value::String(value) => Value::String(value.clone()),
-                other => Value::String(other.to_string()),
-            };
-        }
-    }
-    Value::Null
-}
-
 pub(crate) fn object_field_bool(value: &Value, key: &str) -> bool {
     object_field(value, key)
         .and_then(Value::as_bool)
         .unwrap_or(false)
-}
-
-fn is_json_value_truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(value) => *value,
-        Value::Number(value) => value.as_f64().is_some_and(|number| number != 0.0),
-        Value::String(value) => !value.is_empty(),
-        Value::Array(_) | Value::Object(_) => true,
-    }
-}
-
-pub(crate) fn object_field_json(value: &Value, key: &str, fallback: Value) -> String {
-    object_field(value, key)
-        .filter(|value| is_json_value_truthy(value))
-        .cloned()
-        .unwrap_or(fallback)
-        .to_string()
 }
 
 pub(crate) fn affected_count(count: i64) -> u64 {

@@ -7,11 +7,10 @@ pub use inventory_collect::{
     InventoryItemsCollectOutput,
 };
 pub use media_upload::{
-    prepare_media_upload_request, require_prepared_image_data, upload_legacy_entity_image,
-    LegacyEntityImageKind, LegacyEntityImageUploadInput, LegacyMediaUploadDeps,
-    LegacyMediaUploadFuture, LegacyMediaUploadGate, LegacyMediaUploadGateFuture,
-    LegacyMediaUploadPort, LegacyMediaUploadRequest, LegacyMediaUploadResult,
-    MediaUploadPreprocessor,
+    prepare_media_upload_request, upload_legacy_entity_image, LegacyEntityImageKind,
+    LegacyEntityImageUploadInput, LegacyMediaUploadDeps, LegacyMediaUploadFuture,
+    LegacyMediaUploadGate, LegacyMediaUploadGateFuture, LegacyMediaUploadPort,
+    LegacyMediaUploadRequest, LegacyMediaUploadResult, MediaUploadPreprocessor,
 };
 pub use screenshot_favorites::{
     ScreenshotFavorite, ScreenshotFavoriteStore, ScreenshotFavorites, ScreenshotFingerprint,

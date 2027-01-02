@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use compact_str::CompactString;
 use rmcp::handler::server::wrapper::Parameters;
@@ -45,7 +45,9 @@ impl VrcxMcpServer {
                     })
             })
             .collect::<Vec<_>>();
-        structured_result(build_online_friends_output(friends, input))
+        structured_result(build_online_friends_output(friends, input, |world_id| {
+            self.runtime.world_lookup.cached_name(world_id)
+        }))
     }
 }
 
@@ -63,6 +65,7 @@ pub(super) fn presence_location_and_platform(
 fn build_online_friends_output(
     friends: Vec<(FriendRecord, PresenceView)>,
     input: OnlineFriendsParams,
+    world_name: impl Fn(&str) -> Option<String>,
 ) -> OnlineFriendsOutput {
     let states = input
         .states
@@ -73,6 +76,7 @@ fn build_online_friends_output(
         .filter(|value| !value.is_empty())
         .collect::<HashSet<_>>();
     let include_location = input.include_location.unwrap_or(true);
+    let mut world_names = HashMap::<String, String>::new();
 
     let mut rows = friends
         .into_iter()
@@ -80,20 +84,18 @@ fn build_online_friends_output(
         .map(|(friend, view)| {
             let (parsed, platform) = presence_location_and_platform(&view, &friend);
             let display_name = friend.display_name_or_id();
-            let world_name = friend
-                .extra
-                .get("worldName")
-                .or_else(|| friend.extra.get("world_name"))
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_string();
             OnlineFriendRow {
                 user_id: friend.id,
                 display_name,
                 state: view.section().as_str().into(),
                 location: include_location.then_some(parsed.tag.clone()),
+                world_name: include_location.then(|| {
+                    world_names
+                        .entry(parsed.world_id.clone())
+                        .or_insert_with_key(|world_id| world_name(world_id).unwrap_or_default())
+                        .clone()
+                }),
                 world_id: include_location.then_some(parsed.world_id),
-                world_name: include_location.then_some(world_name),
                 instance_access_type: include_location
                     .then_some(normalize_access_bucket(&parsed.access_type)),
                 status: friend.status,

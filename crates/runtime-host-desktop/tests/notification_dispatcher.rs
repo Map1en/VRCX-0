@@ -2,16 +2,12 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use vrcx_0_application_activity::notification::{
-    auth_webhook_generic_payload, auth_webhook_is_enabled, auth_webhook_should_recover,
-    AuthWebhookEvent, AuthWebhookEventKind,
+    auth_webhook_generic_payload, auth_webhook_is_enabled, AuthWebhookEvent, AuthWebhookEventKind,
 };
 use vrcx_0_application_activity::{
     ActivityActorRelation, ActivityCategory, ActivityContent, ActivityDelivery, ActivityEntry,
 };
-use vrcx_0_application_core::{
-    BackendRuntimeAuthStatus, BackendRuntimeGameLogStatus, BackendRuntimeMode, BackendRuntimePhase,
-    BackendRuntimeProcessStatus, BackendRuntimeSnapshot, ConfigStore,
-};
+use vrcx_0_application_core::{BackendRuntimeMode, ConfigStore};
 use vrcx_0_core::OwnerId;
 use vrcx_0_outbound_adapters::LocalConfigStore;
 use vrcx_0_persistence::DatabaseService;
@@ -220,46 +216,6 @@ fn auth_webhook_payload_uses_fixed_safe_fields() {
     assert!(!serialized.contains("password"));
     assert!(!serialized.contains("token"));
     assert!(!serialized.contains("cookie"));
-}
-
-#[test]
-fn auth_webhook_recovery_only_targets_authenticated_background_sessions() {
-    assert!(auth_webhook_should_recover(&backend_snapshot(
-        BackendRuntimeMode::Background,
-        BackendRuntimePhase::Running,
-        "usr_1"
-    )));
-    assert!(!auth_webhook_should_recover(&backend_snapshot(
-        BackendRuntimeMode::Foreground,
-        BackendRuntimePhase::Running,
-        "usr_1"
-    )));
-    assert!(!auth_webhook_should_recover(&backend_snapshot(
-        BackendRuntimeMode::Background,
-        BackendRuntimePhase::Running,
-        ""
-    )));
-}
-
-fn backend_snapshot(
-    mode: BackendRuntimeMode,
-    phase: BackendRuntimePhase,
-    auth_user_id: &str,
-) -> BackendRuntimeSnapshot {
-    BackendRuntimeSnapshot {
-        mode,
-        phase,
-        auth_status: BackendRuntimeAuthStatus::Authenticated,
-        auth_user_id: auth_user_id.into(),
-        auth_display_name: "Pizza".into(),
-        ws_status: vrcx_0_core::realtime::RealtimeWsStatus::AuthFailure,
-        game_log_status: BackendRuntimeGameLogStatus::Idle,
-        process_status: BackendRuntimeProcessStatus::Unknown,
-        game_log_persisted_count: 0,
-        last_error: None,
-        updated_at: "2026-07-03T08:30:00.000Z".into(),
-        friend_profile_load: vrcx_0_application_core::FriendProfileLoadStatusPayload::default(),
-    }
 }
 
 #[test]

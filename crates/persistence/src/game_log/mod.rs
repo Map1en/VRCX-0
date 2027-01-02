@@ -17,7 +17,7 @@ pub use query::{
     game_log_location_table_exists, get_game_log_events, get_game_log_externals,
     get_game_log_join_leave, get_game_log_locations, get_join_leave_entries_for_location_range,
     get_join_leave_entries_for_location_range_unscoped, get_last_game_log_date,
-    get_last_game_log_location, get_location_before_or_at, get_previous_instances_by_group_id,
+    get_location_before_or_at, get_previous_instances_by_group_id,
     get_previous_instances_by_world_id, get_session_events_for_range,
     get_session_location_segments, get_session_location_segments_by_date_range,
     get_session_player_duration_rows, get_user_id_from_display_name, get_visit_span_at,

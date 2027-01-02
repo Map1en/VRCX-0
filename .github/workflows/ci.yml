@@ -259,7 +259,7 @@ jobs:
                     - label: Windows
                       os: windows-latest
                       cache_key: ci-test-windows-x86_64
-                      rust_test_args: ''
+                      rust_test_args: --features vrcx-0-overlay-runtime/steamvr-overlay,vrcx-0-overlay-runtime/openxr-overlay
                     - label: macOS
                       os: macos-latest
                       cache_key: ci-test-macos-aarch64

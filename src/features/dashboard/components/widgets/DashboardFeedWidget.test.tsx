@@ -263,21 +263,21 @@ describe('DashboardFeedWidget', () => {
                 {
                     id: 'feed-1',
                     type: 'Online',
-                    created_at: '2026-08-12T11:37:00.000Z',
+                    created_at: new Date(2026, 7, 12, 11, 37).toISOString(),
                     userId: 'usr_one',
                     displayName: 'One'
                 },
                 {
                     id: 'feed-2',
                     type: 'Offline',
-                    created_at: '2026-08-12T10:30:00.000Z',
+                    created_at: new Date(2026, 7, 12, 10, 30).toISOString(),
                     userId: 'usr_two',
                     displayName: 'Two'
                 },
                 {
                     id: 'feed-3',
                     type: 'Online',
-                    created_at: '2026-08-11T09:00:00.000Z',
+                    created_at: new Date(2026, 7, 11, 9).toISOString(),
                     userId: 'usr_three',
                     displayName: 'Three'
                 }

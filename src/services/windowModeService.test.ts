@@ -23,11 +23,6 @@ vi.mock('@/platform/tauri/client', () => ({
     }
 }));
 
-vi.mock('@/services/shellIntegrationService', () => ({
-    setTaskbarOverlayNotification: vi.fn(),
-    setTrayIconNotification: vi.fn()
-}));
-
 vi.mock('./sidebarAutoHideService', () => ({
     suspendSidebarAutoHide: mocks.suspendSidebarAutoHide
 }));

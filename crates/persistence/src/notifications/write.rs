@@ -2,9 +2,8 @@ use serde_json::Value;
 
 use crate::common::{
     affected_count, bool_field, delete_by_key_sql, insert_or_ignore_sql, insert_or_replace_sql,
-    json_string, normalize_text, now_iso, object_field, object_field_bool, object_field_json,
-    object_field_optional_string, object_field_string, update_by_key_sql, DbParams, DbWriteTarget,
-    ParamsBuilder,
+    json_string, normalize_text, now_iso, object_field, object_field_bool, object_field_string,
+    update_by_key_sql, DbParams, DbWriteTarget, ParamsBuilder,
 };
 use crate::database::{DatabaseService, DatabaseWriteTransaction};
 use crate::realtime::{ensure_realtime_tables, normalize_user_table_prefix};
@@ -14,7 +13,7 @@ use vrcx_0_contracts::realtime::{NotificationExpiration, NotificationV2Update};
 use vrcx_0_core::json::JsonExt;
 use vrcx_0_core::text::first_non_empty;
 
-use super::schema::{NOTIFICATION_V1_COLUMNS, NOTIFICATION_V2_COLUMNS};
+use super::schema::NOTIFICATION_V1_COLUMNS;
 
 pub fn notification_add_v1(
     db: &DatabaseService,
@@ -161,107 +160,6 @@ pub fn notification_friend_requests_sync(
         }
         Ok(())
     })
-}
-
-pub fn notification_add_v2(
-    db: &DatabaseService,
-    user_id: String,
-    notification: Value,
-) -> Result<(), Error> {
-    let user_prefix = normalize_user_table_prefix(&user_id)?;
-    ensure_realtime_tables(db, &user_prefix)?;
-    let id = normalize_text(object_field_string(&notification, &["id"]));
-    if id.is_empty() {
-        return Ok(());
-    }
-
-    let table = format!("{user_prefix}_notifications_v2");
-    let insert = insert_or_replace_sql(&table, NOTIFICATION_V2_COLUMNS).replacen(
-        "INSERT OR REPLACE",
-        "INSERT",
-        1,
-    );
-    let updates = NOTIFICATION_V2_COLUMNS
-        .iter()
-        .filter(|column| **column != "id" && **column != "seen")
-        .map(|column| format!("{column} = excluded.{column}"))
-        .chain(std::iter::once(format!(
-            "seen = MAX({table}.seen, excluded.seen)"
-        )))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let sql = format!("{insert} ON CONFLICT(id) DO UPDATE SET {updates}");
-    db.execute_non_query(
-        &sql,
-        &ParamsBuilder::new()
-            .set("id", id)
-            .set(
-                "created_at",
-                object_field_optional_string(&notification, &["createdAt", "created_at"]),
-            )
-            .set(
-                "updated_at",
-                object_field_optional_string(&notification, &["updatedAt", "updated_at"]),
-            )
-            .set(
-                "expires_at",
-                object_field_optional_string(&notification, &["expiresAt", "expires_at"]),
-            )
-            .set(
-                "type",
-                object_field_optional_string(&notification, &["type"]),
-            )
-            .set(
-                "link",
-                object_field_optional_string(&notification, &["link"]),
-            )
-            .set(
-                "link_text",
-                object_field_optional_string(&notification, &["linkText", "link_text"]),
-            )
-            .set(
-                "message",
-                object_field_optional_string(&notification, &["message"]),
-            )
-            .set(
-                "title",
-                object_field_optional_string(&notification, &["title"]),
-            )
-            .set(
-                "image_url",
-                object_field_optional_string(&notification, &["imageUrl", "image_url"]),
-            )
-            .set(
-                "seen",
-                if object_field_bool(&notification, "seen") {
-                    1
-                } else {
-                    0
-                },
-            )
-            .set(
-                "sender_user_id",
-                object_field_optional_string(&notification, &["senderUserId", "sender_user_id"]),
-            )
-            .set(
-                "sender_username",
-                object_field_optional_string(&notification, &["senderUsername", "sender_username"]),
-            )
-            .set(
-                "data",
-                object_field_json(&notification, "data", Value::Object(Default::default())),
-            )
-            .set(
-                "responses",
-                object_field_json(&notification, "responses", Value::Array(Vec::new())),
-            )
-            .set(
-                "details",
-                object_field_json(&notification, "details", Value::Object(Default::default())),
-            )
-            .build(),
-    )?;
-    Ok(())
 }
 
 pub fn notification_v2_expire(

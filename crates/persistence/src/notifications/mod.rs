@@ -17,10 +17,22 @@ pub(crate) use write::{
     upsert_notification_v1, upsert_notification_v2,
 };
 pub use write::{
-    notification_add_v1, notification_add_v2, notification_delete, notification_expire,
+    notification_add_v1, notification_delete, notification_expire,
     notification_friend_requests_sync, notification_mark_read_bulk, notification_update_expired,
     notification_v2_expire, notification_v2_mark_seen, NotificationRead,
 };
 
 #[cfg(test)]
 mod query_integration_tests;
+
+#[cfg(test)]
+fn seed_notification_v2(
+    db: &crate::DatabaseService,
+    user_id: &str,
+    notification: serde_json::Value,
+) -> Result<(), crate::Error> {
+    let user_prefix = crate::realtime::normalize_user_table_prefix(user_id)?;
+    crate::realtime::ensure_realtime_tables(db, &user_prefix)?;
+    db.write_transaction(|tx| upsert_notification_v2(tx, &user_prefix, &notification))?;
+    Ok(())
+}

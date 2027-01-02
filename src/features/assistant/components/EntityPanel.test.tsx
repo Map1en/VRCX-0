@@ -37,11 +37,11 @@ vi.mock('@/components/user-hover-card/UserHoverCardContent', async () => {
             seed
         }: {
             userId: string;
-            seed?: { stateBucket?: unknown } | null;
+            seed?: object | null;
         }) =>
             React.createElement('div', {
                 'data-user-id': userId,
-                'data-seed-state': String(seed?.stateBucket ?? '')
+                'data-has-seed': String(Boolean(seed))
             })
     };
 });
@@ -84,6 +84,6 @@ describe('EntityPanel', () => {
         const html = renderToStaticMarkup(<EntityPanel />);
 
         expect(html).toContain('data-user-id="usr_friend"');
-        expect(html).toContain('data-seed-state=""');
+        expect(html).toContain('data-has-seed="false"');
     });
 });
