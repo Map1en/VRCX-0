@@ -6572,6 +6572,8 @@
             "screenshot_resolution": "螢幕截圖解析度",
             "picture_sort_by_date": "依據日期將圖片分類到資料夾中",
             "disable_discord_presence": "停用 Discord 遊戲狀態",
+            "load_failed_hint": "請檢查 config.json 後重試。在能正常讀取之前無法儲存，以免覆寫原有設定。",
+            "open_config_folder": "開啟資料夾",
             "vrchat_docs": "VRChat 文件",
             "cancel": "取消",
             "save": "儲存"

@@ -6490,6 +6490,8 @@
             "screenshot_resolution": "스크린샷 해상도",
             "picture_sort_by_date": "사진을 날짜별 폴더로 정리",
             "disable_discord_presence": "디스코드 연동 (Rich Presence) 끄기",
+            "load_failed_hint": "config.json을 확인한 뒤 재시도하세요. 기존 설정을 덮어쓰지 않도록, 파일을 읽을 수 있을 때까지 저장할 수 없습니다.",
+            "open_config_folder": "폴더 열기",
             "vrchat_docs": "VRChat 문서",
             "cancel": "취소",
             "save": "저장",

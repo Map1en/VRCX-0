@@ -6601,6 +6601,8 @@
             "screenshot_resolution": "Screenshot Resolution",
             "picture_sort_by_date": "Sort pictures into folders by date",
             "disable_discord_presence": "Disable Discord Rich Presence",
+            "load_failed_hint": "Check config.json, then retry. Saving is disabled until it can be read, so your existing settings aren't overwritten.",
+            "open_config_folder": "Open Folder",
             "vrchat_docs": "VRChat Docs",
             "cancel": "Cancel",
             "save": "Save"

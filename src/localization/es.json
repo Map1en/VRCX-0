@@ -6537,6 +6537,8 @@
             "screenshot_resolution": "Resolución de captura de pantalla",
             "picture_sort_by_date": "Ordenar imágenes en carpetas por fecha",
             "disable_discord_presence": "Deshabilitar Rich Presence de Discord",
+            "load_failed_hint": "Revisa config.json y vuelve a intentarlo. No podrás guardar hasta que se pueda leer, para no sobrescribir tu configuración actual.",
+            "open_config_folder": "Abrir carpeta",
             "vrchat_docs": "Documentación de VRChat",
             "cancel": "Cancelar",
             "save": "Guardar"

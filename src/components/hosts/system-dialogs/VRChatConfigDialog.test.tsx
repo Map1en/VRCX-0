@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {
+    act,
     cleanup,
     fireEvent,
     render,
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
     confirm: vi.fn(),
     deleteAllCache: vi.fn(),
     getCacheSize: vi.fn(),
+    openDataFolder: vi.fn(),
     readConfig: vi.fn()
 }));
 
@@ -42,6 +44,7 @@ vi.mock('@/services/toastService', () => ({
 
 vi.mock('@/platform/tauri/bindings', () => ({
     commands: {
+        appOpenVrcAppDataFolder: mocks.openDataFolder,
         assetBundleDeleteAllCache: mocks.deleteAllCache,
         assetBundleGetCacheSize: mocks.getCacheSize
     }
@@ -69,6 +72,7 @@ describe('VRChatConfigDialog cache cleanup', () => {
         mocks.confirm.mockResolvedValue({ ok: true, reason: 'ok' });
         mocks.getCacheSize.mockResolvedValue(45 * 1024 ** 3);
         mocks.deleteAllCache.mockResolvedValue(undefined);
+        mocks.openDataFolder.mockResolvedValue(true);
         mocks.readConfig.mockResolvedValue('{}');
     });
 
@@ -108,21 +112,75 @@ describe('VRChatConfigDialog cache cleanup', () => {
         expect(mocks.confirm).toHaveBeenCalled();
     });
 
-    it('does not allow saving over a configuration that could not be read', async () => {
-        mocks.readConfig.mockRejectedValue(new Error('Invalid VRChat config'));
+    it('explains a broken configuration until the user fixes the file', async () => {
+        const detail =
+            'Invalid VRChat config JSON: trailing comma at line 4 column 1';
+        mocks.readConfig.mockRejectedValueOnce(new Error(detail));
         render(<VRChatConfigDialog open onOpenChange={vi.fn()} />);
 
-        await waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
-        await waitFor(() =>
-            expect(
-                screen.getByRole('button', {
-                    name: 'dialog.config_json.delete_cache'
-                })
-            ).toHaveProperty('disabled', false)
-        );
-
+        const alert = await screen.findByRole('alert');
+        expect(alert.textContent).toContain(detail);
+        const retry = screen.getByRole('button', {
+            name: 'common.action.retry'
+        });
+        await waitFor(() => expect(retry).toHaveProperty('disabled', false));
         expect(
             screen.getByRole('button', { name: 'dialog.config_json.save' })
         ).toHaveProperty('disabled', true);
+        expect(
+            screen.queryByRole('button', {
+                name: 'dialog.config_json.sweep_cache'
+            })
+        ).toBeNull();
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'dialog.config_json.open_config_folder'
+            })
+        );
+        expect(mocks.openDataFolder).toHaveBeenCalled();
+
+        fireEvent.click(retry);
+
+        await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'dialog.config_json.save' })
+            ).toHaveProperty('disabled', false)
+        );
+        expect(
+            screen.getByRole('button', {
+                name: 'dialog.config_json.sweep_cache'
+            })
+        ).toBeTruthy();
+    });
+
+    it('keeps saving disabled while a reopened dialog is still loading', async () => {
+        const save = () =>
+            screen.getByRole('button', { name: 'dialog.config_json.save' });
+        const dialog = (open: boolean) => (
+            <VRChatConfigDialog open={open} onOpenChange={vi.fn()} />
+        );
+        const { rerender } = render(dialog(true));
+        await waitFor(() => expect(save()).toHaveProperty('disabled', false));
+
+        let finishRefresh: (size: number) => void = () => {};
+        mocks.getCacheSize
+            .mockReturnValueOnce(
+                new Promise<number>((resolve) => {
+                    finishRefresh = resolve;
+                })
+            )
+            .mockReturnValueOnce(new Promise<number>(() => {}));
+        const refresh = screen.getByRole('button', {
+            name: 'dialog.config_json.refresh'
+        });
+        fireEvent.click(refresh);
+        rerender(dialog(false));
+        rerender(dialog(true));
+        await act(async () => finishRefresh(1024 ** 3));
+
+        expect(mocks.readConfig).toHaveBeenCalledTimes(2);
+        expect(save()).toHaveProperty('disabled', true);
     });
 });

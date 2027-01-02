@@ -6530,6 +6530,8 @@
             "screenshot_resolution": "Rozlišení snímků obrazovky",
             "picture_sort_by_date": "Třídit obrázky do složek podle data",
             "disable_discord_presence": "Zakázat Discord Rich Presence",
+            "load_failed_hint": "Zkontrolujte config.json a zkuste to znovu. Dokud soubor nepůjde načíst, ukládání je vypnuté, aby se nepřepsalo vaše stávající nastavení.",
+            "open_config_folder": "Otevřít složku",
             "vrchat_docs": "Dokumentace VRChat",
             "cancel": "Zrušit",
             "save": "Uložit"

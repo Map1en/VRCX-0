@@ -6581,6 +6581,8 @@
             "screenshot_resolution": "截图分辨率",
             "picture_sort_by_date": "将图片按日期分类到文件夹中",
             "disable_discord_presence": "停用原生 Discord 状态面板",
+            "load_failed_hint": "请检查 config.json 后重试。在能正常读取之前无法保存，以免覆盖原有设置。",
+            "open_config_folder": "打开文件夹",
             "vrchat_docs": "VRChat 文档",
             "cancel": "取消",
             "save": "保存"

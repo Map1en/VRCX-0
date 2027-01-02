@@ -30,6 +30,7 @@ import {
 } from '@/shared/constants/settings';
 import { useModalStore } from '@/state/modalStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
+import { Alert, AlertDescription, AlertTitle } from '@/ui/shadcn/alert';
 import { Button } from '@/ui/shadcn/button';
 import { Checkbox } from '@/ui/shadcn/checkbox';
 import {
@@ -217,6 +218,7 @@ export function VRChatConfigDialog({
     const [cacheSizeBytes, setCacheSizeBytes] = useState(0);
     const [loading, setLoading] = useState(false);
     const [configLoaded, setConfigLoaded] = useState(false);
+    const [loadError, setLoadError] = useState('');
 
     async function refreshCacheSize() {
         const cacheBytes = await commands
@@ -258,19 +260,19 @@ export function VRChatConfigDialog({
                 ...parsed
             });
             setConfigLoaded(true);
+            setLoadError('');
         } catch (error) {
             if (requestId !== loadRequestRef.current) {
                 return;
             }
-            toast.add({
-                type: 'error',
-                title: userFacingErrorMessage(
+            setLoadError(
+                userFacingErrorMessage(
                     error,
                     t(
                         'host.system_dialogs.toast.failed_to_load_vrchat_configuration'
                     )
                 )
-            });
+            );
         } finally {
             if (requestId === loadRequestRef.current) {
                 setLoading(false);
@@ -287,6 +289,20 @@ export function VRChatConfigDialog({
             loadRequestRef.current += 1;
         }
     }, [open]);
+
+    async function openConfigFolder() {
+        try {
+            await commands.appOpenVrcAppDataFolder();
+        } catch (error) {
+            toast.add({
+                type: 'error',
+                title: userFacingErrorMessage(
+                    error,
+                    t('view.tools.toast.failed_to_open_folder')
+                )
+            });
+        }
+    }
 
     async function openFolderBrowser(key: string) {
         const selected = await openFolderSelectorDialog(
@@ -476,7 +492,49 @@ export function VRChatConfigDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <div className="-mx-1 min-h-0 overflow-y-auto px-1">
-                    <FieldGroup className="gap-6">
+                    {loadError ? (
+                        <Alert>
+                            <AlertTitle className="text-destructive">
+                                {t(
+                                    'host.system_dialogs.toast.failed_to_load_vrchat_configuration'
+                                )}
+                            </AlertTitle>
+                            <AlertDescription>
+                                <p>
+                                    {t('dialog.config_json.load_failed_hint')}
+                                </p>
+                                <p className="font-mono text-xs break-words">
+                                    {loadError}
+                                </p>
+                            </AlertDescription>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        openConfigFolder();
+                                    }}
+                                >
+                                    <FolderOpenIcon data-icon="inline-start" />
+                                    {t('dialog.config_json.open_config_folder')}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={loading}
+                                    onClick={() => {
+                                        loadConfig();
+                                    }}
+                                >
+                                    <RefreshCwIcon data-icon="inline-start" />
+                                    {t('common.action.retry')}
+                                </Button>
+                            </div>
+                        </Alert>
+                    ) : null}
+                    <FieldGroup className="gap-6" hidden={Boolean(loadError)}>
                         <FieldSet>
                             <FieldLegend>
                                 {t('dialog.config_json.section_cache')}

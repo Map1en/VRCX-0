@@ -6525,6 +6525,8 @@
             "screenshot_resolution": "Разрешение скриншота",
             "picture_sort_by_date": "Сортировать изображения по папкам по дате",
             "disable_discord_presence": "Отключить Discord Rich Presence",
+            "load_failed_hint": "Проверьте config.json и повторите попытку. Пока файл не удаётся прочитать, сохранение отключено, чтобы не перезаписать текущие настройки.",
+            "open_config_folder": "Открыть папку",
             "vrchat_docs": "Документация VRChat",
             "cancel": "Отмена",
             "save": "Сохранить"

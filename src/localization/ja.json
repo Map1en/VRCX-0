@@ -6551,6 +6551,8 @@
             "screenshot_resolution": "スクリーンショット解像度",
             "picture_sort_by_date": "写真を日付順にフォルダ分け",
             "disable_discord_presence": "Discord Rich Presence を無効化",
+            "load_failed_hint": "config.json を確認してから再試行してください。既存の設定が上書きされないよう、読み込めるまでは保存できません。",
+            "open_config_folder": "フォルダを開く",
             "vrchat_docs": "VRChat ドキュメント",
             "cancel": "キャンセル",
             "save": "保存"
