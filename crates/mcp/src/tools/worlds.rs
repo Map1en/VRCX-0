@@ -38,9 +38,10 @@ impl VrcxMcpServer {
                 .activity_queries
                 .find_visited_worlds(&owner_user_id, query, NAME_MATCH_LIMIT)
                 .map_err(map_application_query_error)?;
+            let lowercase_query = query.to_lowercase();
             let exact = matches
                 .iter()
-                .filter(|row| row.world_name.eq_ignore_ascii_case(query))
+                .filter(|row| row.world_name.to_lowercase() == lowercase_query)
                 .count();
             match matches.first() {
                 None => {

@@ -236,3 +236,22 @@ fn find_visited_worlds_ranks_exact_names_first() {
         .collect::<Vec<_>>();
     assert_eq!(ids, ["wrld_pier", "wrld_pier2"]);
 }
+
+#[test]
+fn find_visited_worlds_ignores_the_case_of_non_ascii_names() {
+    let (_dir, db) = test_db("find-visited-worlds-non-ascii");
+    create_game_log_tables(&db);
+    db.execute_non_query(
+        "INSERT INTO gamelog_location (created_at, location, world_id, world_name, time, group_name)
+         VALUES
+         ('2026-06-02T20:00:00Z', 'wrld_b:1', 'wrld_b', 'École ＡＢＣ 2', 0, ''),
+         ('2026-06-01T20:00:00Z', 'wrld_a:1', 'wrld_a', 'École ＡＢＣ', 0, '')",
+        &Default::default(),
+    )
+    .unwrap();
+
+    let matches = find_visited_worlds(&db, &OwnerId::new("usr_test"), "École ＡＢＣ", 5).unwrap();
+
+    let ids: Vec<_> = matches.iter().map(|row| row.world_id.as_str()).collect();
+    assert_eq!(ids, ["wrld_a", "wrld_b"]);
+}

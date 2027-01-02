@@ -238,11 +238,11 @@ pub fn find_visited_worlds(
     }
     let rows = db.execute(
         "SELECT world_id, world_name, MAX(created_at) AS last_visited_at,
-                MAX(lower(world_name) = @name) AS exact
+                MAX(vrcx_lower(world_name) = @name) AS exact
          FROM gamelog_location
          WHERE owner_id IN (0, @owner_id)
            AND COALESCE(world_id, '') <> ''
-           AND instr(lower(world_name), @name) > 0
+           AND instr(vrcx_lower(world_name), @name) > 0
          GROUP BY world_id
          ORDER BY exact DESC, last_visited_at DESC
          LIMIT @limit",

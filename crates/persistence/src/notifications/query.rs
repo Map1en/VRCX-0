@@ -52,12 +52,12 @@ fn notification_filter_params(
 
     let search = normalize_text(search).to_lowercase();
     if !search.is_empty() {
-        params.insert("@search_like".into(), Value::String(format!("%{search}%")));
+        params.insert("@search".into(), Value::String(search));
         clauses.push(format!(
             "({})",
             search_columns
                 .iter()
-                .map(|column| format!("LOWER(COALESCE({column}, '')) LIKE @search_like"))
+                .map(|column| format!("instr(vrcx_lower({column}), @search) > 0"))
                 .collect::<Vec<_>>()
                 .join(" OR ")
         ));

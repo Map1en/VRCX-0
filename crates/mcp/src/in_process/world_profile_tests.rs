@@ -147,3 +147,33 @@ async fn world_profile_still_answers_from_local_history_without_live_stats() {
     assert!(structured.get("world").is_none());
     assert_eq!(structured["myVisits"]["visits"], 1);
 }
+
+#[tokio::test]
+async fn world_profile_picks_the_exact_name_regardless_of_non_ascii_case() {
+    let (_dir, runtime, db) =
+        test_runtime_with_database("in-process-world-profile-non-ascii", "usr_owner").unwrap();
+    write_batch(
+        db.as_ref(),
+        &OwnerId::new("usr_owner"),
+        &GameLogWriteBatch {
+            locations: vec![
+                visit("2026-06-01T20:00:00.000Z", "wrld_ecole:1", "École", 30),
+                visit("2026-06-02T20:00:00.000Z", "wrld_ecole2:1", "École 2", 45),
+            ],
+            ..GameLogWriteBatch::default()
+        },
+    )
+    .unwrap();
+    let tools = spawn_in_process_tools(runtime).await.unwrap();
+
+    let mut arguments = Map::new();
+    arguments.insert("world".into(), json!("école"));
+    let outcome = tools
+        .call_tool("get_world_profile", Some(arguments))
+        .await
+        .unwrap();
+
+    assert!(!outcome.is_error, "{}", outcome.text);
+    let structured = outcome.structured.expect("structured tool result");
+    assert_eq!(structured["worldId"], "wrld_ecole");
+}

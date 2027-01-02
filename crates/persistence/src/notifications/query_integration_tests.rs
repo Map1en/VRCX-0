@@ -418,6 +418,42 @@ fn app_notifications_list_with_their_message_key_and_can_be_deleted() -> Result<
 }
 
 #[test]
+fn search_ignores_the_case_of_non_ascii_names() -> Result<(), Error> {
+    let (_dir, db) = test_db("search-non-ascii")?;
+    let user_id = "usr_owner";
+    for (id, sender) in [("notif_a", "École ＡＢＣ"), ("notif_b", "Other")] {
+        notification_add_v1(
+            &db,
+            user_id.into(),
+            json!({
+                "id": id,
+                "createdAt": "2026-09-01T00:00:00Z",
+                "type": "invite",
+                "senderUsername": sender
+            }),
+        )?;
+    }
+
+    for search in ["École", "éCOLE", "ＡＢＣ"] {
+        let rows = notification_list_query(
+            &db,
+            NotificationListQueryInput {
+                user_id: user_id.into(),
+                search: search.into(),
+                filters: Vec::new(),
+                per_table_limit: 10,
+                limit: 10,
+                include_unseen: false,
+                cursor: None,
+            },
+        )?;
+        let ids: Vec<_> = rows.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(ids, ["notif_a"], "{search}");
+    }
+    Ok(())
+}
+
+#[test]
 fn unseen_indicator_matches_frontend_action_required_rules() -> Result<(), Error> {
     let (_dir, db) = test_db("unseen-indicator")?;
     let user_id = "usr_owner";
