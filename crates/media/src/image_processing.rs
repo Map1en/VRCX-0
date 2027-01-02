@@ -173,17 +173,26 @@ pub fn crop_all_prints(ugc_folder_path: &str) -> Result<(), Error> {
     if !folder.is_dir() {
         return Ok(());
     }
+    let mut first_error = None;
     for entry in walkdir::WalkDir::new(&folder) {
-        let entry = entry.map_err(|e| Error::Custom(format!("walk dir: {e}")))?;
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(error) => {
+                first_error.get_or_insert(Error::Custom(format!("walk dir: {error}")));
+                continue;
+            }
+        };
         let p = entry.path();
         if p.extension()
             .and_then(|e| e.to_str())
             .is_some_and(|e| e.eq_ignore_ascii_case("png"))
         {
-            crop_print_file(p).map_err(|e| Error::Custom(format!("{}: {e}", p.display())))?;
+            if let Err(error) = crop_print_file(p) {
+                first_error.get_or_insert(Error::Custom(format!("{}: {error}", p.display())));
+            }
         }
     }
-    Ok(())
+    first_error.map_or(Ok(()), Err)
 }
 
 pub fn crop_print_file(path: &Path) -> Result<bool, Error> {
